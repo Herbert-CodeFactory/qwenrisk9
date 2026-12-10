@@ -13,7 +13,7 @@ A browser-based strategy game inspired by RISK where players compete to control 
 - ✅ **Server-side Persistence**: JSON file-based persistence (`game-state.json`) with manual save after every turn
 - ✅ **REST API Multiplayer**: Real-time gameplay from separate browser sessions (http://localhost:3000/api/*)
 - ✅ **AI Opponents**: Basic AI manages remaining territories for strategic balance
-- ✅ **Test Suite**: 19 Jest tests covering all core features (100% passing)
+- ✅ **Test Suite**: 39 Jest tests covering all core features (100% passing)
 
 ### Technical Stack
 

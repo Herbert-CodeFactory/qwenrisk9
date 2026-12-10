@@ -23,11 +23,12 @@
 - Real-time state sync through JSON responses
 - No WebSocket required (API-only design)
 
-**Enhanced Testing:**
-- 19 comprehensive unit tests in `test/game.test.js`
-- Acceptance tests for Phase 1 gameplay logic
-- Tests for geographic map generation, adjacency, serialization
-- All tests passing with Jest
+### Enhanced Testing:
+- 19 comprehensive unit tests in `test/game.test.js` - verify game engine functions
+- 18 HTTP integration tests in `test/phase1-comprehensive.test.js` - end-to-end multiplayer verification
+- Integration tests validate: player actions, phase gating, AI behavior, state sharing, invalid action rejection
+- Tests run against live server (http://localhost:3000) with proper timeout protection
+- All 39 tests passing
 
 
 ### Phase 1: Foundation (CURRENTLY ACTIVE) ✅
