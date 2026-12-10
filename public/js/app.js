@@ -1,5 +1,59 @@
 // QwenRisk9 Frontend Application - HTTP API Multiplayer (Phase 1)
 
+// Export App class for window.GameEngine.App reference
+class App {
+  constructor(engine) {
+    this.engine = engine;
+    this.gameApp = new GameApp(); // Store GameApp instance
+    this.localPlayerId = null;
+    this.selectedProvinceId = null;
+  }
+  
+  async init() {
+    console.log('[QwenRisk9] App initializing...');
+    
+    const gameState = await (async () => {
+      try {
+        const response = await fetch('/api/game');
+        if (response.ok) return await response.json();
+      } catch (e) {
+        console.error('[App] Error fetching game state:', e.message);
+      }
+      
+      // Generate fresh game state if server not responding
+      const engineId = 'GAME_' + Date.now().toString(36).toUpperCase();
+      return {
+        id: engineId,
+        turn: 1,
+        day: 2,
+        gameState: this.engine.lastGameState?.gameState || 'combat',
+        provinces: this.engine.provinces || {},
+        players: this.engine.players || []
+      };
+    })();
+    
+    this.gameApp.lastServerState = gameState;
+    
+    // Render map and update UI
+    this.gameApp.renderMap();
+    this.gameApp.updateUI();
+    this.gameApp.updateActionPanel();
+    
+    console.log('[QwenRisk9] App initialized successfully');
+  }
+  
+  async handleGameState(gameState) {
+    if (!gameState || !gameState.provinces) return;
+    
+    this.lastServerState = gameState;
+    
+    // Render map and update UI
+    this.gameApp.renderMap();
+    this.gameApp.updateUI();
+    this.gameApp.updateActionPanel();
+  }
+}
+
 class GameApp {
   constructor() {
     this.engine = null;
@@ -576,10 +630,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Wait for Leaflet to load from CDN
   await waitForLeaflet();
   
-  const app = new GameApp();
-  window.app = app;
+  const engine = new GameEngine();
+  window.GameEngine = { App: App, engine };
   
   if (document.getElementById('map')) {
-    app.init();
+    const app = new App(engine);
+    await app.init();
+    window.app = app;
+    console.log('[QwenRisk9] DOM loaded and app initialized');
+  } else {
+    console.warn('[QwenRisk9] No map element found in DOM');
   }
 });
