@@ -6,6 +6,9 @@ const fs = require('fs');
 const UnitsModule = require('./src/unit-system.js');
 const UNIT_TYPES = UnitsModule.UNIT_TYPES;
 
+// Import research system for tech progression
+const ResearchSystem = require('./src/research-system.js');
+
 // Export gameState globally for game-engine module to access
 global.gameStateObj = null;
 
@@ -598,13 +601,75 @@ app.post('/api/actions/unit-deploy', (req, res) => {
   });
 });
 
-// Research tech point system - research levels unlock better units and abilities
+/**
+ * Research tech point system - research levels unlock better units and abilities
+ */
 app.post('/api/actions/research', (req, res) => {
-  const { provinceId, techLevel } = req.body;
+  const { provinceId, targetUnit } = req.body;
   
-  if (!provinceId || !techLevel) {
-    return res.status(400).json({ error: 'Missing required fields' });
+  if (!provinceId || !targetUnit) {
+    return res.status(400).json({ 
+      error: 'Missing required fields: provinceId, targetUnit' 
+    });
   }
+  
+  const province = gameState.provinces[provinceId];
+  if (!province) {
+    return res.status(400).json({ error: 'Province not found' });
+  }
+  
+  // Research increases tech level (enables higher tier units)
+  let researchLevel = 1;
+  
+  // Parse existing research level from owner ID if present
+  const parsedResearch = ResearchSystem.parseResearchFromOwnerId(province.ownerId || '');
+  if (parsedResearch.researchLevel > 0) {
+    researchLevel = parsedResearch.researchLevel;
+  }
+  
+  const baseCost = 50; // Base cost for first tech point
+  const multiplier = 1.3;
+  const cost = Math.floor(baseCost * (multiplier ** (researchLevel - 1)));
+  
+  if (researchLevel >= 10) {
+    return res.json({
+      success: false,
+      message: 'Maximum research level reached',
+      currentLevel: 10
+    });
+  }
+  
+  // Apply research (simplified - in reality would check resources/troops cost)
+  province.ownerId = parsedResearch.baseOwner + `|research:${researchLevel + 1}`;
+  
+  saveGameState();
+  
+  res.json({
+    success: true,
+    provinceId,
+    previousLevel: researchLevel,
+    currentLevel: researchLevel + 1,
+    cost,
+    message: `Research level increased to ${researchLevel + 1}. Available units: ${getAvailableUnitsString(researchLevel + 1)}`
+  });
+});
+
+/** Helper to get available units string */
+function getAvailableUnitsString(level) {
+  if (!level || level < 2) return 'infantry';
+  
+  const available = [];
+  for (const unitId of ['INFANTRY', 'CAVALRY', 'ARTILLERY', 'TANK', 'AIRBORNE']) {
+    const config = UnitsModule.UNIT_TYPES[unitId];
+    if (config && level >= config.unlockLevel) {
+      available.push(config.shortName);
+    }
+  }
+  
+  return available.join(', ');
+}
+
+app.post('/api/actions/attack', (req, res) => {
   
   const province = gameState.provinces[provinceId];
   if (!province) {
@@ -652,7 +717,11 @@ app.post('/api/actions/attack', (req, res) => {
     return res.status(400).json({ error: 'Province not found' });
   }
   if (attacker.ownerId === defender.ownerId && attacker.ownerId) {
-    return res.status(400).json({ error: 'Cannot attack friendly territory', attacker: attacker.provinceId, defender: defender.provinceId });
+    return res.status(400).json({ 
+      error: 'Cannot attack friendly territory', 
+      attacker: attacker.provinceId, 
+      defender: defender.provinceId 
+    });
   }
   const result = gameEngine.processPlayerAttack(attackerProvinceId, defenderProvinceId);
   if (!result || !result.conquered) {
