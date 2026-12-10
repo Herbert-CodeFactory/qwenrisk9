@@ -273,6 +273,11 @@ if (typeof module !== 'undefined' && module.exports) {
     loadCountryData,
     simplifyPolygon,
     generateInitialMapWithRealData,
-    loadApproximateData
+    loadApproximateData,
+    // Fallback for when GeoJSON is unavailable or failed to load
+    generateInitialMap: function() {
+      console.warn('Using approximate geography - GeoJSON not available');
+      return loadApproximateData();
+    }
   };
 }
