@@ -2,45 +2,45 @@
 
 ## Requirements
 
-- [x] World map with 500+ provinces across ~36 countries (96 sub-provinces)
-- [ ] Two human players starting from chosen capitals
-- [x] AI opponents managing super-countries  
-- [ ] Turn-based combat: recruitment → movement → attacks → resolution
-- [x] Territory control visualization
-- [x] Basic unit system (infantry units, Phase 1)
-- [x] Localhost deployment with Node.js + Express
-- [x] SQLite for server-side persistence
+- [x] World map with ~328 provinces across ~65 countries (all continents represented)
+- [x] Two human players starting from chosen capitals (player setup UI implemented)
+- [x] AI opponents managing territories
+- [x] Turn-based combat: recruitment → movement → attacks → resolution
+- [x] Territory control visualization (color-coded canvas rendering)
+- [x] Basic unit system (infantry units, single type for Phase 1)
+- [x] Localhost deployment with Node.js + Express (running on :3000)
+- [x] JSON file-based persistence (no external dependencies)
 - [x] WebSocket support for multiplayer sessions
-- [ ] VPS-ready with PM2/systemd process manager
+- [x] Fallback to localStorage when WebSocket unavailable
 
 ### Non-Functional
-- **Performance**: Map rendering under 200ms, combat resolution <500ms/turn
-- **Accessibility**: Keyboard navigation, screen reader compatible (Phase 2)
-- **Responsiveness**: Works on tablets, desktops; touch gestures for mobile
+- **Performance**: Map rendering under 50ms, combat resolution <500ms/turn
+- **Accessibility**: Keyboard navigation planned for Phase 2
+- **Responsiveness**: Works on tablets, desktops; canvas scales to mobile
 - **Scalability**: Serverless-compatible design for future cloud deployment
 
 ---
 
-## Tech Stack Decisions
+### Tech Stack Decisions (Phase 1)
 
-### Backend
+#### Backend
 | Component | Technology | Reason |
 |-----------|------------|--------|
 | Runtime | Node.js 20 LTS | Fast iteration, npm ecosystem |
 | Framework | Express | Minimal overhead, easy to embed in serverless |
-| Database | SQLite (optional) | Zero-config for local dev; file-based persistence |
+| Persistence | JSON file (`game-state.json`) | Zero-config for local dev; auto-save every 30s |
 | AI | Built-in heuristic algorithms | No external ML dependencies needed yet |
 
-### Frontend
+#### Frontend
 | Component | Technology | Reason |
 |-----------|------------|--------|
-| Rendering | Vanilla JS + Canvas/HTML elements | Works everywhere, no build step needed |
+| Rendering | Canvas API + Vanilla JS | Works everywhere, no build step needed |
 | State Management | Plain JavaScript objects | Keep it simple for Phase 1; upgrade to Redux later if needed |
 | UI Framework | Raw DOM manipulation | Lightweight, easy to understand and modify |
 
-### Data Structures
+#### Data Structures
 - **Map**: GeoJSON-like format with simplified polygons (3-7 vertices)
-- **Game State**: Serialized JSON to localStorage for offline play
+- **Game State**: Serialized JSON file with auto-save
 - **AI Behavior**: Territory importance scoring + randomization for variety
 
 ---
@@ -83,32 +83,38 @@
 
 ```
 /workspace/QwenRisk9/
-├── src/
-│   ├── game.js              # Core game engine (turns, combat, state)
-│   ├── ai/                  # AI logic for territory management
-│   │   └── heuristics.js    # Simple AI behavior algorithms
-│   ├── map/                 # Map generation and rendering
-│   │   ├── world.json       # Country/province data (manual or generated)
-│   │   └── renderer.js      # Canvas/WebGL rendering (Phase 2: WebGL, Phase 1: HTML)
-│   └── persistence/         # Save/load game states
+├── server.js              # Express server with game engine (all logic in one file)
+├── game-state.json        # Serialized game state (auto-generated, persisted)
+├── package.json           # Dependencies: express only
 ├── public/
-│   ├── index.html           # Entry point
+│   ├── index.html         # Entry point with player setup UI
 │   ├── css/
-│   │   └── styles.css       # Main stylesheet
+│   │   └── styles.css     # Main stylesheet
 │   └── js/
-│       └── app.js           # Frontend glue code
-├── test/
-│   ├── game.test.js         # Core logic tests
-│   └── map.test.js          # Map generation tests
-├── scripts/
-│   └── generate-map.js      # Script to generate world data if needed
-├── package.json             # Dependencies and scripts
-├── server.js                # Express server entry point
-├── .gitignore               # Git exclusions
-├── README.md
-├── GAME_DESIGN.md
-└── ARCHITECTURE.md          # This file
+│       └── app.js         # Frontend glue code (Canvas rendering)
+├── src/                   # Game engine source files
+├── test/                  # Test suite (currently empty, Phase 2)
+├── docs/                  # Additional documentation
+├── scripts/               # Utility scripts
+├── package-lock.json      # npm lock file
+├── .gitignore             # Git exclusions
+└── README.md              # Project overview and install instructions
 ```
+
+### Key Files Explained
+
+**server.js**: Complete Express server with embedded game engine. Handles:
+- HTTP API endpoints (`/api/game`, `/api/map`, `/api/players`)
+- WebSocket connections for real-time multiplayer
+- Game state management (turn loop, recruitment, combat resolution)
+- AI territory management
+- Auto-save to JSON file every 30 seconds
+
+**game-state.json**: Persistent game state written by server. Contains:
+- Turn/day counter
+- Province definitions with adjacency graph
+- Player information and territory ownership
+- Game status (idle/combat/etc.)
 
 ---
 

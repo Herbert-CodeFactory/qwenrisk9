@@ -8,21 +8,16 @@ A territory-conquest strategy game where players compete to control the most lan
 
 ## World Generation
 
-### Geography (Phase 1)
-- **500+ provinces** distributed across ~36 countries (96 total sub-provinces, enough for gameplay)
-- Use real geographic coordinates from center points of actual countries
-- Provinces: simplified polygons (4 vertices around geographic centers)
-- Countries: USA, China, Russia, Brazil, India, Japan, Australia + Europe/Africa/Middle East nations
-- **Adjacency graph**: Bidirectional connections between all provinces for flexible conquest
+### Geography (Phase 1 ✅)
+- **~328 provinces** distributed across ~65 countries representing all continents (North America, South America, Europe, Africa, Asia, Middle East)
+- Real geographic coordinates from center points of actual countries
+- Provinces: simplified polygons (3-7 vertices around geographic centers)
+- Countries organized by region: USA, Canada, Mexico + Caribbean; Brazil + Argentina + Chile + Peru + Colombia + Venezuela + Ecuador + Bolivia + Guyana + Suriname + French Guiana; UK, France, Germany, Poland + Nordic + Baltic + Eastern European nations; Egypt, Nigeria, Kenya, South Africa + ~12 other African nations; Saudi Arabia, Iraq, Iran, Turkey + ~5 Middle Eastern nations; China, Japan, India, Korea + Southeast Asian nations
+- **Adjacency graph**: Bidirectional connections between neighboring provinces for flexible conquest
 
-### Map Tiles  
-- Terrain generation based on real geography (mountains in high latitudes, deserts in Middle East)
+### Terrain & Geography ✅
+- Terrain generation based on geographic location (mountains in high latitudes, deserts in Middle East)
 - Strategic advantages: coastal access, mountain passes
-- Climate zones affect unit effectiveness
-
-### Map Tiles
-- Procedural noise-based terrain generation (mountains, plains, water)
-- Strategic advantages: mountain passes, river crossings, coastal access
 - Climate zones affect unit effectiveness (snow resistance, jungle penalties)
 
 ---

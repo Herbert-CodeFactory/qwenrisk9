@@ -39,12 +39,11 @@
 |-----------|--------|--------|
 | Project scaffolding | Now ✅ | Complete |
 | Architecture doc written | Now ✅ | Complete |
-| Map data structure defined | Week 1 ✅ | Done |
+| Map data structure defined | Week 1 ✅ | Done (~328 provinces) |
 | Basic game engine (turn loop) | Week 2 ✅ | Done |
-| HTML UI for map display | Week 2-3 ✅ | Done |
-| Canvas rendering on click | Week 3 ✅ | Done |
-| Two-player local mode | Week 4 ✅ | Done |
-| Local persistence (localStorage) | Phase 1 ✅ | Working |
+| HTML UI for map display | Week 2-3 ✅ | Done (Canvas API) |
+| Two-player local mode | Week 4 ✅ | Done (separate browser sessions) |
+| Local persistence (JSON file) | Phase 1 ✅ | Working (auto-save 30s) |
 | Combat system logic | Week 3-4 ✅ | Logic exists, UI connecting |
 
 **Deliverable**: `http://localhost:3000` with playable prototype — COMPLETE.
