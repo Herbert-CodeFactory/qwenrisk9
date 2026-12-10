@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-10T21:35:22.032Z",
+  "timestamp": "2026-12-10T23:35:41.123Z",
   "baseUrl": "http://localhost:3000",
   "passed": 8,
   "failed": 2,
@@ -28,7 +28,7 @@
     {
       "name": "POST /api/actions/end-turn advances to combat phase",
       "status": "FAIL",
-      "error": "HTTP 500: <!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>TypeError: gameEngine.endTurn is not a function<br> &nbsp; &nbsp;at /workspace/QwenRisk9/server.js:860:29<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/workspace/QwenRisk9/node_modules/express/lib/router/layer.js:95:5)<br> &nbsp; &nbsp;at next (/workspace/QwenRisk9/node_modules/express/lib/router/route.js:149:13)<br> &nbsp; &nbsp;at Route.dispatch (/workspace/QwenRisk9/node_modules/express/lib/router/route.js:119:3)<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/workspace/QwenRisk9/node_modules/express/lib/router/layer.js:95:5)<br> &nbsp; &nbsp;at /workspace/QwenRisk9/node_modules/express/lib/router/index.js:284:15<br> &nbsp; &nbsp;at router.process_params (/workspace/QwenRisk9/node_modules/express/lib/router/index.js:346:12)<br> &nbsp; &nbsp;at next (/workspace/QwenRisk9/node_modules/express/lib/router/index.js:280:10)<br> &nbsp; &nbsp;at serveStatic (/workspace/QwenRisk9/node_modules/serve-static/index.js:75:16)<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/workspace/QwenRisk9/node_modules/express/lib/router/layer.js:95:5)</pre>\n</body>\n</html>\n"
+      "error": "HTTP 500: <!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>TypeError: gameEngine.endTurn is not a function<br> &nbsp; &nbsp;at /workspace/QwenRisk9/server.js:926:29<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/workspace/QwenRisk9/node_modules/express/lib/router/layer.js:95:5)<br> &nbsp; &nbsp;at next (/workspace/QwenRisk9/node_modules/express/lib/router/route.js:149:13)<br> &nbsp; &nbsp;at Route.dispatch (/workspace/QwenRisk9/node_modules/express/lib/router/route.js:119:3)<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/workspace/QwenRisk9/node_modules/express/lib/router/layer.js:95:5)<br> &nbsp; &nbsp;at /workspace/QwenRisk9/node_modules/express/lib/router/index.js:284:15<br> &nbsp; &nbsp;at router.process_params (/workspace/QwenRisk9/node_modules/express/lib/router/index.js:346:12)<br> &nbsp; &nbsp;at next (/workspace/QwenRisk9/node_modules/express/lib/router/index.js:280:10)<br> &nbsp; &nbsp;at serveStatic (/workspace/QwenRisk9/node_modules/serve-static/index.js:75:16)<br> &nbsp; &nbsp;at Layer.handle [as handle_request] (/workspace/QwenRisk9/node_modules/express/lib/router/layer.js:95:5)</pre>\n</body>\n</html>\n"
     },
     {
       "name": "Attack between provinces works in combat phase",
