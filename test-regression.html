@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QwenRisk9 Test - Regression Check</title>
+  
+  <!-- Leaflet first -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Game engine -->
+  <script src="/js/game-engine.js"></script>
+  
+  <!-- App - now has App class defined -->
+  <script src="/js/app.js"></script>
+</head>
+<body style="margin:0; padding:10px;">
+  <h1>QwenRisk9 Regression Test</h1>
+  <p id="status">Loading...</p>
+  
+  <!-- Test console for errors -->
+  <pre id="console" style="background:#f5f5f5; padding:10px; max-height:200px; overflow:auto;"></pre>
+  
+  <div id="map" style="height:400px; margin-top:10px; border:1px solid #ccc;"></div>
+</body>
+</html>
