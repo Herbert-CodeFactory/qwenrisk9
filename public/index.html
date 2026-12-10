@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QwenRisk9 - Territory Conquest Game</title>
+    
+  <!-- Leaflet.js for interactive map with zoom/pan -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
@@ -75,10 +79,19 @@
         </section>
       </aside>
 
-      <!-- Center: Map display -->
-      <section id="map-container">
-        <canvas id="game-map" width="800" height="600"></canvas>
-        <div id="tooltip" style="display:none; position:absolute; padding:8px; background:#333; color:white; border-radius:4px;"></div>
+      <!-- Center: Interactive map with zoom/pan controls -->
+      <section id="map-container" style="position:relative; height:600px;">
+        <div id="map"></div>
+        
+        <!-- Zoom/Pan Controls -->
+        <div id="map-controls" style="position:absolute; top:10px; right:10px; background:#fff; padding:8px; border-radius:4px; box-shadow:0 2px 6px rgba(0,0,0,0.3);">
+          <button type="button" id="zoom-in" style="padding:6px 12px; cursor:pointer;">+</button>
+          <button type="button" id="zoom-out" style="padding:6px 12px; cursor:pointer;">-</button>
+          <button type="button" id="zoom-fit" style="padding:6px 12px; cursor:pointer;">Fit</button>
+          <button type="button" id="reset-view" style="margin-left:4px; padding:6px 12px; cursor:pointer;">Reset View</button>
+        </div>
+        
+        <div id="tooltip" style="position:absolute; display:none; padding:8px; background:#333; color:white; border-radius:4px; z-index:1000; pointer-events:none;"></div>
       </section>
 
       <!-- Right panel: Actions and info -->
