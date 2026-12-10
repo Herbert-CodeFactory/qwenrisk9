@@ -52,6 +52,7 @@ function initializeNewGame() {
   if (useRealGeography) {
     const mapData = mgen.generateInitialMapWithRealData();
     console.log(`Loaded ${mapData ? Object.keys(mapData || {}).length : 0} provinces from GeoJSON`);
+    gameState.provinces = mapData || {};
   } else {
     generateInitialMap();
     console.warn('Using approximate geography - GeoJSON data not available');

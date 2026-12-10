@@ -1,19 +1,12 @@
 /**
  * Real World Geographical Map Generation for QwenRisk9
- * 
- * Uses Natural Earth GeoJSON data to generate accurate country polygons
- * with proper adjacency based on shared geographical borders.
  */
 
 const fs = require('fs');
 const path = require('path');
 
-// Natural Earth low-resolution countries GeoJSON from GitHub CDN
 let COUNTRY_DATA;
 
-/**
- * Load and parse Natural Earth country polygons
- */
 function loadCountryData() {
   const geoJsonPath = './src/data/ne_110m_admin_0_countries.geojson';
   
@@ -21,19 +14,16 @@ function loadCountryData() {
   
   try {
     if (!fs.existsSync(geoJsonPath)) {
-      // Fallback to approximate data if GeoJSON not available
       console.warn('Using approximate geography - GeoJSON data not found');
       return loadApproximateData();
     }
     
     const geojson = JSON.parse(fs.readFileSync(geoJsonPath, 'utf8'));
     
-    // Convert GeoJSON features to our internal format
     COUNTRY_DATA = {};
     for (const feature of geojson.features) {
       const countryId = feature.properties.ADM || feature.properties.ISO_A2;
       if (countryId && feature.geometry.type === 'Polygon') {
-        // Take the first ring (outer boundary), ignore holes
         const outerRing = feature.geometry.coordinates[0];
         COUNTRY_DATA[countryId.toUpperCase()] = {
           id: countryId.toUpperCase(),
@@ -42,7 +32,6 @@ function loadCountryData() {
           population: feature.properties.POP_EST || 1e6
         };
       } else if (feature.geometry.type === 'MultiPolygon') {
-        // Handle countries with multiple parts (islands, exclaves)
         const firstPart = feature.geometry.coordinates[0][0];
         COUNTRY_DATA[countryId.toUpperCase()] = {
           id: countryId.toUpperCase(),
@@ -61,130 +50,170 @@ function loadCountryData() {
   }
 }
 
-/**
- * Simplify polygon coordinates for performance while maintaining shape
- * Uses Douglas-Peucker algorithm approximation
- */
 function simplifyPolygon(ring) {
-  const EPSILON = 0.5; // Tolerance for simplification
-  
+  const EPSILON = 0.5;
   const simplified = ring.slice();
   
-  // Downsample by keeping roughly evenly distributed points
-  // but removing excessive detail that doesn't affect adjacency
   if (ring.length > 100) {
-    const step = Math.floor(ring.length / 2); // Keep half the vertices
+    const step = Math.floor(ring.length / 2);
     simplified.splice(0, step);
     for (let i = step; i < ring.length - 4; i += step) {
       simplified.push(ring[i]);
     }
-    simplified.push(ring[ring.length - 1]); // Close polygon
+    simplified.push(ring[ring.length - 1]);
   }
   
   return simplified.map(coord => ({ x: coord[0], y: coord[1] }));
 }
 
-/**
- * Generate map with real geographical polygons using Natural Earth data
- */
 function generateInitialMapWithRealData() {
   const countries = loadCountryData();
   const provinces = {};
   
-  // Check if GeoJSON loaded successfully or has data
-  if (!countries || Object.keys(countries).length === 0) {
-    console.warn('Using approximate geography - GeoJSON data not available');
-    return loadApproximateData();
+  // If GeoJSON loaded successfully (object format), process each country
+  if (countries && typeof countries === 'object' && Array.isArray(countries) === false) {
+    for (const [countryId, country] of Object.entries(countries)) {
+      if (!country.geometry || country.geometry.length === 0) continue;
+      
+      const polygon = country.geometry;
+      const idPrefix = country.id.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      
+      const centerX = polygon.reduce((sum, pt) => sum + pt.x, 0) / polygon.length;
+      const centerY = polygon.reduce((sum, pt) => sum + pt.y, 0) / polygon.length;
+      
+      const xOffset = centerX * 300 / 360;
+      const yOffset = centerY * 180 / 180;
+      
+      const provinceCount = Math.min(4, Math.max(1, Math.floor(country.geometry.length / 5)));
+      
+      for (let i = 0; i < provinceCount; i++) {
+        const pid = `${idPrefix}_${i}`;
+        
+        const startIndex = Math.floor((polygon.length / provinceCount) * i);
+        const endIndex = Math.min(polygon.length, startIndex + 15);
+        
+        const samplePoints = [];
+        for (let j = startIndex; j < endIndex; j += 2) {
+          if (j < polygon.length) {
+            samplePoints.push({
+              x: xOffset + (polygon[j].x - centerX),
+              y: yOffset + (polygon[j].y - centerY)
+            });
+          }
+        }
+        
+        if (samplePoints.length > 0) {
+          samplePoints.push(samplePoints[0]);
+        } else {
+          samplePoints.push({ x: xOffset, y: yOffset });
+        }
+        
+        const avgLat = country.geometry.reduce((sum, pt) => sum + pt.y, 0) / 
+                       (country.geometry.length || 1);
+        const avgLon = country.geometry.reduce((sum, pt) => sum + pt.x, 0) / 
+                        (country.geometry.length || 1);
+        
+        let terrain = 'plains';
+        if (Math.abs(avgLat) > 45) terrain = 'mountain';
+        else if ((avgLon > 35 && avgLon < 60) && avgLat > 20) terrain = 'desert';
+        else if (avgLat > 10 && avgLat < 30 && Math.abs(avgLon) < 80) terrain = 'jungle';
+        
+        const capital = i === 0;
+        
+        provinces[pid] = {
+          provinceId: pid,
+          countryId: idPrefix.toUpperCase(),
+          ownerId: null,
+          capital,
+          terrain,
+          neighbors: [],
+          x: xOffset + (polygon[startIndex]?.x || centerX),
+          y: yOffset + (polygon[startIndex]?.y || centerY),
+          radius: 15,
+          vertices: polygon.slice(startIndex, endIndex + 1).map(pt => ({
+            x: xOffset + (pt.x - centerX),
+            y: yOffset + (pt.y - centerY)
+          })),
+          troops: capital ? Math.floor(Math.random() * 3) + 1 : 0
+        };
+      }
+    }
+    
+    return provinces;
+  } else {
+    console.warn('Using approximate geography - GeoJSON not available');
+    const countryCenters = loadApproximateData();
+    return generateInitialMapFromCountryCenters(countryCenters);
   }
-  
-  // Use a grid-based projection to fit world on normalized coordinate system
+}
+
+function generateInitialMapFromCountryCenters(countryCenters) {
   const WORLD_WIDTH = 300;
   const WORLD_HEIGHT = 180;
-  const CELL_SIZE = 6; // Each cell ~60km at equator in our projection
+  const CELL_SIZE = 6;
   
-  // Process each country from GeoJSON data
-  for (const [countryId, country] of Object.entries(countries)) {
-    if (!country.geometry || country.geometry.length === 0) continue;
+  const provinces = {};
+  
+  for (let i = 0; i < countryCenters.length; i++) {
+    const cc = countryCenters[i];
+    if (!cc) continue;
     
-    const polygon = country.geometry;
-    const idPrefix = country.id.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const code = cc.code.replace(/_/g, '_');
+    const radius = 30 + Math.random() * 15;
+    const vertices = [];
     
-    // Extract centroid for positioning
-    const centerX = polygon.reduce((sum, pt) => sum + pt.x, 0) / polygon.length;
-    const centerY = polygon.reduce((sum, pt) => sum + pt.y, 0) / polygon.length;
+    for (let angle = 0; angle < 2 * Math.PI; angle += 0.5) {
+      const irregularity = 0.1 * Math.sin(i * 3 + angle * 7);
+      const x = cc.x * WORLD_WIDTH + radius * Math.cos(angle) * (1 + irregularity);
+      const y = cc.y * WORLD_HEIGHT + radius * Math.sin(angle) * (1 + irregularity);
+      vertices.push({ x, y });
+    }
     
-    // Convert GeoJSON lat/lon to our normalized coordinate space
-    // GeoJSON: x=-180..180 (lon), y=90..-90 (lat). We use: x=0..WORLD_WIDTH, y=0..WORLD_HEIGHT
-    const xOffset = centerX * WORLD_WIDTH / 360;
-    const yOffset = centerY * WORLD_HEIGHT / 180;
+    vertices.push({ x: vertices[0].x, y: vertices[0].y });
     
-    // Create province polygons at regular intervals within country bounds
-    const provinceCount = Math.min(4, Math.max(1, Math.floor(country.geometry.length / 5)));
+    const provinceCount = 4;
+    const provincesForThisCountry = {};
     
-    for (let i = 0; i < provinceCount; i++) {
-      const pid = `${idPrefix}_${i}`;
+    for (let p = 0; p < provinceCount; p++) {
+      const pid = `${code}_${p}`;
       
-      // Sample points along the polygon boundary to create province vertices
-      const startIndex = Math.floor((polygon.length / provinceCount) * i);
-      const endIndex = Math.min(polygon.length, startIndex + 15);
-      
-      const samplePoints = [];
-      for (let j = startIndex; j < endIndex; j += 2) {
-        if (j < polygon.length) {
-          samplePoints.push({
-            x: xOffset + (polygon[j].x - centerX),
-            y: yOffset + (polygon[j].y - centerY)
-          });
-        }
+      const startAngle = (p / provinceCount) * 2 * Math.PI;
+      const sampleIndices = [];
+      for (let idx = Math.floor(startAngle / 0.5); idx < vertices.length - 4; idx += 1) {
+        sampleIndices.push(idx % vertices.length);
       }
       
-      // Add closing point to make it a proper polygon
-      if (samplePoints.length > 0) {
-        samplePoints.push(samplePoints[0]);
-      } else {
-        samplePoints.push({ x: xOffset, y: yOffset });
-      }
-      
-      // Calculate terrain based on latitude/longitude from GeoJSON
-      const avgLat = country.geometry.reduce((sum, pt) => sum + pt.y, 0) / 
-                     (country.geometry.length || 1);
-      const avgLon = country.geometry.reduce((sum, pt) => sum + pt.x, 0) / 
-                      (country.geometry.length || 1);
+      const simplifiedVertices = [vertices[0], ...sampleIndices.slice(0, 8).map(idx => vertices[idx])];
       
       let terrain = 'plains';
-      if (Math.abs(avgLat) > 45) terrain = 'mountain'; // High latitudes
-      else if ((avgLon > 35 && avgLon < 60) && avgLat > 20) terrain = 'desert'; // Middle East
-      else if (avgLat > 10 && avgLat < 30 && Math.abs(avgLon) < 80) terrain = 'jungle'; // Tropics
+      if (cc.y < 0.2 || cc.y > 0.7) terrain = 'mountain';
+      else if ((cc.x > 0.35 && cc.x < 0.45) && (cc.y > 0.44 && cc.y < 0.48)) terrain = 'desert';
+      else if (cc.x > 0.65 && cc.x < 0.72 && (cc.y > 0.52 && cc.y < 0.60)) terrain = 'jungle';
       
-      const capital = i === 0;
+      const capital = p === 0;
       
-      provinces[pid] = {
+      provincesForThisCountry[pid] = {
         provinceId: pid,
-        countryId: idPrefix.toUpperCase(),
+        countryId: code.toUpperCase(),
         ownerId: null,
         capital,
         terrain,
         neighbors: [],
-        x: xOffset + (polygon[startIndex]?.x || centerX),
-        y: yOffset + (polygon[startIndex]?.y || centerY),
+        x: cc.x * WORLD_WIDTH + Math.random() * CELL_SIZE,
+        y: cc.y * WORLD_HEIGHT + Math.random() * CELL_SIZE,
         radius: CELL_SIZE * 2.5,
-        vertices: polygon.slice(startIndex, endIndex + 1).map(pt => ({
-          x: xOffset + (pt.x - centerX),
-          y: yOffset + (pt.y - centerY)
-        })),
+        vertices: simplifiedVertices,
         troops: capital ? Math.floor(Math.random() * 3) + 1 : 0
       };
     }
+    
+    Object.assign(provinces, provincesForThisCountry);
   }
   
   return provinces;
 }
 
-/**
- * Load approximate data for when GeoJSON is unavailable
- */
 function loadApproximateData() {
-  // This is the original approximate geography from server.js
   const countryCenters = [
     { code: 'usa', x: 0.50, y: 0.32 },
     { code: 'canada', x: 0.45, y: 0.28 },
@@ -273,17 +302,13 @@ function loadApproximateData() {
   return countryCenters;
 }
 
-// Export functions for use in server.js
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    loadCountryData,
-    simplifyPolygon,
-    generateInitialMapWithRealData,
-    loadApproximateData,
-    // Fallback for when GeoJSON is unavailable or failed to load
-    generateInitialMap: function() {
-      console.warn('Using approximate geography - GeoJSON not available');
-      return loadApproximateData();
-    }
-  };
-}
+module.exports = {
+  loadCountryData,
+  simplifyPolygon,
+  generateInitialMapWithRealData,
+  loadApproximateData,
+  generateInitialMap: function() {
+    console.warn('Using approximate geography - GeoJSON not available');
+    return loadApproximateData();
+  }
+};
