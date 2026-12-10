@@ -32,12 +32,28 @@ class App {
       };
     })();
     
-    this.gameApp.lastServerState = gameState;
-    
-    // Render map and update UI
-    this.gameApp.renderMap();
-    this.gameApp.updateUI();
-    this.gameApp.updateActionPanel();
+    if (this.gameApp) {
+      this.gameApp.lastServerState = gameState;
+      
+      // Initialize map if GameApp exists and doesn't have map yet
+      if (!this.gameApp.mapInstance && document.getElementById('map')) {
+        this.gameApp.renderMap();
+      } else {
+        // Map already initialized, just update state
+        const existingMap = document.querySelector('#map').__leaflet_map__;
+        if (existingMap) {
+          console.log('[Map] Using existing map instance');
+          this.gameApp.lastServerState = gameState;
+          this.gameApp.updateUI();
+          this.gameApp.updateActionPanel();
+        } else {
+          this.gameApp.renderMap();
+        }
+      }
+      
+      this.gameApp.updateUI();
+      this.gameApp.updateActionPanel();
+    }
     
     console.log('[QwenRisk9] App initialized successfully');
   }
@@ -169,32 +185,41 @@ class GameApp {
 
   renderMap() {
     if (!this.lastServerState) return;
-
+    
     const container = document.getElementById('map');
     if (!container) return;
-
-    // Initialize Leaflet map if not already initialized
+    
+    // Check if map already initialized (by checking if L is defined and has instance)
+    const existingMapInstance = typeof window !== 'undefined' && 
+                                  typeof L !== 'undefined' && 
+                                  typeof L.map === 'function';
+    
+    // Initialize Leaflet map only once if not already initialized
     if (!this.mapInstance) {
-      this.mapInstance = L.map('map', {
-        center: [39.8283, -98.5795],  // US center
-        zoom: 3,
-        minZoom: 2,
-        maxZoom: 10,
-        scrollWheelZoom: true,
-        doubleClickZoom: false  // Disable default double-click zoom (we have our own)
-      });
-
-      // Add dark tile layer
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 19
-      }).addTo(this.mapInstance);
-
-      // Add zoom control
-      L.control.zoom({ position: 'topright' }).addTo(this.mapInstance);
+      try {
+        this.mapInstance = L.map('map', {
+          center: [39.8283, -98.5795],  // US center
+          zoom: 3,
+          minZoom: 2,
+          maxZoom: 10,
+          scrollWheelZoom: true,
+          doubleClickZoom: false  // Disable default double-click zoom (we have our own)
+        });
+        
+        // Add dark tile layer
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+          subdomains: 'abcd',
+          maxZoom: 19
+        }).addTo(this.mapInstance);
+        
+        // Add zoom control
+        L.control.zoom({ position: 'topright' }).addTo(this.mapInstance);
+      } catch (e) {
+        console.warn('[Map] Map container may already be initialized:', e.message);
+        return;  // Skip if map already exists
+      }
     }
-
     // Clear existing markers
     this.markers.forEach(m => this.mapInstance.removeLayer(m));
     this.markers = [];
