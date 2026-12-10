@@ -259,8 +259,43 @@ class GameApp {
           maxZoom: 19
         }).addTo(this.mapInstance);
         
-        // Add zoom control
+        // Add zoom control with enhanced positioning and feedback
         L.control.zoom({ position: 'topright' }).addTo(this.mapInstance);
+        
+        // Phase 2 Enhanced: Custom pan indicator showing current view info
+        const mapInfoControl = L.control({position: 'bottomleft'});
+        mapInfoControl.onAdd(map => {
+          const div = L.DomUtil.create('div', 'qwenrisk9-map-info');
+          div.style.cssText = `
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #ccc;
+            padding: 8px;
+            font-family: sans-serif;
+            font-size: 11px;
+            color: #333;
+            min-width: 180px;
+          `;
+          
+          // Initial display
+          div.innerHTML = `<div style="margin-bottom:4px;"><strong>Map Controls:</strong></div>`;
+          
+          if (map) {
+            map.on('move', function(e) {
+              div.innerHTML = `
+                <div style="margin-bottom:2px;"><strong>📍 Position:</strong></div>
+                ${e.center.lat.toFixed(4)}, ${e.center.lng.toFixed(4)}
+              `.trim();
+            });
+            
+            map.on('zoom', function(e) {
+              const currentZoom = this.getZoom();
+              div.innerHTML += `<div style="margin-top:4px;"><strong>🔍 Zoom:</strong> Level ${currentZoom} of ${this.maxZoom}</div>`;
+            }.bind(map));
+          }
+          
+          return div;
+        });
+        mapInfoControl.addTo(this.mapInstance);
       } catch (e) {
         console.warn('[Map] Map container may already be initialized:', e.message);
         return;  // Skip if map already exists
