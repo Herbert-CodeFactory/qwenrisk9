@@ -156,7 +156,12 @@ class GameApp {
       const country = province.countryId || 'neutral';
       let fillColor = '#95a5a6';  // Neutral
       
-      // Apply owner colors
+      // Phase 3: Ocean terrain gets special blue coloring
+      if (province.terrain === 'ocean') {
+        fillColor = '#3498db';  // Blue for ocean/coastal provinces
+      }
+      
+      // Apply owner colors (override ocean base for owned coastlines)
       if (this.lastServerState.players && this.lastServerState.players.length > 0) {
         const p1Owner = this.lastServerState.players[0]?.ownerId || '';
         const p2Owner = this.lastServerState.players[1]?.ownerId || '';
