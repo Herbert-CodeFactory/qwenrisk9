@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  qwenrisk9:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./game-state.json:/app/game-state.json
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/map"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+# Optional debug container for shell access (uncomment if needed)
+# debug:
+#   image: node:20-alpine
+#   container_name: qwenrisk9-debug
+#   volumes:
+#     - .:/app
+#   command: ["node", "server.js"]
