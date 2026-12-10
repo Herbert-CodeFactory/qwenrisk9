@@ -110,6 +110,43 @@
           <!-- Phase 2: Resource collection button -->
           <button id="resource-btn" disabled>Collect Resources</button>
           
+          <!-- Phase 2: Recruit/Upgrade units -->
+          <section class="unit-deployment-panel" style="margin-top:10px;">
+            <h4>Unit Deployment & Upgrades</h4>
+            
+            <div id="available-upgrades" style="font-size:13px; margin-bottom:8px;"></div>
+            
+            <!-- Infantry unit -->
+            <button class="unit-deploy-btn infantry" disabled onclick="app.deployUnit('infantry')">
+              🚶 Infantry (R🔼 2) — +3 Strength, -1 Defense | Available: —
+            </button>
+            
+            <!-- Cavalry unit -->
+            <button class="unit-deploy-btn cavalry" disabled onclick="app.deployUnit('cavalry')">
+              🐎 Cavalry (R🔼 3) — +5 Strength, +2 Attack | Available: —
+            </button>
+            
+            <!-- Artillery unit -->
+            <button class="unit-deploy-btn artillery" disabled onclick="app.deployUnit('artillery')">
+              🔫 Artillery (R🔼 5) — +8 Strength, +5 Defense | Available: —
+            </button>
+            
+            <!-- Tank unit -->
+            <button class="unit-deploy-btn tank" disabled onclick="app.deployUnit('tank')">
+              🚜 Tank (R🔼 8) — +12 Strength, +6 Attack | Available: —
+            </button>
+            
+            <!-- Air Defense unit -->
+            <button class="unit-deploy-btn airDefense" disabled onclick="app.deployUnit('airDefense')">
+              ✈️ Air Defense (R🔼 10) — +6 Strength, Shield bonus | Available: —
+            </button>
+            
+            <div id="deployed-units" style="font-size:13px; color:#2ecc71;"></div>
+          </section>
+          
+          <!-- Phase 2: Resource collection button -->
+          <button id="resource-btn" disabled>Collect Resources</button>
+          
           <!-- Phase 2: Recruit button - only available in idle phase -->
           <button id="recruit-btn" disabled>Recruit +1 Troop (Day Limit)</button>
           
