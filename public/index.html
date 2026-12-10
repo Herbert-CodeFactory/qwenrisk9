@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QwenRisk9 - Territory Conquest Game</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="game-container">
+    <!-- Header -->
+    <header>
+      <h1>QwenRisk9</h1>
+      <p>Territory Conquest Game</p>
+    </header>
+
+    <!-- Main game area -->
+    <main>
+      <!-- Left panel: Player info and controls -->
+      <aside id="player-panel">
+        <div id="game-status">
+          <span id="turn-display">Turn: —</span>
+          <span id="day-display">Day: —</span>
+          <span id="game-state-display" class="game-state-idle">Status: Initializing...</span>
+        </div>
+
+        <!-- Player selection -->
+        <section id="player-setup">
+          <h2>Setup Players</h2>
+          
+          <div class="setup-player">
+            <label for="player-name-1">Player 1 Name:</label>
+            <input type="text" id="player-name-1" value="Red Dragon" placeholder="Enter name">
+            <label for="player-country-1">Starting Country:</label>
+            <select id="player-country-1">
+              <option value="usa">United States</option>
+              <option value="china">China</option>
+              <option value="russia">Russia</option>
+              <option value="brazil">Brazil</option>
+              <option value="india">India</option>
+              <option value="japan">Japan</option>
+              <option value="australia">Australia</option>
+              <option value="canada">Canada</option>
+              <option value="uk">United Kingdom</option>
+              <option value="france">France</option>
+            </select>
+          </div>
+
+          <div class="setup-player">
+            <label for="player-name-2">Player 2 Name:</label>
+            <input type="text" id="player-name-2" value="Green Eagle" placeholder="Enter name">
+            <label for="player-country-2">Starting Country:</label>
+            <select id="player-country-2">
+              <option value="germany">Germany</option>
+              <option value="british_empire">British Empire</option>
+              <option value="spain">Spain</option>
+              <option value="italy">Italy</option>
+              <option value="argentina">Argentina</option>
+            </select>
+          </div>
+
+          <button id="start-game-btn" disabled>Start Game</button>
+
+          <!-- Active players -->
+          <div id="active-players" style="display:none; margin-top: 20px;">
+            <h3>Active Players</h3>
+            <div id="players-list"></div>
+          </div>
+        </section>
+
+        <!-- Game log -->
+        <section id="game-log">
+          <h2>Game Log</h2>
+          <div id="log-content"></div>
+        </section>
+      </aside>
+
+      <!-- Center: Map display -->
+      <section id="map-container">
+        <canvas id="game-map" width="800" height="600"></canvas>
+        <div id="tooltip" style="display:none; position:absolute; padding:8px; background:#333; color:white; border-radius:4px;"></div>
+      </section>
+
+      <!-- Right panel: Actions and info -->
+      <aside id="actions-panel">
+        <h2>Actions</h2>
+        
+        <section id="phase-display">
+          <span id="current-phase">Phase: —</span>
+        </section>
+
+        <section id="province-actions" style="display:none;">
+          <h3 id="province-name">Select a Province</h3>
+          
+          <div id="troops-display">Troops: —</div>
+          
+          <button id="recruit-btn" disabled>Recruit +1 Troop (Day Limit)</button>
+          <button id="attack-btn" disabled>Attack Neighbor</button>
+          <button id="end-turn-btn">End Turn</button>
+        </section>
+
+        <section id="map-info" style="margin-top:20px;">
+          <h3>Map Legend</h3>
+          <div class="legend-item"><span class="color-square red"></span> Player 1 Territory</div>
+          <div class="legend-item"><span class="color-square green"></span> Player 2 Territory</div>
+          <div class="legend-item"><span class="color-square blue"></span> AI Territory</div>
+          <div class="legend-item"><span class="color-square gray"></span> Neutral / Unclaimed</div>
+        </section>
+
+        <section id="stats-panel">
+          <h3>Game Statistics</h3>
+          <div id="stats-content">
+            <p>Total Provinces: —</p>
+            <p>AI Opponents: —</p>
+            <p>Map Size: Simplified prototype</p>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Footer / Credits -->
+    <footer>
+      <p>Developed by Herbert the Peon</p>
+      <p>Inspired by RISK — A browser-based territory conquest game</p>
+    </footer>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

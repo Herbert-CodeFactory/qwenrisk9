@@ -1,0 +1,122 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  background: #1a1a2e;
+  color: #eee;
+  line-height: 1.6;
+}
+
+#game-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 16px;
+  gap: 12px;
+}
+
+header, footer {
+  text-align: center;
+  padding: 8px;
+  background: #16213e;
+  border-radius: 8px;
+}
+
+h1 { font-size: 1.8rem; color: #ff6b6b; margin-bottom: 4px; }
+h2 { font-size: 1.2rem; margin-bottom: 8px; color: #4facfe; }
+h3 { font-size: 1rem; margin-bottom: 4px; color: #00f2fe; }
+p { margin: 4px 0; font-size: 0.9rem; }
+
+main {
+  display: grid;
+  grid-template-columns: 280px 1fr 300px;
+  gap: 12px;
+  flex: 1;
+}
+
+aside {
+  background: #16213e;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-y: auto;
+}
+
+#game-status { margin-bottom: 16px; }
+.game-state-idle { color: #ffd93d; font-weight: bold; }
+.game-state-recruiting { color: #4caf50; font-weight: bold; }
+.game-state-combat { color: #ff6b6b; font-weight: bold; }
+
+section#player-setup { margin-bottom: 24px; }
+label { display: block; margin: 8px 0 4px; font-size: 0.85rem; }
+input, select, button {
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 8px;
+  border: none;
+  border-radius: 4px;
+  background: #0f3460;
+  color: #fff;
+  font-size: 0.9rem;
+}
+input:focus, select:focus { outline: 2px solid #4facfe; }
+button {
+  cursor: pointer;
+  background: #e94560;
+  font-weight: bold;
+  transition: background 0.2s;
+}
+button:hover:not(:disabled) { background: #ff7588; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+#log-content {
+  height: 150px;
+  overflow-y: auto;
+  background: #0f3460;
+  padding: 8px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.8rem;
+}
+.log-entry { margin-bottom: 4px; }
+.log-turn { color: #ffd93d; }
+.log-action { color: #6ab0ff; }
+.log-event { color: #ff6b6b; }
+
+#canvas-container { position: relative; }
+#game-map {
+  width: 100%;
+  height: 100%;
+  background: #1a1a2e;
+  border-radius: 8px;
+}
+#tooltip {
+  z-index: 100;
+  pointer-events: none;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+}
+
+#actions-panel { background: #16213e; padding: 16px; border-radius: 8px; }
+#phase-display, #province-actions, #map-info, #stats-panel { margin-bottom: 24px; }
+button#end-turn-btn { background: #00b894; width: auto; padding: 8px 16px; }
+
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; margin-bottom: 4px; }
+.color-square { width: 16px; height: 16px; border-radius: 3px; }
+.red { background: #e74c3c; }
+.green { background: #2ecc71; }
+.blue { background: #3498db; }
+.gray { background: #7f8c8d; }
+
+section#province-actions h3 { font-size: 0.9rem; margin-bottom: 8px; }
+button:not(#end-turn-btn) { width: 100%; margin: 4px 0 8px; }
+
+footer p { font-size: 0.8rem; opacity: 0.7; margin-top: 8px; }
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+  main { grid-template-columns: 1fr; }
+  aside { order-2; }
+}
