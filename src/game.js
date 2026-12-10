@@ -1,4 +1,6 @@
-// Core Game State and Engine - Enhanced with geographic map and server persistence
+// Core Game State and Engine - Enhanced with geographic map, server persistence, and Phase 3 naval support
+const mapGeneration = require('./map-generation.js');
+
 class GameEngine {
   constructor() {
     this.state = null; // Game state object
@@ -77,7 +79,12 @@ class GameEngine {
 
     // Build adjacency graph
     this.buildAdjacencyGraph(gameState);
-
+    
+    // Phase 3: Add ocean provinces for naval movement around Alaska/Hawaii coasts
+    if (mapGeneration && mapGeneration.addOceanProvinces) {
+      gameState = mapGeneration.addOceanProvinces(gameState);
+    }
+    
     return gameState;
   }
 
