@@ -45,7 +45,8 @@ function initializeNewGame() {
     aiOpponents: [],
     settings: { spawnRate: 1, maxTroopsPerDay: 5, combatModifier: 0.8 }
   };
-  generateInitialMap();
+  // Use real world geography if GeoJSON is available, otherwise fall back to approximate data
+  generateInitialMapWithRealData();
   initAI();
   
   // Register gameState with game engine
@@ -222,12 +223,12 @@ function addAdjacency() {
       const p2 = provinceList[j];
       if (!p2 || !p2.baseCenterX) continue;
 
-      // Use base center coordinates (without random offsets) for geographic adjacency
-      const dx = p1.baseCenterX - p2.baseCenterX;
-      const dy = p1.baseCenterY - p2.baseCenterY;
-      const dist = Math.sqrt(dx * dx + dy * dy);
+    // Use base center coordinates (stored in province during generation) for geographic adjacency
+    const dx = p1.x - p2.x;
+    const dy = p1.y - p2.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
 
-      if (dist < 35.0 && !p1.neighbors.includes(p2.provinceId) && !p2.neighbors.includes(p1.provinceId)) {
+    if (dist < 0.8 && !p1.neighbors.includes(p2.provinceId) && !p2.neighbors.includes(p1.provinceId)) {
         p1.neighbors.push(p2.provinceId);
         p2.neighbors.push(p1.provinceId);
       }
