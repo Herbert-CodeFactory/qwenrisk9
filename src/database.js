@@ -102,9 +102,22 @@ async function loadGameState() {
  * Create a new game session
  */
 function createNewGame() {
-  const newState = require('./state/new-game.js').createInitialState();
-  saveGameState(newState);
-  return newState;
+  // Inline state creation (state-new-game.js no longer exists)
+  const gameState = require('../map-generation.js').generateMap();
+  return {
+    id: 'GAME_' + Date.now().toString(36).toUpperCase(),
+    turn: 1,
+    day: 1,
+    gameState: 'idle',
+    settings: {
+      maxTroopsPerDay: 5,
+      combatModifier: 0.8,
+      spawnRate: 1
+    },
+    provinces: gameState.provinces || {},
+    players: [],
+    created_at: new Date().toISOString()
+  };
 }
 
 /**
