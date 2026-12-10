@@ -2,6 +2,9 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 
+// Game engine functions (combat, AI, turn logic)
+const gameEngine = require('./src/game-engine.js');
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 const BASE_DIR = '/workspace/QwenRisk9';
@@ -218,15 +221,79 @@ function broadcastState() {
 
 // REST API endpoints
 app.get('/api/game', (req, res) => {
-  res.json(gameState);
+  const serializedState = { ...gameState, provinces: {} };
+  for (const [pid, prov] of Object.entries(gameState.provinces)) {
+    serializedState.provinces[pid] = {
+      provinceId: prov.provinceId,
+      countryId: prov.countryId,
+      ownerId: prov.ownerId,
+      capital: prov.capital,
+      terrain: prov.terrain,
+      neighbors: [...(prov.neighbors || [])],
+      x: Math.round(prov.x * 100) / 100,
+      y: Math.round(prov.y * 100) / 100,
+      radius: Math.round(prov.radius || 25),
+      vertices: prov.vertices.map(v => ({ x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 })),
+      troops: prov.troops || 0
+    };
+  }
+  res.json(serializedState);
 });
 
 app.get('/api/map', (req, res) => {
-  res.json(Object.values(gameState.provinces));
+  const mapData = Object.values(gameState.provinces).map(prov => ({
+    provinceId: prov.provinceId,
+    countryId: prov.countryId,
+    ownerId: prov.ownerId,
+    capital: prov.capital,
+    terrain: prov.terrain,
+    x: Math.round(prov.x * 100) / 100,
+    y: Math.round(prov.y * 100) / 100,
+    radius: Math.round(prov.radius || 25),
+    vertices: prov.vertices.map(v => ({ x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 })),
+    troops: prov.troops || 0,
+    neighbors: [...(prov.neighbors || [])]
+  }));
+  res.json(mapData);
 });
 
 app.get('/api/players', (req, res) => {
-  res.json({ players: gameState.players });
+  res.json({ players: gameState.players || [], turn: gameState.turn });
+});
+
+app.post('/api/actions/recruit', (req, res) => {
+  const { provinceId } = req.body;
+  if (!provinceId || !gameState.provinces[provinceId]) {
+    return res.status(400).json({ error: 'Invalid province' });
+  }
+  const result = gameEngine.processPlayerRecruitment(provinceId);
+  res.json(result);
+});
+
+app.post('/api/actions/attack', (req, res) => {
+  const { attackerProvinceId, defenderProvinceId } = req.body;
+  if (!attackerProvinceId || !defenderProvinceId) {
+    return res.status(400).json({ error: 'Missing province IDs' });
+  }
+  const attacker = gameState.provinces[attackerProvinceId];
+  const defender = gameState.provinces[defenderProvinceId];
+  if (!attacker || !defender) {
+    return res.status(400).json({ error: 'Province not found' });
+  }
+  if (attacker.ownerId === defender.ownerId && attacker.ownerId) {
+    return res.status(400).json({ error: 'Cannot attack friendly territory', attacker: attacker.provinceId, defender: defender.provinceId });
+  }
+  const result = gameEngine.processPlayerAttack(attackerProvinceId, defenderProvinceId);
+  if (!result || !result.conquered) {
+    saveGameState();
+  }
+  res.json(result);
+});
+
+app.post('/api/actions/end-turn', (req, res) => {
+  const result = gameEngine.processEndTurn();
+  saveGameState();
+  res.json(result);
 });
 
 setInterval(() => {
