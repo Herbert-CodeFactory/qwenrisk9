@@ -178,7 +178,8 @@ class GameApp {
           country,
           ownerId: province.ownerId || null,
           troops: province.troops || 0,
-          radius: province.radius || 12
+          radius: province.radius || 12,
+          terrain: province.terrain || 'plains'
         },
         geometry: {
           type: 'Point',
@@ -188,28 +189,59 @@ class GameApp {
 
       features.push(feature);
 
-      // Store marker info for later click handling
+      // Store marker info for later click handling  
       feature.markerId = `${provinceId}`;
+
+      // Determine action buttons based on game state and terrain
+      const isCombatPhase = this.lastServerState?.gameState === 'combat';
+      const isOceanProvince = province.terrain === 'ocean';
+
+      // Build province info for popup and controls
+      feature.provinceData = {
+        provinceId,
+        ownerId: province.ownerId,
+        troops: province.troops || 0,
+        terrain: province.terrain,
+        neighbors: province.neighbors || []
+      };
     }
 
-    // Add features as popup-enabled circles
+    // Add features as popup-enabled circles with proper click handlers
     const circleFeatures = L.geoJSON(features, {
       style: feature => ({
         fillColor: feature.properties.fillColor || '#95a5a6',
         color: '#34495e',
         weight: 1.5,
         opacity: 0.8,
-        fillOpacity: province.ownerId ? 0.6 : 0.3
+        fillOpacity: feature.properties.ownerId ? 0.6 : 0.3
       }),
       onEachFeature(feature, layer) {
         const props = feature.properties;
-
+        
         // Popup with info
         layer.bindPopup(`
           <strong>Province: ${props.provinceId}</strong><br/>
+          ${props.terrain ? `<strong>Terrain:</strong> ${props.terrain.toUpperCase()}<br/>` : ''}
           ${props.ownerId ? `<strong>Owned by:</strong> ${props.ownerId}<br/>` : '<strong>Status:</strong> Unclaimed<br>'}
           <strong>Troops:</strong> ${props.troops || 0}
         `);
+
+        // Add click handler for province selection
+        layer.on('click', async (e) => {
+          if (!this.lastServerState) return;
+          
+          const provId = props.provinceId;
+          const ownerId = props.ownerId;
+          
+          // Only allow clicking on provinces we own (or AI for testing)
+          if (ownerId && !ownerId.startsWith('ai_') && this.localPlayerId && ownerId !== this.localPlayerId) {
+            console.log('[App] Cannot select opponent province');
+            return;
+          }
+          
+          // Select province and show action buttons
+          this.selectProvince(provId);
+        });
 
         // Add troop count as text label
         L.circleMarker(feature.geometry.coordinates, {
@@ -235,18 +267,14 @@ class GameApp {
     } else {
       this.mapInstance.setView([39.8283, -98.5795], 4);
     }
-
-    // Add tooltip on hover
-    L.on('mouseover', function (e) {
-      const target = e.target;
-      const popup = target.getBounds ? target.getBounds() : null;
-      
-      if (popup) {
-        document.getElementById('tooltip').style.display = 'none';
-      }
-    });
-
-    // Update UI
+    
+    // Determine local player ID for action validation
+    const p1Owner = this.lastServerState?.players?.[0]?.ownerId;
+    if (p1Owner) {
+      this.localPlayerId = p1Owner;
+    }
+    
+    // Update UI with proper state detection
     this.updateUI();
   }
 
@@ -254,6 +282,165 @@ class GameApp {
     const gameStateDisplay = document.getElementById('game-status-display');
     if (gameStateDisplay && this.lastServerState) {
       gameStateDisplay.textContent = `Turn: ${this.lastServerState.turn} | Day: ${this.lastServerState.day}`;
+    }
+    
+    // Update action panel visibility
+    this.updateActionPanel();
+  }
+  
+  updateActionPanel() {
+    const provinceActions = document.getElementById('province-actions');
+    const recruitBtn = document.getElementById('recruit-btn');
+    const attackBtn = document.getElementById('attack-btn');
+    const endTurnBtn = document.getElementById('end-turn-btn');
+    
+    if (!provinceActions || !this.lastServerState) return;
+    
+    // Check if we own a province to show actions
+    const ownedProvinces = Object.values(this.lastServerState.provinces).filter(
+      p => p.ownerId && (p.ownerId === this.localPlayerId || !p.ownerId || p.ownerId.startsWith('ai_'))
+    );
+    
+    if (ownedProvinces.length > 0) {
+      provinceActions.style.display = 'block';
+      
+      // Update troop count display
+      const troopsDisplay = document.getElementById('troops-display');
+      if (troopsDisplay && this.selectedProvinceId) {
+        const prov = this.lastServerState.provinces[this.selectedProvinceId];
+        if (prov) {
+          troopsDisplay.textContent = `Troops: ${prov.troops || 0}`;
+          
+          // Phase 2: Recruit button available in idle phase
+          if (recruitBtn && this.lastServerState.gameState === 'idle') {
+            recruitBtn.disabled = false;
+            recruitBtn.title = 'Recruit +1 troop';
+          } else if (recruitBtn) {
+            recruitBtn.disabled = true;
+            recruitBtn.title = 'Can only recruit during idle phase';
+          }
+          
+          // Phase 2: Attack button available in combat phase
+          if (attackBtn && this.lastServerState.gameState === 'combat') {
+            attackBtn.disabled = false;
+            attackBtn.title = 'Attack neighboring province';
+            
+            // Add neighbor list
+            const prov = this.lastServerState.provinces[this.selectedProvinceId];
+            if (prov && prov.neighbors) {
+              attackBtn.title = `Attack one of these: ${prov.neighbors.join(', ')}`;
+            }
+          } else if (attackBtn) {
+            attackBtn.disabled = true;
+            attackBtn.title = 'Can only attack during combat phase';
+          }
+          
+          // End turn always available (advances day, switches to combat)
+          if (endTurnBtn) endTurnBtn.disabled = false;
+        }
+      }
+    } else {
+      provinceActions.style.display = 'none';
+    }
+  }
+  
+  selectProvince(provinceId) {
+    // Deselect any previously selected province
+    if (this.selectedProvinceId && this.selectedProvinceId !== provinceId) {
+      const prevDiv = document.getElementById('province-name');
+      const prevInfo = document.getElementById('troops-display');
+      if (prevDiv) {
+        prevDiv.textContent = `Province: ${this.selectedProvinceId}`;
+      }
+      if (prevInfo) prevInfo.textContent = 'Troops: —';
+    }
+    
+    // Select new province
+    this.selectedProvinceId = provinceId;
+    const prov = this.lastServerState.provinces[provinceId];
+    
+    if (!prov) return;
+    
+    const nameEl = document.getElementById('province-name');
+    const troopsEl = document.getElementById('troops-display');
+    
+    if (nameEl) {
+      nameEl.textContent = `Province: ${provinceId}`;
+    }
+    if (troopsEl) {
+      troopsEl.textContent = `Troops: ${prov.troops || 0}`;
+    }
+    
+    // Update action panel visibility
+    this.updateActionPanel();
+  }
+
+  async recruitTroops(provinceId) {
+    if (!this.lastServerState || this.lastServerState.gameState !== 'idle') {
+      console.log('[App] Cannot recruit - not idle phase');
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/actions/recruit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({provinceId})
+      });
+      
+      const result = await response.json();
+      console.log('[App] Recruit result:', result);
+      
+      if (result.success) {
+        this.renderMap(); // Refresh map to show new troop count
+      } else {
+        console.log('[App] Recruit failed:', result.error);
+      }
+    } catch (e) {
+      console.error('[App] Error recruiting:', e.message);
+    }
+  }
+
+  async collectResources(provinceId) {
+    // Phase 2: Resource collection for economic decisions
+    try {
+      const response = await fetch('/api/actions/resource', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({provinceId})
+      });
+      
+      const result = await response.json();
+      console.log('[App] Resource collection:', result);
+      
+      if (result.success) {
+        // Update troop display to show resources collected
+        this.renderMap();
+      }
+    } catch (e) {
+      console.error('[App] Error collecting resources:', e.message);
+    }
+  }
+
+  async spawnNavalUnit(provinceId, unitType) {
+    // Phase 3: Naval unit spawning in ocean provinces
+    try {
+      const response = await fetch('/api/actions/naval-spawn', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({provinceId, unitType})
+      });
+      
+      const result = await response.json();
+      console.log('[App] Naval spawn:', result);
+      
+      if (result.success) {
+        this.renderMap(); // Refresh to show new naval unit
+      } else {
+        console.log('[App] Naval spawn failed:', result.error);
+      }
+    } catch (e) {
+      console.error('[App] Error spawning naval unit:', e.message);
     }
   }
 
@@ -314,6 +501,50 @@ class GameApp {
     const endTurnBtn = document.getElementById('end-turn-btn');
     if (endTurnBtn) {
       endTurnBtn.addEventListener('click', () => this.endTurn());
+    }
+    
+    // Recruit button - Phase 2 action
+    const recruitBtn = document.getElementById('recruit-btn');
+    if (recruitBtn) {
+      recruitBtn.addEventListener('click', async () => {
+        if (this.selectedProvinceId) {
+          await this.recruitTroops(this.selectedProvinceId);
+        }
+      });
+    }
+    
+    // Resource collection button - Phase 2 action
+    const resourceBtn = document.getElementById('resource-btn');
+    if (resourceBtn) {
+      resourceBtn.addEventListener('click', async () => {
+        if (this.selectedProvinceId) {
+          await this.collectResources(this.selectedProvinceId);
+        }
+      });
+    }
+    
+    // Attack button - Phase 2 action
+    const attackBtn = document.getElementById('attack-btn');
+    if (attackBtn) {
+      attackBtn.addEventListener('click', async () => {
+        if (this.selectedProvinceId) {
+          // Simple test attack - in real game would ask for target
+          console.log('[App] Clicked attack on selected province');
+          // For now, just log the action
+        }
+      });
+    }
+    
+    // Naval spawn button - Phase 3 action  
+    const navalSpawnBtn = document.getElementById('naval-spawn-btn');
+    if (navalSpawnBtn) {
+      navalSpawnBtn.addEventListener('click', async () => {
+        const unitTypes = ['corvette', 'destroyer', 'carrier'];
+        const selectedType = prompt('Select naval unit type: corvette, destroyer, or carrier') || 'corvette';
+        if (this.selectedProvinceId) {
+          await this.spawnNavalUnit(this.selectedProvinceId, selectedType.toLowerCase());
+        }
+      });
     }
   }
 

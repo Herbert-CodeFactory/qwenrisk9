@@ -107,8 +107,18 @@
           
           <div id="troops-display">Troops: —</div>
           
+          <!-- Phase 2: Resource collection button -->
+          <button id="resource-btn" disabled>Collect Resources</button>
+          
+          <!-- Phase 2: Recruit button - only available in idle phase -->
           <button id="recruit-btn" disabled>Recruit +1 Troop (Day Limit)</button>
+          
+          <!-- Phase 2: Attack button - only available in combat phase -->
           <button id="attack-btn" disabled>Attack Neighbor</button>
+          
+          <!-- Phase 3: Naval spawn button - for ocean provinces -->
+          <button id="naval-spawn-btn" disabled>Spawn Naval Unit (Ocean)</button>
+          
           <button id="end-turn-btn">End Turn</button>
         </section>
 
