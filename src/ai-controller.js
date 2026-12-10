@@ -2,46 +2,114 @@
  * QwenRisk9 AI Controller - Manages AI opponent behavior
  */
 
+// Import resource generation module for resource-aware AI decisions
+const ResourceSystem = require('../resource-generation.js');
+
+/**
+ * Get strategic province value based on resources and terrain
+ */
+function calculateProvinceStrategicValue(province) {
+  if (!province) return 0;
+  
+  let baseValue = 1.0;
+  
+  // Resource bonuses
+  const resourceBonuses = {
+    'MINERALS': 1.5,
+    'FUEL': 1.3,
+    'RARE_METALS': 2.0,
+    'TECH': 1.1
+  };
+  
+  for (const [type, value] of Object.entries(resourceBonuses)) {
+    if (province.resources && province.resources[type]) {
+      baseValue *= value ** province.resources[type];
+    }
+  }
+  
+  // Terrain bonuses/penalties
+  const terrainPenalties = {
+    'mountain': 0.9,   // Good for defense
+    'jungle': 0.8,     // Hard to traverse
+    'desert': 1.0      // Neutral
+  };
+  
+  if (province.terrain && terrainPenalties[province.terrain]) {
+    baseValue *= terrainPenalties[province.terrain];
+  }
+  
+  return baseValue;
+}
+
+/**
+ * Get best resource type for current AI strategy
+ */
+function getBestResourceForStrategy(currentStrategy) {
+  const resourcePriorities = {
+    economy: ['MINERALS', 'FUEL'],
+    offense: ['RARE_METALS'],
+    balanced: ['MINERALS', 'FUEL', 'RARE_METALS']
+  };
+  
+  const priorities = resourcePriorities[currentStrategy] || resourcePriorities.balanced;
+  return priorities[Math.floor(Math.random() * priorities.length)];
+}
+
+/**
+ * QwenRisk9 AI Controller - Manages AI opponent behavior with resource awareness
+ */
+
 const gameEngine = require('../src/game-engine.js');
 
 /**
- * Initialize AI opponents at game start
- * Each AI controls 2-4 "super-country" territories
+ * Initialize AI opponents at game start - resource-aware home territory selection
  */
 function initializeAI() {
   if (!gameState.provinces) return [];
   
-  const aiCount = Math.min(3, Math.floor(gameState.provinces.length / 40)); // ~10% of provinces per AI
+  const aiCount = Math.min(3, Math.floor(gameState.provinces.length / 40));
   const aiOpponents = [];
   
+  // Collect provinces with resources for better home territory selection
+  const resourceProvinces = Object.values(gameState.provinces).filter(
+    p => p.resources && Object.keys(p.resources).length > 0
+  );
+  
   for (let i = 0; i < aiCount; i++) {
-    // Give each AI a home territory in a strategic region
+    // Give each AI a home territory prioritizing resource-rich provinces
     let homeProvinceId = null;
     
-    // Pick first available province in reasonable geographic distribution
-    const provincesByCountry = {};
-    for (const [pid, prov] of Object.entries(gameState.provinces)) {
-      if (!prov.countryId) continue;
-      if (!provincesByCountry[prov.countryId]) {
-        provincesByCountry[prov.countryId] = [];
+    if (resourceProvinces.length > 0) {
+      // Pick from top 30% of strategic value provinces
+      const sortedProvinces = resourceProvinces.sort(
+        (a, b) => calculateProvinceStrategicValue(b) - calculateProvinceStrategicValue(a)
+      ).slice(0, Math.floor(resourceProvinces.length * 0.3));
+      
+      // Distribute AIs across different regions
+      const sortedByGeo = sortedProvinces.sort((a, b) => {
+        return (a.x - b.x) + (a.y - b.y);
+      });
+      
+      if (sortedByGeo.length > 0 && !homeProvinceId) {
+        // Pick a geographically diverse province for this AI
+        const avgX = sortedByGeo.reduce((sum, p) => sum + p.x, 0) / sortedByGeo.length;
+        const avgY = sortedByGeo.reduce((sum, p) => sum + p.y, 0) / sortedByGeo.length;
+        
+        homeProvinceId = sortedByGeo.find(p => {
+          return Math.abs(p.x - avgX) > 30 || Math.abs(p.y - avgY) > 30;
+        })?.provinceId || sortedByGeo[0].provinceId;
+      } else if (sortedByGeo.length > 0 && !homeProvinceId) {
+        homeProvinceId = sortedByGeo[0].provinceId;
       }
-      provincesByCountry[prov.countryId].push({ provinceId: pid, x: prov.x, y: prov.y });
     }
     
-    // Select 2-3 country centers per AI
-    const aiHomeCountries = Object.keys(provincesByCountry)
-      .filter(c => c.length > 1) // Skip single-letter codes like us, uk
-      .slice(i * 5, i * 5 + 3);
-    
-    for (const country of aiHomeCountries) {
-      const centerProv = provincesByCountry[country][0];
-      if (!homeProvinceId || Math.random() > 0.5 && !gameState.provinces[homeProvinceId]) {
-        homeProvinceId = centerProv.provinceId;
-        gameState.provinces[homeProvinceId].ownerId = `ai_${i}_temp`;
-        gameState.provinces[homeProvinceId].troops = 3; // Start with some troops
-      }
+    // Fallback: pick first available province
+    if (!homeProvinceId && gameState.provinces) {
+      const firstAvailableProvince = Object.values(gameState.provinces).find(
+        p => !p.ownerId || p.ownerId?.startsWith('ai_')
+      );
+      homeProvinceId = firstAvailableProvince?.provinceId;
     }
-    
     aiOpponents.push({
       id: `ai_${i}`,
       name: `${['Alpha', 'Beta', 'Gamma'][i % 3]} AI`,
@@ -74,10 +142,34 @@ function aiDecision(ai, gameContext) {
   // Check recruitment first
   const maxTroops = gameContext.settings.maxTroopsPerDay || 5;
   if (myProv.troops < maxTroops && gameContext.gameState === 'idle') {
-    return { action: 'recruit', provinceId: ai.homeProvince };
+    // Check if we have access to resource-rich provinces
+    const hasResourceAccess = myTerritories.some(
+      prov => prov.resources && Object.keys(prov.resources).length > 0
+    );
+    
+    return { 
+      action: 'recruit', 
+      provinceId: hasResourceAccess ? ai.homeProvince : ai.homeProvince,
+      useResources: hasResourceAccess 
+    };
   }
   
-  // If combat phase, attack weakest neighbor
+  // AI resource management - scavenge if needed before attacking
+  const myResourceProvinces = myTerritories.filter(
+    prov => prov.resources && Object.keys(prov.resources).length > 0
+  );
+  
+  if (myResourceProvinces.length > 0 && gameContext.gameState === 'idle') {
+    // Scavenge for better resources before expanding
+    const neededResource = getBestResourceForStrategy('balanced');
+    const lackingResources = myProv.resources && !myProv.resources[neededResource];
+    
+    if (lackingResources) {
+      return { action: 'scavenge', provinceId: ai.homeProvince };
+    }
+  }
+  
+  // If combat phase, attack weakest neighbor (resource-adjacent first)
   if (gameContext.gameState === 'combat' && myProv.neighbors) {
     let bestTarget = null;
     let weakestStrength = Infinity;
