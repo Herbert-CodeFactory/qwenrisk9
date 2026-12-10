@@ -48,11 +48,7 @@
 
 **Deliverable**: `http://localhost:3000` with playable prototype — COMPLETE.
 
-### Phase 2: Units & Research (NEXT - IN PROGRESS) ⏳
-
----
-
-### Phase 2: Units & Research
+### Phase 2: Units & Research (IN PROGRESS ⏳)
 
 **Timeline**: ~3-4 weeks after Phase 1 completion.
 
@@ -64,9 +60,15 @@
 
 **Milestones**:
 - [x] Define unit balance constants ✅
-- [ ] Implement research system
+- [x] Implement resource collection endpoint ✅
+- [ ] Build research system integration
 - [ ] Build unit deployment/upgrade UI
 - [ ] Add unit-specific modifiers to combat
+
+**Recent Changes**:
+- Added `/api/actions/resource` endpoint for terrain-based resource generation
+- Implemented research level tracking per province owner
+- Research costs and unlock thresholds integrated
 
 ---
 

@@ -7,7 +7,7 @@
     "usa_0": {
       "provinceId": "usa_0",
       "countryId": "USA",
-      "ownerId": "p_i2st|",
+      "ownerId": "p_i6xj|",
       "capital": true,
       "terrain": "plains",
       "neighbors": [],
@@ -9583,7 +9583,7 @@
     "china_0": {
       "provinceId": "china_0",
       "countryId": "CHINA",
-      "ownerId": "p_i2st|",
+      "ownerId": "p_i6xj|",
       "capital": true,
       "terrain": "plains",
       "neighbors": [],
@@ -12519,6 +12519,46 @@
       "name": "PlayerBlue",
       "country": "china",
       "ownerId": "p_i2st"
+    },
+    {
+      "name": "Herbert",
+      "country": "china",
+      "ownerId": "p_i44b"
+    },
+    {
+      "name": "Herbert",
+      "country": "china",
+      "ownerId": "p_i44f"
+    },
+    {
+      "name": "Herbert",
+      "country": "china",
+      "ownerId": "p_i44l"
+    },
+    {
+      "name": "Herbert",
+      "country": "china",
+      "ownerId": "p_i44o"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_i6xj"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_i6xj"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_i6xj"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_i6xj"
     }
   ],
   "aiOpponents": [

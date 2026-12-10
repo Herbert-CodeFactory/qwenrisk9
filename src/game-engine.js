@@ -6,6 +6,9 @@
 // Import unit system definitions
 const Units = require('./unit-system.js');
 
+// Import resource generation module
+const ResourceSystem = require('./resource-generation.js');
+
 // Access global gameState from server via global.gameStateObj
 function getGameState() {
   return typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
@@ -27,6 +30,11 @@ module.exports = {
   processPlayerRecruitment,
   processPlayerAttack,
   spawnNavalUnit,
+  
+  // Research and resource methods
+  getProvinceResearchLevel,
+  addProvinceResearch,
+  maxGlobalResearch: 15,
 };
 
 /**
@@ -504,6 +512,70 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
     
     return result;
   }
+}
+
+/**
+ * Get research level for a province owner
+ * Parses ownerId to extract research level if present
+ */
+function getProvinceResearchLevel(provinceId) {
+  const province = getGameState().provinces[provinceId];
+  if (!province) return 0;
+  
+  const ownerId = province.ownerId || '';
+  const parts = ownerId.split('|');
+  
+  // Research level is in format: playerX|research:N
+  for (let i = 1; i < parts.length; i++) {
+    const part = parts[i];
+    if (part.startsWith('research:')) {
+      return parseInt(part.replace('research:', '')) || 0;
+    }
+  }
+  
+  // Default research level is 1
+  return 1;
+}
+
+/**
+ * Add research points to a province owner
+ */
+function addProvinceResearch(provinceId, amount) {
+  const province = getGameState().provinces[provinceId];
+  if (!province) return false;
+  
+  let currentLevel = getProvinceResearchLevel(provinceId);
+  
+  // Don't exceed max research level
+  const maxLevel = module.exports.maxGlobalResearch || 15;
+  if (currentLevel + amount >= maxLevel) {
+    currentLevel = maxLevel;
+  } else {
+    currentLevel += amount;
+  }
+  
+  // Update ownerId with new research level
+  const parts = (province.ownerId || '').split('|');
+  let baseOwner = parts[0] || '';
+  let unitData = parts.slice(1).join('|') || '';
+  
+  // Check if research field exists, update or create it
+  const researchIndex = parts.findIndex(p => p.startsWith('research:'));
+  if (researchIndex >= 0) {
+    // Update existing research field
+    parts[researchIndex] = `research:${currentLevel}`;
+  } else {
+    // Add new research field after unit data
+    if (parts.length > 0 && !parts[parts.length - 1].startsWith('research:')) {
+      parts.push(`research:${currentLevel}`);
+    } else {
+      parts.push(`research:${currentLevel}`);
+    }
+  }
+  
+  province.ownerId = [baseOwner, ...parts.filter(p => p)].join('|');
+  
+  return currentLevel;
 }
 
 /**
