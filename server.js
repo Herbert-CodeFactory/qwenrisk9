@@ -182,6 +182,8 @@ function generateInitialMap() {
         neighbors: [],
         x: center.x + (Math.random() - 0.5) * radius,
         y: center.y + (Math.random() - 0.5) * radius,
+        baseCenterX: center.x,
+        baseCenterY: center.y,
         vertices: polygonPoints,
         troops: 0
       };
@@ -214,17 +216,18 @@ function addAdjacency() {
   
   for (let i = 0; i < provinceList.length; i++) {
     const p1 = provinceList[i];
-    if (!p1) continue;
+    if (!p1 || !p1.baseCenterX) continue;
 
     for (let j = i + 1; j < provinceList.length; j++) {
       const p2 = provinceList[j];
-      if (!p2) continue;
+      if (!p2 || !p2.baseCenterX) continue;
 
-      const dx = p1.x - p2.x;
-      const dy = p1.y - p2.y;
+      // Use base center coordinates (without random offsets) for geographic adjacency
+      const dx = p1.baseCenterX - p2.baseCenterX;
+      const dy = p1.baseCenterY - p2.baseCenterY;
       const dist = Math.sqrt(dx * dx + dy * dy);
 
-      if (dist < 0.35 && !p1.neighbors.includes(p2.provinceId) && !p2.neighbors.includes(p1.provinceId)) {
+      if (dist < 35.0 && !p1.neighbors.includes(p2.provinceId) && !p2.neighbors.includes(p1.provinceId)) {
         p1.neighbors.push(p2.provinceId);
         p2.neighbors.push(p1.provinceId);
       }
