@@ -91,6 +91,12 @@ function generateInitialMapWithRealData() {
   const countries = loadCountryData();
   const provinces = {};
   
+  // Check if GeoJSON loaded successfully or has data
+  if (!countries || Object.keys(countries).length === 0) {
+    console.warn('Using approximate geography - GeoJSON data not available');
+    return loadApproximateData();
+  }
+  
   // Use a grid-based projection to fit world on normalized coordinate system
   const WORLD_WIDTH = 300;
   const WORLD_HEIGHT = 180;
