@@ -2,10 +2,12 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 
-// Game engine functions (combat, AI, turn logic)
+// Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
 
 const app = express();
+
+let aiOpponents = [];
 const PORT = process.env.PORT || 3000;
 const BASE_DIR = '/workspace/QwenRisk9';
 const STATE_FILE = path.join(BASE_DIR, 'game-state.json');
@@ -19,7 +21,6 @@ function loadGameState() {
   try {
     if (fs.existsSync(STATE_FILE)) {
       gameState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
-      console.log('Loaded existing game state');
     } else {
       initializeNewGame();
     }
@@ -31,7 +32,6 @@ function loadGameState() {
 
 function saveGameState() {
   fs.writeFileSync(STATE_FILE, JSON.stringify(gameState, null, 2));
-  console.log('Game state saved');
 }
 
 function initializeNewGame() {
@@ -39,13 +39,22 @@ function initializeNewGame() {
     id: 'GAME_' + Date.now().toString(36).toUpperCase(),
     turn: 0,
     day: 1,
-    gameState: 'idle',
+    gameState: 'setup', // setup -> idle -> combat
     provinces: {},
     players: [],
+    aiOpponents: [],
     settings: { spawnRate: 1, maxTroopsPerDay: 5, combatModifier: 0.8 }
   };
   generateInitialMap();
-  saveGameState();
+  initAI();
+  
+  // Register gameState with game engine
+  gameEngine.setGameState(gameState);
+  
+  // Initial game state is setup, then automatically goes to idle for recruitment
+  if (gameState.gameState === 'setup') {
+    gameState.gameState = 'idle';
+  }
 }
 
 function generateInitialMap() {
@@ -141,13 +150,10 @@ function generateInitialMap() {
     { code: 'south_korea', x: 0.94, y: 0.39 }
   ];
 
-  gameState.provinces = {};
-  let idCounter = 0;
-
   for (const center of countryCenters) {
     const countryId = center.code;
     for (let i = 0; i < 4; i++) {
-      const provinceId = `${countryId}_${idCounter++}`;
+      const provinceId = `${countryId}_${i}`;
       const radius = 18 + Math.random() * 10;
       const numVertices = 4 + Math.floor(Math.random() * 2);
 
@@ -182,8 +188,25 @@ function generateInitialMap() {
     }
   }
 
-  // Add adjacency relationships
   addAdjacency();
+}
+
+function initAI() {
+  const aiCount = Math.min(3, Math.floor(Object.keys(gameState.provinces).length / 40));
+  console.log('Initializing', aiCount, 'AI opponents');
+  
+  for (let i = 0; i < aiCount * 2; i++) {
+    const emptyProv = Object.values(gameState.provinces).find(p => !p.ownerId);
+    if (emptyProv) {
+      emptyProv.ownerId = `ai_${i}`;
+      emptyProv.troops = Math.floor(Math.random() * 3) + 1;
+      aiOpponents.push({ id: `ai_${i}`, homeProvince: emptyProv.provinceId });
+    } else {
+      break;
+    }
+  }
+  
+  gameState.aiOpponents = aiOpponents;
 }
 
 function addAdjacency() {
@@ -215,10 +238,6 @@ function addAdjacency() {
   }
 }
 
-function broadcastState() {
-  // HTTP-based multiplayer through API endpoints
-}
-
 // REST API endpoints
 app.get('/api/game', (req, res) => {
   const serializedState = { ...gameState, provinces: {} };
@@ -237,6 +256,15 @@ app.get('/api/game', (req, res) => {
       troops: prov.troops || 0
     };
   }
+  
+  const aiInfo = gameState.aiOpponents ? gameState.aiOpponents.map(ai => ({
+    id: ai.id,
+    name: ai.id,
+    homeProvince: ai.homeProvince,
+    territories: Object.values(gameState.provinces).filter(p => p.ownerId === ai.id)
+  })) : [];
+  
+  serializedState.aiOpponents = aiInfo;
   res.json(serializedState);
 });
 
@@ -254,11 +282,73 @@ app.get('/api/map', (req, res) => {
     troops: prov.troops || 0,
     neighbors: [...(prov.neighbors || [])]
   }));
+  
   res.json(mapData);
 });
 
 app.get('/api/players', (req, res) => {
-  res.json({ players: gameState.players || [], turn: gameState.turn });
+  const playersInfo = gameState.players.map(p => ({
+    name: p.name,
+    ownerId: p.ownerId,
+    country: p.country
+  }));
+  
+  if (gameState.aiOpponents) {
+    playersInfo.push(...gameState.aiOpponents.map(ai => ({ 
+      name: ai.id,
+      ownerId: ai.id,
+      difficulty: 'medium'
+    })));
+  }
+  
+  res.json({ players: playersInfo, turn: gameState.turn });
+});
+
+app.get('/api/join', (req, res) => {
+  const player = req.body;
+  if (!player?.name || !player?.country) {
+    return res.status(400).json({ error: 'Missing name and country' });
+  }
+  
+  gameState.players.push({
+    name: player.name,
+    country: player.country,
+    ownerId: `p_${Date.now().toString(36).substr(2,4)}`
+  });
+  
+  const homeProv = Object.values(gameState.provinces).find(p => p.countryId === player.country && p.capital);
+  if (homeProv) {
+    homeProv.ownerId = gameState.players[gameState.players.length - 1].ownerId;
+    homeProv.troops = 2;
+  }
+  
+  saveGameState();
+  res.json({ success: true, player });
+});
+
+app.post('/api/start-game', (req, res) => {
+  const p1Name = req.body.player1Name || 'Player Red';
+  const p1Country = req.body.player1Country || 'usa';
+  const p2Name = req.body.player2Name || 'Player Blue';
+  const p2Country = req.body.player2Country || 'china';
+  
+  gameState.players = [];
+  gameState.aiOpponents.forEach(ai => {
+    Object.keys(gameState.provinces).forEach(pid => {
+      if (gameState.provinces[pid].ownerId?.startsWith('ai_')) {
+        delete gameState.provinces[pid].ownerId;
+      }
+    });
+  });
+  
+  gameState.players.push({ name: p1Name, country: p1Country, ownerId: `p_${Date.now().toString(36).substr(2,4)}` });
+  gameState.players.push({ name: p2Name, country: p2Country, ownerId: `p_${Date.now().toString(36).substr(2,4)}` });
+  
+  gameState.aiOpponents = aiController.initializeAI();
+  gameState.gameState = 'idle';
+  
+  saveGameState();
+  res.json({ success: true, turn: 0 });
 });
 
 app.post('/api/actions/recruit', (req, res) => {
@@ -291,7 +381,7 @@ app.post('/api/actions/attack', (req, res) => {
 });
 
 app.post('/api/actions/end-turn', (req, res) => {
-  const result = gameEngine.processEndTurn();
+  const result = gameEngine.endTurn();
   saveGameState();
   res.json(result);
 });
@@ -311,6 +401,8 @@ app.listen(PORT, () => {
   console.log('  - GET /api/game - Full game state');
   console.log('  - GET /api/map - Province data for rendering');
   console.log('  - GET /api/players - Active players');
+  console.log('  - POST /api/join - Player joins game');
+  console.log('  - POST /api/start-game - Initialize new game with players');
   console.log('State file:', STATE_FILE);
 });
 

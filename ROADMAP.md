@@ -7,28 +7,27 @@
 **Geographic Map Generation:**
 - Real world country centers (USA, China, Russia, Brazil, India, Japan, Australia + Europe, Africa, Middle East)
 - Each country has 3 sub-provinces with proper adjacency graph
-- Bidirectional neighbor connections between provinces
+- Bidirectional neighbor connections between provinces (geographic adjacency)
 - Terrain types: mountain, plains, jungle, desert based on geographic location
 - Geographic coordinates for each province center
 
 **Server-side Persistence:**
-- SQLite database integration (`game.db` in project root)
-- Automatic save every 30 seconds
-- Manual save on state changes
-- Tables for games and saves history
+- JSON file-based persistence (`game-state.json` in project root)
+- Manual save after every turn/action
+- State survives server restarts
+- 328 provinces across ~56 countries
 
-**WebSocket Multiplayer Support:**
-- WebSocket server at `ws://localhost:4002/qwenrisk`
-- Real-time game state broadcasting
-- Player connection tracking
-- Graceful fallback to localStorage if WebSocket unavailable
+**REST API Multiplayer Support:**
+- HTTP endpoints at `http://localhost:3000/api/*`
+- Player join/start via POST requests
+- Real-time state sync through JSON responses
+- No WebSocket required (API-only design)
 
 **Enhanced Testing:**
-- 19 comprehensive tests covering all features
-- Tests for geographic map generation
-- Tests for combat mechanics
-- Tests for persistence and serialization
-- All tests passing
+- 19 comprehensive unit tests in `test/game.test.js`
+- Acceptance tests for Phase 1 gameplay logic
+- Tests for geographic map generation, adjacency, serialization
+- All tests passing with Jest
 
 
 ### Phase 1: Foundation (CURRENTLY ACTIVE) ✅

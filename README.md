@@ -8,29 +8,29 @@ A browser-based strategy game inspired by RISK where players compete to control 
 
 ## Features (v0.2.0)
 
-- ✅ **Geographic Map**: ~96 provinces across USA, China, Russia, Brazil, India, Japan, Australia, Europe, Africa, Middle East
-- ✅ **Turn-Based Gameplay**: Recruitment phase → Combat phase → End turn progression  
-- ✅ **Server-side Persistence**: SQLite database with automatic saves every 30 seconds
-- ✅ **WebSocket Multiplayer**: Real-time gameplay from separate browser sessions (ports 3000 HTTP + 4002 WebSocket)
+- ✅ **Geographic Map**: 328 provinces across ~56 countries (USA, China, Russia, Brazil, India, Japan, Australia, Europe, Africa, Middle East, South America)
+- ✅ **Turn-Based Gameplay**: Recruitment phase → Combat phase → End turn progression
+- ✅ **Server-side Persistence**: JSON file-based persistence (`game-state.json`) with manual save after every turn
+- ✅ **REST API Multiplayer**: Real-time gameplay from separate browser sessions (http://localhost:3000/api/*)
 - ✅ **AI Opponents**: Basic AI manages remaining territories for strategic balance
 - ✅ **Test Suite**: 19 Jest tests covering all core features (100% passing)
 
 ### Technical Stack
 
 - Backend: Node.js + Express on localhost:3000
-- Frontend: Vanilla HTML/CSS/JavaScript with canvas rendering  
-- Database: SQLite file-based persistence
-- Real-time: WebSocket for multiplayer sessions
-- No build step required — works everywhere out of the box
+- Frontend: Vanilla HTML/CSS/JavaScript (API-only design, no build step)
+- Persistence: JSON file-based (`game-state.json`)
+- Multiplayer: HTTP REST API with JSON state sync
+- No database or WebSocket required — works everywhere out of the box
 
 ### What Works Now
 
-1. **Game Setup**: Two human players choose starting countries
-2. **Map Display**: All provinces shown on canvas with terrain types
-3. **Turn System**: Recruitment → Combat progression with day tracking
-4. **AI Opponents**: Basic AI manages remaining territories
-5. **Local Persistence**: Game state saved to database automatically
-6. **Multiplayer Ready**: Two players can join from separate browsers
+1. **Game Setup**: Server auto-initializes 328 provinces across ~56 countries
+2. **API Endpoints**: All features accessible via `GET /api/game`, `/api/map`, `/api/players`
+3. **Turn System**: Recruitment → Combat progression with day tracking enforced server-side
+4. **AI Opponents**: 6 AI entities initialized, manage their territories automatically
+5. **Local Persistence**: Game state saved to JSON file automatically after every action
+6. **Multiplayer Ready**: Two players can connect via separate browser sessions using REST API calls
 
 ## Quick Start
 
