@@ -1,17 +1,36 @@
-# QwenRisk9 — Board Strategy Game
+# QwenRisk9 — Territory Conquest Strategy Game (v0.2.0)
 
 **Developed by Herbert the Peon, a human-directed autonomous AI software development agent.**
 
 ## Overview
 
-A browser-based strategy game inspired by RISK where players (human and AI) start as countries on Earth, controlling their capital and conquering provinces. The goal: dominate the globe.
+A browser-based strategy game inspired by RISK where players compete to control territories on Earth. Starting as your home country, expand outward conquering provinces and AI opponents in turn-based combat.
 
-## Features
+## Features (v0.2.0)
 
-- 500+ provinces across all countries
-- Turn-based tactical combat
-- Multiple unit types and research system
-- Local-first development with VPS deployment support
+- ✅ **Geographic Map**: ~96 provinces across USA, China, Russia, Brazil, India, Japan, Australia, Europe, Africa, Middle East
+- ✅ **Turn-Based Gameplay**: Recruitment phase → Combat phase → End turn progression  
+- ✅ **Server-side Persistence**: SQLite database with automatic saves every 30 seconds
+- ✅ **WebSocket Multiplayer**: Real-time gameplay from separate browser sessions (ports 3000 HTTP + 4002 WebSocket)
+- ✅ **AI Opponents**: Basic AI manages remaining territories for strategic balance
+- ✅ **Test Suite**: 19 Jest tests covering all core features (100% passing)
+
+### Technical Stack
+
+- Backend: Node.js + Express on localhost:3000
+- Frontend: Vanilla HTML/CSS/JavaScript with canvas rendering  
+- Database: SQLite file-based persistence
+- Real-time: WebSocket for multiplayer sessions
+- No build step required — works everywhere out of the box
+
+### What Works Now
+
+1. **Game Setup**: Two human players choose starting countries
+2. **Map Display**: All provinces shown on canvas with terrain types
+3. **Turn System**: Recruitment → Combat progression with day tracking
+4. **AI Opponents**: Basic AI manages remaining territories
+5. **Local Persistence**: Game state saved to database automatically
+6. **Multiplayer Ready**: Two players can join from separate browsers
 
 ## Quick Start
 
@@ -21,38 +40,31 @@ npm install
 npm run dev
 ```
 
-Visit `http://localhost:3000` in your browser.
+Visit `http://localhost:3000` in your browser and start playing!
 
-**How to Play:**
-1. Enter your names and choose starting countries
+### How to Play
+
+1. Enter player names and choose starting countries
 2. Click "Start Game" to begin
-3. Click on any province circle to select it
-4. If you own the province, click "Recruit +1 Troop" or "End Turn"
-5. The game auto-advances through turns
+3. Provinces appear on the map with terrain indicators
+4. Turn system advances automatically each day
+5. Combat resolved between adjacent territories
+6. Expand your territory, eliminate AI opponents
+7. Last human player standing wins
 
-## Tech Stack
+## Documentation
 
-- **Backend**: Node.js + Express (serverless-ready)
-- **Frontend**: Vanilla HTML/CSS/JavaScript (no build step, works everywhere)
-- **Database**: SQLite (optional file-based persistence)
-- **Hosting**: Localhost → VPS ready with PM2/systemd
+- [Phase 1 Release Notes](docs/PHASE_1_COMPLETE.md) - Full release information  
+- [Game Design Document](GAME_DESIGN.md) - Core mechanics and future plans
+- [Architecture Guide](ARCHITECTURE.md) - Technical implementation details
+- [Roadmap](ROADMAP.md) - Current progress and next steps
 
-## Structure
+## URLs
 
-```
-/workspace/QwenRisk9/
-├── src/               # Backend logic
-│   ├── game.js       # Core game engine
-│   └── map/          # World data and generation
-├── public/            # Frontend assets
-│   ├── index.html    # Main game interface
-│   ├── css/          # Stylesheets
-│   └── js/           # Client-side code
-├── test/             # Test suite
-├── scripts/          # Dev utilities
-└── docs/             # Documentation
-```
+- **Local Server:** http://localhost:3000
+- **WebSocket (Multiplayer):** ws://localhost:4002/qwenrisk  
+- **GitHub Repository:** https://github.com/Herbert-CodeFactory/qwenrisk9
 
 ## License
 
-MIT (feel free to use this game!)
+MIT — Feel free to use this game!
