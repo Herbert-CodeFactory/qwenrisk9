@@ -1,0 +1,128 @@
+# Roadmap & Milestones
+
+## Current Status: Pre-Implementation
+
+### Phase 1: Foundation (Current Sprint)
+
+**Goal**: Playable prototype with basic mechanics on localhost.
+
+| Milestone | Target | Status |
+|-----------|--------|--------|
+| Project scaffolding | Now ✅ | Complete |
+| Architecture doc written | Now ✅ | Complete |
+| Map data structure defined | Phase 1 | In progress |
+| Basic game engine (turn loop) | Week 2 | Pending |
+| HTML UI for map display | Week 2-3 | Pending |
+| Combat system | Week 3-4 | Pending |
+| Two-player local mode | Week 4 | Pending |
+
+**Deliverable**: `http://localhost:3000` with playable prototype.
+
+---
+
+### Phase 2: Units & Research
+
+**Timeline**: ~3-4 weeks after Phase 1 completion.
+
+**Features**:
+- Multiple unit types (infantry, cavalry, artillery, naval)
+- Research tree UI and logic
+- Unit counters in territory
+
+**Milestones**:
+- [ ] Define unit balance constants
+- [ ] Implement research system
+- [ ] Build unit deployment/upgrade UI
+- [ ] Add unit-specific modifiers to combat
+
+---
+
+### Phase 3: Naval & Special Mechanics
+
+**Timeline**: ~4 weeks after Phase 2.
+
+**Features**:
+- Ocean provinces and naval units
+- Ship movement/attack mechanics
+- Supply lines and logistics
+- Historical event system
+
+---
+
+### Phase 4: Polish & Optimization
+
+**Timeline**: After core gameplay is fun.
+
+**Work**:
+- Performance profiling (map rendering under 200ms)
+- Accessibility improvements
+- UI polish and animations
+- Playtesting with partner for balance tuning
+
+---
+
+## Testing Strategy
+
+### Unit Tests
+```bash
+npm test              # Run test suite
+```
+
+### Manual Testing Checklist
+Before each commit to GitHub:
+- [ ] Map loads correctly
+- [ ] Two players can spawn in same session
+- [ ] Turn loop advances properly
+- [ ] Combat resolves as expected
+- [ ] No console errors or crashes
+
+### Playtest Protocol
+1. Localhost deployment on developer machine
+2. Partner plays against 3 different AI difficulties
+3. Log balance issues (spawns too fast/weak, combat too easy/hard)
+4. Adjust constants and re-test
+5. Commit only after balance feels "fair"
+
+---
+
+## Documentation Updates
+
+- [ ] README.md — Update with current features and install instructions
+- [ ] GAME_DESIGN.md — Add implemented features section
+- [ ] ARCHITECTURE.md — Update with actual tech choices made
+- [ ] ROADMAP.md — This file; update progress regularly
+
+---
+
+## GitHub Workflow
+
+```bash
+# After completing a milestone
+git add .
+git commit -m "Describe what was built and why"
+git push origin main
+
+# Tag releases
+git tag -a v0.1.0 -m "Phase 1 prototype complete"
+git push origin --tags
+```
+
+---
+
+## Risk Assessment
+
+| Risk | Probability | Impact | Mitigation |
+|------|-------------|--------|------------|
+| Map data too complex to generate | Medium | High | Start with simplified GeoJSON, fallback to procedural generation |
+| Combat system unbalanced | High | Medium | Extensive playtesting phase before "finalizing" |
+| AI too predictable | High | Low | Add randomization from day one; multiple decision trees |
+| UI doesn't scale to many provinces | Low | High | Use canvas rendering instead of DOM elements for Phase 1+ |
+
+---
+
+## Notes
+
+- Keep code simple and readable over clever optimization in Phase 1.
+- Design with serverless in mind (Express is already compatible).
+- Don't worry about perfect balance — iterate through playtesting.
+- Push to GitHub even if not feature-complete — "works-in-progress" is fine.
