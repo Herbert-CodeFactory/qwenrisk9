@@ -139,7 +139,26 @@
     </footer>
   </div>
 
+  <!-- Load game engine scripts after Leaflet CSS/JS -->
   <script src="/js/game-engine.js"></script>
   <script src="/js/app.js"></script>
-</body>
-</html>
+
+  <!-- Initialize Game Engine after all dependencies load -->
+  <script>
+    // Wait for DOMContentLoaded then initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        console.log('[QwenRisk9] App initializing...');
+      
+        const engine = new GameEngine();
+        window.app = new window.GameEngine.App(engine);
+        await window.app.init();
+      
+        console.log('[QwenRisk9] App initialized successfully');
+      } catch (e) {
+        console.error('[QwenRisk9] Initialization error:', e.message, e.stack);
+      }
+    });
+  </script>
+  </body>
+  </html>
