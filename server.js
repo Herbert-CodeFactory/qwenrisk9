@@ -4,6 +4,7 @@ const fs = require('fs');
 
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
+const mgen = require('./src/map-generation.js'); // Real world geography with GeoJSON support
 
 const app = express();
 
@@ -45,8 +46,17 @@ function initializeNewGame() {
     aiOpponents: [],
     settings: { spawnRate: 1, maxTroopsPerDay: 5, combatModifier: 0.8 }
   };
+  
   // Use real world geography if GeoJSON is available, otherwise fall back to approximate data
-  generateInitialMapWithRealData();
+  const useRealGeography = typeof mgen === 'object' && mgen.generateInitialMapWithRealData;
+  if (useRealGeography) {
+    const mapData = mgen.generateInitialMapWithRealData();
+    console.log(`Loaded ${mapData ? Object.keys(mapData || {}).length : 0} provinces from GeoJSON`);
+  } else {
+    generateInitialMap();
+    console.warn('Using approximate geography - GeoJSON data not available');
+  }
+  
   initAI();
   
   // Register gameState with game engine
