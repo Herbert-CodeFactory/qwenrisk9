@@ -588,5 +588,68 @@ module.exports = {
   recruitmentPhase,
   processPlayerRecruitment,
   processPlayerAttack,
-  spawnNavalUnit
+  spawnNavalUnit,
+  
+  // Research system integration (Phase 2 Milestone)
+  getProvinceResearchLevel,
+  addProvinceResearch,
+  
+  /**
+   * Calculate research points to accumulate from resource collection
+   */
+  calculateResourceResearch: function(province, resources) {
+    if (!province || !resources) return 0;
+    
+    // Research cost formula: base + terrain bonus
+    const terrainBonus = {
+      mountain: 1.3, jungle: 1.5, plains: 1.2, desert: 1.1, coast: 1.4, ocean: 1.6
+    }[province.terrain || 'plains'];
+    
+    // Resources convert to research points (scaled down for progression)
+    const totalResources = 
+      (resources.minerals || 0) * 0.1 +
+      (resources.fuel || 0) * 0.15 +
+      (resources.rare_metals || 0) * 0.2 +
+      (resources.tech || 0);
+    
+    const researchEarned = Math.floor(totalResources * terrainBonus / 1.5);
+    
+    // Minimum 1 research point per resource collection action
+    return Math.max(1, researchEarned);
+  },
+  
+  /**
+   * Unlock unit based on research level
+   */
+  getAvailableUpgrades: function(researchLevel) {
+    const unlocks = [];
+    const UNIT_TYPES = require('./unit-system.js').UNIT_TYPES;
+    
+    // Define unlock thresholds for each unit type
+    const unlockThresholds = {
+      infantry: { level: 2, count: 3 },   // Unlock at research 2
+      cavalry: { level: 3, count: 4 },
+      artillery: { level: 5, count: 2 },
+      tank: { level: 8, count: 1 },
+      airDefense: { level: 10, count: 1 },
+      corvette: { level: 6, count: 1 },   // Naval units
+      destroyer: { level: 9, count: 1 },
+      carrier: { level: 12, count: 0 }    // Requires ocean province
+    };
+    
+    for (const [unitId, config] of Object.entries(unlockThresholds)) {
+      if (researchLevel >= config.level && UNIT_TYPES[unitId]) {
+        const typeName = UNIT_TYPES[unitId].id;
+        unlocks.push({ 
+          typeId: unitId,
+          name: typeName,
+          count: Math.min(config.count, (researchLevel - config.level) + 1)
+        });
+      }
+    }
+    
+    return unlocks.length ? unlocks : [];
+  },
+  
+  maxGlobalResearch: 15
 };
