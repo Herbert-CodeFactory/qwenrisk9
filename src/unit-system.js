@@ -297,8 +297,132 @@ const BALANCE = {
 };
 
 /**
- * Export module
+ * Resource Types and Generation (Phase 2 Integration)
+ * From GAME_DESIGN.md: Terrain-based resource generation with MINERALS, FUEL, RARE_METALS, TECH
  */
+const RESOURCES = {
+  // Resource types available in terrain
+  types: {
+    MINERALS: 'minerals',       // Industrial resources for production
+    FUEL: 'fuel',               // Energy resources for naval/air units
+    RARE_METALS: 'rare_metals', // Advanced tech components
+    TECH: 'tech'                // Research advancement points
+  },
+  
+  // Terrain resource yields per turn (multiplied by province size)
+  terrainYields: {
+    mountain:   { minerals: 3, fuel: 2, rare_metals: 2, tech: 1 },
+    jungle:     { minerals: 2, fuel: 4, rare_metals: 3, tech: 1 },
+    desert:     { minerals: 1, fuel: 5, rare_metals: 1, tech: 0 },
+    plains:     { minerals: 4, fuel: 2, rare_metals: 1, tech: 0 },
+    ocean:      { minerals: 3, fuel: 6, rare_metals: 2, tech: 1 },
+    coast:      { minerals: 5, fuel: 7, rare_metals: 3, tech: 2 }
+  },
+  
+  // Resource research costs (scaled with difficulty)
+  researchCosts: {
+    mining:   10,   // Unlocks MINERALS resource generation
+    oilTech:  25,   // Unlocks FUEL from coastal/ocean provinces
+    metallurgy: 50, // Unlocks RARE_METALS extraction
+    science: 100    // Unlocks TECH research points
+  },
+  
+  // Research progression unlocks resources progressively
+  resourceUnlockOrder: [
+    { level: 0, resources: ['minerals'] },       // Start with basic minerals
+    { level: 1, resources: ['minerals', 'fuel'] },     // Industrialization era
+    { level: 2, resources: ['minerals', 'fuel', 'rare_metals'] },   // Modern era
+    { level: 3, resources: ['all'] }              // Future tech unlocked
+  ]
+};
+
+/**
+ * Research system with tech points and unlock progression
+ */
+const RESEARCH = {
+  /**
+   * Global research state (per province or global)
+   */
+  maxLevel: 15,
+  startingLevel: 0,
+  
+  /**
+   * Calculate tech level cost based on current level (exponential scaling)
+   */
+  getCost(currentLevel, baseCost = 10) {
+    return Math.floor(baseCost * Math.pow(1.35, currentLevel - 1));
+  },
+  
+  /**
+   * Get available upgrades based on current research level
+   */
+  getAvailableUpgrades(currentLevel) {
+    // Each unit type becomes available at different tech thresholds
+    const unitAvailability = {
+      infantry:    0,   // Always available
+      cavalry:     1,   // Available after tech level 1
+      artillery:   2,   // Available after tech level 2
+      tank:        4,   // Heavy armor requires tech 4+
+      airborne:    6,   // Advanced mobility at tech 6+
+      corvette:    3,   // Naval requires tech 3+ (Phase 3)
+      destroyer:   5,
+      carrier:     8
+    };
+    
+    return Object.keys(unitAvailability).filter(type => 
+      unitAvailability[type] <= currentLevel
+    );
+  },
+  
+  /**
+   * Get research progression for a specific unit type
+   */
+  getTechProgression(unitId, currentLevel) {
+    const availability = RESEARCH.getAvailableUpgrades(currentLevel);
+    const unlockedLevel = Math.min(currentLevel, unitAvailability[unitId] || currentLevel);
+    
+    return {
+      available: availability.includes(unitId),
+      currentLevel: unlockedLevel,
+      maxLevel: 3,
+      nextCost: RESEARCH.getCost(unlockedLevel + 1)
+    };
+  },
+  
+  /**
+   * Get total research points earned (for tech tree progression)
+   */
+  calculateTechPoints(level) {
+    // Each level gives diminishing returns for research progress
+    const basePoints = 50;
+    const decayFactor = 1.2;
+    return Math.floor(basePoints * decayFactor ** (level - 1));
+  },
+  
+  /**
+   * Get tech points value from resources generated in this turn
+   */
+  calculateResourceToTechConversion(resources) {
+    // Conversion rates: how resource generation translates to tech points
+    const conversionRates = {
+      minerals: 0.5,   // Slow conversion
+      fuel: 0.3,
+      rare_metals: 0.7,
+      tech: 1.0
+    };
+    
+    let totalTechValue = 0;
+    for (const [type, amount] of Object.entries(resources)) {
+      if (RESOURCES.types[type]) {
+        const rate = conversionRates[type] || 0.5;
+        totalTechValue += amount * rate;
+      }
+    }
+    
+    return Math.floor(totalTechValue);
+  }
+};
+
 exports = {
   UNIT_TYPES,
   GROUND_UNITS,
@@ -306,6 +430,8 @@ exports = {
   TECH_TREE,
   GLOBAL_RESEARCH,
   BALANCE,
+  RESOURCES,
+  RESEARCH,
   
   /**
    * Get unit properties for a given province state

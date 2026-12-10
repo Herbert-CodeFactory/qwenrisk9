@@ -30,7 +30,7 @@ class App {
         provinces: this.engine.provinces || {},
         players: this.engine.players || []
       };
-    })();
+    });
     
     if (this.gameApp) {
       this.gameApp.lastServerState = gameState;
@@ -56,6 +56,52 @@ class App {
     }
     
     console.log('[QwenRisk9] App initialized successfully');
+    
+    // Set up form submission handler for joining game
+    const startGameBtn = document.getElementById('start-game-btn');
+    if (startGameBtn) {
+      startGameBtn.addEventListener('click', async () => {
+        console.log('[App] Starting game with player info...');
+        
+        const p1Name = document.getElementById('player-name-1').value.trim() || 'Anonymous';
+        const p1Country = document.querySelector('#player-country-1 option:checked')?.value || 'usa';
+        
+        // POST to /api/join to register first player
+        try {
+          const joinResponse = await fetch('/api/join', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: p1Name, country: p1Country})
+          });
+          
+          if (joinResponse.ok) {
+            const joinResult = await joinResponse.json();
+            console.log('[App] Join successful:', joinResult);
+            
+            // Update lastServerState with new players list
+            try {
+              const updatedGame = await fetch('/api/game').then(r => r.json());
+              this.gameApp.lastServerState = updatedGame;
+              
+              // Update map and UI with player data
+              if (this.gameApp.mapInstance) {
+                this.gameApp.renderMap();
+                this.gameApp.updateUI();
+                this.gameApp.updateActionPanel();
+              }
+              
+              console.log('[QwenRisk9] Game started successfully!');
+            } catch (e) {
+              console.error('[App] Could not fetch updated game state:', e.message);
+            }
+          } else {
+            console.error('[App] Join failed with status:', joinResponse.status);
+          }
+        } catch (err) {
+          console.error('[App] Error calling /api/join:', err.message);
+        }
+      });
+    }
   }
   
   async handleGameState(gameState) {

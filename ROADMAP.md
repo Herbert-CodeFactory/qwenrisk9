@@ -48,7 +48,7 @@
 
 **Deliverable**: `http://localhost:3000` with playable prototype — COMPLETE.
 
-### Phase 2: Units & Research (NEXT)
+### Phase 2: Units & Research (NEXT - IN PROGRESS) ⏳
 
 ---
 
@@ -58,11 +58,12 @@
 
 **Features**:
 - Multiple unit types (infantry, cavalry, artillery, naval)
-- Research tree UI and logic
+- Research tree UI and logic  
 - Unit counters in territory
+- Terrain-based resource generation with MINERALS, FUEL, RARE_METALS, TECH
 
 **Milestones**:
-- [ ] Define unit balance constants
+- [x] Define unit balance constants ✅
 - [ ] Implement research system
 - [ ] Build unit deployment/upgrade UI
 - [ ] Add unit-specific modifiers to combat
