@@ -2,6 +2,73 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 
+// Import unit system definitions
+const UnitsModule = require('./src/unit-system.js');
+const UNIT_TYPES = UnitsModule.UNIT_TYPES;
+
+// Export gameState globally for game-engine module to access
+global.gameStateObj = null;
+
+function setGlobalGameState(g) {
+  global.gameStateObj = g;
+}
+
+// Helper function to parse units from owner ID
+function parseUnitsFromOwnerId(ownerId) {
+  if (!ownerId || typeof ownerId !== 'string') {
+    return { baseOwner: ownerId, units: [] };
+  }
+  
+  const parts = ownerId.split('|');
+  let baseOwner = parts[0] || '';
+  let unitData = parts.slice(1).join('|') || '';
+  
+  const units = [];
+  if (unitData) {
+    for (const pair of unitData.split(',')) {
+      const [type, count] = pair.split(':');
+      // Handle both short names (INFANTRY, CAVALRY, ARTILLERY) and stored format (infantry, cavalry, artillery)
+      let normalizedType = type.toUpperCase();
+      if (normalizedType in UNIT_TYPES) {
+        units.push({ 
+          typeId: normalizedType,  // Use uppercase key for UNIT_TYPES lookup
+          count: parseInt(count) || 0 
+        });
+      } else if (type.toLowerCase() in Object.values(UNIT_TYPES).map(u => u.id)) {
+        // Fallback: try lowercase id from values
+        const unitDef = Object.values(UNIT_TYPES).find(u => u.id === type.toLowerCase());
+        if (unitDef) {
+          units.push({ 
+            typeId: normalizedType,
+            count: parseInt(count) || 0 
+          });
+        }
+      }
+    }
+  }
+
+  
+  return { baseOwner, units };
+}
+
+function buildUnitsString(units) {
+  if (!units || !Array.isArray(units)) return '';
+  
+  const parts = [];
+  for (const u of units) {
+    const typeName = UNIT_TYPES[u.typeId]?.id;
+    if (typeName && u.count > 0) {
+      parts.push(`${typeName}:${u.count}`);
+    }
+  }
+  return parts.join(',');
+}
+
+function getGameState() {
+  return global.gameStateObj || {};
+}
+
+
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
 const mapGeneration = require('./src/map-generation.js'); // Real world geography with GeoJSON support
@@ -19,10 +86,73 @@ app.use(express.static(path.join(BASE_DIR, 'public')));
 
 let gameState;
 
+/**
+ * Parse owner ID into object with base + units
+ */
+function parseUnits(ownerId) {
+  if (!ownerId || typeof ownerId !== 'string') return { base: '', units: [] };
+  
+  const parts = ownerId.split('|');
+  const baseOwner = parts[0] || '';
+  const unitData = parts.slice(1).join('|') || '';
+  const units = [];
+  
+  if (unitData) {
+    for (const entry of unitData.split(',')) {
+      const match = entry.match(/([^:]*):?(\d+)/);
+      if (match) {
+        const [_, typeStr, countStr] = match;
+        const normalizedType = UNIT_TYPES[typeStr]?.id || typeStr;
+        
+        if (normalizedType && parseInt(countStr) > 0) {
+          units.push({ typeId: normalizedType, count: parseInt(countStr) });
+        }
+      }
+    }
+  }
+  
+  return { base: baseOwner, units };
+}
+
+/**
+ * Serialize owner ID to string with unit counts
+ * Simple version: just concatenate type names with their counts
+ */
+function serializeOwnerId(ownerData) {
+  const base = ownerData.base || '';
+  let parts = [];
+  
+  for (const u of ownerData.units) {
+    // Don't accumulate - use the exact count from unit object
+    // Format: type:N,type2:N,etc
+    const existingEntry = parts.filter(p => /^(\w+):/.test(p)).slice(-1)[0] || '';
+    
+    if (existingEntry && existingEntry.startsWith(u.typeId)) {
+      // Same unit type - update its count to match the parsed object exactly
+      const [_, existingC] = existingEntry.split(':');
+      parts[parts.length - 1] = u.typeId + ':' + u.count;
+    } else {
+      parts.push(u.typeId + ':' + u.count);
+    }
+  }
+  
+  return base + '|' + parts.join(',');
+}
+
 function loadGameState() {
   try {
     if (fs.existsSync(STATE_FILE)) {
-      gameState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+      const savedState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+      
+      // Deserialize owner IDs back to string format with units
+      for (const [provinceId, province] of Object.entries(savedState.provinces || {})) {
+        if (province.ownerId && typeof province.ownerId === 'string') {
+          const parsed = parseUnits(province.ownerId);
+          province.ownerId = serializeOwnerId(parsed);
+        }
+      }
+      
+      gameState = savedState;
     } else {
       initializeNewGame();
     }
@@ -33,6 +163,15 @@ function loadGameState() {
 }
 
 function saveGameState() {
+  // Serialize owner IDs with units before saving
+  for (const [provinceId, province] of Object.entries(gameState.provinces || {})) {
+    if (province.ownerId && typeof province.ownerId === 'string') {
+      const parsed = parseUnits(province.ownerId);
+      province.ownerId = serializeOwnerId(parsed);
+    }
+  }
+  
+  // Save the game state with serialized owner IDs
   fs.writeFileSync(STATE_FILE, JSON.stringify(gameState, null, 2));
 }
 
@@ -378,6 +517,128 @@ app.post('/api/actions/recruit', (req, res) => {
   }
   const result = gameEngine.processPlayerRecruitment(provinceId);
   res.json(result);
+});
+
+// Unit deployment - add units to a province
+app.post('/api/actions/unit-deploy', (req, res) => {
+  const { provinceId, unitType, count } = req.body;
+  
+  if (!provinceId || !unitType || typeof count !== 'number') {
+    return res.status(400).json({ 
+      error: 'Missing required fields: provinceId, unitType, count' 
+    });
+  }
+  
+  const province = gameState.provinces[provinceId];
+  if (!province) {
+    return res.status(400).json({ error: 'Province not found' });
+  }
+  
+  // Must be combat phase to deploy units
+  if (gameState.gameState !== 'combat') {
+    return res.status(400).json({ 
+      error: 'Can only deploy units during combat phase' 
+    });
+  }
+  
+  // Check if owner has units in their roster string
+  let ownerId = province.ownerId || '';
+  const ownerUnits = parseUnitsFromOwnerId(ownerId);
+  
+  // Parse unitType - convert lowercase to uppercase to match UNIT_TYPES keys
+  const normalizedUnitTypeKey = typeof unitType === 'string' ? unitType.toUpperCase() : unitType;
+  const unitTypeDef = UNIT_TYPES[normalizedUnitTypeKey];
+  
+  if (!unitTypeDef) {
+    return res.status(400).json({ error: 'Unknown unit type' });
+  }
+  
+  // Find or create existing entry for this unit type using the normalized key
+  let existingEntry = ownerUnits.units.find(u => u.typeId === normalizedUnitTypeKey);
+  if (!existingEntry) {
+    // Create new entry
+    existingEntry = { typeId: normalizedUnitTypeKey, count: 0 };
+    ownerUnits.units.push(existingEntry);
+  }
+  
+  // Add units up to the requested count
+  const currentCount = existingEntry.count;
+  const toAdd = Math.min(count - currentCount, 10); // Max 10 per deployment
+
+  if (toAdd <= 0) {
+    return res.status(400).json({ 
+      error: 'Unit type already deployed' 
+    });
+  }
+
+  existingEntry.count += toAdd;
+
+  // Build owner ID string from unit objects using UNIT_TYPES keys
+  const unitString = buildUnitsString(ownerUnits.units);
+  
+  if (unitString) {
+    const baseOwner = ownerId.split('|')[0];
+    // Store the normalized unit type in owner ID for persistence
+    province.ownerId = `${baseOwner}|${unitString}`;
+  } else {
+    province.ownerId = ownerId;
+  }
+
+  console.log('DEBUG after update:', {provinceId, ownerId: province.ownerId});
+
+  // Save game state with serialization
+  saveGameState();
+  
+  res.json({
+    success: true,
+    provinceId,
+    unitType: normalizedUnitTypeKey || 'infantry',  // Use the uppercase normalized key or default
+    deployed: toAdd,
+    totalCount: existingEntry.count
+  });
+});
+
+// Research tech point system - research levels unlock better units and abilities
+app.post('/api/actions/research', (req, res) => {
+  const { provinceId, techLevel } = req.body;
+  
+  if (!provinceId || !techLevel) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+  
+  const province = gameState.provinces[provinceId];
+  if (!province) {
+    return res.status(400).json({ error: 'Province not found' });
+  }
+  
+  // Research increases tech level in this province
+  let techLevelInt = parseInt(techLevel || 1);
+  
+  // Simple research progression: each point costs more
+  const baseResearchCost = 50;
+  const multiplier = 1.3;
+  const cost = Math.floor(baseResearchCost * (multiplier ** (province.techLevel || 0)));
+  
+  if ((province.techLevel || 0) + 1 >= 10) {
+    // Max tech reached
+    return res.json({
+      success: true,
+      message: 'Maximum research level reached',
+      currentLevel: 10
+    });
+  }
+  
+  // Apply research (simplified - in reality would check resources)
+  province.techLevel = (province.techLevel || 0) + 1;
+  
+  saveGameState();
+  
+  res.json({
+    success: true,
+    provinceId,
+    previousLevel: province.techLevel - 1,
+    currentLevel: province.techLevel
+  });
 });
 
 app.post('/api/actions/attack', (req, res) => {

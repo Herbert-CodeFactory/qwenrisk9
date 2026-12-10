@@ -1,32 +1,130 @@
 /**
  * QwenRisk9 Game Engine - Core Combat, Turn Logic, and Player Actions
+ * Phase 2: Units & Research Integration
  */
 
-// Module-level state (set by server when importing)
-let gameState;
+// Import unit system definitions
+const Units = require('./unit-system.js');
 
-// Export helper to set gameState from server
-const setGameState = function(g) { 
-  gameState = g || {};
+// Access global gameState from server via global.gameStateObj
+function getGameState() {
+  return typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
+}
+
+function setGameState(g) {
+  if (typeof global !== 'undefined') {
+    global.gameStateObj = g || {};
+  }
+}
+
+// Export functions
+module.exports = {
+  getGameState,
+  setGameState,
+  resolveAttack,
+  aiTurn,
+  processPlayerRecruitment,
+  processPlayerAttack,
 };
 
-exports.setGameState = setGameState;
+/**
+ * Parse unit roster from province owner ID format
+ * Format: "p_xxx|INF:2,CVR:1,TANK:0" where INF:2 means 2 infantry units
+ */
+function parseUnitsFromOwnerId(ownerId) {
+  if (!ownerId || typeof ownerId !== 'string') {
+    // Legacy format without units - treat as base troops only
+    return { baseOwner: ownerId, units: [] };
+  }
+  
+  const parts = ownerId.split('|');
+  let baseOwner = parts[0] || '';
+  let unitData = parts.slice(1).join('|') || '';
+  
+  // Parse unit data from format: "INF:2,CVR:1,ART:1"
+  const units = [];
+  if (unitData) {
+    for (const pair of unitData.split(',')) {
+      const [type, count] = pair.split(':');
+      if (type && type in Units.UNIT_TYPES) {
+        units.push({ 
+          typeId: type, 
+          count: parseInt(count) || 0 
+        });
+      }
+    }
+  }
+  
+  return { baseOwner, units };
+}
 
-// Combat resolution function
+/**
+ * Build unit roster string from array of unit counts
+ */
+function buildUnitsString(units) {
+  if (!units || !Array.isArray(units)) return '';
+  
+  const parts = [];
+  for (const u of units) {
+    const typeName = Units.UNIT_TYPES[u.typeId]?.id;
+    if (typeName && u.count > 0) {
+      parts.push(`${typeName}:${u.count}`);
+    }
+  }
+  return parts.join(',');
+}
+
+/**
+ * Convert unit roster to base troop equivalent for legacy comparison
+ */
+function unitsToBaseTroops(units) {
+  if (!units || !Array.isArray(units)) return 0;
+  
+  let total = 0;
+  for (const u of units) {
+    const unitDef = Units.UNIT_TYPES[u.typeId];
+    if (unitDef) {
+      // Each unit unit type counts as multiple base troops
+      total += u.count * unitDef.basePower * unitDef.costMultiplier;
+    }
+  }
+  return Math.floor(total);
+}
+
+/**
+ * Combat resolution function - now supports units in combat calculations
+ */
 function resolveAttack(attackerProvinceId, defenderProvinceId) {
-  const attacker = gameState.provinces[attackerProvinceId];
-  const defender = gameState.provinces[defenderProvinceId];
+  const attacker = getGameState().provinces[attackerProvinceId];
+  const defender = getGameState().provinces[defenderProvinceId];
   
   if (!attacker || !defender) return null;
   
-  // Base attack force from attacker's troops minus casualties from other attacks
-  const baseAttackForce = Math.max(0, attacker.troops);
+  // Parse units from owner IDs
+  const attUnits = parseUnitsFromOwnerId(attacker.ownerId);
+  const defUnits = parseUnitsFromOwnerId(defender.ownerId);
   
-  // Defense bonus: defender gets +2 troops per their home country province count
-  const defenseBonus = defender.countryId === defender.ownerId ? 
-    2 : 0; // Home country provinces get extra defenders
+  // Base attack force from attacker's base troops + unit combat power
+  let baseAttackForce = Math.max(0, (attacker.troops || 0) * 0.5); // Troops convert to ~50% of their value as base
   
-  // Terrain modifiers
+  // Add unit combat power
+  const attUnitPower = Units.calculateUnitPower(attUnits.units);
+  baseAttackForce += (attUnitPower || 0);
+  
+  // Defense bonus: defender gets bonuses for home country and units
+  let defenseBonus = 0;
+  if (defender.countryId && typeof defender.ownerId === 'string') {
+    defUnits = parseUnitsFromOwnerId(defender.ownerId);
+  }
+  
+  // Unit defense contribution
+  const defUnitPower = Units.calculateUnitPower(defUnits.units) || 0;
+  
+  // Defense strength from units + base troops
+  const baseDefenseStrength = (defender.troops || 0) * 0.5;
+  const totalDefense = (baseDefenseStrength + defenseBonus) + defUnitPower;
+  
+  // Terrain modifiers - adjust for unit terrain bonuses
   let attackTerrain = attacker.terrain;
   let defenseTerrain = defender.terrain;
   
@@ -39,15 +137,16 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   if (attackTerrain === 'jungle') defenseMod *= 1.1; // Jungle favors defender
   if (defenseTerrain === 'desert') attackMod *= 0.9; // Desert drains attackers
   
-  // Combat formula
-  const combatModifier = gameState.settings.combatModifier || 0.8;
+  // Combat formula with proper calculations using original variables
+  const combatModifier = getGameState().settings.combatModifier || 0.8;
   
-  // Attack strength vs defense strength
-  const attackStrength = baseAttackForce * attackMod;
-  const defenseStrength = (defender.troops + defenseBonus) * defenseMod;
+  // Apply terrain modifiers to both attack and defense
+  let effectiveAttack = totalAttack * attackMod;
+  let effectiveDefense = baseDefenseStrength + defenseBonus + defUnitPower;
   
-  // Combat ratio determines outcome
-  const combatRatio = attackStrength / defenseStrength;
+  if (effectiveDefense < 1) effectiveDefense = 1; // Avoid division by zero
+  
+  const combatRatio = effectiveAttack / effectiveDefense;
   
   if (combatRatio >= 2.0) {
     // Attacker wins easily
@@ -86,10 +185,10 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
  * AI Turn - AI takes actions for their controlled provinces
  */
 function aiTurn() {
-  if (!gameState.provinces) return [];
+  if (!getGameState().provinces) return [];
   
   const results = [];
-  const aiProvinces = Object.values(gameState.provinces).filter(
+  const aiProvinces = Object.values(getGameState().provinces).filter(
     p => p.ownerId && p.ownerId.startsWith('ai_')
   );
   
@@ -100,11 +199,11 @@ function aiTurn() {
   for (const prov of aiProvinces) {
     if (!prov || !prov.troops) continue;
     
-    const hasEnoughTroops = prov.troops > (gameState.settings.maxTroopsPerDay || 5);
+    const hasEnoughTroops = prov.troops > (getGameState().settings.maxTroopsPerDay || 5);
     
-    if (!hasEnoughTroops && gameState.gameState === 'idle') {
+    if (!hasEnoughTroops && getGameState().gameState === 'idle') {
       // Recruit action
-      const maxTroops = gameState.settings.maxTroopsPerDay || 5;
+      const maxTroops = getGameState().settings.maxTroopsPerDay || 5;
       if (prov.troops < maxTroops) {
         prov.troops++;
         results.push({
@@ -119,7 +218,7 @@ function aiTurn() {
       let minNeighborStrength = Infinity;
       
       for (const neighborId of prov.neighbors || []) {
-        const neighbor = gameState.provinces[neighborId];
+        const neighbor = getGameState().provinces[neighborId];
         if (!neighbor || neighbor.ownerId?.startsWith('ai_')) continue; // Skip friendly AI
         
         const neighborOwner = neighbor.ownerId || 'neutral';
@@ -137,7 +236,7 @@ function aiTurn() {
         
         if (result && result.conquered) {
           // Update ownership
-          const conqueredProv = gameState.provinces[bestTarget];
+          const conqueredProv = getGameState().provinces[bestTarget];
           conqueredProv.ownerId = prov.ownerId;
           
           // Attacker's army moves in
@@ -165,18 +264,18 @@ function aiTurn() {
  * Recruitment phase - spawn new troops for active provinces
  */
 function recruitmentPhase() {
-  if (!gameState.provinces || gameState.gameState !== 'idle') {
+  if (!getGameState().provinces || getGameState().gameState !== 'idle') {
     return 0; // No recruitment outside idle phase
   }
   
-  const targetTroopsPerProvince = gameState.settings.spawnRate || 1;
+  const targetTroopsPerProvince = getGameState().settings.spawnRate || 1;
   let recruitedCount = 0;
   
-  for (const [provinceId, prov] of Object.entries(gameState.provinces)) {
+  for (const [provinceId, prov] of Object.entries(getGameState().provinces)) {
     if (!prov.ownerId) continue;
     
     // All owned provinces can recruit during idle phase
-    const maxTroops = gameState.settings.maxTroopsPerDay || 5;
+    const maxTroops = getGameState().settings.maxTroopsPerDay || 5;
     if (prov.troops < targetTroopsPerProvince && prov.troops < maxTroops) {
       prov.troops++;
       recruitedCount++;
@@ -190,19 +289,19 @@ function recruitmentPhase() {
  * Process player recruitment action
  */
 function processPlayerRecruitment(provinceId) {
-  if (!gameState.provinces[provinceId]) {
+  if (!getGameState().provinces[provinceId]) {
     return { success: false, error: 'Invalid province' };
   }
   
-  const prov = gameState.provinces[provinceId];
+  const prov = getGameState().provinces[provinceId];
   
   // Check phase - can recruit during idle phase
-  if (gameState.gameState !== 'idle') {
+  if (getGameState().gameState !== 'idle') {
     return { success: false, error: 'Cannot recruit - not idle phase' };
   }
   
   // Check troop limit
-  const maxTroops = gameState.settings.maxTroopsPerDay || 5;
+  const maxTroops = getGameState().settings.maxTroopsPerDay || 5;
   if (prov.troops >= maxTroops) {
     return { success: false, error: `At max troops (${maxTroops})` };
   }
@@ -221,18 +320,18 @@ function processPlayerRecruitment(provinceId) {
  * End Turn - Advance to next turn/day
  */
 function endTurn() {
-  gameState.turn++;
-  gameState.day++;
-  gameState.gameState = 'combat'; // Allow combat actions
+  getGameState().turn++;
+  getGameState().day++;
+  getGameState().gameState = 'combat'; // Allow combat actions
   
   // Reset recruitment limit tracking
-  const activeProvinces = Object.values(gameState.provinces).filter(
+  const activeProvinces = Object.values(getGameState().provinces).filter(
     p => !p.ownerId?.startsWith('ai_') && p.troops > 0
   );
   
   return {
-    newTurn: gameState.turn,
-    newDay: gameState.day,
+    newTurn: getGameState().turn,
+    newDay: getGameState().day,
     activePlayerProvinces: activeProvinces.length
   };
 }
@@ -241,16 +340,16 @@ function endTurn() {
  * Process player attack action
  */
 function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
-  if (!gameState.provinces[attackerProvinceId] || 
-      !gameState.provinces[defenderProvinceId]) {
+  if (!getGameState().provinces[attackerProvinceId] || 
+      !getGameState().provinces[defenderProvinceId]) {
     return { success: false, error: 'Invalid provinces' };
   }
   
-  const attacker = gameState.provinces[attackerProvinceId];
-  const defender = gameState.provinces[defenderProvinceId];
+  const attacker = getGameState().provinces[attackerProvinceId];
+  const defender = getGameState().provinces[defenderProvinceId];
   
   // Check phase - can attack during combat phase
-  if (gameState.gameState !== 'combat') {
+  if (getGameState().gameState !== 'combat') {
     return { success: false, error: 'Cannot attack - not combat phase' };
   }
   
@@ -273,7 +372,7 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
   
   if (result && result.conquered) {
     // Attacker conquered province - update ownership
-    const conqueredProv = gameState.provinces[defenderProvinceId];
+    const conqueredProv = getGameState().provinces[defenderProvinceId];
     conqueredProv.ownerId = attacker.ownerId;
     
     // Attacker's army moves to conquered territory with casualties remaining
@@ -281,23 +380,23 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
     
     // Subtract casualties from attacker (subtract from the attacker province itself)
     if (attackerProvinceId !== defenderProvinceId) {
-      const homeProvinceIndex = Object.values(gameState.provinces).findIndex(p => 
+      const homeProvinceIndex = Object.values(getGameState().provinces).findIndex(p => 
         p.ownerId === attacker.ownerId && p.provinceId === attackerProvinceId
       );
       if (homeProvinceIndex >= 0) {
-        gameState.provinces[Object.keys(gameState.provinces)[homeProvinceIndex]].troops =
-          Math.max(0, gameState.provinces[Object.keys(gameState.provinces)[homeProvinceIndex]].troops - result.casualties);
+        getGameState().provinces[Object.keys(getGameState().provinces)[homeProvinceIndex]].troops =
+          Math.max(0, getGameState().provinces[Object.keys(getGameState().provinces)[homeProvinceIndex]].troops - result.casualties);
       }
     }
     
     return result;
   } else {
     // Defender held - attacker takes casualties
-    const homeProvinceIndex = Object.values(gameState.provinces).findIndex(p => 
+    const homeProvinceIndex = Object.values(getGameState().provinces).findIndex(p => 
       p.ownerId === attacker.ownerId && p.provinceId === attackerProvinceId
     );
     if (homeProvinceIndex >= 0) {
-      const homeProv = gameState.provinces[Object.keys(gameState.provinces)[homeProvinceIndex]];
+      const homeProv = getGameState().provinces[Object.keys(getGameState().provinces)[homeProvinceIndex]];
       homeProv.troops = Math.max(0, homeProv.troops - result.casualties);
     }
     
@@ -309,17 +408,17 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
  * End Turn - Advance to next turn/day
  */
 function endTurn() {
-  gameState.turn++;
-  gameState.day++;
-  gameState.gameState = 'combat'; // Allow combat actions
+  getGameState().turn++;
+  getGameState().day++;
+  getGameState().gameState = 'combat'; // Allow combat actions
   
   // Run AI actions before giving control back to players
   const aiActions = aiTurn();
   
   return {
-    newTurn: gameState.turn,
-    newDay: gameState.day,
-    phase: gameState.gameState,
+    newTurn: getGameState().turn,
+    newDay: getGameState().day,
+    phase: getGameState().gameState,
     lastAIActions: aiActions
   };
 }
