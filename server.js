@@ -4,7 +4,8 @@ const fs = require('fs');
 
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
-const mgen = require('./src/map-generation.js'); // Real world geography with GeoJSON support
+const mapGeneration = require('./src/map-generation.js'); // Real world geography with GeoJSON support
+const aiController = require('./src/ai-controller.js'); // AI opponent behavior controller
 
 const app = express();
 
@@ -48,16 +49,20 @@ function initializeNewGame() {
   };
   
   // Use real world geography if GeoJSON is available, otherwise fall back to approximate data
-  const useRealGeography = typeof mgen === 'object' && mgen.generateInitialMapWithRealData;
-  if (useRealGeography) {
-    const mapData = mgen.generateInitialMapWithRealData();
+  const useRealGeography = typeof mapGeneration === 'object' && mapGeneration.generateInitialMapWithRealData;
+  if (mapGeneration && mapGeneration.generateInitialMapWithRealData) {
+    const mapData = mapGeneration.generateInitialMapWithRealData();
     console.log(`Loaded ${mapData ? Object.keys(mapData || {}).length : 0} provinces from GeoJSON`);
     gameState.provinces = mapData || {};
+  } else if (mapGeneration && typeof mapGeneration.generateInitialMap === 'function') {
+    const result = mapGeneration.generateInitialMap();
+    console.log(`Loaded ${result ? Object.keys(result || {}).length : 0} provinces from approximate data`);
+    gameState.provinces = result || {};
   } else {
     generateInitialMap();
-    console.warn('Using approximate geography - GeoJSON data not available');
+    console.warn('Using approximate geography - GeoJSON not available');
   }
-  
+
   initAI();
   
   // Register gameState with game engine
@@ -319,7 +324,7 @@ app.get('/api/players', (req, res) => {
   res.json({ players: playersInfo, turn: gameState.turn });
 });
 
-app.get('/api/join', (req, res) => {
+app.post('/api/join', (req, res) => {
   const player = req.body;
   if (!player?.name || !player?.country) {
     return res.status(400).json({ error: 'Missing name and country' });
@@ -331,7 +336,7 @@ app.get('/api/join', (req, res) => {
     ownerId: `p_${Date.now().toString(36).substr(2,4)}`
   });
   
-  const homeProv = Object.values(gameState.provinces).find(p => p.countryId === player.country && p.capital);
+  const homeProv = Object.values(gameState.provinces).find(p => p.countryId && (p.countryId.toLowerCase() === player.country.toLowerCase()) && p.capital);
   if (homeProv) {
     homeProv.ownerId = gameState.players[gameState.players.length - 1].ownerId;
     homeProv.troops = 2;

@@ -37,7 +37,7 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   if (defenseTerrain === 'mountain') defenseMod *= 1.2;
   
   if (attackTerrain === 'jungle') defenseMod *= 1.1; // Jungle favors defender
-  if (defenderTerrain === 'desert') attackMod *= 0.9; // Desert drains attackers
+  if (defenseTerrain === 'desert') attackMod *= 0.9; // Desert drains attackers
   
   // Combat formula
   const combatModifier = gameState.settings.combatModifier || 0.8;

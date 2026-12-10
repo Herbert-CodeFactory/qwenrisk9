@@ -1,0 +1,48 @@
+{
+  "timestamp": "2026-12-10T15:38:39.425Z",
+  "baseUrl": "http://localhost:3000",
+  "passed": 10,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "GET /api/game returns valid game state",
+      "status": "PASS"
+    },
+    {
+      "name": "GET /api/map returns province data with coordinates",
+      "status": "PASS"
+    },
+    {
+      "name": "POST /api/join registers player and assigns home province",
+      "status": "PASS"
+    },
+    {
+      "name": "Player receives starting troops in home province",
+      "status": "PASS"
+    },
+    {
+      "name": "POST /api/actions/recruit increases troop count",
+      "status": "PASS"
+    },
+    {
+      "name": "POST /api/actions/end-turn advances to combat phase",
+      "status": "PASS"
+    },
+    {
+      "name": "Attack between provinces works in combat phase",
+      "status": "PASS"
+    },
+    {
+      "name": "Game state persists after server restart",
+      "status": "PASS"
+    },
+    {
+      "name": "Multiple players can join independently",
+      "status": "PASS"
+    },
+    {
+      "name": "Get available provinces for attack",
+      "status": "PASS"
+    }
+  ]
+}

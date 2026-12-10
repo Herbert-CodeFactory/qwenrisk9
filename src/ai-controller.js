@@ -2,7 +2,7 @@
  * QwenRisk9 AI Controller - Manages AI opponent behavior
  */
 
-const gameEngine = require('./src/game-engine.js');
+const gameEngine = require('../src/game-engine.js');
 
 /**
  * Initialize AI opponents at game start
