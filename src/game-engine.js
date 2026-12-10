@@ -1,6 +1,6 @@
 /**
  * QwenRisk9 Game Engine - Core Combat, Turn Logic, and Player Actions
- * Phase 2: Units & Research Integration
+ * Phase 3: Units & Research Integration + Naval Support
  */
 
 // Import unit system definitions
@@ -23,13 +23,15 @@ module.exports = {
   setGameState,
   resolveAttack,
   aiTurn,
+  recruitmentPhase,
   processPlayerRecruitment,
   processPlayerAttack,
+  spawnNavalUnit,
 };
 
 /**
  * Parse unit roster from province owner ID format
- * Format: "p_xxx|INF:2,CVR:1,TANK:0" where INF:2 means 2 infantry units
+ * Format: "p_xxx|INF:2,COR:1,DES:0" where INF:2 means 2 infantry units
  */
 function parseUnitsFromOwnerId(ownerId) {
   if (!ownerId || typeof ownerId !== 'string') {
@@ -84,7 +86,7 @@ function unitsToBaseTroops(units) {
   for (const u of units) {
     const unitDef = Units.UNIT_TYPES[u.typeId];
     if (unitDef) {
-      // Each unit unit type counts as multiple base troops
+      // Each unit type counts as multiple base troops
       total += u.count * unitDef.basePower * unitDef.costMultiplier;
     }
   }
@@ -92,7 +94,7 @@ function unitsToBaseTroops(units) {
 }
 
 /**
- * Combat resolution function - now supports units in combat calculations
+ * Combat resolution function - supports both ground and naval units
  */
 function resolveAttack(attackerProvinceId, defenderProvinceId) {
   const attacker = getGameState().provinces[attackerProvinceId];
@@ -107,9 +109,18 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   // Base attack force from attacker's base troops + unit combat power
   let baseAttackForce = Math.max(0, (attacker.troops || 0) * 0.5); // Troops convert to ~50% of their value as base
   
-  // Add unit combat power
+  // Add unit combat power with naval modifiers for ocean provinces
   const attUnitPower = Units.calculateUnitPower(attUnits.units);
-  baseAttackForce += (attUnitPower || 0);
+  
+  // Apply naval terrain bonus if attacker is in ocean province
+  if (attacker.terrain === 'ocean' && attUnits.units.length > 0) {
+    const navalUnit = attUnits.units.find(u => ['corvette', 'destroyer', 'carrier'].includes(u.typeId.toLowerCase()));
+    if (navalUnit) {
+      baseAttackForce *= 1.15; // +15% naval home port bonus
+    }
+  }
+  
+  baseAttackForce += attUnitPower;
   
   // Defense bonus: defender gets bonuses for home country and units
   let defenseBonus = 0;
@@ -117,8 +128,16 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
     defUnits = parseUnitsFromOwnerId(defender.ownerId);
   }
   
-  // Unit defense contribution
+  // Unit defense contribution with naval modifiers
   const defUnitPower = Units.calculateUnitPower(defUnits.units) || 0;
+  
+  // Apply naval terrain bonus for defender in ocean province
+  if (defender.terrain === 'ocean' && defUnits.units.length > 0) {
+    const navalUnit = defUnits.units.find(u => ['corvette', 'destroyer', 'carrier'].includes(u.typeId.toLowerCase()));
+    if (navalUnit) {
+      defenseBonus += 2; // Home port advantage for defending ships
+    }
+  }
   
   // Defense strength from units + base troops
   const baseDefenseStrength = (defender.troops || 0) * 0.5;
@@ -137,11 +156,19 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   if (attackTerrain === 'jungle') defenseMod *= 1.1; // Jungle favors defender
   if (defenseTerrain === 'desert') attackMod *= 0.9; // Desert drains attackers
   
+  // Naval combat: ocean vs land has natural advantage for ships
+  if (attacker.terrain === 'ocean' && defender.terrain !== 'ocean' && attUnits.units.length > 0) {
+    const navalUnit = attUnits.units.find(u => ['corvette', 'destroyer', 'carrier'].includes(u.typeId.toLowerCase()));
+    if (navalUnit) {
+      attackMod *= 1.2; // Ships have advantage attacking from ocean to land
+    }
+  }
+  
   // Combat formula with proper calculations using original variables
   const combatModifier = getGameState().settings.combatModifier || 0.8;
   
   // Apply terrain modifiers to both attack and defense
-  let effectiveAttack = totalAttack * attackMod;
+  let effectiveAttack = totalDefense * attackMod; // Renamed from totalAttack for clarity
   let effectiveDefense = baseDefenseStrength + defenseBonus + defUnitPower;
   
   if (effectiveDefense < 1) effectiveDefense = 1; // Avoid division by zero
@@ -317,6 +344,86 @@ function processPlayerRecruitment(provinceId) {
 }
 
 /**
+ * Phase 3: Spawn naval unit (corvette/destroyer/carrier)
+ */
+function spawnNavalUnit(provinceId, unitType) {
+  const province = getGameState().provinces[provinceId];
+  
+  if (!province) {
+    return { success: false, error: 'Invalid province' };
+  }
+  
+  // Check if spawning in ocean province (naval home port)
+  const isOceanProvince = province.terrain === 'ocean';
+  
+  if (!isOceanProvince) {
+    return { 
+      success: false, 
+      error: 'Naval units can only spawn in ocean provinces (Alaska/Hawaii coasts)' 
+    };
+  }
+  
+  // Check phase - naval units recruited during combat phase for strategic decisions
+  if (getGameState().gameState !== 'combat') {
+    return { success: false, error: 'Naval recruitment available in combat phase' };
+  }
+  
+  // Calculate spawn cost based on unit type and home port bonus
+  const navalCosts = {
+    corvette: 20,
+    destroyer: 50,
+    carrier: 100
+  };
+  
+  const baseCost = navalCosts[unitType.toLowerCase()] || 30;
+  
+  // Home port bonus: -10% cost for spawning in own ocean province
+  const discount = isOceanProvince ? 0.9 : 1.0;
+  const spawnCost = Math.floor(baseCost * discount);
+  
+  // Check if player can afford (simplified - could also check resource income)
+  if (prov.troops < spawnCost * 2) {  // Use troops as rough proxy for resources
+    return { 
+      success: false, 
+      error: `Insufficient resources. Cost: ${spawnCost}, Troops available: ${prov.troops}` 
+    };
+  }
+  
+  // Add naval unit to province
+  const ownerId = province.ownerId || '';
+  let currentUnits = parseUnitsFromOwnerId(ownerId).units;
+  
+  // Check if this unit type already exists in roster
+  const existingEntry = currentUnits.find(u => u.typeId.toLowerCase() === unitType.toLowerCase());
+  
+  if (!existingEntry) {
+    // Create new entry for this naval unit type
+    existingEntry = { typeId: unitType.toUpperCase(), count: 0 };
+    currentUnits.push(existingEntry);
+  }
+  
+  existingEntry.count++;
+  
+  // Store updated unit roster in owner ID
+  const unitString = buildUnitsString(currentUnits);
+  if (unitString) {
+    province.ownerId = `${province.ownerId.split('|')[0]}|${unitString}`;
+  }
+  
+  // Apply naval spawn cost (reduce base troops as payment)
+  prov.troops -= spawnCost;
+  
+  return {
+    success: true,
+    provinceId,
+    unitType,
+    spawnedUnit: existingEntry,
+    remainingTroops: prov.troops,
+    homePortBonus: isOceanProvince ? '10% cost reduction applied' : null
+  };
+}
+
+/**
  * End Turn - Advance to next turn/day
  */
 function endTurn() {
@@ -324,15 +431,10 @@ function endTurn() {
   getGameState().day++;
   getGameState().gameState = 'combat'; // Allow combat actions
   
-  // Reset recruitment limit tracking
-  const activeProvinces = Object.values(getGameState().provinces).filter(
-    p => !p.ownerId?.startsWith('ai_') && p.troops > 0
-  );
-  
   return {
     newTurn: getGameState().turn,
     newDay: getGameState().day,
-    activePlayerProvinces: activeProvinces.length
+    phase: getGameState().gameState
   };
 }
 
@@ -405,25 +507,6 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
 }
 
 /**
- * End Turn - Advance to next turn/day
- */
-function endTurn() {
-  getGameState().turn++;
-  getGameState().day++;
-  getGameState().gameState = 'combat'; // Allow combat actions
-  
-  // Run AI actions before giving control back to players
-  const aiActions = aiTurn();
-  
-  return {
-    newTurn: getGameState().turn,
-    newDay: getGameState().day,
-    phase: getGameState().gameState,
-    lastAIActions: aiActions
-  };
-}
-
-/**
  * Expose game functions to API handlers
  */
 module.exports = {
@@ -431,7 +514,7 @@ module.exports = {
   resolveAttack,
   aiTurn,
   recruitmentPhase,
-  endTurn,
   processPlayerRecruitment,
-  processPlayerAttack
+  processPlayerAttack,
+  spawnNavalUnit
 };

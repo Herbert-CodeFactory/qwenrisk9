@@ -1,12 +1,12 @@
 /**
  * QwenRisk9 Unit System Constants - Exported for both browser and Node.js
+ * Phase 3: Added naval units (CORVETTE, DESTROYER, CARRIER)
  */
 
 /**
- * Unit Type Definitions
- * Each unit type has specific properties affecting combat and research costs
+ * Ground/Air Unit Type Definitions
  */
-const UNIT_TYPES = {
+const GROUND_UNITS = {
   INFANTRY: {
     id: 'infantry',
     name: 'Infantry',
@@ -99,6 +99,70 @@ const UNIT_TYPES = {
 };
 
 /**
+ * Naval Unit Types (Phase 3)
+ */
+const NAVAL_UNITS = {
+  CORVETTE: {
+    id: 'corvette',
+    name: 'Corvette',
+    shortName: 'COR',
+    icon: '⛵',
+    description: 'Fast light ships for coastal raids, can attack from ocean provinces',
+    basePower: 1.2,
+    costMultiplier: 1.8,
+    researchCost: 15,
+    speed: 3,      // Fast naval movement (faster than infantry on land)
+    armor: 0.9,    // Light ships
+    range: 4,      // Can attack from ocean provinces
+    terrainBonus: {
+      ocean: 1.2,  // Bonus in ocean terrain (home ports)
+      plains: -0.3 // Penalty away from water
+    },
+    canAttackFromOcean: true
+  },
+  
+  DESTROYER: {
+    id: 'destroyer',
+    name: 'Destroyer',
+    shortName: 'DES',
+    icon: '🚢',
+    description: 'Heavy warships for coastal defense and bombardment',
+    basePower: 2.0,
+    costMultiplier: 2.8,
+    researchCost: 35,
+    speed: 2.5,   // Standard naval speed
+    armor: 1.2,   // Moderate protection
+    range: 5,     // Naval cannon range
+    terrainBonus: {
+      ocean: 1.0,
+      coastal: 0.8,
+      plains: -0.4
+    },
+    canAttackFromOcean: true
+  },
+  
+  CARRIER: {
+    id: 'carrier',
+    name: 'Air Carrier',
+    shortName: 'CAR',
+    icon: '✈️⚓',
+    description: 'Seaborne air power, attacks from any ocean province within range',
+    basePower: 3.5,
+    costMultiplier: 4.0,
+    researchCost: 60,
+    speed: 3.0,   // Fast carrier group
+    armor: 1.0,
+    range: 8,      // Carrier strike range
+    terrainBonus: {
+      ocean: 1.1,
+      coastal: 0.7,
+      plains: -0.5
+    },
+    canAttackFromOcean: true
+  }
+};
+
+/**
  * Research Tech Tree (simplified hierarchy)
  */
 const TECH_TREE = {
@@ -130,16 +194,40 @@ const TECH_TREE = {
     { level: 1, name: 'Paratroopers', cost: 20 },
     { level: 2, name: 'Airborne Divisions', cost: 40 },
     { level: 3, name: 'Elite Paratroopers', cost: 65 }
+  ],
+  
+  // Phase 3: Naval research tree (will be added to game engine)
+  corvette: [
+    { level: 1, name: 'Shipyards', cost: 25 },
+    { level: 2, name: 'Naval Academy', cost: 45 },
+    { level: 3, name: 'Fleet Command', cost: 80 }
+  ],
+  
+  destroyer: [
+    { level: 1, name: 'Warships', cost: 40 },
+    { level: 2, name: 'Heavy Cruisers', cost: 75 },
+    { level: 3, name: 'Battleships', cost: 120 }
+  ],
+  
+  carrier: [
+    { level: 1, name: 'Light Carriers', cost: 60 },
+    { level: 2, name: 'Carrier Aircraft Groups', cost: 100 },
+    { level: 3, name: 'Super Carriers', cost: 160 }
   ]
 };
+
+/**
+ * Combined unit types for lookup
+ */
+const UNIT_TYPES = { ...GROUND_UNITS, ...NAVAL_UNITS };
 
 /**
  * Global research level (shared across all provinces)
  */
 const GLOBAL_RESEARCH = {
-  maxLevel: 10,
+  maxLevel: 15,
   currentLevel: 0,
-  researchCostMultiplier: 1.2,  // Each level increases costs
+  researchCostMultiplier: 1.2,
   
   /**
    * Calculate global research cost at current level
@@ -157,7 +245,7 @@ const GLOBAL_RESEARCH = {
     // Higher research unlocks better units and upgrades existing ones
     return unlockedUnits.map(unitId => {
       const unit = UNIT_TYPES[unitId];
-      // Max level for this unit = Math.min(10, GLOBAL_RESEARCH.maxLevel - 3)
+      // Max level for this unit based on research progress
       const maxUnitLevel = Math.min(3, this.currentLevel);
       
       return {
@@ -182,7 +270,10 @@ const BALANCE = {
     cavalry: 3,
     artillery: 1.5,  // Slower spawning but powerful
     tank: 2.5,
-    airborne: 4     // Fast spawning, elite units
+    airborne: 4,     // Fast spawning, elite units
+    corvette: 3,     // Naval spawn rates
+    destroyer: 2,
+    carrier: 2
   },
   
   // Research costs per level of tech tree
@@ -191,7 +282,17 @@ const BALANCE = {
     cavalry: { base: 8, scale: 1.25 },
     artillery: { base: 15, scale: 1.4 },
     tank: { base: 25, scale: 1.4 },
-    airborne: { base: 20, scale: 1.35 }
+    airborne: { base: 20, scale: 1.35 },
+    corvette: { base: 25, scale: 1.35 },
+    destroyer: { base: 40, scale: 1.35 },
+    carrier: { base: 60, scale: 1.4 }
+  },
+  
+  // Naval-specific balance modifiers
+  navalBalance: {
+    oceanBonusMultiplier: 1.2,
+    homePortAdvantage: 1.3,
+    coastalDefenseBonus: 1.1
   }
 };
 
@@ -200,6 +301,8 @@ const BALANCE = {
  */
 exports = {
   UNIT_TYPES,
+  GROUND_UNITS,
+  NAVAL_UNITS,
   TECH_TREE,
   GLOBAL_RESEARCH,
   BALANCE,
@@ -212,13 +315,12 @@ exports = {
   getUnitConfig(province) {
     if (!province || !province.ownerId) return null;
     
-    // Parse unit types from province owner state
+    // Parse unit types from province owner ID format
     const ownerId = province.ownerId;
-    const units = {};
+    const units = [];
     
-    // Extract unit counts from ownerId format: "p_xxx|INF:2,CVR:1,ART:1"
+    // Extract unit counts from ownerId format: "p_xxx|INF:2,COR:1,CAR:0"
     if (typeof ownerId === 'string') {
-      // Simple parsing for now - assume base troops + potential unit types
       const parts = ownerId.split('|');
       let baseOwner = '';
       let unitData = '';
@@ -228,7 +330,7 @@ exports = {
         unitData = parts.slice(1).join('|');
       }
       
-      // Parse unit data from format: "INF:2,CVR:1,ART:1"
+      // Parse unit data from format: "INF:2,COR:1,ART:1"
       const parsedUnits = [];
       if (unitData) {
         for (const pair of unitData.split(',')) {
@@ -240,7 +342,8 @@ exports = {
       return {
         baseOwnerId: baseOwner,
         units: parsedUnits,
-        totalCombatPower: this.calculateUnitPower(parsedUnits)
+        totalCombatPower: this.calculateUnitPower(parsedUnits),
+        isNaval: baseOwner?.includes('ocean') || false
       };
     }
     
@@ -280,6 +383,36 @@ exports = {
   canAffordTech(researchLevel, unitId, level) {
     const cost = this.getTechCost(unitId, level);
     return researchLevel >= (level - 1);  // Can afford based on research levels earned
+  },
+  
+  /**
+   * Check if a province is suitable for naval units
+   */
+  isNavalProvince(province) {
+    return province.terrain === 'ocean' || province.terrain === 'coastal';
+  },
+  
+  /**
+   * Calculate naval combat modifiers based on terrain
+   */
+  calculateNavalModifiers(province, unitType) {
+    const unit = UNIT_TYPES[unitType];
+    if (!unit) return {};
+    
+    // Base ocean bonus from home port
+    let modifier = 1.0;
+    
+    if (province.terrain === 'ocean') {
+      modifier *= unit.terrainBonus.ocean || 1.2;
+    } else if (province.terrain === 'coastal') {
+      modifier *= unit.terrainBonus.coastal || 0.8;
+    }
+    
+    return {
+      powerMultiplier: modifier,
+      isAtHomePort: province.terrain === 'ocean',
+      canAttackLand: unit.canAttackFromOcean || false
+    };
   }
 };
 

@@ -525,6 +525,25 @@ app.post('/api/actions/recruit', (req, res) => {
   res.json(result);
 });
 
+// Naval unit spawning - Phase 3
+app.post('/api/actions/naval-spawn', (req, res) => {
+  const { provinceId, unitType } = req.body;
+  
+  if (!provinceId || !unitType) {
+    return res.status(400).json({ 
+      error: 'Missing required fields: provinceId, unitType' 
+    });
+  }
+  
+  if (!gameState.provinces[provinceId]) {
+    return res.status(400).json({ error: 'Province not found' });
+  }
+  
+  // Call game engine naval spawn function
+  const result = gameEngine.spawnNavalUnit(provinceId, unitType);
+  res.json(result);
+});
+
 // Unit deployment - add units to a province
 app.post('/api/actions/unit-deploy', (req, res) => {
   const { provinceId, unitType, count } = req.body;
