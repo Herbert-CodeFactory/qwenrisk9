@@ -5,6 +5,9 @@
 const fs = require('fs');
 const path = require('path');
 
+// Import resource generation module
+const ResourceSystem = require('./resource-generation.js');
+
 let COUNTRY_DATA;
 
 function loadCountryData() {
@@ -134,7 +137,8 @@ function generateInitialMapWithRealData() {
             x: xOffset + (pt.x - centerX),
             y: yOffset + (pt.y - centerY)
           })),
-          troops: capital ? Math.floor(Math.random() * 3) + 1 : 0
+          troops: capital ? Math.floor(Math.random() * 3) + 1 : 0,
+          resources: {}  // Resource levels (minerals, fuel, tech, rare)
         };
       }
     }
@@ -203,11 +207,22 @@ function generateInitialMapFromCountryCenters(countryCenters) {
         y: cc.y * WORLD_HEIGHT + Math.random() * CELL_SIZE,
         radius: CELL_SIZE * 2.5,
         vertices: simplifiedVertices,
-        troops: capital ? Math.floor(Math.random() * 3) + 1 : 0
+        troops: capital ? Math.floor(Math.random() * 3) + 1 : 0,
+        resources: {}  // Resource levels (minerals, fuel, tech, rare)
       };
     }
     
     Object.assign(provinces, provincesForThisCountry);
+  }
+  
+  // Apply resource generation after map is built
+  const provinceIds = Object.keys(provinces).sort();
+  const resourceAssignments = ResourceSystem.assignResourcesToProvinces(provinceIds);
+  
+  for (const [pid, resources] of Object.entries(resourceAssignments)) {
+    if (provinces[pid]) {
+      provinces[pid].resources = resources;
+    }
   }
   
   return provinces;

@@ -9,6 +9,9 @@ const UNIT_TYPES = UnitsModule.UNIT_TYPES;
 // Import research system for tech progression
 const ResearchSystem = require('./src/research-system.js');
 
+// Import resource generation module
+const ResourceSystem = require('./src/resource-generation.js');
+
 // Export gameState globally for game-engine module to access
 global.gameStateObj = null;
 
@@ -652,6 +655,70 @@ app.post('/api/actions/research', (req, res) => {
     cost,
     message: `Research level increased to ${researchLevel + 1}. Available units: ${getAvailableUnitsString(researchLevel + 1)}`
   });
+});
+
+/** Resource actions for economic management */
+app.post('/api/actions/resource', (req, res) => {
+  const { provinceId, action } = req.body;
+  
+  if (!provinceId || !action) {
+    return res.status(400).json({ error: 'Missing required fields: provinceId, action' });
+  }
+  
+  const province = gameState.provinces[provinceId];
+  if (!province) {
+    return res.status(400).json({ error: 'Province not found' });
+  }
+  
+  // Must own the province to use resources
+  if (!province.ownerId) {
+    return res.status(403).json({ 
+      error: 'Must own this province first' 
+    });
+  }
+  
+  let response;
+  
+  switch (action) {
+    case 'scavenge':
+      // Discover random resources in unclaimed provinces
+      const resourceType = Object.keys(RESOURCES)[Math.floor(Math.random() * 3)];
+      if (resourceType && !province.resources[resourceType]) {
+        province.resources[resourceType] = Math.floor(Math.random() * 2) + 1;
+        
+        response = {
+          success: true,
+          provinceId,
+          discoveredResource: resourceType,
+          level: province.resources[resourceType],
+          message: `Scavenge successful! Found ${resourceType}: ${province.resources[resourceType]}`
+        };
+      } else if (province.ownerId) {
+        response = {
+          success: false,
+          provinceId,
+          error: 'This resource is already discovered',
+          availableResources: Object.keys(RESOURCES).filter(k => !province.resources[k])
+        };
+      } else {
+        response = {
+          success: false,
+          provinceId,
+          error: 'You must own this province to scavenge'
+        };
+      }
+      
+      break;
+      
+    default:
+      response = {
+        success: false,
+        error: `Unknown resource action: ${action}`
+      };
+  }
+  
+  saveGameState();
+  res.json(response);
 });
 
 /** Helper to get available units string */
