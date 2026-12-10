@@ -123,6 +123,36 @@ function initializeAI() {
 }
 
 /**
+ * Get research level for an AI opponent based on their territory resources
+ */
+function calculateMyResearchLevel(aiId) {
+  const myTerritories = Object.values(gameState.provinces).filter(
+    p => p.ownerId === aiId
+  );
+  
+  if (!myTerritories.length) return 1;
+  
+  // Average research level from owned provinces
+  let totalResources = 0;
+  let resourceCount = 0;
+  
+  for (const prov of myTerritories) {
+    if (prov.resources) {
+      const techPoints = 
+        (prov.resources.minerals || 0) * 0.5 +
+        (prov.resources.fuel || 0) * 0.3 +
+        (prov.resources.rare_metals || 0) * 0.7 +
+        (prov.resources.tech || 0);
+      
+      totalResources += techPoints;
+      resourceCount++;
+    }
+  }
+  
+  return Math.max(1, Math.floor(totalResources / resourceCount));
+}
+
+/**
  * AI decision making for each turn
  */
 function aiDecision(ai, gameContext) {
@@ -181,6 +211,33 @@ function aiDecision(ai, gameContext) {
       // Calculate neighbor strength including potential defense bonus
       const neighborStrength = (neighbor.troops || 0) + 
         (neighbor.countryId === neighbor.ownerId ? 2 : 0);
+      
+      // Check if we have troops to spare for attack
+      const availableTroops = myProv.troops - 1; // Keep at least 1 as defense
+      if (availableTroops <= 0) continue;
+      
+      // Prefer attacking provinces that are resource-poor (expand territory)
+      let targetPriority = 1.0;
+      if (neighbor.resources && Object.keys(neighbor.resources).length === 0) {
+        targetPriority *= 0.7; // Expand to get resources
+      } else if (targetPriority > 0.8) {
+        // Check tech availability for better units
+        const myTechLevel = calculateMyResearchLevel(ai.id);
+        const unitAvail = UnitsModule.RESEARCH.getAvailableUpgrades(myTechLevel);
+        
+        // Don't attack if we can't afford the next unit tier we need
+        const nextUnitCost = UnitsModule.RESEARCH.getCost(
+          Math.max(0, unitAvail.findIndex(u => u === 'tank') + 1) || 3,
+          UnitsModule.BALANCE.researchCosts.tank
+        );
+        
+        // Attack only if we have resources for tech progression
+        if (myProv.resources && myProv.resources.minerals > 20) {
+          targetPriority *= 1.2; // Good to attack with mineral surplus
+        } else if (myProv.resources && myProv.resources.fuel > 15) {
+          targetPriority *= 1.1;
+        }
+      }
       
       if (neighborStrength < weakestStrength) {
         weakestStrength = neighborStrength;

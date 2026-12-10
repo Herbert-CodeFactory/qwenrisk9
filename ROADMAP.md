@@ -61,14 +61,16 @@
 **Milestones**:
 - [x] Define unit balance constants ✅
 - [x] Implement resource collection endpoint ✅
+- [x] Resource generation during turn cycle ✅
 - [ ] Build research system integration
-- [ ] Build unit deployment/upgrade UI
+- [ ] Build unit deployment/upgrade UI  
 - [ ] Add unit-specific modifiers to combat
 
 **Recent Changes**:
 - Added `/api/actions/resource` endpoint for terrain-based resource generation
-- Implemented research level tracking per province owner
-- Research costs and unlock thresholds integrated
+- Implemented `parseOwnerId()` in game-engine.js for tracking research progression
+- Enhanced AI with resource-aware strategic behavior and tech-level decision making
+- AI now considers mineral surplus when attacking, expands to resource-poor territories
 
 ---
 
