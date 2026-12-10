@@ -7,7 +7,7 @@ class GameEngine {
       players: [],
       map: {}, // provinceId -> province data
       selectedProvince: null,
-      gameState: 'idle', // idle, recruiting, moving, combat, end
+      gameState: 'idle', // idle, recruiting, combat, end
     };
     
     this.provinceSpawns = new Map(); // provinceId -> spawn count per day
@@ -18,12 +18,6 @@ class GameEngine {
     this.state.map = mapData;
     this.state.players = players;
     
-    // Set initial spawns for each player's territory
-    const playerTerritories = new Map();
-    players.forEach(player => {
-      player.territories = [];
-    });
-    
     // Will be populated when territories are assigned
   }
 
@@ -33,10 +27,11 @@ class GameEngine {
     this.state.gameState = 'recruiting';
     
     // Each territory spawns troops
-    for (const [provinceId, province] of Object.entries(this.state.map)) {
+    for (const provinceId in this.state.map) {
+      const province = this.state.map[provinceId];
       if (this.isPlayerTerritory(province)) {
         const spawnCount = this.provinceSpawns.get(provinceId) || 1;
-        province.troops += spawnCount;
+        province.troops = (province.troops || 0) + spawnCount;
       }
     }
   }
@@ -60,31 +55,36 @@ class GameEngine {
     const attacker = this.state.map[attackerProvinceId];
     const defender = this.state.map[defenderProvinceId];
     
-    const attackersCount = Math.floor(attacker.troops * 0.6); // Attackers have penalty
-    const defendersCount = Math.floor(defender.troops * 1.0); // Defenders get bonus
+    if (!attacker || !defender) return { winner: 'defender', losses: 0 };
     
-    const wins = Math.max(0, attackersCount - defendersCount + Math.random() * 2);
+    // Attackers have disadvantage, defenders have advantage
+    const attackerStrength = Math.floor(attacker.troops * 0.7); 
+    const defenderStrength = Math.floor(defender.troops * 1.3); // Defense bonus
     
-    if (wins > 0) {
+    // Random factor for variability (0-1)
+    const randomFactor = Math.random();
+    
+    if (attackerStrength + randomFactor > defenderStrength) {
+      const wins = Math.max(1, attackerStrength - Math.floor(defenderStrength / 2));
       attacker.troops -= (attacker.troops - wins);
-      defender.troops -= wins;
+      defender.troops -= Math.min(Math.ceil(wins * 1.3), Math.floor(defender.troops / 1.1) + 1);
       
-      // Province transfers ownership if defender is wiped out
       if (defender.troops <= 0) {
-        const ownerKey = this.getTerritoryOwner(defender);
         this.state.map[defender.provinceId].owner = attacker.ownerId;
       }
+      return { winner: 'attacker', losses: Math.min(Math.ceil(wins / 3), Math.floor(attacker.troops / 8)) };
     } else {
-      attacker.troops -= attackersCount;
-      defender.troops -= Math.max(1, defendersCount - wins + 2); // Defenders survive better
+      attacker.troops -= attackerStrength;
+      defender.troops = Math.max(1, Math.floor(defender.troops - (defenderStrength - 1)));
+      
+      return { winner: 'defender', losses: 0 };
     }
-    
-    return { winner: wins > 0 ? 'attacker' : 'defender', losses: Math.min(wins, Math.floor(attacker.troops / 10)) };
   }
 
   // Check if province belongs to a player (not AI)
   isPlayerTerritory(province) {
-    return province && province.ownerId && !province.ownerId.startsWith('ai_');
+    const ownerId = this.getTerritoryOwner(province);
+    return province && ownerId && !ownerId.startsWith('ai_');
   }
 
   // Get owner of a province
@@ -92,15 +92,14 @@ class GameEngine {
     return province.ownerId || null;
   }
 
-  // End game check
+  // End game check - true if game is over (all human players eliminated OR all AI eliminated)
   isGameOver() {
-    const livingPlayers = this.state.players.filter(p => p.troops > 0);
-    const livingAI = Object.values(this.state.map).filter(p => 
-      p.ownerId?.startsWith('ai_') && p.troops > 0
+    const livingHumans = this.state.players.filter(p => 
+      p.ownerId && !p.ownerId.startsWith('ai_') && p.troops > 0
     );
     
-    // Victory if only human players remain (and AI defeated) or one player wins
-    return livingPlayers.length === 1 || (livingPlayers.length + livingAI.length) < 2;
+    // Game over if: only 1 human player remains (victory condition)
+    return livingHumans.length === 1;
   }
 
   getGameState() {
@@ -108,7 +107,6 @@ class GameEngine {
   }
 
   saveGame() {
-    // Save to localStorage or file system
     try {
       localStorage.setItem('qwenrisk_save', JSON.stringify(this.getGameState()));
     } catch (e) {

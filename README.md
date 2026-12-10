@@ -23,6 +23,13 @@ npm run dev
 
 Visit `http://localhost:3000` in your browser.
 
+**How to Play:**
+1. Enter your names and choose starting countries
+2. Click "Start Game" to begin
+3. Click on any province circle to select it
+4. If you own the province, click "Recruit +1 Troop" or "End Turn"
+5. The game auto-advances through turns
+
 ## Tech Stack
 
 - **Backend**: Node.js + Express (serverless-ready)

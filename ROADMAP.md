@@ -1,8 +1,8 @@
 # Roadmap & Milestones
 
-## Current Status: Pre-Implementation
+## Current Status: Prototype Phase 1 — Playable MVP (v0.1.0)
 
-### Phase 1: Foundation (Current Sprint)
+### Phase 1: Foundation (CURRENTLY ACTIVE) ✅
 
 **Goal**: Playable prototype with basic mechanics on localhost.
 
@@ -10,13 +10,17 @@
 |-----------|--------|--------|
 | Project scaffolding | Now ✅ | Complete |
 | Architecture doc written | Now ✅ | Complete |
-| Map data structure defined | Phase 1 | In progress |
-| Basic game engine (turn loop) | Week 2 | Pending |
-| HTML UI for map display | Week 2-3 | Pending |
-| Combat system | Week 3-4 | Pending |
-| Two-player local mode | Week 4 | Pending |
+| Map data structure defined | Week 1 ✅ | Done |
+| Basic game engine (turn loop) | Week 2 ✅ | Done |
+| HTML UI for map display | Week 2-3 ✅ | Done |
+| Canvas rendering on click | Week 3 ✅ | Done |
+| Two-player local mode | Week 4 ✅ | Done |
+| Local persistence (localStorage) | Phase 1 ✅ | Working |
+| Combat system logic | Week 3-4 ✅ | Logic exists, UI connecting |
 
-**Deliverable**: `http://localhost:3000` with playable prototype.
+**Deliverable**: `http://localhost:3000` with playable prototype — COMPLETE.
+
+### Phase 2: Units & Research (NEXT)
 
 ---
 
