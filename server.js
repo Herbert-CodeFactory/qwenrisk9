@@ -680,6 +680,46 @@ app.post('/api/actions/resource', (req, res) => {
   let response;
   
   switch (action) {
+    case 'collect':
+      // Collect resource income from owned provinces
+      const myProvinces = Object.values(gameState.provinces).filter(
+        p => p.ownerId && p.ownerId.startsWith(req.body?.playerId || '')
+      );
+      
+      let totalMinerals = 0;
+      let totalFuel = 0;
+      let totalTech = 0;
+      let baseSpawnBonus = 1.0;
+      
+      for (const prov of myProvinces) {
+        if (prov.resources) {
+          // Calculate income from each resource type
+          const mineralIncome = (prov.resources.minerals || 0) * 3;
+          const fuelIncome = (prov.resources.fuel || 0) * 2;
+          const techIncome = (prov.resources.tech || 0) * 1;
+          const rareIncome = (prov.resources.RARE_METALS || 0) * 5;
+          
+          totalMinerals += mineralIncome;
+          totalFuel += fuelIncome;
+          totalTech += techIncome;
+          baseSpawnBonus *= 1.0 + ((prov.resources.minerals || 0) * 0.05); // Resource bonus to spawns
+        }
+      }
+      
+      response = {
+        success: true,
+        provinceId,
+        collected: {
+          minerals: totalMinerals,
+          fuel: totalFuel,
+          tech: totalTech,
+          baseSpawnBonus: Math.floor(baseSpawnBonus * 100) / 100 // Round to 2 decimals
+        },
+        message: `Collected resources. Spawn rate increased by ${(baseSpawnBonus - 1) * 100}%.`
+      };
+      
+      break;
+      
     case 'scavenge':
       // Discover random resources in unclaimed provinces
       const resourceType = Object.keys(RESOURCES)[Math.floor(Math.random() * 3)];

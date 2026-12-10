@@ -7,7 +7,7 @@
     "usa_0": {
       "provinceId": "usa_0",
       "countryId": "USA",
-      "ownerId": "p_hr8w|",
+      "ownerId": "p_hrlg|",
       "capital": true,
       "terrain": "plains",
       "neighbors": [],
@@ -12474,6 +12474,11 @@
       "name": "Herbert",
       "country": "usa",
       "ownerId": "p_hr8w"
+    },
+    {
+      "name": "Herbert",
+      "country": "usa",
+      "ownerId": "p_hrlg"
     }
   ],
   "aiOpponents": [
