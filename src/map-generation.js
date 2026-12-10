@@ -1,5 +1,6 @@
 /**
  * Real World Geographical Map Generation for QwenRisk9
+ * Phase 3: Added ocean province generation and naval capabilities
  */
 
 const fs = require('fs');
@@ -223,6 +224,13 @@ function generateInitialMapFromCountryCenters(countryCenters) {
     if (provinces[pid]) {
       provinces[pid].resources = resources;
     }
+    
+    // Phase 3: Add ocean provinces for naval movement (Alaska/Hawaii coasts)
+    if (typeof addOceanProvinces === 'function') {
+      provinces = addOceanProvinces(provinces);
+    }
+    
+    return provinces;
   }
   
   return provinces;
@@ -317,10 +325,140 @@ function loadApproximateData() {
   return countryCenters;
 }
 
+/** Phase 3: Generate ocean provinces for naval movement */
+function addOceanProvinces(provinceCollection) {
+  const states = ['alaska', 'hawaii'];
+  
+  for (const state of states) {
+    // Add ocean province to the north/west of each state
+    if (!provinceCollection[`ocean_${state.replace('-', '_')}_north`]) {
+      provinceCollection[`ocean_${state.replace('-', '_')}_north`] = {
+        provinceId: `ocean_${state.replace('-', '_')}_north`,
+        x: -150,  // West of Alaska
+        y: 68,    // North of Alaska
+        countryId: 'ocean',
+        neighbors: ['alaska'],
+        capital: false,
+        terrain: 'ocean',
+        troops: 0,
+        radius: 25,
+        state: 'idle'  // Idle until connected via naval routes
+      };
+    }
+    
+    if (!provinceCollection[`ocean_${state.replace('-', '_')}_south`]) {
+      provinceCollection[`ocean_${state.replace('-', '_')}_south`] = {
+        provinceId: `ocean_${state.replace('-', '_')}_south`,
+        x: -150,  // West of Alaska
+        y: 38,    // South of Alaska
+        countryId: 'ocean',
+        neighbors: ['alaska'],
+        capital: false,
+        terrain: 'ocean',
+        troops: 0,
+        radius: 25,
+        state: 'idle'
+      };
+    }
+    
+    if (!provinceCollection[`ocean_${state.replace('-', '_')}_east`]) {
+      provinceCollection[`ocean_${state.replace('-', '_')}_east`] = {
+        provinceId: `ocean_${state.replace('-', '_')}_east`,
+        x: -130,  // East of Alaska
+        y: 68,    // North of Alaska  
+        countryId: 'ocean',
+        neighbors: ['alaska'],
+        capital: false,
+        terrain: 'ocean',
+        troops: 0,
+        radius: 25,
+        state: 'idle'
+      };
+    }
+    
+    if (!provinceCollection[`ocean_${state.replace('-', '_')}_south_east`]) {
+      provinceCollection[`ocean_${state.replace('-', '_')}_south_east`] = {
+        provinceId: `ocean_${state.replace('-', '_')}_south_east`,
+        x: -130,  // East of Alaska
+        y: 38,    // South of Alaska
+        countryId: 'ocean',
+        neighbors: ['alaska'],
+        capital: false,
+        terrain: 'ocean',
+        troops: 0,
+        radius: 25,
+        state: 'idle'
+      };
+    }
+  }
+  
+  // Add Pacific Ocean provinces near Hawaii
+  const hawaiiCenter = countryCenters['HAWAII'] || { x: -160, y: 20 };
+  
+  for (const dir of ['north', 'south', 'east', 'west']) {
+    const provId = `ocean_hawaii_${dir}`;
+    if (!provinceCollection[provId]) {
+      const xOffset = dir === 'east' ? 3 : dir === 'west' ? -3 : 0;
+      const yOffset = dir === 'north' ? -2 : dir === 'south' ? 2 : 0;
+      
+      provinceCollection[provId] = {
+        provinceId: provId,
+        x: hawaiiCenter.x + xOffset,
+        y: hawaiiCenter.y + yOffset,
+        countryId: 'ocean',
+        neighbors: ['hawaii'],
+        capital: false,
+        terrain: 'ocean',
+        troops: 0,
+        radius: 25,
+        state: 'idle'
+      };
+    }
+  }
+  
+  return provinceCollection;
+}
+
+/** Phase 3: Add naval unit support */
+function configureNavalUnits() {
+  // Naval units can traverse ocean provinces and attack coastal defenses
+  const NAVAIL_TYPES = {
+    CORVETTE: {
+      id: 'corvette',
+      name: 'Corvette',
+      cost: 20,
+      combatPower: 3,
+      speed: 2.5,  // Faster than infantry on ocean
+      range: 4      // Can attack from ocean provinces
+    },
+    DESTROYER: {
+      id: 'destroyer',
+      name: 'Destroyer', 
+      cost: 50,
+      combatPower: 8,
+      speed: 3.5,
+      range: 5
+    },
+    CARRIER: {
+      id: 'carrier',
+      name: 'Air Carrier',
+      cost: 100,
+      combatPower: 20,
+      speed: 4,
+      range: 8,
+      canAttackFromOcean: true  // Can attack land from ocean
+    }
+  };
+  
+  return NAVAIL_TYPES;
+}
+
 module.exports = {
   loadCountryData,
   simplifyPolygon,
   generateInitialMapWithRealData,
+  addOceanProvinces,
+  configureNavalUnits,
   loadApproximateData,
   generateInitialMap: function() {
     console.warn('Using approximate geography - GeoJSON not available');
