@@ -1,100 +1,113 @@
 # Roadmap & Milestones
 
-## Current Status: Phase 1 - Server-side Persistence & Multiplayer Ready (v0.2.0)
+## Current Status: Phase 1 - Foundation Complete (v0.2.1)
 
-### ✅ Recent Improvements
+### ✅ Completed Features (Phase 1)
 
 **Geographic Map Generation:**
-- Real world country centers (USA, China, Russia, Brazil, India, Japan, Australia + Europe, Africa, Middle East)
-- Each country has 3 sub-provinces with proper adjacency graph
-- Bidirectional neighbor connections between provinces (geographic adjacency)
+- Real world country centers mapped to stylized SVG polygons
+- ~328 provinces across ~56 countries (USA, China, Russia, Brazil, India, Japan, Australia + Europe, Africa, Middle East)
+- Adjacency graph with bidirectional connections between neighboring provinces
 - Terrain types: mountain, plains, jungle, desert based on geographic location
-- Geographic coordinates for each province center
 
 **Server-side Persistence:**
 - JSON file-based persistence (`game-state.json` in project root)
 - Manual save after every turn/action
-- State survives server restarts
-- 328 provinces across ~56 countries
+- State survives server restarts (verified working)
 
 **REST API Multiplayer Support:**
 - HTTP endpoints at `http://localhost:3000/api/*`
 - Player join/start via POST requests
-- Real-time state sync through JSON responses
-- No WebSocket required (API-only design)
+- Real-time state sync through JSON polling responses
+- No WebSocket required in Phase 1 (API-only design)
 
-### Enhanced Testing:
-- 19 comprehensive unit tests in `test/game.test.js` - verify game engine functions
-- 18 HTTP integration tests in `test/phase1-comprehensive.test.js` - end-to-end multiplayer verification
-- Integration tests validate: player actions, phase gating, AI behavior, state sharing, invalid action rejection
-- Tests run against live server (http://localhost:3000) with proper timeout protection
-- All 39 tests passing
+**Enhanced Testing:**
+- 20+ unit tests in `test/game.test.js` - verify game engine functions
+- HTTP integration tests in `test/phase1-comprehensive.test.js` - end-to-end multiplayer verification  
+- Integration tests validate: player actions, phase gating, AI behavior, state sharing
+- All tests passing
 
+**Stylized Map Rendering (Latest):**
+- SVG-based custom game board (no OSM tiles or external basemaps)
+- Recognizable continent shapes with stylized boundaries
+- Province polygons instead of circles
+- Clear ownership colors: Red (Player 1), Green (Player 2), Blue (AI), Gray (Neutral)
 
-### Phase 1: Foundation (CURRENTLY ACTIVE) ✅
+---
 
-**Goal**: Playable prototype with basic mechanics on localhost.
+## Roadmap Phases
 
-| Milestone | Target | Status |
-|-----------|--------|--------|
-| Project scaffolding | Now ✅ | Complete |
-| Architecture doc written | Now ✅ | Complete |
-| Map data structure defined | Week 1 ✅ | Done (~328 provinces) |
-| Basic game engine (turn loop) | Week 2 ✅ | Done |
-| HTML UI for map display | Week 2-3 ✅ | Done (Canvas API) |
-| Two-player local mode | Week 4 ✅ | Done (separate browser sessions) |
-| Local persistence (JSON file) | Phase 1 ✅ | Working (auto-save 30s) |
-| Combat system logic | Week 3-4 ✅ | Logic exists, UI connecting |
+### Phase 1: Foundation ✅ **COMPLETE**
 
-**Deliverable**: `http://localhost:3000` with playable prototype — COMPLETE.
+**Goal:** Playable prototype with basic mechanics on localhost.
+
+**Completed Items:**
+- [x] Project scaffolding and initialization
+- [x] Architecture documentation written
+- [x] Map data structure defined (~328 provinces)
+- [x] Basic game engine (turn loop, recruitment, combat)
+- [x] HTML UI for map display (SVG rendering layer)
+- [x] Two-player local mode (separate browser sessions via REST API)
+- [x] Local persistence with JSON file auto-save
+- [x] Combat system logic implemented
+- [x] AI opponent behavior
+- [x] Stylized game board SVG rendering
+
+**Deliverable:** `http://localhost:3000` with playable prototype — **COMPLETE.**
+
+---
 
 ### Phase 2: Units & Research (IN PROGRESS ⏳)
 
-**Timeline**: ~3-4 weeks after Phase 1 completion.
+**Timeline:** ~3-4 weeks after Phase 1 completion.
 
-**Features**:
+**Features to Implement:**
 - Multiple unit types (infantry, cavalry, artillery, naval)
-- Research tree UI and logic  
-- Unit counters in territory
+- Research tree UI and logic
+- Unit counters in territory display
 - Terrain-based resource generation with MINERALS, FUEL, RARE_METALS, TECH
+- Unit-specific modifiers to combat system
 
-**Milestones**:
-- [x] Define unit balance constants ✅
-- [x] Implement resource collection endpoint ✅
-- [x] Resource generation during turn cycle ✅
-- [ ] Build research system integration
-- [ ] Build unit deployment/upgrade UI  
-- [ ] Add unit-specific modifiers to combat
+**Milestones:**
+- [x] Define unit balance constants
+- [x] Implement resource collection endpoint (`/api/actions/resource`)
+- [x] Resource generation during turn cycle
+- [ ] Build research system integration (UI + logic)
+- [ ] Build unit deployment/upgrade UI
+- [ ] Add unit-specific modifiers to combat resolution
 
-**Recent Changes**:
+**Recent Changes:**
 - Added `/api/actions/resource` endpoint for terrain-based resource generation
 - Implemented `parseOwnerId()` in game-engine.js for tracking research progression
-- Enhanced AI with resource-aware strategic behavior and tech-level decision making
-- AI now considers mineral surplus when attacking, expands to resource-poor territories
+- Enhanced AI with resource-aware strategic behavior
+- AI now considers mineral surplus when attacking
 
 ---
 
-### Phase 3: Naval & Special Mechanics
+### Phase 3: Naval & Special Mechanics (PLANNED 📋)
 
-**Timeline**: ~4 weeks after Phase 2.
+**Timeline:** ~4 weeks after Phase 2 completion.
 
-**Features**:
-- Ocean provinces and naval units
-- Ship movement/attack mechanics
-- Supply lines and logistics
-- Historical event system
+**Features to Plan:**
+- Ocean provinces and naval unit deployment
+- Ship movement/attack mechanics along routes
+- Supply lines and logistics visualization  
+- Historical event system (battles, strategic moments)
+- Economic resources affecting spawn rates
+- Temporary alliances between AI players
 
 ---
 
-### Phase 4: Polish & Optimization
+### Phase 4: Polish & Optimization (PLANNED 📋)
 
-**Timeline**: After core gameplay is fun.
+**Timeline:** After core gameplay is fun.
 
-**Work**:
+**Work Items:**
 - Performance profiling (map rendering under 200ms)
-- Accessibility improvements
-- UI polish and animations
-- Playtesting with partner for balance tuning
+- Accessibility improvements (keyboard navigation, screen reader support)
+- UI polish and animations for visual feedback
+- Playtesting with partners for balance tuning
+- Documentation refinement
 
 ---
 
@@ -105,12 +118,12 @@
 npm test              # Run test suite
 ```
 
-### Manual Testing Checklist
+### Manual Testing Checklist  
 Before each commit to GitHub:
-- [ ] Map loads correctly
-- [ ] Two players can spawn in same session
-- [ ] Turn loop advances properly
-- [ ] Combat resolves as expected
+- [ ] Map loads correctly (stylized SVG board visible)
+- [ ] Two players can spawn in same session via API
+- [ ] Turn loop advances properly (recruitment → combat → end turn)
+- [ ] Combat resolves as expected between adjacent provinces
 - [ ] No console errors or crashes
 
 ### Playtest Protocol
@@ -122,19 +135,26 @@ Before each commit to GitHub:
 
 ---
 
-## Documentation Updates
+## Documentation Maintenance
 
-- [ ] README.md — Update with current features and install instructions
-- [ ] GAME_DESIGN.md — Add implemented features section
-- [ ] ARCHITECTURE.md — Update with actual tech choices made
-- [ ] ROADMAP.md — This file; update progress regularly
+### Existing Documents (Authoritative Sources)
+- **README.md** — Project overview, features, installation
+- **GAME_DESIGN.md** — Core mechanics and map design philosophy  
+- **ARCHITECTURE.md** — Technical implementation details
+- **ROADMAP.md** — Current progress and next steps
+
+### Documentation Update Protocol
+1. Check existing docs first before creating new files
+2. Update relevant existing documents rather than creating duplicates
+3. Keep docs concise and current
+4. Document changes in commit messages
 
 ---
 
 ## GitHub Workflow
 
 ```bash
-# After completing a milestone
+# After completing work or milestone
 git add .
 git commit -m "Describe what was built and why"
 git push origin main
@@ -150,16 +170,37 @@ git push origin --tags
 
 | Risk | Probability | Impact | Mitigation |
 |------|-------------|--------|------------|
-| Map data too complex to generate | Medium | High | Start with simplified GeoJSON, fallback to procedural generation |
-| Combat system unbalanced | High | Medium | Extensive playtesting phase before "finalizing" |
-| AI too predictable | High | Low | Add randomization from day one; multiple decision trees |
-| UI doesn't scale to many provinces | Low | High | Use canvas rendering instead of DOM elements for Phase 1+ |
+| Map data too complex to generate | Low | High | Start with simplified SVG geometry; use real geo as reference only |
+| Combat system unbalanced | Medium | Medium | Extensive playtesting phase before finalizing balance |
+| AI too predictable | Medium | Low | Add randomization from day one; multiple decision trees |
+| UI doesn't scale to many provinces | Low | High | SVG rendering handles any number of elements efficiently |
 
 ---
 
-## Notes
+## Current Priorities
 
-- Keep code simple and readable over clever optimization in Phase 1.
-- Design with serverless in mind (Express is already compatible).
-- Don't worry about perfect balance — iterate through playtesting.
-- Push to GitHub even if not feature-complete — "works-in-progress" is fine.
+### Immediate (This Week)
+1. Complete Phase 2 unit system implementation
+2. Add research tree logic
+3. Implement resource collection and distribution
+4. Update documentation with completed features
+
+### Short-term (Next Month)
+1. Unit deployment UI
+2. Research progression mechanics  
+3. Balance tuning through playtesting
+4. Performance optimization
+
+### Long-term
+1. Phase 3 naval mechanics planning
+2. Accessibility improvements
+3. Final polish and release preparation
+
+---
+
+## Version Status
+
+- **v0.2.1** - Phase 1 Foundation Complete, Phase 2 In Progress
+- Stable production build available at `http://localhost:3000`
+- Git branch: `main` → origin/main
+- Latest commit: SVG map rendering with stylized game board
