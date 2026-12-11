@@ -139,13 +139,17 @@ class GameApp {
       this.scaleX = width / (longSpan * 2.2); 
       this.scaleY = height / (latSpan * 2.8); 
 
+      // Store bounding box values for use in closure functions
+      this.bounds = { minLong, maxLong, minLat, maxLat };
+
       const centerX = width / 2;
       const centerY = height / 2;
 
       // Layer 4: Province territories with clear borders and colors
       for (const prov of allProvinces) {
         if (!prov || typeof prov.x === 'undefined') continue;
-
+        
+        // Pass scaling constants to createProvinceTerritory as closure members
         this.createProvinceTerritory(svgCanvas, prov, centerX, centerY);
       }
 
@@ -237,9 +241,9 @@ class GameApp {
       else if (prov.ownerId?.startsWith('ai_')) fillColor = WORLD_MAP_DATA.ai; // Blue - AI
     }
 
-    // Calculate position with scaling and padding
-    const cx = centerX + (prov.x - minLong) * this.scaleX;
-    const cy = centerY - (prov.y - minLat) * this.scaleY;
+    // Calculate position with scaling - use stored closure members
+    const cx = centerX + (prov.x - this.bounds.minLong) * this.scaleX;
+    const cy = centerY - (prov.y - this.bounds.minLat) * this.scaleY;
 
     // Province territory as stylized polygon (not circle - more game-like)
     const territoryGroup = document.createElementNS(svgNS, 'g');
