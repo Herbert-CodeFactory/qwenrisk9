@@ -414,6 +414,8 @@ function addAdjacency() {
 // REST API endpoints
 app.get('/api/game', (req, res) => {
   const serializedState = { ...gameState, provinces: {} };
+  
+  // First pass: collect province data indexed by internal key
   for (const [pid, prov] of Object.entries(gameState.provinces)) {
     serializedState.provinces[pid] = {
       provinceId: prov.provinceId,
@@ -438,6 +440,22 @@ app.get('/api/game', (req, res) => {
   })) : [];
   
   serializedState.aiOpponents = aiInfo;
+  
+  // Second pass: also create index by provinceId for API endpoints that need it
+  const provincesById = {};
+  for (const [pid, prov] of Object.entries(gameState.provinces)) {
+    if (prov.provinceId) {
+      provincesById[prov.provinceId] = serializedState.provinces[pid];
+    } else {
+      // Fallback: use internal key with _int suffix
+      const idx = parseInt(pid.split('_')[1] || 0);
+      provincesById[`${pid.split('_')[0]}_int_${idx}`] = serializedState.provinces[pid];
+    }
+  }
+  
+  // Store in state for API endpoints to use instead of direct gameState.provinces lookup
+  global.gameStateProvincesIndex = Object.assign({}, provincesById);
+  
   res.json(serializedState);
 });
 
@@ -526,7 +544,12 @@ app.post('/api/start-game', (req, res) => {
 
 app.post('/api/actions/recruit', (req, res) => {
   const { provinceId } = req.body;
-  if (!provinceId || !gameState.provinces[provinceId]) {
+  
+  // Use indexed lookup instead of direct gameState.provinces access
+  const provIndex = typeof global !== 'undefined' && global.gameStateProvincesIndex ? 
+    global.gameStateProvincesIndex : {};
+  
+  if (!provinceId || !provIndex[provinceId]) {
     return res.status(400).json({ error: 'Invalid province' });
   }
   const result = gameEngine.processPlayerRecruitment(provinceId);
@@ -537,7 +560,7 @@ app.post('/api/actions/recruit', (req, res) => {
 app.post('/api/actions/resource', (req, res) => {
   const { provinceId } = req.body;
   
-  if (!provinceId || !gameState.provinces[provinceId]) {
+  if (!provinceId || !provIndex[provinceId]) {
     return res.status(400).json({ error: 'Invalid province' });
   }
   

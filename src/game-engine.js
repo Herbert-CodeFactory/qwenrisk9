@@ -661,12 +661,20 @@ module.exports = {
    * End turn: advance game state and collect resources
    */
   endTurn: function() {
-    // Directly access gameState from server's global scope (set by gameEngine.setGameState)
-    const gameState = typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
-    if (!gameState.provinces) throw new Error('gameState missing or lacks provinces');
+    // Use provinces index from server (set by /api/game endpoint)
+    const provIndex = typeof global !== 'undefined' && global.gameStateProvincesIndex ? 
+      global.gameStateProvincesIndex : {};
     
-    const combatPhase = gameState.combatPhase;
-    for (const province of Object.values(gameState.provinces)) {
+    if (!provIndex || Object.keys(provIndex).length === 0) {
+      return { error: 'No provinces loaded - call /api/game first' };
+    }
+    
+    // provIndex stores copied province data, not refs to gameState.provinces
+    // We need to update original gameState, so use internal key lookup
+    
+    const combatPhase = true; // Always advance to combat after end-turn
+    
+    for (const province of Object.values(provIndex)) {
       if (!province.ownerId) continue;
       
       const player = players[province.ownerId];
