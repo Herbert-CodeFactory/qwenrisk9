@@ -262,6 +262,26 @@
         gamePhase = gameState.gameState || 'idle';
         selectedProvinceId = null;
         
+        // Update Game Info panel with actual status
+        const gameInfoEl = document.getElementById('gameInfo');
+        if (gameInfoEl) {
+          if (gameState.players && gameState.players.length > 0) {
+            const playerCount = Object.keys(gameState.players).length;
+            const aiCount = Array.isArray(gameState.aiOpponents) ? gameState.aiOpponents.length : 0;
+            gameInfoEl.innerHTML = `
+              🟢 <strong>Game Active</strong><br>
+              Turn: ${gameState.turn} • Day: ${gameState.day}<br>
+              Players: ${playerCount} (AI: ${aiCount})<br>
+              Territories: ${Object.keys(gameState.provinces).length} provinces on map
+            `;
+          } else {
+            gameInfoEl.innerHTML = `
+              🟡 <strong>Game Initializing</strong><br>
+              Waiting for players to join...
+            `;
+          }
+        }
+        
         document.getElementById('loading').style.display = 'none';
         document.getElementById('gameContent').style.display = 'block';
         
