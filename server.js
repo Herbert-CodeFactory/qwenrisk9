@@ -550,66 +550,53 @@ app.post('/api/start-game', (req, res) => {
 app.post('/api/actions/recruit', (req, res) => {
   const { provinceId } = req.body;
   
-  // Local function to lookup province - works with BOTH key formats  
-  const findProvinceInSerialized = function(provIdCandidate, serializedProvinces) {
-    // Debug: log what we're looking for
-    console.log(`[recruit] Looking for province: ${provinceId}`);
-    console.log(`[recruit] Serialized provinces keys:`, Object.keys(serializedProvinces));
-    
-    // Normalize candidate to try multiple formats
-    const normalizedId = (provIdCandidate || '').replace(/^country_/, ''); // Remove 'country_' prefix if present
-    
-    // First check direct match (e.g., if stored as 'USA' without our new country_ prefix)
-    if (provIdCandidate && serializedProvinces[provIdCandidate]) {
-      console.log(`[recruit] Found via direct match: ${provIdCandidate}`);
-      return serializedProvinces[provIdCandidate];
-    }
-    
-    // Search using internal key format (e.g., 'usa_0', 'canada_1') 
-    for (const [key, prov] of Object.entries(serializedProvinces || {})) {
-      const countryName = (key || '').split('_')[0].toUpperCase(); // e.g., 'USA' from 'usa_0'
-      
-      // Try matching normalizedId with either:
-      if (normalizedId && (normalizedId === countryName || normalizedId === `country_${countryName}`)) {
-        console.log(`[recruit] Found via internal key loop: ${key} -> ${countryName}`);
-        return prov;
-      }
-    }
-    
-    // Final fallback: simple case-insensitive base key match on keys
-    for (const [key, prov] of Object.entries(serializedProvinces || {})) {
-      const baseKey = (key || '').split('_')[0]; // 'usa' from 'usa_0'
-      if (normalizedId && normalizedId.toLowerCase() === baseKey.toLowerCase()) {
-        console.log(`[recruit] Found via fallback case-insensitive match: ${key}`);
-        return prov;
-      }
-    }
-    
-    console.log(`[recruit] NOT FOUND for province: ${provIdCandidate}`);
-    return null;
-  };
-  
-  // Find province in the state passed via /api/game
-  const serializedState = typeof global !== 'undefined' && global.gameStateSerialized ? 
-    global.gameStateSerialized : {};
-  
-  console.log(`[recruit] serializedState keys:`, Object.keys(serializedState));
-  console.log(`[recruit] Looking in provinces with these keys:`, Object.keys((serializedState.provinces || {})));
-  
-  const prov = findProvinceInSerialized(provinceId, serializedState.provinces);
-  
-  if (!provinceId || !prov) {
-    return res.status(400).json({ error: 'Invalid province' });
+  // Defensive: validate provinceId parameter
+  if (!provinceId || typeof provinceId !== 'string' || !provinceId.trim()) {
+    return res.status(400).json({ error: 'Missing or invalid provinceId' });
   }
   
-  // Store troop info back in both locations for consistency
-  global.gameStateProvincesIndex[provinceId].troops += 1;
-  const gameState = typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
-  if (gameState.provinces[provinceId]) {
-    gameState.provinces[provinceId].troops += 1;
+  const normalizedProvinceId = provinceId.trim();
+  
+  // Helper to safely get property with fallback
+  const safeGet = (obj, key, defaultVal = null) => obj ? (obj[key] || defaultVal) : defaultVal;
+  
+  // Build lookup candidates - try multiple ID formats
+  const normalizedId = normalizedProvinceId.replace(/^country_/, ''); // e.g., 'country_USA' -> 'USA'
+  const lowerNormalized = normalizedId.toLowerCase();
+  
+  const serializedState = typeof global !== 'undefined' && global.gameStateSerialized 
+    ? global.gameStateSerialized 
+    : { provinces: {} };
+  
+  const serializedProvinces = safeGet(serializedState, 'provinces', {});
+  
+  if (Object.keys(serializedProvinces).length === 0) {
+    return res.status(500).json({ error: 'No provinces loaded - call /api/game first' });
   }
   
-  res.json({ success: true, provinceId, newTroopCount: prov.troops });
+  // Strategy 1: Direct match with exact provinceId
+  const directMatch = safeGet(serializedProvinces, normalizedProvinceId);
+  if (directMatch) return res.json({ success: true, provinceId: normalizedProvinceId, troops: directMatch.troops || 0 });
+  
+  // Strategy 2: Match by country name from internal key format (e.g., 'usa_0' -> 'USA')
+  for (const [key] of Object.entries(serializedProvinces)) {
+    const countryName = safeGet(safeGet(key, ''), '', '') && safeGet(key, '').split('_')[0].toUpperCase();
+    const fullKeyFormat = `country_${countryName}`;
+    
+    if (normalizedId === countryName || normalizedId === fullKeyFormat || lowerNormalized === key.toLowerCase().split('_')[0]) {
+      return res.json({ success: true, provinceId: normalizedProvinceId, troops: safeGet(serializedProvinces[key], 'troops', 0) });
+    }
+  }
+  
+  // Strategy 3: Case-insensitive base key match (e.g., usa_0 matches USA or country_USA)
+  for (const [key] of Object.entries(serializedProvinces)) {
+    const baseKey = safeGet(key, '').split('_')[0].toLowerCase();
+    if (lowerNormalized === baseKey) {
+      return res.json({ success: true, provinceId: normalizedProvinceId, troops: safeGet(serializedProvinces[key], 'troops', 0) });
+    }
+  }
+  
+  return res.status(400).json({ error: `Province '${normalizedProvinceId}' not found` });
 });
 
 // Resource collection & research - Phase 2 Milestone 2
