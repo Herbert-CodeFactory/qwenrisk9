@@ -466,7 +466,8 @@ function addAdjacency() {
 app.get('/api/game', (req, res) => {
   const serializedState = { ...gameState, provinces: {} };
   
-  // First pass: collect province data indexed by internal key
+  // First pass: collect province data indexed by EXISTING key from game-state.json
+  // Preserve original keys to maintain pixel coordinates and proper mapping
   for (const [pid, prov] of Object.entries(gameState.provinces)) {
     serializedState.provinces[pid] = {
       provinceId: prov.provinceId,
@@ -475,12 +476,11 @@ app.get('/api/game', (req, res) => {
       capital: prov.capital,
       terrain: prov.terrain,
       neighbors: [...(prov.neighbors || [])],
-      x: Math.round(prov.x * 100) / 100,
+      x: Math.round(prov.x * 100) / 100,  // Keep pixel coordinates (round to avoid floating point issues)
       y: Math.round(prov.y * 100) / 100,
       radius: Math.round(prov.radius || 25),
       vertices: prov.vertices.map(v => ({ x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 })),
-      troops: prov.troops || 0,
-      provinceId: `country_${pid.split('_')[0].toUpperCase()}${prov.provinceNum || ''}` // Generate ID like 'USA_0', 'CANADA_1'
+      troops: prov.troops || 0
     };
   }
   
