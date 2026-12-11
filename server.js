@@ -552,11 +552,23 @@ app.post('/api/actions/recruit', (req, res) => {
   // Use local lookup function that works with both key formats
   const getProvince = function(provId) {
     if (typeof global !== 'undefined' && global.gameStateProvincesIndex) {
-      return global.gameStateProvincesIndex[provId] || null;
+      const fromProvIndex = global.gameStateProvincesIndex[provId] || null;
+      if (fromProvIndex) return fromProvIndex;
+      
+      // Also check internal keys (e.g., 'usa_0', 'canada_1') as fallback
+      for (const key of Object.keys(global.gameStateProvincesIndex)) {
+        if (key === provId || key.startsWith(provId + '_')) {
+          return global.gameStateProvincesIndex[key];
+        }
+      }
     }
+    
+    // Fallback to internal gameState if available
     if (global && typeof global !== 'undefined' && global.gameStateObj?.provinces) {
-      return global.gameStateObj.provinces[provId] || null;
+      const fromGameState = global.gameStateObj.provinces[provId] || null;
+      if (fromGameState) return fromGameState;
     }
+    
     return null;
   };
   
