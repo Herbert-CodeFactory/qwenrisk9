@@ -575,6 +575,17 @@ app.post('/api/actions/recruit', (req, res) => {
   }
   
   const normalizedProvinceId = provinceId.trim();
+  
+  // Check if game state is initialized
+  if (!gameState || !gameState.provinces) {
+    console.log('[recruit] ERROR: gameState not loaded');
+    return res.status(500).json({ error: 'No provinces loaded - initialize game first' });
+  }
+  
+  // Debug: log what we have
+  const provinceKeys = Object.keys(gameState.provinces);
+  const hasCountryPrefix = provinceKeys.some(k => k.startsWith('country_'));
+  console.log(`[recruit] GameState provinces count: ${provinceKeys.length}, has country_ prefix: ${hasCountryPrefix}`);
   const normalizedId = normalizedProvinceId.replace(/^country_/, ''); // e.g., 'country_USA' -> 'USA'
   const lowerNormalized = normalizedId.toLowerCase();
   
