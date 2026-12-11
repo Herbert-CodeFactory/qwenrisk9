@@ -11,7 +11,7 @@
       "ownerId": "null",
       "capital": true,
       "terrain": "plains",
-      "radius": 5.695236016029,
+      "radius": 9.970959796156368,
       "x": 0.6,
       "y": 0.57,
       "vertices": [
@@ -60,7 +60,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.695236016029,
+      "radius": 9.970959796156368,
       "x": 0.75,
       "y": 0.62,
       "vertices": [
@@ -109,7 +109,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.695236016029,
+      "radius": 9.970959796156368,
       "x": 0.8999999999999999,
       "y": 0.57,
       "vertices": [
@@ -158,7 +158,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 8.0,
+      "radius": 9.970959796156368,
       "x": 0.45,
       "y": 0.27,
       "vertices": [
@@ -207,7 +207,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 8.0,
+      "radius": 9.970959796156368,
       "x": 0.6,
       "y": 0.32,
       "vertices": [
@@ -256,7 +256,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 8.0,
+      "radius": 9.970959796156368,
       "x": 0.75,
       "y": 0.27,
       "vertices": [
@@ -305,7 +305,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.853163959763124,
+      "radius": 6.836655093771709,
       "x": 0.72,
       "y": 0.37,
       "vertices": [
@@ -354,7 +354,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.853163959763124,
+      "radius": 6.836655093771709,
       "x": 0.87,
       "y": 0.42,
       "vertices": [
@@ -403,7 +403,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.853163959763124,
+      "radius": 6.836655093771709,
       "x": 1.02,
       "y": 0.37,
       "vertices": [
@@ -452,7 +452,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 9.587248058360071,
+      "radius": 9.698322910694541,
       "x": 0.48,
       "y": 0.62,
       "vertices": [
@@ -501,7 +501,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 9.587248058360071,
+      "radius": 9.698322910694541,
       "x": 0.63,
       "y": 0.67,
       "vertices": [
@@ -550,7 +550,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 9.587248058360071,
+      "radius": 9.698322910694541,
       "x": 0.78,
       "y": 0.62,
       "vertices": [
@@ -599,7 +599,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.035905127721414,
+      "radius": 5.11580752436133,
       "x": 0.38,
       "y": 0.72,
       "vertices": [
@@ -648,7 +648,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.035905127721414,
+      "radius": 5.11580752436133,
       "x": 0.53,
       "y": 0.77,
       "vertices": [
@@ -697,7 +697,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.035905127721414,
+      "radius": 5.11580752436133,
       "x": 0.6799999999999999,
       "y": 0.72,
       "vertices": [
@@ -746,7 +746,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.010687527530123,
+      "radius": 6.787887064030805,
       "x": 0.28,
       "y": 0.5299999999999999,
       "vertices": [
@@ -795,7 +795,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.010687527530123,
+      "radius": 6.787887064030805,
       "x": 0.43000000000000005,
       "y": 0.58,
       "vertices": [
@@ -844,7 +844,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.010687527530123,
+      "radius": 6.787887064030805,
       "x": 0.5800000000000001,
       "y": 0.5299999999999999,
       "vertices": [
@@ -893,7 +893,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 6.7154519915115465,
+      "radius": 5.2504353562530985,
       "x": 0.32,
       "y": 0.47000000000000003,
       "vertices": [
@@ -942,7 +942,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 6.7154519915115465,
+      "radius": 5.2504353562530985,
       "x": 0.47,
       "y": 0.52,
       "vertices": [
@@ -991,7 +991,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 6.7154519915115465,
+      "radius": 5.2504353562530985,
       "x": 0.62,
       "y": 0.47000000000000003,
       "vertices": [
@@ -1040,7 +1040,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.283264913980128,
+      "radius": 10.950763236303034,
       "x": 0.36,
       "y": 0.57,
       "vertices": [
@@ -1089,7 +1089,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.283264913980128,
+      "radius": 10.950763236303034,
       "x": 0.51,
       "y": 0.62,
       "vertices": [
@@ -1138,7 +1138,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.283264913980128,
+      "radius": 10.950763236303034,
       "x": 0.6599999999999999,
       "y": 0.57,
       "vertices": [
@@ -1187,7 +1187,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.461338787474488,
+      "radius": 8.370719368235672,
       "x": 0.21,
       "y": 0.28,
       "vertices": [
@@ -1236,7 +1236,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.461338787474488,
+      "radius": 8.370719368235672,
       "x": 0.36,
       "y": 0.33,
       "vertices": [
@@ -1285,7 +1285,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.461338787474488,
+      "radius": 8.370719368235672,
       "x": 0.51,
       "y": 0.28,
       "vertices": [
@@ -1334,7 +1334,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.58020821743736,
+      "radius": 9.587248058360071,
       "x": 0.23,
       "y": 0.29000000000000004,
       "vertices": [
@@ -1383,7 +1383,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.58020821743736,
+      "radius": 9.587248058360071,
       "x": 0.38,
       "y": 0.34,
       "vertices": [
@@ -1432,7 +1432,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.58020821743736,
+      "radius": 9.587248058360071,
       "x": 0.53,
       "y": 0.29000000000000004,
       "vertices": [
@@ -1481,7 +1481,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.2504353562530985,
+      "radius": 10.959882776121455,
       "x": 0.265,
       "y": 0.32,
       "vertices": [
@@ -1530,7 +1530,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.2504353562530985,
+      "radius": 10.959882776121455,
       "x": 0.41500000000000004,
       "y": 0.37,
       "vertices": [
@@ -1579,7 +1579,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.2504353562530985,
+      "radius": 10.959882776121455,
       "x": 0.565,
       "y": 0.32,
       "vertices": [
@@ -1628,7 +1628,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.018334038229874,
+      "radius": 5.0023794974409395,
       "x": 0.23,
       "y": 0.33,
       "vertices": [
@@ -1677,7 +1677,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.018334038229874,
+      "radius": 5.0023794974409395,
       "x": 0.38,
       "y": 0.38,
       "vertices": [
@@ -1726,7 +1726,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.018334038229874,
+      "radius": 5.0023794974409395,
       "x": 0.53,
       "y": 0.33,
       "vertices": [
@@ -1775,7 +1775,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 7.9203465379281,
+      "radius": 7.471773140154239,
       "x": 0.28,
       "y": 0.32,
       "vertices": [
@@ -1824,7 +1824,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 7.9203465379281,
+      "radius": 7.471773140154239,
       "x": 0.43000000000000005,
       "y": 0.37,
       "vertices": [
@@ -1873,7 +1873,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 7.9203465379281,
+      "radius": 7.471773140154239,
       "x": 0.5800000000000001,
       "y": 0.32,
       "vertices": [
@@ -1922,7 +1922,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.321672044673667,
+      "radius": 5.024663439670652,
       "x": 0.25,
       "y": 0.35000000000000003,
       "vertices": [
@@ -1971,7 +1971,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.321672044673667,
+      "radius": 5.024663439670652,
       "x": 0.4,
       "y": 0.4,
       "vertices": [
@@ -2020,7 +2020,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.321672044673667,
+      "radius": 5.024663439670652,
       "x": 0.55,
       "y": 0.35000000000000003,
       "vertices": [
@@ -2069,7 +2069,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 7.08556813669335,
+      "radius": 10.950763236303034,
       "x": 0.29,
       "y": 0.31,
       "vertices": [
@@ -2118,7 +2118,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 7.08556813669335,
+      "radius": 10.950763236303034,
       "x": 0.43999999999999995,
       "y": 0.36,
       "vertices": [
@@ -2167,7 +2167,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 7.08556813669335,
+      "radius": 10.950763236303034,
       "x": 0.59,
       "y": 0.31,
       "vertices": [
@@ -2216,7 +2216,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 8.05310577531624,
+      "radius": 5.101646689974821,
       "x": 0.2,
       "y": 0.23000000000000004,
       "vertices": [
@@ -2265,7 +2265,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 8.05310577531624,
+      "radius": 5.101646689974821,
       "x": 0.35,
       "y": 0.28,
       "vertices": [
@@ -2314,7 +2314,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 8.05310577531624,
+      "radius": 5.101646689974821,
       "x": 0.5,
       "y": 0.23000000000000004,
       "vertices": [
@@ -2363,7 +2363,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 9.970959796156368,
+      "radius": 5.433440063074033,
       "x": 0.5,
       "y": 0.43,
       "vertices": [
@@ -2412,7 +2412,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 9.970959796156368,
+      "radius": 5.433440063074033,
       "x": 0.65,
       "y": 0.48,
       "vertices": [
@@ -2461,7 +2461,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 9.970959796156368,
+      "radius": 5.433440063074033,
       "x": 0.8,
       "y": 0.43,
       "vertices": [
@@ -2510,7 +2510,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 6.435346993739264,
+      "radius": 5.0023794974409395,
       "x": 0.73,
       "y": 0.27,
       "vertices": [
@@ -2559,7 +2559,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 6.435346993739264,
+      "radius": 5.0023794974409395,
       "x": 0.88,
       "y": 0.32,
       "vertices": [
@@ -2608,7 +2608,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 6.435346993739264,
+      "radius": 5.0023794974409395,
       "x": 1.03,
       "y": 0.27,
       "vertices": [
@@ -2657,7 +2657,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.509966915608167,
+      "radius": 6.667661993877475,
       "x": 0.58,
       "y": 0.41000000000000003,
       "vertices": [
@@ -2706,7 +2706,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.509966915608167,
+      "radius": 6.667661993877475,
       "x": 0.73,
       "y": 0.46,
       "vertices": [
@@ -2755,7 +2755,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.509966915608167,
+      "radius": 6.667661993877475,
       "x": 0.8799999999999999,
       "y": 0.41000000000000003,
       "vertices": [
@@ -2804,7 +2804,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.283264913980128,
+      "radius": 8.317962535253471,
       "x": 0.45,
       "y": 0.25,
       "vertices": [
@@ -2853,7 +2853,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.283264913980128,
+      "radius": 8.317962535253471,
       "x": 0.6,
       "y": 0.3,
       "vertices": [
@@ -2902,7 +2902,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.283264913980128,
+      "radius": 8.317962535253471,
       "x": 0.75,
       "y": 0.25,
       "vertices": [
@@ -2951,7 +2951,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.48048603847031,
+      "radius": 7.08556813669335,
       "x": 0.7,
       "y": 0.73,
       "vertices": [
@@ -3000,7 +3000,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.48048603847031,
+      "radius": 7.08556813669335,
       "x": 0.85,
       "y": 0.78,
       "vertices": [
@@ -3049,7 +3049,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.48048603847031,
+      "radius": 7.08556813669335,
       "x": 1.0,
       "y": 0.73,
       "vertices": [
@@ -3098,7 +3098,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.998560475742194,
+      "radius": 5.101646689974821,
       "x": 0.22,
       "y": 0.31,
       "vertices": [
@@ -3147,7 +3147,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.998560475742194,
+      "radius": 5.101646689974821,
       "x": 0.37,
       "y": 0.36,
       "vertices": [
@@ -3196,7 +3196,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.998560475742194,
+      "radius": 5.101646689974821,
       "x": 0.52,
       "y": 0.31,
       "vertices": [
@@ -3245,7 +3245,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.727892280477045,
+      "radius": 5.044561218595257,
       "x": 0.5,
       "y": 0.39,
       "vertices": [
@@ -3294,7 +3294,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.727892280477045,
+      "radius": 5.044561218595257,
       "x": 0.65,
       "y": 0.44,
       "vertices": [
@@ -3343,7 +3343,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.727892280477045,
+      "radius": 5.044561218595257,
       "x": 0.8,
       "y": 0.39,
       "vertices": [
@@ -3392,7 +3392,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.22962465898782,
+      "radius": 8.939686347299256,
       "x": 0.53,
       "y": 0.4,
       "vertices": [
@@ -3441,7 +3441,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.22962465898782,
+      "radius": 8.939686347299256,
       "x": 0.68,
       "y": 0.45,
       "vertices": [
@@ -3490,7 +3490,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.22962465898782,
+      "radius": 8.939686347299256,
       "x": 0.8300000000000001,
       "y": 0.4,
       "vertices": [
@@ -3539,7 +3539,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.9997355803218,
+      "radius": 10.950763236303034,
       "x": 0.36,
       "y": 0.37,
       "vertices": [
@@ -3588,7 +3588,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.9997355803218,
+      "radius": 10.950763236303034,
       "x": 0.51,
       "y": 0.42,
       "vertices": [
@@ -3637,7 +3637,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.9997355803218,
+      "radius": 10.950763236303034,
       "x": 0.6599999999999999,
       "y": 0.37,
       "vertices": [
@@ -3686,7 +3686,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.044561218595257,
+      "radius": 5.101646689974821,
       "x": 0.33,
       "y": 0.4,
       "vertices": [
@@ -3735,7 +3735,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.044561218595257,
+      "radius": 5.101646689974821,
       "x": 0.48,
       "y": 0.45,
       "vertices": [
@@ -3784,7 +3784,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.044561218595257,
+      "radius": 5.101646689974821,
       "x": 0.63,
       "y": 0.4,
       "vertices": [
@@ -3833,7 +3833,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.049785144208363,
+      "radius": 5.306216957932126,
       "x": 0.34,
       "y": 0.42,
       "vertices": [
@@ -3882,7 +3882,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.049785144208363,
+      "radius": 5.306216957932126,
       "x": 0.49,
       "y": 0.47,
       "vertices": [
@@ -3931,7 +3931,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.049785144208363,
+      "radius": 5.306216957932126,
       "x": 0.64,
       "y": 0.42,
       "vertices": [
@@ -3980,7 +3980,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 8.502067100908421,
+      "radius": 10.905093383300557,
       "x": 0.3,
       "y": 0.39,
       "vertices": [
@@ -4029,7 +4029,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 8.502067100908421,
+      "radius": 10.905093383300557,
       "x": 0.44999999999999996,
       "y": 0.44,
       "vertices": [
@@ -4078,7 +4078,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 8.502067100908421,
+      "radius": 10.905093383300557,
       "x": 0.6,
       "y": 0.39,
       "vertices": [
@@ -4127,7 +4127,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 6.323632853445151,
+      "radius": 5.138742041721585,
       "x": 0.35,
       "y": 0.41000000000000003,
       "vertices": [
@@ -4176,7 +4176,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 6.323632853445151,
+      "radius": 5.138742041721585,
       "x": 0.5,
       "y": 0.46,
       "vertices": [
@@ -4225,7 +4225,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 6.323632853445151,
+      "radius": 5.138742041721585,
       "x": 0.6499999999999999,
       "y": 0.41000000000000003,
       "vertices": [
@@ -4274,7 +4274,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.11580752436133,
+      "radius": 7.264244043597037,
       "x": 0.31,
       "y": 0.39,
       "vertices": [
@@ -4323,7 +4323,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.11580752436133,
+      "radius": 7.264244043597037,
       "x": 0.45999999999999996,
       "y": 0.44,
       "vertices": [
@@ -4372,7 +4372,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.11580752436133,
+      "radius": 7.264244043597037,
       "x": 0.61,
       "y": 0.39,
       "vertices": [
@@ -4421,7 +4421,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.155153576190158,
+      "radius": 8.761470088286108,
       "x": 0.38,
       "y": 0.45,
       "vertices": [
@@ -4470,7 +4470,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.155153576190158,
+      "radius": 8.761470088286108,
       "x": 0.53,
       "y": 0.5,
       "vertices": [
@@ -4519,7 +4519,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.155153576190158,
+      "radius": 8.761470088286108,
       "x": 0.6799999999999999,
       "y": 0.45,
       "vertices": [
@@ -4568,7 +4568,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.959882776121455,
+      "radius": 10.9997355803218,
       "x": 0.37,
       "y": 0.48000000000000004,
       "vertices": [
@@ -4617,7 +4617,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.959882776121455,
+      "radius": 10.9997355803218,
       "x": 0.52,
       "y": 0.53,
       "vertices": [
@@ -4666,7 +4666,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.959882776121455,
+      "radius": 10.9997355803218,
       "x": 0.6699999999999999,
       "y": 0.48000000000000004,
       "vertices": [
@@ -4715,7 +4715,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 7.161753505403222,
+      "radius": 10.738835752182883,
       "x": 0.36,
       "y": 0.47000000000000003,
       "vertices": [
@@ -4764,7 +4764,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 7.161753505403222,
+      "radius": 10.738835752182883,
       "x": 0.51,
       "y": 0.52,
       "vertices": [
@@ -4813,7 +4813,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 7.161753505403222,
+      "radius": 10.738835752182883,
       "x": 0.6599999999999999,
       "y": 0.47000000000000003,
       "vertices": [
@@ -4862,7 +4862,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 7.161753505403222,
+      "radius": 5.044561218595257,
       "x": 0.39,
       "y": 0.46,
       "vertices": [
@@ -4911,7 +4911,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 7.161753505403222,
+      "radius": 5.044561218595257,
       "x": 0.54,
       "y": 0.51,
       "vertices": [
@@ -4960,7 +4960,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 7.161753505403222,
+      "radius": 5.044561218595257,
       "x": 0.69,
       "y": 0.46,
       "vertices": [
@@ -5009,7 +5009,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.760078114590371,
+      "radius": 10.705365042946427,
       "x": 0.17,
       "y": 0.23000000000000004,
       "vertices": [
@@ -5058,7 +5058,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.760078114590371,
+      "radius": 10.705365042946427,
       "x": 0.32,
       "y": 0.28,
       "vertices": [
@@ -5107,7 +5107,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.760078114590371,
+      "radius": 10.705365042946427,
       "x": 0.47,
       "y": 0.23000000000000004,
       "vertices": [
@@ -5156,7 +5156,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 8.106194908200981,
+      "radius": 10.971822067084611,
       "x": 0.19,
       "y": 0.21000000000000002,
       "vertices": [
@@ -5205,7 +5205,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 8.106194908200981,
+      "radius": 10.971822067084611,
       "x": 0.33999999999999997,
       "y": 0.26,
       "vertices": [
@@ -5254,7 +5254,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 8.106194908200981,
+      "radius": 10.971822067084611,
       "x": 0.49,
       "y": 0.21000000000000002,
       "vertices": [
@@ -5303,7 +5303,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.853163959763124,
+      "radius": 7.655645558650439,
       "x": 0.2,
       "y": 0.19,
       "vertices": [
@@ -5352,7 +5352,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.853163959763124,
+      "radius": 7.655645558650439,
       "x": 0.35,
       "y": 0.24,
       "vertices": [
@@ -5401,7 +5401,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.853163959763124,
+      "radius": 7.655645558650439,
       "x": 0.5,
       "y": 0.19,
       "vertices": [
@@ -5450,7 +5450,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 10.905093383300557,
+      "radius": 9.541935367962605,
       "x": 0.24,
       "y": 0.23000000000000004,
       "vertices": [
@@ -5499,7 +5499,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 10.905093383300557,
+      "radius": 9.541935367962605,
       "x": 0.39,
       "y": 0.28,
       "vertices": [
@@ -5548,7 +5548,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 10.905093383300557,
+      "radius": 9.541935367962605,
       "x": 0.54,
       "y": 0.23000000000000004,
       "vertices": [
@@ -5597,7 +5597,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 7.1362900500048045,
+      "radius": 6.279854384028731,
       "x": 0.69,
       "y": 0.3,
       "vertices": [
@@ -5646,7 +5646,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 7.1362900500048045,
+      "radius": 6.279854384028731,
       "x": 0.84,
       "y": 0.35,
       "vertices": [
@@ -5695,7 +5695,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 7.1362900500048045,
+      "radius": 6.279854384028731,
       "x": 0.99,
       "y": 0.3,
       "vertices": [
@@ -5744,7 +5744,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 8.370719368235672,
+      "radius": 7.212875438888213,
       "x": 0.66,
       "y": 0.46,
       "vertices": [
@@ -5793,7 +5793,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 8.370719368235672,
+      "radius": 7.212875438888213,
       "x": 0.81,
       "y": 0.51,
       "vertices": [
@@ -5842,7 +5842,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 8.370719368235672,
+      "radius": 7.212875438888213,
       "x": 0.96,
       "y": 0.46,
       "vertices": [
@@ -5891,7 +5891,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 5.729592514076216,
+      "radius": 10.049785144208363,
       "x": 0.64,
       "y": 0.43,
       "vertices": [
@@ -5940,7 +5940,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 5.729592514076216,
+      "radius": 10.049785144208363,
       "x": 0.79,
       "y": 0.48,
       "vertices": [
@@ -5989,7 +5989,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 5.729592514076216,
+      "radius": 10.049785144208363,
       "x": 0.94,
       "y": 0.43,
       "vertices": [
@@ -6038,7 +6038,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 7.655645558650439,
+      "radius": 10.998560475742194,
       "x": 0.67,
       "y": 0.6,
       "vertices": [
@@ -6087,7 +6087,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 7.655645558650439,
+      "radius": 10.998560475742194,
       "x": 0.8200000000000001,
       "y": 0.65,
       "vertices": [
@@ -6136,7 +6136,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 7.655645558650439,
+      "radius": 10.998560475742194,
       "x": 0.97,
       "y": 0.6,
       "vertices": [
@@ -6185,7 +6185,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 6.390281245998695,
+      "radius": 10.968074739870145,
       "x": 0.73,
       "y": 0.47000000000000003,
       "vertices": [
@@ -6234,7 +6234,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 6.390281245998695,
+      "radius": 10.968074739870145,
       "x": 0.88,
       "y": 0.52,
       "vertices": [
@@ -6283,7 +6283,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 6.390281245998695,
+      "radius": 10.968074739870145,
       "x": 1.03,
       "y": 0.47000000000000003,
       "vertices": [
@@ -6332,7 +6332,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "plains",
-      "radius": 8.317962535253471,
+      "radius": 10.681989990801673,
       "x": 0.8,
       "y": 0.7899999999999999,
       "vertices": [
@@ -6381,7 +6381,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "coastal",
-      "radius": 8.317962535253471,
+      "radius": 10.681989990801673,
       "x": 0.9500000000000001,
       "y": 0.84,
       "vertices": [
@@ -6430,7 +6430,7 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "mountains",
-      "radius": 8.317962535253471,
+      "radius": 10.681989990801673,
       "x": 1.1,
       "y": 0.7899999999999999,
       "vertices": [
