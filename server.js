@@ -479,7 +479,7 @@ app.get('/api/game', (req, res) => {
       x: Math.round(prov.x * 100) / 100,  // Keep pixel coordinates (round to avoid floating point issues)
       y: Math.round(prov.y * 100) / 100,
       radius: Math.round(prov.radius || 25),
-      vertices: prov.vertices.map(v => ({ x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 })),
+      vertices: prov.vertices.map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]), // Keep as [x,y] arrays
       troops: prov.troops || 0
     };
   }
@@ -525,7 +525,7 @@ app.get('/api/map', (req, res) => {
     x: Math.round(prov.x * 100) / 100,
     y: Math.round(prov.y * 100) / 100,
     radius: Math.round(prov.radius || 25),
-    vertices: prov.vertices.map(v => ({ x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 })),
+    vertices: prov.vertices.map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]),
     troops: prov.troops || 0,
     neighbors: [...(prov.neighbors || [])]
   }));
