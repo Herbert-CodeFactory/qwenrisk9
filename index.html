@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RISK+ - World Conquest Strategy Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      color: #eee;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    header {
+      text-align: center;
+      padding: 20px 0;
+      border-bottom: 2px solid #4a90e2;
+      margin-bottom: 20px;
+    }
+    
+    h1 {
+      font-size: 2.5rem;
+      color: #4a90e2;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1fr 300px;
+      gap: 20px;
+    }
+    
+    #gameCanvas {
+      border: 3px solid #4a90e2;
+      border-radius: 8px;
+      background: #0f0f23;
+      width: 100%;
+      height: 700px;
+    }
+    
+    .sidebar {
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    
+    .panel {
+      background: rgba(0,0,0,0.3);
+      border-radius: 6px;
+      padding: 12px;
+      border: 1px solid #3a4a6e;
+    }
+    
+    .panel h3 {
+      color: #4a90e2;
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+    }
+    
+    button {
+      background: linear-gradient(45deg, #4a90e2, #357abd);
+      border: none;
+      color: white;
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+    
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(74,144,226,0.4);
+    }
+    
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+    
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .info-text {
+      font-size: 0.85rem;
+      color: #aaa;
+      margin-top: 8px;
+    }
+    
+    .player-card {
+      background: rgba(74,144,226,0.15);
+      padding: 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+    
+    .action-menu {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    
+    .action-menu.active {
+      display: flex;
+    }
+    
+    #provinceInfo {
+      font-size: 0.85rem;
+      color: #ccc;
+    }
+    
+    .loading {
+      text-align: center;
+      padding: 100px;
+      font-size: 1.2rem;
+      color: #6a90e2;
+    }
+    
+    .alert {
+      background: rgba(255,80,80,0.15);
+      border-left: 3px solid #ff5050;
+      padding: 10px 12px;
+      border-radius: 4px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    
+    .alert-info {
+      background: rgba(74,144,226,0.15);
+      border-left-color: #4a90e2;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>🌍 RISK+ - World Conquest Strategy Game</h1>
+      <p style="color:#8a90e2; font-size: 1rem;">Build your empire, conquer territories, dominate the world!</p>
+    </div>
+  </header>
+  
+  <div class="container">
+    <div id="loading" class="loading">
+      Loading game map...
+    </div>
+    
+    <div id="gameContent" style="display:none;">
+      <div class="game-layout">
+        <canvas id="gameCanvas" width="800" height="700"></canvas>
+        
+        <div class="sidebar">
+          <!-- Game Actions -->
+          <div class="panel" id="actionPanel">
+            <h3>⚔️ Game Controls</h3>
+            <button id="joinBtn">👤 Join a new game</button>
+            
+            <div id="playerList" style="margin-top:10px; max-height: 120px; overflow-y: auto;">
+              <!-- Players will appear here -->
+            </div>
+            
+            <div class="panel alert alert-info">
+              <strong>Tips:</strong><br>
+              • Click a province to select it<br>
+              • Use "End Turn" to progress the game<br>
+              • Watch your troops and research levels!
+            </div>
+          </div>
+          
+          <!-- Selected Province Info -->
+          <div class="panel">
+            <h3>📍 Province Details</h3>
+            <div id="provinceInfo">Select a territory...</div>
+            
+            <div id="actionMenu" class="action-menu">
+              <button id="recruitBtn">⛑ Recruit Troops</button>
+              <button id="attackBtn" style="background:linear-gradient(45deg,#e24a4a,#c03535);">🗡️ Attack Adjacent Province</button>
+              <button id="endTurnBtn" style="background:linear-gradient(45deg,#4ae27e,#35b85f);">⏭️ End Turn</button>
+            </div>
+            
+            <div id="actionButtons" style="display:none; margin-top:10px;">
+              <!-- Additional actions based on phase -->
+            </div>
+          </div>
+          
+          <!-- Game State -->
+          <div class="panel">
+            <h3>🎮 Game Info</h3>
+            <div id="gameInfo">Connecting...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // Game State and UI Management
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let gameState = null;
+    let gamePhase = 'loading';
+    let selectedProvinceId = null;
+    
+    // Map styling constants
+    const COLORS = {
+      ocean: '#1a3a5c',
+      land: '#2d5a3f',
+      provinces: [
+        '#4a90e2', '#e24a4a', '#9e4ae2', '#e29e4a',
+        '#4ae28a', '#e24a7a', '#7ae2e2', '#4ad62a'
+      ],
+      hover: 'rgba(255,255,255,0.3)',
+      selected: 'rgba(255,210,100,0.8)'
+    };
+    
+    // Initialize game
+    async function initGame() {
+      try {
+        const response = await fetch('/api/game');
+        gameState = await response.json();
+        
+        gamePhase = gameState.gameState || 'idle';
+        selectedProvinceId = null;
+        
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('gameContent').style.display = 'block';
+        
+        updateUI();
+        drawMap();
+        
+      } catch (error) {
+        document.getElementById('loading').innerHTML = 
+          '<span style="color:#ff5050;">Failed to load game. Please refresh the page.</span>';
+        console.error('Game initialization failed:', error);
+      }
+    }
+    
+    // Update UI elements based on game state
+    function updateUI() {
+      const playerList = document.getElementById('playerList');
+      playerList.innerHTML = '';
+      
+      if (gameState.players) {
+        Object.values(gameState.players).forEach(player => {
+          const card = document.createElement('div');
+          card.className = 'player-card';
+          card.textContent = `🏴‍☠️ ${player.name || 'Unknown Player'} (${getCountryName(player.country)})`;
+          playerList.appendChild(card);
+        });
+      }
+      
+      updateProvinceInfo();
+    }
+    
+    // Draw the game map with all provinces
+    function drawMap() {
+      if (!gameState.provinces) return;
+      
+      const provinces = gameState.provinces;
+      
+      // Clear canvas
+      ctx.fillStyle = COLORS.ocean;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw province borders first (background)
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 1;
+      
+      // Draw each province
+      Object.values(provinces).forEach((prov, index) => {
+        const x = prov.x || 0;
+        const y = prov.y || 0;
+        const size = Math.max(20, Math.min(60, 30 + (prov.level * 5)));
+        
+        ctx.fillStyle = COLORS.provinces[index % COLORS.provinces.length];
+        
+        // Draw filled polygon or rectangle for province
+        ctx.beginPath();
+        ctx.moveTo(x + size/2, y);
+        ctx.lineTo(x + size, y + size/2);
+        ctx.lineTo(x + size/2, y + size);
+        ctx.lineTo(x, y + size/2);
+        ctx.closePath();
+        ctx.fill();
+        
+        // Draw border outline
+        ctx.stroke();
+      });
+      
+      // Draw ocean provinces
+      if (gameState.oceanProvinces) {
+        Object.values(gameState.oceanProvinces).forEach((prov, index) => {
+          const x = prov.x || 0;
+          const y = prov.y || 0;
+          
+          ctx.fillStyle = '#3a6ca8';
+          ctx.beginPath();
+          ctx.arc(x + 12, y + 12, 12, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+    
+    // Update province info panel
+    function updateProvinceInfo() {
+      const info = document.getElementById('provinceInfo');
+      
+      if (!gameState.provinces && selectedProvinceId) {
+        info.innerHTML = 'Select a province from the map.';
+        return;
+      }
+      
+      let html = '';
+      
+      // Show game phase info
+      const phaseMessages = {
+        'idle': '<span>🟢 Game initialized. Click "Join" to start playing!</span>',
+        'setup': '<span>🔵 Setup phase: Recruit troops and prepare your conquest!</span>',
+        'active': '<span>🟠 Active phase: Attack enemy territories and expand your empire!</span>',
+        'end': '<span>🔴 End of game. Winner determined!</span>'
+      };
+      
+      if (phaseMessages[gamePhase]) {
+        html += `<div class="alert-info"><strong>Phase:</strong> ${phaseMessages[gamePhase]}</div>`;
+      }
+      
+      // Show selected province details
+      if (selectedProvinceId && gameState.provinces[selectedProvinceId]) {
+        const p = gameState.provinces[selectedProvinceId];
+        html += `
+          <div><strong>Province ID:</strong> ${selectedProvinceId}</div>
+          <div><strong>Territory Name:</strong> ${p.name || 'Unknown'}</div>
+          <div><strong>Current Troops:</strong> ${p.troops || 0}</div>
+          <div><strong>Owner:</strong> ${p.owner ? getCountryName(p.owner.country) : 'No owner'}</div>
+        `;
+      } else {
+        html = '<span>Select a province to see details...</span>';
+      }
+      
+      info.innerHTML = html;
+    }
+    
+    // Get country name from country ID
+    function getCountryName(countryId) {
+      const countries = {
+        'usa': '🇺🇸 United States',
+        'canada': '🇨🇦 Canada',
+        'mexico': '🇲🇽 Mexico',
+        'brazil': '🇧🇷 Brazil',
+        'argentina': '🇦🇷 Argentina'
+      };
+      return countries[countryId] || countryId || '';
+    }
+    
+    // Handle province click
+    canvas.addEventListener('click', async (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      // Check if clicked on a province
+      let clickedProvince = null;
+      
+      Object.entries(gameState.provinces || {}).forEach(([id, prov]) => {
+        const cx = (prov.x || 0) + (prov.width || 30)/2;
+        const cy = (prov.y || 0) + (prov.height || 30)/2;
+        
+        if (!clickedProvince && 
+            x >= cx - 15 && x <= cx + 15 && 
+            y >= cy - 15 && y <= cy + 15) {
+          clickedProvince = id;
+        }
+      });
+      
+      if (clickedProvince) {
+        selectedProvinceId = clickedProvince;
+        updateUI();
+        
+        // Check phase gating for actions
+        const actionButtons = document.getElementById('actionButtons');
+        if (gamePhase === 'idle' || gamePhase === 'end') {
+          actionButtons.style.display = 'none';
+        } else if (clickedProvince && gameState.provinces[clickedProvince]) {
+          // Show attack option only for non-ocean provinces in active phase
+          if (gamePhase === 'active' && !gameState.oceanProvinces) {
+            actionButtons.style.display = 'block';
+          }
+        }
+      } else {
+        selectedProvinceId = null;
+        updateUI();
+        actionButtons.style.display = 'none';
+      }
+      
+      drawMap();
+    });
+    
+    // Join game button
+    document.getElementById('joinBtn').addEventListener('click', async () => {
+      try {
+        const name = prompt('Enter your player name:', 'My Country');
+        if (name) {
+          await fetch('/api/join', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, country: 'usa' })
+          });
+          
+          location.reload();
+        }
+      } catch (error) {
+        alert('Failed to join game. Try refreshing.');
+      }
+    });
+    
+    // Recruit troops button
+    document.getElementById('recruitBtn').addEventListener('click', async () => {
+      if (!selectedProvinceId) return;
+      
+      try {
+        await fetch('/api/actions/recruit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ province: selectedProvinceId })
+        });
+        
+        location.reload();
+      } catch (error) {
+        alert('Failed to recruit troops');
+      }
+    });
+    
+    // End turn button
+    document.getElementById('endTurnBtn').addEventListener('click', async () => {
+      try {
+        await fetch('/api/actions/end-turn', {
+          method: 'POST'
+        });
+        
+        location.reload();
+      } catch (error) {
+        alert('Failed to end turn');
+      }
+    });
+    
+    // Attack button
+    document.getElementById('attackBtn').addEventListener('click', async () => {
+      if (!selectedProvinceId) return;
+      
+      const available = await fetch('/api/actions/attack?province=' + selectedProvinceId)
+        .then(r => r.json());
+      
+      if (available.targets && available.targets.length > 0) {
+        const targetId = prompt('Enter target province ID to attack:', available.targets[0]);
+        if (targetId) {
+          try {
+            await fetch('/api/actions/attack', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ province: selectedProvinceId, target: targetId })
+            });
+            
+            location.reload();
+          } catch (error) {
+            alert('Attack failed!');
+          }
+        }
+      } else {
+        alert('No valid attack targets available.');
+      }
+    });
+    
+    // Poll for game updates
+    setInterval(async () => {
+      if (gameState) {
+        try {
+          const response = await fetch('/api/game');
+          const newGameState = await response.json();
+          
+          // Check if state changed
+          if (newGameState.id !== gameState.id) {
+            gameState = newGameState;
+            gamePhase = gameState.gameState || 'idle';
+            
+            // Poll for players
+            if (gameState.players) {
+              const playerList = document.getElementById('playerList');
+              playerList.innerHTML = '';
+              
+              Object.values(gameState.players).forEach(player => {
+                const card = document.createElement('div');
+                card.className = 'player-card';
+                card.textContent = `🏴‍☠️ ${player.name || 'Unknown Player'} (${getCountryName(player.country)})`;
+                playerList.appendChild(card);
+              });
+            }
+            
+            // Poll for ocean provinces
+            if (gameState.oceanProvinces) {
+              // Store and display in drawMap
+            }
+            
+            updateUI();
+          }
+        } catch (error) {
+          console.log('Poll failed, will retry next cycle');
+        }
+      }
+    }, 1000);
+    
+    // Initial load
+    initGame();
+  </script>
+</body>
+</html>
