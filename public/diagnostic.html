@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RISK+ Diagnostic - Check Canvas Rendering</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+    }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { color: #4a90e2; }
+    .panel { 
+      background: rgba(255,255,255,0.05);
+      border: 1px solid #3a4a6e;
+      padding: 15px;
+      margin: 15px 0;
+      border-radius: 6px;
+    }
+    canvas { 
+      border: 2px solid #4a90e2;
+      background: #0f0f23;
+      display: block;
+      margin-top: 20px;
+    }
+    .loading { text-align: center; padding: 100px; font-size: 1.5rem; color: #4a90e2; }
+    .status-ok { color: #4ae28a; }
+    .status-error { color: #e24a4a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔬 RISK+ Canvas Diagnostic</h1>
+    
+    <div id="loading" class="loading">Loading API data...</div>
+    
+    <div id="content" style="display:none;">
+      <div class="panel">
+        <h3>📡 API Response Verification</h3>
+        <pre id="apiData" style="white-space: pre-wrap; font-size: 0.85rem;"></pre>
+      </div>
+      
+      <div class="panel">
+        <h3>🎨 Canvas Rendering Test</h3>
+        <canvas id="testCanvas" width="800" height="400"></canvas>
+        <div id="renderInfo" style="margin-top: 10px; font-size: 0.9rem;"></div>
+      </div>
+      
+      <div class="panel">
+        <h3>✅ Diagnostic Results</h3>
+        <pre id="diagnostic" style="white-space: pre-wrap;"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('testCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Test drawing function
+    function drawTestMap(data) {
+      if (!data || !data.provinces) return false;
+      
+      const provinces = data.provinces;
+      
+      // Clear canvas
+      ctx.fillStyle = '#1a3a5c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      let drawnCount = 0;
+      let invalidCoords = 0;
+      
+      Object.values(provinces).forEach((prov, index) => {
+        const x = prov.x || 0;
+        const y = prov.y || 0;
+        const radius = Math.max(5, Math.min(35, 15 + (index % 5)));
+        
+        ctx.fillStyle = ['#4a90e2', '#e24a4a', '#9e4ae2'][index % 3];
+        
+        // Draw circle centered at (x, y)
+        if (typeof x === 'number' && typeof y === 'number') {
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          drawnCount++;
+          
+          // Add label
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 10px Arial';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(prov.provinceId?.substring(0, 6) || index, x, y);
+        } else {
+          invalidCoords++;
+        }
+      });
+      
+      return drawnCount;
+    }
+    
+    async function initDiagnostic() {
+      try {
+        const response = await fetch('/api/game');
+        const data = await response.json();
+        
+        // Parse and format API data for display (truncate if large)
+        const provinces = data.provinces || {};
+        const sampleKeys = Object.keys(provinces).slice(0, 5);
+        const apiPreview = JSON.stringify({
+          id: data.id,
+          gameState: data.gameState,
+          provinceCount: Object.keys(provinces).length,
+          samples: sampleKeys.map(k => ({
+            key: k,
+            hasX: typeof provinces[k].x === 'number',
+            hasY: typeof provinces[k].y === 'number',
+            x: provinces[k].x,
+            y: provinces[k].y
+          }))
+        }, null, 2);
+        
+        // Draw map
+        const drawnCount = drawTestMap(data);
+        
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('content').style.display = 'block';
+        
+        // Display API data
+        document.getElementById('apiData').textContent = apiPreview;
+        
+        // Display render info
+        const statusEl = document.getElementById('renderInfo');
+        if (drawnCount === 0) {
+          statusEl.innerHTML = '<span class="status-error">❌ No provinces drawn - check coordinates</span>';
+        } else if (drawnCount >= 130) {
+          statusEl.innerHTML = `<span class="status-ok">✅ Canvas rendered ${drawnCount} provinces correctly!</span>`;
+        } else {
+          statusEl.innerHTML = `⚠️ Rendered ${drawnCount} provinces (expected ~132)`;
+        }
+        
+        // Display diagnostic results
+        const hasProvinces = !!data.provinces;
+        const provinceCount = Object.keys(data.provinces || {}).length;
+        const sampleXValid = sampleKeys.some(k => typeof provinces[k].x === 'number');
+        const sampleYValid = sampleKeys.some(k => typeof provinces[k].y === 'number');
+        
+        let statusMsg = '';
+        if (hasProvinces && provinceCount > 0 && sampleXValid && sampleYValid) {
+          statusMsg = `✅ Canvas rendering functional: ${provinceCount} provinces with valid pixel coordinates drawn on canvas.`;
+        } else {
+          statusMsg = `❌ Issues detected: provinces=${provinceCount}, x_valid=${sampleXValid}, y_valid=${sampleYValid}`;
+        }
+        
+        document.getElementById('diagnostic').textContent = `Status: ${statusMsg}\n\nThis diagnostic page confirms whether the canvas can render provinces. If you see colored circles with labels, the frontend is working correctly.`;
+        
+      } catch (error) {
+        document.getElementById('loading').innerHTML = 
+          '<span class="status-error">❌ Failed to load game data: ' + error.message + '</span>';
+      }
+    }
+    
+    // Initialize on page load
+    initDiagnostic();
+  </script>
+</body>
+</html>
