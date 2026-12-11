@@ -56,9 +56,18 @@ class GameApp {
   }
 
   renderMap() {
+    console.log('[GameApp] renderMap called, mapInstance:', !!this.mapInstance);
+    
     // Skip if no map container exists
     const mapContainer = document.getElementById('map');
-    if (!mapContainer || !this.lastServerState) return;
+    if (!mapContainer) {
+      console.error('[GameApp] Map container not found');
+      return;
+    }
+    if (!this.lastServerState) {
+      console.error('[GameApp] No server state loaded');
+      return;
+    }
 
     // Clean up existing markers first
     this.cleanupMarkers();
@@ -66,11 +75,13 @@ class GameApp {
     try {
       // Initialize map only if instance doesn't exist
       if (!this.mapInstance) {
+        console.log('[GameApp] Creating new Leaflet map instance...');
         this.mapInstance = L.map('map', {
           zoomControl: false,
           attributionControl: true
         }).setView([39.8283, -98.5795], 4);
 
+        console.log('[GameApp] Adding tile layer...');
         L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
           attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
           subdomains: 'abcd',
@@ -131,6 +142,8 @@ class GameApp {
         features.push(feature);
       }
 
+      console.log(`[GameApp] Building GeoJSON with ${features.length} provinces`);
+
       // Add all markers directly to map (not via onEachFeature)
       if (features.length > 0) {
         const geoJson = L.geoJSON(features, {
@@ -143,36 +156,46 @@ class GameApp {
 
         // Add click handlers and popups to each layer individually
         const layers = geoJson.getLayers();
+        console.log(`[GameApp] Adding ${layers.length} marker layers to map`);
+        
         for (let i = 0; i < layers.length; i++) {
           const layer = layers[i];
           const props = layer.feature.properties;
 
           // Popup with info
           if (layer.bindPopup) {
-            layer.bindPopup(`
-              <strong>Province: ${props.provinceId}</strong><br/>
-              ${props.terrain ? `<strong>Terrain:</strong> ${props.terrain.toUpperCase()}<br/>` : ''}
-              ${props.ownerId ? `<strong>Owned by:</strong> ${props.ownerId}<br/>` : '<strong>Status:</strong> Unclaimed<br>'}
-              <strong>Troops:</strong> ${props.troops || 0}
-            `);
+            try {
+              layer.bindPopup(`
+                <strong>Province: ${props.provinceId}</strong><br/>
+                ${props.terrain ? `<strong>Terrain:</strong> ${props.terrain.toUpperCase()}<br/>` : ''}
+                ${props.ownerId ? `<strong>Owned by:</strong> ${props.ownerId}<br/>` : '<strong>Status:</strong> Unclaimed<br>'}
+                <strong>Troops:</strong> ${props.troops || 0}
+              `);
+            } catch (e) {
+              console.error('[GameApp] Error binding popup:', e.message);
+            }
           }
 
           // Click handler for province selection
           if (layer.on) {
-            layer.on('click', (e) => {
-              const ownerId = props.ownerId;
-              if (ownerId && !ownerId.startsWith('ai_') && this.localPlayerId && ownerId !== this.localPlayerId) {
-                console.log('[App] Cannot select opponent province');
-                return;
-              }
-              this.selectProvince(props.provinceId);
-            });
+            try {
+              layer.on('click', (e) => {
+                const ownerId = props.ownerId;
+                if (ownerId && !ownerId.startsWith('ai_') && this.localPlayerId && ownerId !== this.localPlayerId) {
+                  console.log('[App] Cannot select opponent province');
+                  return;
+                }
+                this.selectProvince(props.provinceId);
+              });
+            } catch (e) {
+              console.error('[GameApp] Error adding click handler:', e.message);
+            }
           }
 
           // Add troop count marker (outside of feature loop to avoid issues)
           if (props.radius > 0 && L.circleMarker && layer.getLatLng) {
-            const coords = layer.getLatLng();
             try {
+              const coords = layer.getLatLng();
               const circle = L.circleMarker(coords, {
                 radius: props.radius || 8, 
                 fillColor: '#ffffff', 
@@ -182,12 +205,16 @@ class GameApp {
               }).addTo(this.mapInstance);
               
               if (props.troops > 0 && circle.bindTooltip) {
-                circle.bindTooltip(`+${props.troops}`, { permanent: false, direction: 'top' });
+                try {
+                  circle.bindTooltip(`+${props.troops}`, { permanent: false, direction: 'top' });
+                } catch (e) {
+                  // Ignore tooltip errors
+                }
               }
               
               this.markers.push(circle);
             } catch (err) {
-              // Silently ignore marker creation errors
+              console.error('[GameApp] Failed to add troop marker:', err.message);
             }
           }
         }
@@ -200,10 +227,13 @@ class GameApp {
 
       // Fit bounds to show all provinces
       if (features.length > 0 && L.latLngBounds) {
-        const coords = features.map(f => f.geometry.coordinates);
-        const bounds = new L.latLngBounds(coords);
-        if (this.mapInstance.fitBounds) {
+        try {
+          const coords = features.map(f => f.geometry.coordinates);
+          const bounds = new L.latLngBounds(coords);
           this.mapInstance.fitBounds(bounds, { padding: [50, 50] });
+          console.log('[GameApp] Map bounds fitted to all provinces');
+        } catch (e) {
+          console.error('[GameApp] Error fitting bounds:', e.message);
         }
       } else if (this.mapInstance && this.mapInstance.setView) {
         this.mapInstance.setView([39.8283, -98.5795], 4);
@@ -216,6 +246,8 @@ class GameApp {
         this.mapInstance.setView([39.8283, -98.5795], 4);
       }
     }
+
+    console.log('[GameApp] renderMap completed');
 
     // Determine local player ID for action validation
     const players = this.lastServerState?.players || [];
@@ -230,7 +262,11 @@ class GameApp {
     // Remove all existing markers
     this.markers.forEach(marker => {
       if (marker && typeof marker.remove === 'function') {
-        marker.remove();
+        try {
+          marker.remove();
+        } catch (e) {
+          console.error('[GameApp] Error removing marker:', e.message);
+        }
       }
     });
     this.markers = [];
