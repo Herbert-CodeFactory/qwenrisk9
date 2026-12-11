@@ -91,7 +91,7 @@ class GameApp {
         mapInfoPanel.addTo(this.mapInstance);
       }
 
-      // Build GeoJSON-like feature collection from provinces
+      // Build and render provinces directly as circles (simpler approach)
       const features = [];
       for (const [provinceId, province] of Object.entries(this.lastServerState.provinces)) {
         if (!province || !province.x) continue;
@@ -131,26 +131,34 @@ class GameApp {
         features.push(feature);
       }
 
-      // Add features as circles with click handlers
+      // Add all markers directly to map (not via onEachFeature)
       if (features.length > 0) {
-        const circleFeatures = L.geoJSON(features, {
+        const geoJson = L.geoJSON(features, {
           style: feature => ({
             fillColor: feature.properties.fillColor || '#95a5a6',
             color: '#34495e', weight: 1.5, opacity: 0.8,
             fillOpacity: feature.properties.ownerId ? 0.6 : 0.3
-          }),
-          onEachFeature(feature, layer) {
-            const props = feature.properties;
+          })
+        });
 
-            // Popup with info
+        // Add click handlers and popups to each layer individually
+        const layers = geoJson.getLayers();
+        for (let i = 0; i < layers.length; i++) {
+          const layer = layers[i];
+          const props = layer.feature.properties;
+
+          // Popup with info
+          if (layer.bindPopup) {
             layer.bindPopup(`
               <strong>Province: ${props.provinceId}</strong><br/>
               ${props.terrain ? `<strong>Terrain:</strong> ${props.terrain.toUpperCase()}<br/>` : ''}
               ${props.ownerId ? `<strong>Owned by:</strong> ${props.ownerId}<br/>` : '<strong>Status:</strong> Unclaimed<br>'}
               <strong>Troops:</strong> ${props.troops || 0}
             `);
+          }
 
-            // Click handler for province selection
+          // Click handler for province selection
+          if (layer.on) {
             layer.on('click', (e) => {
               const ownerId = props.ownerId;
               if (ownerId && !ownerId.startsWith('ai_') && this.localPlayerId && ownerId !== this.localPlayerId) {
@@ -159,28 +167,45 @@ class GameApp {
               }
               this.selectProvince(props.provinceId);
             });
-
-            // Add troop count marker
-            if (props.radius > 0 && L.circleMarker) {
-              L.circleMarker(feature.geometry.coordinates, {
-                radius: props.radius || 8, fillColor: '#ffffff', color: '#2c3e50', weight: 1, fillOpacity: 0.9
-              }).addTo(this.mapInstance).bindTooltip(props.troops > 0 ? `+${props.troops}` : '', { permanent: false, direction: 'top' });
-            }
-
-            this.markers.push(layer);
           }
-        });
+
+          // Add troop count marker (outside of feature loop to avoid issues)
+          if (props.radius > 0 && L.circleMarker && layer.getLatLng) {
+            const coords = layer.getLatLng();
+            try {
+              const circle = L.circleMarker(coords, {
+                radius: props.radius || 8, 
+                fillColor: '#ffffff', 
+                color: '#2c3e50', 
+                weight: 1, 
+                fillOpacity: 0.9
+              }).addTo(this.mapInstance);
+              
+              if (props.troops > 0 && circle.bindTooltip) {
+                circle.bindTooltip(`+${props.troops}`, { permanent: false, direction: 'top' });
+              }
+              
+              this.markers.push(circle);
+            } catch (err) {
+              // Silently ignore marker creation errors
+            }
+          }
+        }
 
         // Add the geoJSON layer to map using addTo
-        circleFeatures.addTo(this.mapInstance);
+        if (geoJson.addTo && this.mapInstance) {
+          geoJson.addTo(this.mapInstance);
+        }
       }
 
       // Fit bounds to show all provinces
       if (features.length > 0 && L.latLngBounds) {
         const coords = features.map(f => f.geometry.coordinates);
         const bounds = new L.latLngBounds(coords);
-        this.mapInstance.fitBounds(bounds, { padding: [50, 50] });
-      } else {
+        if (this.mapInstance.fitBounds) {
+          this.mapInstance.fitBounds(bounds, { padding: [50, 50] });
+        }
+      } else if (this.mapInstance && this.mapInstance.setView) {
         this.mapInstance.setView([39.8283, -98.5795], 4);
       }
 
