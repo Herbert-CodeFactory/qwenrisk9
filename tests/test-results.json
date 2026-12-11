@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-11T14:11:37.653Z",
+  "timestamp": "2026-12-11T14:21:44.866Z",
   "baseUrl": "http://localhost:3000",
   "passed": 7,
   "failed": 3,
@@ -9,11 +9,11 @@
       "status": "PASS"
     },
     {
-      "name": "POST /api/join registers player and assigns home province",
+      "name": "GET /api/map returns province data with coordinates",
       "status": "PASS"
     },
     {
-      "name": "Player receives starting troops in home province",
+      "name": "POST /api/join registers player and assigns home province",
       "status": "PASS"
     },
     {
