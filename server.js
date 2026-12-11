@@ -558,22 +558,21 @@ app.post('/api/actions/recruit', (req, res) => {
     // First check direct match (e.g., if stored as 'USA' without our new country_ prefix)
     if (provIdCandidate && serializedProvinces[provIdCandidate]) return serializedProvinces[provIdCandidate];
     
-    // Also search using internal key format (e.g., 'usa_0', 'canada_1') 
+    // Search using internal key format (e.g., 'usa_0', 'canada_1') 
     for (const [key, prov] of Object.entries(serializedProvinces)) {
       const countryName = key.split('_')[0].toUpperCase(); // e.g., 'USA' from 'usa_0'
       
       // Try matching normalizedId with either:
-      // 1. Plain country name (e.g., 'USA') - for older tests or direct lookup
-      // 2. Full format with 'country_' prefix (e.g., 'country_USA') - our new format
       if (normalizedId === countryName || normalizedId === `country_${countryName}`) {
         return prov;
       }
     }
     
-    // Fallback: try matching directly with original provIdCandidate against all keys
-    for (const key of Object.keys(serializedProvinces)) {
-      if (key === provIdCandidate || key.toLowerCase() === normalizedId) {
-        return serializedProvinces[key];
+    // Final fallback: simple case-insensitive prefix match on keys
+    for (const [key, prov] of Object.entries(serializedProvinces)) {
+      const baseKey = key.split('_')[0]; // 'usa' from 'usa_0'
+      if (normalizedId.toLowerCase() === baseKey.toLowerCase()) {
+        return prov;
       }
     }
     
