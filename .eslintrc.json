@@ -17,6 +17,8 @@
   },
   "ignorePatterns": [
     "node_modules/",
-    "public/**/*.js"
+    "public/**/*.js",
+    "dist/",
+    "*.test.js"
   ]
 }
