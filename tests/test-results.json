@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-11T13:07:37.058Z",
+  "timestamp": "2026-12-11T13:16:42.165Z",
   "baseUrl": "http://localhost:3000",
   "passed": 8,
   "failed": 2,
@@ -19,16 +19,6 @@
     {
       "name": "Player receives starting troops in home province",
       "status": "PASS"
-    },
-    {
-      "name": "POST /api/actions/recruit increases troop count",
-      "status": "FAIL",
-      "error": "Cannot read properties of undefined (reading 'troops')"
-    },
-    {
-      "name": "POST /api/actions/end-turn advances to combat phase",
-      "status": "FAIL",
-      "error": "HTTP 500: {\"error\":\"No game state available - initialize game first\"}"
     },
     {
       "name": "Attack between provinces works in combat phase",
