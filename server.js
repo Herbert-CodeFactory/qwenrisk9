@@ -552,36 +552,49 @@ app.post('/api/actions/recruit', (req, res) => {
   
   // Local function to lookup province - works with BOTH key formats  
   const findProvinceInSerialized = function(provIdCandidate, serializedProvinces) {
+    // Debug: log what we're looking for
+    console.log(`[recruit] Looking for province: ${provinceId}`);
+    console.log(`[recruit] Serialized provinces keys:`, Object.keys(serializedProvinces));
+    
     // Normalize candidate to try multiple formats
-    const normalizedId = provIdCandidate.replace(/^country_/, ''); // Remove 'country_' prefix if present
+    const normalizedId = (provIdCandidate || '').replace(/^country_/, ''); // Remove 'country_' prefix if present
     
     // First check direct match (e.g., if stored as 'USA' without our new country_ prefix)
-    if (provIdCandidate && serializedProvinces[provIdCandidate]) return serializedProvinces[provIdCandidate];
+    if (provIdCandidate && serializedProvinces[provIdCandidate]) {
+      console.log(`[recruit] Found via direct match: ${provIdCandidate}`);
+      return serializedProvinces[provIdCandidate];
+    }
     
     // Search using internal key format (e.g., 'usa_0', 'canada_1') 
-    for (const [key, prov] of Object.entries(serializedProvinces)) {
-      const countryName = key.split('_')[0].toUpperCase(); // e.g., 'USA' from 'usa_0'
+    for (const [key, prov] of Object.entries(serializedProvinces || {})) {
+      const countryName = (key || '').split('_')[0].toUpperCase(); // e.g., 'USA' from 'usa_0'
       
       // Try matching normalizedId with either:
-      if (normalizedId === countryName || normalizedId === `country_${countryName}`) {
+      if (normalizedId && (normalizedId === countryName || normalizedId === `country_${countryName}`)) {
+        console.log(`[recruit] Found via internal key loop: ${key} -> ${countryName}`);
         return prov;
       }
     }
     
-    // Final fallback: simple case-insensitive prefix match on keys
-    for (const [key, prov] of Object.entries(serializedProvinces)) {
-      const baseKey = key.split('_')[0]; // 'usa' from 'usa_0'
-      if (normalizedId.toLowerCase() === baseKey.toLowerCase()) {
+    // Final fallback: simple case-insensitive base key match on keys
+    for (const [key, prov] of Object.entries(serializedProvinces || {})) {
+      const baseKey = (key || '').split('_')[0]; // 'usa' from 'usa_0'
+      if (normalizedId && normalizedId.toLowerCase() === baseKey.toLowerCase()) {
+        console.log(`[recruit] Found via fallback case-insensitive match: ${key}`);
         return prov;
       }
     }
     
+    console.log(`[recruit] NOT FOUND for province: ${provIdCandidate}`);
     return null;
   };
   
   // Find province in the state passed via /api/game
   const serializedState = typeof global !== 'undefined' && global.gameStateSerialized ? 
     global.gameStateSerialized : {};
+  
+  console.log(`[recruit] serializedState keys:`, Object.keys(serializedState));
+  console.log(`[recruit] Looking in provinces with these keys:`, Object.keys((serializedState.provinces || {})));
   
   const prov = findProvinceInSerialized(provinceId, serializedState.provinces);
   
