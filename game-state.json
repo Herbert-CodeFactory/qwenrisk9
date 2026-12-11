@@ -7,7 +7,7 @@
     "usa_0": {
       "provinceId": "usa_0",
       "countryId": "USA",
-      "ownerId": "p_icv6|",
+      "ownerId": "p_ieot|",
       "capital": true,
       "terrain": "plains",
       "neighbors": [],
@@ -9583,7 +9583,7 @@
     "china_0": {
       "provinceId": "china_0",
       "countryId": "CHINA",
-      "ownerId": "p_icv6|",
+      "ownerId": "p_ieot|",
       "capital": true,
       "terrain": "plains",
       "neighbors": [],
@@ -13481,6 +13481,126 @@
       "name": "PlayerBlue",
       "country": "china",
       "ownerId": "p_icv6"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_iem8"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_iem8"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_iem8"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_iem8"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_ienj"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_ienj"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_ienj"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_ienj"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_ieno"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_ieno"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_ieno"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_ieno"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_ienr"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_ienr"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_ienr"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_ienr"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_ieo7"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_ieo7"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_ieo7"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_ieo7"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_ieot"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_ieot"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_ieot"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_ieot"
     }
   ],
   "aiOpponents": [
@@ -13515,5 +13635,5 @@
     "combatModifier": 0.8
   },
   "combatPhase": false,
-  "researchLevel": 1
+  "researchLevel": 2
 }

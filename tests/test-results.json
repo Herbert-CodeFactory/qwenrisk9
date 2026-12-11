@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-11T02:17:08.382Z",
+  "timestamp": "2026-12-11T03:08:10.864Z",
   "baseUrl": "http://localhost:3000",
   "passed": 8,
   "failed": 2,
@@ -28,7 +28,7 @@
     {
       "name": "POST /api/actions/end-turn advances to combat phase",
       "status": "FAIL",
-      "error": "Expected turn 1, got 0"
+      "error": "HTTP 500: {\"error\":\"No game state available - initialize game first\"}"
     },
     {
       "name": "Attack between provinces works in combat phase",
