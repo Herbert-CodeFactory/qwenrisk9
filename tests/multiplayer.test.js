@@ -303,21 +303,24 @@ async function runTests() {
     await testFunc();
   }
   
-  console.log(`\n${'='.repeat(50)}`);
-  console.log(`Results: ${results.passed} passed, ${results.failed} failed`);
-  console.log(`${'='.repeat(50)}\n`);
-  
-  // Save results
-  const report = {
-    timestamp: new Date().toISOString(),
-    baseUrl: BASE_URL,
-    ...results
-  };
-  
-  fs.writeFileSync(
-    '/workspace/QwenRisk9/tests/test-results.json',
-    JSON.stringify(report, null, 2)
-  );
+  // Defer cleanup to next event loop tick to avoid "Cannot log after tests are done" error
+  setTimeout(() => {
+    console.log(`${'='.repeat(50)}`);
+    console.log(`Results: ${results.passed} passed, ${results.failed} failed`);
+    console.log(`${'='.repeat(50)}\n`);
+    
+    // Save results
+    const report = {
+      timestamp: new Date().toISOString(),
+      baseUrl: BASE_URL,
+      ...results
+    };
+    
+    fs.writeFileSync(
+      '/workspace/QwenRisk9/tests/test-results.json',
+      JSON.stringify(report, null, 2)
+    );
+  }, 100);
 }
 
 runTests().catch(console.error);
