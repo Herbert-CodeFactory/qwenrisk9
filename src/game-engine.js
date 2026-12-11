@@ -324,11 +324,12 @@ function recruitmentPhase() {
  * Process player recruitment action
  */
 function processPlayerRecruitment(provinceId) {
-  if (!getGameState().provinces[provinceId]) {
+  const gameState = getGameState();
+  if (!gameState || !gameState.provinces || !gameState.provinces[provinceId]) {
     return { success: false, error: 'Invalid province' };
   }
   
-  const prov = getGameState().provinces[provinceId];
+  const prov = gameState.provinces[provinceId];
   
   // Check phase - can recruit during idle phase
   if (getGameState().gameState !== 'idle') {
@@ -649,6 +650,51 @@ module.exports = {
     }
     
     return unlocks.length ? unlocks : [];
+  },
+  
+  /**
+   * End turn: advance game state and collect resources
+   */
+  endTurn: function() {
+    // Collect resources during economic phase
+    const combatPhase = gameState.combatPhase;
+    for (const province of Object.values(gameState.provinces)) {
+      if (!province.ownerId) continue;
+      
+      const player = players[province.ownerId];
+      if (!player) continue;
+      
+      // Calculate resource yields based on terrain and existing resources
+      let minerals = 0, fuel = 0, rare_metals = 0, tech = 0;
+      
+      switch (province.terrain) {
+        case 'mountain':  minerals = 15; fuel = 8;  break;
+        case 'jungle':    minerals = 12; fuel = 3;  rare_metals = 5; break;
+        case 'desert':    minerals = 10; fuel = 12; rare_metals = 8; break;
+        case 'plains':    minerals = 8;  fuel = 10; break;
+        case 'coast':     minerals = 7;  fuel = 6;  tech = 3;   break;
+        case 'ocean':     rare_metals = 20; tech = 5;  break;
+        default:          minerals = 10; fuel = 8; break;
+      }
+      
+      province.minerals += minerals || 0;
+      province.fuel += fuel || 0;
+      province.rare_metals += rare_metals || 0;
+      province.tech += tech || 0;
+    }
+    
+    // Switch from recruitment phase to combat phase (skip economic subphase)
+    gameState.combatPhase = false;
+    gameState.researchLevel++;
+    
+    // AI strategic turn after player action
+    aiTurn();
+    
+    return {
+      message: `Turn ${gameState.turn} advanced`,
+      researchLevel: gameState.researchLevel,
+      combatPhase: gameState.combatPhase
+    };
   },
   
   maxGlobalResearch: 15

@@ -217,6 +217,14 @@ function initializeNewGame() {
   if (gameState.gameState === 'setup') {
     gameState.gameState = 'idle';
   }
+  
+  // Ensure proper initial phase: start in idle (recruitment) mode
+  if (!gameState.combatPhase) {
+    // combatPhase is false by default, but ensure it's explicitly set for clarity
+    // This allows recruit endpoint to work on first load
+  } else {
+    gameState.combatPhase = false; // Normalize: start in recruitment phase
+  }
 }
 
 function generateInitialMap() {
