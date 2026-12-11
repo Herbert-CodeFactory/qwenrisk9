@@ -24,6 +24,26 @@ function loadCountryData() {
     
     const geojson = JSON.parse(fs.readFileSync(geoJsonPath, 'utf8'));
     
+    // Check for countryCenters array format (our new GeoJSON)
+    if (geojson.countryCenters && Array.isArray(geojson.countryCenters)) {
+      COUNTRY_DATA = {};
+      // Build object keyed by code with center coordinates for map-generation.js
+      for (const cc of geojson.countryCenters) {
+        const countryId = cc.code.toUpperCase();
+        COUNTRY_DATA[countryId] = {
+          id: countryId,
+          name: cc.code.replace(/_/g, '_'),
+          geometry: [ // Minimal polygon for shape - just a point with minimal radius
+            [{ x: cc.x * 300 - 15, y: cc.y * 180 - 10 }, { x: cc.x * 300 + 15, y: cc.y * 180 - 10 }, { x: cc.x * 300 + 15, y: cc.y * 180 + 10 }, { x: cc.x * 300 - 15, y: cc.y * 180 + 10 }, { x: cc.x * 300 - 15, y: cc.y * 180 - 10 }]
+          ],
+          population: Math.floor(Math.random() * 2e8) + 1e6
+        };
+      }
+      console.log(`Loaded ${Object.keys(COUNTRY_DATA).length} countries from GeoJSON`);
+      return COUNTRY_DATA;
+    }
+    
+    // Old format: load from features array
     COUNTRY_DATA = {};
     for (const feature of geojson.features) {
       const countryId = feature.properties.ADM || feature.properties.ISO_A2;

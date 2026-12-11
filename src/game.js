@@ -1,5 +1,7 @@
 // Core Game State and Engine - Enhanced with geographic map, server persistence, and Phase 3 naval support
 const mapGeneration = require('./map-generation.js');
+const fs = require('fs');
+const path = require('path');
 
 class GameEngine {
   constructor() {
@@ -89,6 +91,20 @@ class GameEngine {
   }
 
   getCountryCenters() {
+    // Load country centers from GeoJSON file or fall back to hardcoded list if not found
+    try {
+      const geojsonPath = path.join(__dirname, 'data/ne_110m_admin_0_countries.geojson');
+      const geojsonData = JSON.parse(fs.readFileSync(geojsonPath, 'utf8'));
+      
+      // Extract center points from GeoJSON
+      if (geojsonData.countryCenters && Array.isArray(geojsonData.countryCenters)) {
+        return geojsonData.countryCenters;
+      }
+    } catch (e) {
+      console.log('Using fallback country centers (GeoJSON not found):', e.message);
+    }
+    
+    // Fallback to hardcoded centers if GeoJSON unavailable
     return [
       { code: 'usa', x: 0.50, y: 0.32 },
       { code: 'canada', x: 0.45, y: 0.28 },
