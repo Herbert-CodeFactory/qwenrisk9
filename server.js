@@ -578,35 +578,32 @@ app.post('/api/actions/recruit', (req, res) => {
   const normalizedId = normalizedProvinceId.replace(/^country_/, ''); // e.g., 'country_USA' -> 'USA'
   const lowerNormalized = normalizedId.toLowerCase();
   
-  // Access game state via Express app singleton (shared across all requests)
-  const gameEngine = app.get('gameEngine') || null;
-  const serializedState = gameEngine ? gameEngine.getGameState() : {};
-  
-  if (!serializedState || !serializedState.provinces) {
+  // Access gameState directly (it's initialized via loadGameState() on startup)
+  if (!gameState || !gameState.provinces) {
     return res.status(500).json({ error: 'No provinces loaded - initialize game first' });
   }
   
   // Strategy 1: Direct match with exact provinceId (e.g., 'country_USA')
-  const directMatch = serializedState.provinces[normalizedProvinceId];
+  const directMatch = gameState.provinces[normalizedProvinceId];
   if (directMatch) {
     return res.json({ success: true, provinceId: normalizedProvinceId, troops: directMatch.troops || 0 });
   }
   
   // Strategy 2: Match by country name from internal key format (e.g., 'usa_0' -> 'USA')
-  for (const [key] of Object.entries(serializedState.provinces)) {
+  for (const [key] of Object.entries(gameState.provinces)) {
     const countryName = key.split('_')[0].toUpperCase(); // e.g., 'USA' from 'usa_0'
     const fullKeyFormat = `country_${countryName}`;
     
     if (normalizedId === countryName || normalizedId === fullKeyFormat) {
-      return res.json({ success: true, provinceId: normalizedProvinceId, troops: serializedState.provinces[key].troops || 0 });
+      return res.json({ success: true, provinceId: normalizedProvinceId, troops: gameState.provinces[key].troops || 0 });
     }
   }
   
   // Strategy 3: Case-insensitive base key match (e.g., usa_0 matches USA or country_USA)
-  for (const [key] of Object.entries(serializedState.provinces)) {
+  for (const [key] of Object.entries(gameState.provinces)) {
     const baseKey = key.split('_')[0].toLowerCase();
     if (lowerNormalized === baseKey) {
-      return res.json({ success: true, provinceId: normalizedProvinceId, troops: serializedState.provinces[key].troops || 0 });
+      return res.json({ success: true, provinceId: normalizedProvinceId, troops: gameState.provinces[key].troops || 0 });
     }
   }
   
