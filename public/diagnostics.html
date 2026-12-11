@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RISK+ - World Conquest Strategy Game</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #1a1a2e; color: #eee; }
+    #gameCanvas { border: 3px solid #4a90e2; background: #0f0f23; width: 800px; height: 600px; display: block; margin: 20px auto; }
+    .status { padding: 10px; text-align: center; color: #4ae28a; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1 style="text-align:center;">🌍 RISK+ - World Conquest Strategy Game</h1>
+  <div id="status" class="status">Loading game map...</div>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+  <script>
+    // Fetch and render from server
+    fetch('/api/game')
+      .then(r => r.json())
+      .then(data => {
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        document.getElementById('status').textContent = `✅ Loaded ${Object.keys(data.provinces).length} provinces`;
+        
+        // Render world map
+        ctx.fillStyle = '#1a3a5c';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw each province
+        Object.values(data.provinces).forEach((prov, index) => {
+          const x = prov.x || 0;
+          const y = prov.y || 0;
+          const radius = Math.max(8, Math.min(40, 15 + (index % 8)));
+          
+          // Use consistent colors for visualization
+          const colorIndex = index % 6;
+          const colors = ['#e24a4a', '#9e4ae2', '#e29e4a', '#4ae28a', '#e24a7a', '#7ae2e2'][colorIndex];
+          
+          ctx.fillStyle = colors;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+          
+          // Label - first 3 chars of name
+          if (prov.provinceId) {
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.font = 'bold 9px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const label = prov.provinceId.substring(0, 6).toUpperCase();
+            ctx.fillText(label, x, y);
+          }
+        });
+      })
+      .catch(err => {
+        document.getElementById('status').textContent = `❌ Error loading game: ${err.message}`;
+        console.error(err);
+      });
+  </script>
+</body>
+</html>

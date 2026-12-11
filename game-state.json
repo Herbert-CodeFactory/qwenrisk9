@@ -8,7 +8,7 @@
       "provinceId": "usa_0",
       "countryId": "usa",
       "name": "USA 1",
-      "ownerId": "p_j42u|",
+      "ownerId": "p_j478|",
       "capital": true,
       "terrain": "plains",
       "x": 445,
@@ -6366,6 +6366,26 @@
       "name": "My Country",
       "country": "usa",
       "ownerId": "p_j42u"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_j478"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_j478"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_j478"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_j478"
     }
   ],
   "aiOpponents": [
