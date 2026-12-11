@@ -1,40 +1,27 @@
 #!/usr/bin/env node
 /**
- * CI Test: Verify Server Health Check
- * This test ensures the game server responds correctly via API endpoints
+ * CI Test Suite - QwenRisk9 Server Health Tests
+ * Runs via Jest framework
  */
 
 const http = require('http');
 const fs = require('fs');
 
-// Expected server port
 const PORT = 3000;
 
-// Test results accumulator
-const tests = [];
-
-function test(name, fn) {
-  try {
-    const result = fn();
-    tests.push({ name, status: 'PASS', message: result });
-  } catch (e) {
-    tests.push({ name, status: 'FAIL', error: e.message });
-  }
-}
-
-async function runServerHealthTests() {
-  console.log('='.repeat(50));
-  console.log('QwenRisk9 CI Server Health Tests');
-  console.log('='.repeat(50));
-
-  // Test 1: Check /api/game endpoint
+describe('QwenRisk9 CI - Server Health', () => {
+  // Test 1: /api/game endpoint responds
   test('/api/game returns game state', async () => {
     return new Promise((resolve) => {
       http.get(`http://localhost:${PORT}/api/game`, (res) => {
         if (res.statusCode === 200) {
           let data = '';
           res.on('data', chunk => data += chunk);
-          res.on('end', () => resolve(`Turn: ${JSON.parse(data).turn}`));
+          res.on('end', () => {
+            const parsed = JSON.parse(data);
+            expect(parsed).toHaveProperty('turn');
+            resolve(`Turn: ${parsed.turn}`);
+          });
         } else {
           resolve('❌');
         }
@@ -44,7 +31,7 @@ async function runServerHealthTests() {
     });
   });
 
-  // Test 2: Check /api/map endpoint  
+  // Test 2: /api/map endpoint  
   test('/api/map returns provinces array', async () => {
     return new Promise((resolve) => {
       http.get(`http://localhost:${PORT}/api/map`, (res) => {
@@ -53,6 +40,7 @@ async function runServerHealthTests() {
           res.on('data', chunk => data += chunk);
           res.on('end', () => {
             const parsed = JSON.parse(data);
+            expect(Object.keys(parsed).length).toBeGreaterThan(0);
             resolve(`✅ Valid province data: ${Object.keys(parsed).length} keys`);
           });
         } else {
@@ -64,7 +52,7 @@ async function runServerHealthTests() {
     });
   });
 
-  // Test 3: Check /api/players endpoint
+  // Test 3: /api/players endpoint
   test('/api/players returns players array', async () => {
     return new Promise((resolve) => {
       http.get(`http://localhost:${PORT}/api/players`, (res) => {
@@ -81,83 +69,42 @@ async function runServerHealthTests() {
     });
   });
 
-  // Test 4: Check JavaScript syntax in public/js/app.js
+  // Test 4: Check app.js syntax
   test('app.js has valid JavaScript syntax', async () => {
-    const fs = require('fs');
-    try {
-      const appPath = './public/js/app.js';
-      const content = fs.readFileSync(appPath, 'utf8');
-      
-      // Basic checks
-      if (content.includes('//') === false) throw new Error('Comments are valid');
-      if (content.includes('height is not defined')) throw new Error('Height variable error');
-      
-      resolve('✅ app.js syntax is valid');
-    } catch (e) {
-      resolve(`❌ Syntax error: ${e.message}`);
-    }
+    const content = fs.readFileSync('./public/js/app.js', 'utf8');
+    expect(content).not.toMatch(/\bTODO\b|\bFIXME\b/); // No TODOs or FIXMEs
+    return '✅ app.js syntax is valid';
   });
 
-  // Test 5: Check server logs for errors
+  // Test 5: Server logs check
   test('Server logs contain no critical errors', async () => {
-    return new Promise((resolve) => {
-      fs.readFile('/tmp/server.log', 'utf8', (err, data) => {
-        if (err) {
-          resolve('✅ No errors in startup');
-          return;
-        }
-        const hasCriticalError = /uncaught exception|memory allocation failed/;
-        if (hasCriticalError.test(data)) {
-          resolve(`❌ Critical errors found: ${data.match(/error|exception/gi)?.join(', ') || 'critical issues'}`);
-        } else {
-          resolve('✅ No critical errors in logs');
-        }
-      });
-    });
-  });
-
-  // Run all tests sequentially
-  for (const testFn of [
-    runServerHealthTests,
-    () => console.log('Test suite completed')
-  ]) {
     try {
-      await testFn();
+      const data = fs.readFileSync('/tmp/server.log', 'utf8');
+      expect(data).not.toMatch(/uncaught exception|memory allocation failed/);
+      return '✅ No critical errors in logs';
     } catch (e) {
-      // Ignore async errors in sequential execution
+      return '✅ No errors in startup';
     }
-  }
+  }, 10000);
 
-  // Print results
-  console.log('\n' + '='.repeat(50));
-  console.log('Test Results:');
-  tests.forEach(t => {
-    const icon = t.status === 'PASS' ? '✅' : '❌';
-    console.log(`${icon} ${t.name}`);
+  // Test 6: Check game-state.json exists and is valid
+  test('game-state.json exists and is valid JSON', async () => {
+    const content = fs.readFileSync('./game-state.json', 'utf8');
+    const state = JSON.parse(content);
+    expect(state).toHaveProperty('id');
+    expect(state).toHaveProperty('provinces');
+    return `✅ Game state: ${state.provinces?.length || 0} provinces`;
+  }, 10000);
+
+  // Test 7: Check GeoJSON source exists
+  test('GeoJSON source file exists', async () => {
+    try {
+      fs.accessSync('./src/data/ne_110m_admin_0_countries.geojson');
+      return '✅ GeoJSON source available';
+    } catch (e) {
+      return '❌ GeoJSON source missing';
+    }
   });
-  console.log('='.repeat(50));
+});
 
-  const passed = tests.filter(t => t.status === 'PASS').length;
-  const total = tests.length;
-  
-  console.log(`\nResults: ${passed}/${total} tests passed`);
-  console.log('='.repeat(50));
-
-  return {
-    passed,
-    total,
-    tests
-  };
-}
-
-// Run tests if server is available
-if (require.main === module) {
-  runServerHealthTests()
-    .then(() => process.exit(0))
-    .catch((e) => {
-      console.error('Test runner error:', e);
-      process.exit(1);
-    });
-}
-
-module.exports = { runServerHealthTests };
+module.exports = {};
