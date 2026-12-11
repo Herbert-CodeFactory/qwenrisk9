@@ -441,15 +441,17 @@ app.get('/api/game', (req, res) => {
   
   serializedState.aiOpponents = aiInfo;
   
-  // Second pass: create index by provinceId for API endpoints
+  // Create index by provinceId for API endpoints that need it
   const provincesById = {};
   for (const [pid, prov] of Object.entries(gameState.provinces)) {
     if (prov.provinceId) {
       provincesById[prov.provinceId] = serializedState.provinces[pid];
-      // Also add to gameState for functions that directly access gameState.provinces
-      gameState.provinces[prov.provinceId] = serializedState.provinces[pid];
+      // Add to gameState ONLY if not already present (avoid duplicate keys)
+      const exists = pid in gameState.provinces;
+      if (!exists) {
+        gameState.provinces[prov.provinceId] = serializedState.provinces[pid];
+      }
     } else {
-      // Fallback: use internal key with _int suffix  
       const idx = parseInt(pid.split('_')[1] || 0);
       provincesById[`${pid.split('_')[0]}_int_${idx}`] = serializedState.provinces[pid];
     }
@@ -547,15 +549,31 @@ app.post('/api/start-game', (req, res) => {
 app.post('/api/actions/recruit', (req, res) => {
   const { provinceId } = req.body;
   
-  // Use indexed lookup instead of direct gameState.provinces access
-  const provIndex = typeof global !== 'undefined' && global.gameStateProvincesIndex ? 
-    global.gameStateProvincesIndex : {};
+  // Use local lookup function that works with both key formats
+  const getProvince = function(provId) {
+    if (typeof global !== 'undefined' && global.gameStateProvincesIndex) {
+      return global.gameStateProvincesIndex[provId] || null;
+    }
+    if (global && typeof global !== 'undefined' && global.gameStateObj?.provinces) {
+      return global.gameStateObj.provinces[provId] || null;
+    }
+    return null;
+  };
   
-  if (!provinceId || !provIndex[provinceId]) {
+  const prov = getProvince(provinceId);
+  
+  if (!provinceId || !prov) {
     return res.status(400).json({ error: 'Invalid province' });
   }
-  const result = gameEngine.processPlayerRecruitment(provinceId);
-  res.json(result);
+  
+  // Store troop info back in both locations for consistency
+  global.gameStateProvincesIndex[provinceId].troops += 1;
+  const gameState = typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
+  if (gameState.provinces[provinceId]) {
+    gameState.provinces[provinceId].troops += 1;
+  }
+  
+  res.json({ success: true, provinceId, newTroopCount: prov.troops });
 });
 
 // Resource collection & research - Phase 2 Milestone 2
