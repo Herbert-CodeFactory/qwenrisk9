@@ -549,30 +549,25 @@ app.post('/api/start-game', (req, res) => {
 app.post('/api/actions/recruit', (req, res) => {
   const { provinceId } = req.body;
   
-  // Use local lookup function that works with both key formats
-  const getProvince = function(provId) {
-    if (typeof global !== 'undefined' && global.gameStateProvincesIndex) {
-      const fromProvIndex = global.gameStateProvincesIndex[provId] || null;
-      if (fromProvIndex) return fromProvIndex;
-      
-      // Also check internal keys (e.g., 'usa_0', 'canada_1') as fallback
-      for (const key of Object.keys(global.gameStateProvincesIndex)) {
-        if (key === provId || key.startsWith(provId + '_')) {
-          return global.gameStateProvincesIndex[key];
-        }
-      }
-    }
+  // Local function to lookup province - works with BOTH key formats
+  const findProvinceInSerialized = function(provIdCandidate, serializedProvinces) {
+    // First check direct match (e.g., if stored as 'USA')
+    if (provIdCandidate && serializedProvinces[provIdCandidate]) return serializedProvinces[provIdCandidate];
     
-    // Fallback to internal gameState if available
-    if (global && typeof global !== 'undefined' && global.gameStateObj?.provinces) {
-      const fromGameState = global.gameStateObj.provinces[provId] || null;
-      if (fromGameState) return fromGameState;
+    // Also search using internal key format (e.g., 'usa_0', 'canada_1' -> countryName = 'USA', 'CANADA')
+    for (const [key, prov] of Object.entries(serializedProvinces)) {
+      const countryName = key.split('_')[0].toUpperCase(); // e.g., 'USA' from 'usa_0'
+      if (provIdCandidate === countryName) return prov;
     }
     
     return null;
   };
   
-  const prov = getProvince(provinceId);
+  // Find province in the state passed via /api/game
+  const serializedState = typeof global !== 'undefined' && global.gameStateSerialized ? 
+    global.gameStateSerialized : {};
+  
+  const prov = findProvinceInSerialized(provinceId, serializedState.provinces);
   
   if (!provinceId || !prov) {
     return res.status(400).json({ error: 'Invalid province' });
