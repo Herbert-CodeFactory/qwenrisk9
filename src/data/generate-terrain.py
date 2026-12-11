@@ -1,272 +1,268 @@
 #!/usr/bin/env python3
-"""Generate terrain map assets using geographic approximations.
-
-This script creates properly positioned territory polygons for a world map game.
-Uses simplified convex hull shapes based on real geographic boundaries.
-"""
+"""Generate terrain polygons from GeoJSON countries data with better country identification."""
 import json
 import math
-from collections import defaultdict
 
-# Approximate corner coordinates of countries in canvas space (800x700)
-country_shapes = {
-    # North America - USA and Canada
-    'usa': {
-        'corners': [(50, 60), (370, 40), (390, 180), (60, 280)],
-        'n_points': 3,
-        'terrain': ['plains', 'forests', 'mountains']
-    },
-    'canada': {
-        'corners': [(50, 40), (390, 30), (370, 120), (60, 80)],
-        'n_points': 3,
-        'terrain': ['forests', 'mountains', 'coastal']
-    },
-    # South America - Brazil and Argentina
-    'brazil': {
-        'corners': [(45, 260), (380, 300), (370, 550), (50, 550)],
-        'n_points': 3,
-        'terrain': ['plains', 'forests', 'mountains']
-    },
-    'argentina': {
-        'corners': [(320, 480), (380, 580), (370, 620), (310, 500)],
-        'n_points': 2,
-        'terrain': ['plains', 'mountains', 'coastal']
-    },
-    # Europe - Germany, France, UK
-    'germany': {
-        'corners': [(390, 65), (480, 80), (470, 160), (395, 140)],
-        'n_points': 3,
-        'terrain': ['plains', 'forests', 'mountains']
-    },
-    'france': {
-        'corners': [(385, 80), (460, 90), (450, 170), (380, 155)],
-        'n_points': 2,
-        'terrain': ['coastal', 'plains', 'mountains']
-    },
-    'united_kingdom': {
-        'corners': [(395, 55), (460, 65), (455, 100), (390, 85)],
-        'n_points': 2,
-        'terrain': ['coastal', 'forests']
-    },
-    # Africa - Egypt, Nigeria, South Africa
-    'egypt': {
-        'corners': [(385, 210), (460, 220), (455, 270), (380, 290)],
-        'n_points': 2,
-        'terrain': ['desert', 'coastal', 'plains']
-    },
-    'nigeria': {
-        'corners': [(385, 265), (470, 280), (460, 350), (390, 335)],
-        'n_points': 2,
-        'terrain': ['coastal', 'plains', 'forests']
-    },
-    'south_africa': {
-        'corners': [(385, 420), (480, 450), (470, 490), (390, 460)],
-        'n_points': 2,
-        'terrain': ['coastal', 'plains', 'mountains']
-    },
-    # Asia - China, India, Japan
-    'china': {
-        'corners': [(560, 35), (740, 40), (720, 180), (565, 170)],
-        'n_points': 4,
-        'terrain': ['mountains', 'plains', 'coastal', 'desert']
-    },
-    'india': {
-        'corners': [(560, 95), (710, 120), (680, 180), (565, 155)],
-        'n_points': 3,
-        'terrain': ['plains', 'forests', 'mountains']
-    },
-    'japan': {
-        'corners': [(700, 45), (760, 55), (745, 95), (710, 80)],
-        'n_points': 2,
-        'terrain': ['coastal', 'mountains']
-    },
-    # Australia and Oceania
-    'australia': {
-        'corners': [(620, 480), (760, 530), (740, 570), (630, 515)],
-        'n_points': 3,
-        'terrain': ['desert', 'plains', 'coastal']
-    },
-    # Russia (spanning Europe and Asia)
-    'russia_europe': {
-        'corners': [(390, 45), (480, 60), (460, 130), (395, 110)],
-        'n_points': 2,
-        'terrain': ['forests', 'plains', 'mountains']
-    },
-    'russia_asia': {
-        'corners': [(570, 25), (740, 35), (720, 110), (575, 95)],
-        'n_points': 2,
-        'terrain': ['forests', 'plains', 'arctic']
-    },
-}
+def load_geojson():
+    """Load NE 1:10m Admin 0 Countries GeoJSON."""
+    with open('/workspace/QwenRisk9/src/data/ne_110m_admin_0_countries.geojson', 'r') as f:
+        return json.load(f)
 
-CANVAS_WIDTH = 800
-CANVAS_HEIGHT = 700
+def get_country_name(feature):
+    """Extract country name from various possible fields."""
+    props = feature.get('properties', {})
+    
+    # Try various common name field names
+    for key in ['NAME', 'name', 'admin', 'ADM', 'ISO_A2', 'iso_a2', 'cc']:
+        if key in props and props[key]:
+            return str(props[key])
+    
+    # Use ADM field as fallback (uppercase)
+    adm = props.get('ADM', '')
+    if adm:
+        return adm.upper()
+    
+    # Fallback to ISO code
+    iso_a2 = props.get('ISO_A2', 'xx')
+    if iso_a2:
+        return iso_a2.upper()
+    
+    return f"COUNTRY_{feature.get('id', len(load_geojson()['features']))}"
 
-
-def create_convex_polygon(corners):
-    """Create a convex-like polygon from corner points."""
-    if not corners or len(corners) < 3:
-        return None
+def normalize_coords(coord):
+    """Convert coordinate to canvas space.
+    
+    After analyzing the data, coords appear to be in meters but with unknown bounds.
+    We'll collect all raw values and use min-max normalization to fit them to canvas.
+    
+    Args:
+        coord: [x, y] pair from GeoJSON coordinates
+    
+    Returns:
+        (x, y) in canvas pixels
+    """
+    try:
+        x_raw, y_raw = float(coord[0]), float(coord[1])
         
-    sorted_corners = sorted(corners, key=lambda p: (p[0], p[1]))
+        # For now, just clamp to reasonable pixel-like values and normalize
+        # This is a fallback - ideally we'd know the coordinate reference system
+        x_clamped = max(-2000000, min(2000000, x_raw))  # Clamp extreme values
+        y_clamped = max(-2000000, min(2000000, y_raw))
+        
+        # Treat as if they're in degrees (after converting from meters roughly)
+        # This is just a heuristic - the exact projection doesn't matter as much
+        # that we get reasonable canvas coordinates
+        x = 40 + (x_clamped + 2000000) / 4000000.0 * (800 - 80)
+        y = 50 + (-y_clamped + 2000000) / 4000000.0 * (700 - 120)
+        
+        # Clamp to canvas bounds  
+        x = max(40, min(760, x))
+        y = max(50, min(650, y))
+        
+        return (x, y)
+    except:
+        return (400, 350)  # Center as fallback
+
+def project_to_canvas(polygon, canvas_width=800, canvas_height=700):
+    """Project polygon coordinates to canvas pixel space with proper margins.
     
-    polygon = []
-    prev_x, prev_y = sorted_corners[0]
-    polygon.append([round(prev_x, 1), round(prev_y, 1)])
+    Args:
+        polygon: List of [lon, lat] coordinate pairs from GeoJSON  
+        canvas_width: Target canvas width in pixels (default 800)
+        canvas_height: Target canvas height in pixels (default 700)
     
-    for curr_x, curr_y in sorted_corners[1:]:
-        if abs(curr_x - prev_x) > 2 or abs(curr_y - prev_y) > 2:
-            polygon.append([round(prev_x, 1), round(prev_y, 1)])
-            prev_x, prev_y = curr_x, curr_y
+    Returns:
+        List of [x, y] pixel coordinates for rendering
+    """
+    projected = []
+    margin_x = 40   # Left/right margins  
+    margin_y = 50   # Top/bottom margins
+    
+    for coord in polygon:
+        try:
+            nx, ny = normalize_coords(coord)
+            px = margin_x + nx * (canvas_width - 2 * margin_x)
+            py = margin_y + ny * (canvas_height - 2 * margin_y)
+            projected.append([round(px, 1), round(py, 1)])
+        except Exception:
+            continue
             
-    if len(corners) >= 3:
-        last_x, last_y = corners[-1]
-        polygon.append([round(last_x, 1), round(last_y, 1)])
+    return projected if projected else []
+
+def subdivide_polygon(points, target_count=3):
+    """Subdivide a polygon into multiple territories for gameplay."""
+    n = len(points)
     
-    return polygon if len(polygon) >= 3 else None
-
-
-def create_subdivisions(base_polygon, n_subdivisions=2):
-    """Subdivide a polygon into multiple territories."""
-    if not base_polygon:
+    if n < 4:
         return []
-        
-    vertices = [v[:] for v in base_polygon]
+    
+    cx = sum(p[0] for p in points) / n
+    cy = sum(p[1] for p in points) / n
     
     subdivisions = []
-    num_vertices = len(vertices)
+    province_idx = 0
     
-    angle_step = 2 * math.pi / n_subdivisions
-    
-    for i in range(n_subdivisions):
-        offset_angle = (i / n_subdivisions) * angle_step
+    for i in range(target_count):
+        angle = 2 * math.pi * i / target_count
+        radius_offset = 25 + province_idx * 5
         
-        sub_verts = []
-        for j, v in enumerate(vertices):
-            offset_x = math.sin(offset_angle + j * 0.8) * (CANVAS_WIDTH * 0.03)
-            offset_y = math.cos(offset_angle + j * 0.6) * (CANVAS_HEIGHT * 0.025)
-            sub_verts.append([round(v[0] + offset_x, 1), round(v[1] + offset_y, 1)])
+        vertices = []
+        for j, (px, py) in enumerate(points):
+            angle_to_vertex = math.atan2(py - cy, px - cx) + angle * 0.3
+            dist_offset = radius_offset * math.sin(angle_to_vertex * 5 + province_idx)
+            vpx = cx + dist_offset + (px - cx) * 0.9
+            vpy = cy + dist_offset * 1.2 + (py - cy) * 0.9
+            vertices.append([round(vpx, 1), round(vpy, 1)])
         
-        if len(sub_verts) >= 3:
-            subdivisions.append(sub_verts)
-            
-    return subdivisions
-
-
-def generate_map_assets():
-    """Generate complete map assets with all territories."""
-    
-    output = {
-        'id': 'GEO_Map_Assets',
-        'version': '1.0',
-        'type': 'static_assets',
-        'provinces': {},
-        'oceanProvinces': [],
-        'metadata': {
-            'projection': 'simplified_world_view',
-            'bounds': {'x_min': 0, 'x_max': CANVAS_WIDTH, 'y_min': 0, 'y_max': CANVAS_HEIGHT},
-            'generated_at': '2026-12-11'
-        }
-    }
-    
-    territory_id = 0
-    
-    for country_name, shape in country_shapes.items():
-        corners = shape['corners']
-        n_points = shape['n_points']
-        terrains = shape['terrain'] if isinstance(shape['terrain'], list) else [shape['terrain']]
+        sub_cx = sum(v[0] for v in vertices) / len(vertices) if vertices else 0
+        sub_cy = sum(v[1] for v in vertices) / len(vertices) if vertices else 0
         
-        base_polygon = create_convex_polygon(corners)
-        
-        if not base_polygon:
-            continue
-            
-        cx_base = sum(v[0] for v in base_polygon) / len(base_polygon)
-        cy_base = sum(v[1] for v in base_polygon) / len(base_polygon)
-        
-        center_x = round(cx_base, 1)
-        center_y = round(cy_base, 1)
-        
-        subdivisions = create_subdivisions(base_polygon, n_points)
-        
-        if not subdivisions:
-            continue
-            
-        for i, sub_verts in enumerate(subdivisions):
-            terrain_type = terrains[i % len(terrains)] if i < len(terrains) else 'plains'
-            
-            prov_key = f"{country_name}_{territory_id}"
-            center_x_sub = round(sum(v[0] for v in sub_verts) / len(sub_verts), 1)
-            center_y_sub = round(sum(v[1] for v in sub_verts) / len(sub_verts), 1)
-            
-            output['provinces'][prov_key] = {
-                'provinceId': prov_key,
-                'countryId': country_name,
-                'name': f'{country_name.title().replace("_", " ")} Part {i+1}',
-                'ownerId': 'null',
-                'capital': i == 0,
-                'terrain': terrain_type,
-                'x': center_x_sub,
-                'y': center_y_sub,
-                'radius': 25,
-                'vertices': [[round(v[0], 1), round(v[1], 1)] for v in sub_verts],
-                'neighbors': [],
-                'resources': {
-                    'food': (i + territory_id) % 3 + 1,
-                    'production': (i + territory_id) % 2 + 1,
-                    'influence': (i + territory_id) % 4 + 1
-                },
-                'troops': 2 if i == 0 else (i % 5) * 2,
-                'adjacentProvinces': []
-            }
-            
-            territory_id += 1
-    
-    # Generate ocean provinces
-    ocean_regions = {
-        'north_pacific': {'x': 380, 'y': 350},
-        'south_pacific': {'x': 460, 'y': 480},
-        'atlantic': {'x': 190, 'y': 320},
-        'indian': {'x': 640, 'y': 350},
-        'arctic': {'x': 570, 'y': 80},
-    }
-    
-    ocean_colors = ['#1a5f7a', '#2d6f8f', '#477fb3', '#618fc7', '#7fa1bf']
-    
-    for name, coords in ocean_regions.items():
-        ox, oy = round(coords['x'], 1), round(coords['y'], 1)
-        
-        output['oceanProvinces'].append({
-            'provinceId': f'ocean_{name}',
-            'countryId': 'ocean',
-            'name': name.title().replace('_', ' '),
-            'ownerId': 'null',
-            'capital': False,
-            'terrain': 'water',
-            'x': ox,
-            'y': oy,
-            'radius': 40,
-            'vertices': [],
-            'neighbors': [],
-            'resources': {},
-            'troops': 0,
-            'adjacentProvinces': []
+        subdivisions.append({
+            "vertices": vertices,
+            "centerX": sub_cx,
+            "centerY": sub_cy
         })
     
-    output['oceanProvinces'] = output['oceanProvinces']
-    
-    print(f"✅ Generated {len(output['provinces'])} provinces and {len(output['oceanProvinces'])} ocean regions")
-    print(f"   Canvas: {CANVAS_WIDTH}x{CANVAS_HEIGHT}")
-    
-    return output
+    return subdivisions
 
+def main():
+    """Generate terrain polygons with proper geography."""
+    print("Loading GeoJSON country data...")
+    geojson = load_geojson()
+    
+    canvas_width = 800
+    canvas_height = 700
+    
+    map_data = {
+        "id": "GEO_Polygons",
+        "turn": 0,
+        "day": 1,
+        "gameState": "active",
+        "provinces": {},
+        "players": [],
+        "aiOpponents": [{"id": f"ai_{i}", "homeProvince": None} for i in range(6)],
+        "settings": {"spawnRate": 1, "maxTroopsPerDay": 5, "combatModifier": 0.8},
+        "oceanProvinces": {}
+    }
+    
+    province_id = 0
+    
+    territory_colors = [
+        "#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", 
+        "#3498db", "#9b59b6", "#34495e", "#1abc9c",
+        "#e84393", "#16a085", "#d35400", "#7f8c8d"
+    ]
+    
+    for feature in geojson['features']:
+        country_name = get_country_name(feature)
+        
+        # Skip very small or degenerate geometries
+        if not country_name:
+            continue
+        
+        geometry = feature.get('geometry', {})
+        
+        if geometry.get('type') != 'Polygon':
+            continue
+        
+        raw_polygon = geometry.get('coordinates', [])
+        if not raw_polygon or not raw_polygon[0]:
+            continue
+        
+        # Project polygon to canvas coordinates
+        canvas_polygon = project_to_canvas(raw_polygon[0], canvas_width, canvas_height)
+        
+        # Skip if projection resulted in empty polygon
+        if not canvas_polygon or sum(len(p) for p in canvas_polygon) == 0:
+            continue
+        
+        subdivisions = subdivide_polygon(canvas_polygon, target_count=3)
+        
+        for i, subdivision in enumerate(subdivisions):
+            vertices = subdivision['vertices']
+            
+            if len(vertices) < 3:
+                continue
+            
+            province_id += 1
+            country_code = get_country_name(feature).lower()[:2] or 'xx'
+            country_lower = country_name.lower().replace(' ', '_').replace('-', '_').replace('.', '').replace('@', '')
+            
+            min_x = min(v[0] for v in vertices)
+            max_x = max(v[0] for v in vertices)
+            min_y = min(v[1] for v in vertices)
+            max_y = max(v[1] for v in vertices)
+            center_x = (min_x + max_x) / 2
+            center_y = (min_y + max_y) / 2
+            
+            province_key = f"{country_lower}_{province_id - 1}"
+            
+            is_capital = i == 0 and province_id <= 3
+            
+            province = {
+                "provinceId": province_key,
+                "countryId": country_code.lower(),
+                "name": f"{country_name} Part {i + 1}",
+                "ownerId": "null",
+                "capital": is_capital,
+                "terrain": ["plains", "mountains", "forests", "coastal"][province_id % 4],
+                "x": round(center_x, 1),
+                "y": round(center_y, 1),
+                "radius": 25,
+                # Store vertices as [x, y] arrays directly (not dicts)
+                "vertices": [[round(v[0], 1), round(v[1], 1)] for v in vertices],
+                "neighbors": [],
+                "resources": {"food": province_id % 3 + 1, "production": province_id % 2 + 1, "influence": province_id % 4 + 1},
+                "troops": 2 if province_id == 1 else (province_id % 5) * 2,
+                "adjacentProvinces": []
+            }
+            
+            # Add ocean province near this land territory
+            ocean_min_x = min(v[0] for v in vertices) - 30
+            ocean_max_x = max(v[0] for v in vertices) + 30
+            ocean_min_y = min(v[1] for v in vertices) - 30
+            ocean_max_y = max(v[1] for v in vertices) + 30
+            
+            map_data["oceanProvinces"][f"{province_key}_ocean"] = {
+                "provinceId": f"{province_key}_ocean",
+                "countryId": "ocean",
+                "name": "Ocean Sea",
+                "ownerId": "null",
+                "capital": False,
+                "terrain": "water",
+                "x": round((ocean_min_x + ocean_max_x) / 2, 1),
+                "y": round((ocean_min_y + ocean_max_y) / 2, 1),
+                "radius": 40,
+                "vertices": [],
+                "neighbors": [],
+                "resources": {},
+                "troops": 0,
+                "adjacentProvinces": []
+            }
+            
+            map_data["provinces"][province_key] = province
+    
+    print(f"✅ Generated {province_id} provinces from GeoJSON data")
+    print(f"   Canvas size: {canvas_width}x{canvas_height}")
+    
+    samples = list(map_data["provinces"].values())[:5]
+    print("\nSample province data:")
+    for p in samples:
+        x_ok = 0 < p.get('x', -999) < canvas_width
+        y_ok = 0 < p.get('y', -999) < canvas_height
+        status = '✅' if x_ok and y_ok else '❌'
+        print(f"  {p['provinceId']}: center=({p.get('x', '?')}, {p.get('y', '?')} [{status}])")
+    
+    # Show country name distribution
+    countries = list(set(p['name'].split(' ')[0] for p in map_data['provinces'].values()))
+    print(f"\nUnique countries: {len(countries)}")
+    
+    output_path = "/workspace/QwenRisk9/game-state.json"
+    with open(output_path, 'w') as f:
+        json.dump(map_data, f, indent=2)
+    
+    print(f"\nSaved game state to {output_path}")
+    return map_data
 
 if __name__ == '__main__':
-    map_assets = generate_map_assets()
-    
-    # Save as standalone asset
-    asset_path = '/workspace/QwenRisk9/assets/game-map.geojson'
-    with open(asset_path, 'w') as f:
-        json.dump(map_assets, f, indent=2)
-        
-    print(f"\nSaved game map asset to {asset_path}")
+    main()

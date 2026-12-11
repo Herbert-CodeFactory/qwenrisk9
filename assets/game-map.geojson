@@ -1,7 +1,6 @@
 {
   "id": "GEO_Map_Assets",
   "version": "1.0",
-  "type": "static_assets",
   "provinces": {
     "usa_0": {
       "provinceId": "usa_0",
@@ -38,8 +37,7 @@
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 1,
-        "influence": 1
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -78,9 +76,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 1,
-        "influence": 3
+        "food": 2,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -119,9 +116,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 1,
-        "influence": 1
+        "food": 3,
+        "production": 1
       },
       "troops": 4,
       "adjacentProvinces": []
@@ -132,7 +128,7 @@
       "name": "Canada Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "forests",
+      "terrain": "plains",
       "x": 129.2,
       "y": 76.3,
       "radius": 25,
@@ -161,8 +157,7 @@
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 2,
-        "influence": 4
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -173,7 +168,7 @@
       "name": "Canada Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "mountains",
+      "terrain": "forests",
       "x": 126.3,
       "y": 68.2,
       "radius": 25,
@@ -201,9 +196,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 2,
-        "influence": 2
+        "food": 2,
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -214,7 +208,7 @@
       "name": "Canada Part 3",
       "ownerId": "null",
       "capital": false,
-      "terrain": "coastal",
+      "terrain": "mountains",
       "x": 119.6,
       "y": 61.9,
       "radius": 25,
@@ -242,9 +236,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 2,
-        "influence": 4
+        "food": 3,
+        "production": 2
       },
       "troops": 4,
       "adjacentProvinces": []
@@ -284,8 +277,7 @@
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 1,
-        "influence": 3
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -324,9 +316,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 1,
-        "influence": 1
+        "food": 2,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -365,9 +356,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 1,
-        "influence": 3
+        "food": 3,
+        "production": 1
       },
       "troops": 4,
       "adjacentProvinces": []
@@ -407,8 +397,7 @@
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 2,
-        "influence": 2
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -419,7 +408,7 @@
       "name": "Argentina Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "mountains",
+      "terrain": "forests",
       "x": 323.7,
       "y": 509.0,
       "radius": 25,
@@ -447,9 +436,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 2,
-        "influence": 4
+        "food": 2,
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -489,8 +477,7 @@
       "neighbors": [],
       "resources": {
         "food": 3,
-        "production": 2,
-        "influence": 4
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -529,9 +516,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 2,
-        "influence": 2
+        "food": 1,
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -570,9 +556,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 1,
-        "production": 2,
-        "influence": 4
+        "food": 2,
+        "production": 2
       },
       "troops": 4,
       "adjacentProvinces": []
@@ -583,7 +568,7 @@
       "name": "France Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "coastal",
+      "terrain": "plains",
       "x": 406.2,
       "y": 147.3,
       "radius": 25,
@@ -612,8 +597,7 @@
       "neighbors": [],
       "resources": {
         "food": 3,
-        "production": 1,
-        "influence": 3
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -624,7 +608,7 @@
       "name": "France Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "plains",
+      "terrain": "forests",
       "x": 394.7,
       "y": 132.0,
       "radius": 25,
@@ -652,9 +636,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 1,
-        "influence": 1
+        "food": 1,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -665,7 +648,7 @@
       "name": "United Kingdom Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "coastal",
+      "terrain": "plains",
       "x": 415.2,
       "y": 86.3,
       "radius": 25,
@@ -694,8 +677,7 @@
       "neighbors": [],
       "resources": {
         "food": 2,
-        "production": 1,
-        "influence": 1
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -734,9 +716,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 1,
-        "production": 1,
-        "influence": 3
+        "food": 3,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -747,7 +728,7 @@
       "name": "Egypt Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "desert",
+      "terrain": "plains",
       "x": 407.2,
       "y": 274.3,
       "radius": 25,
@@ -776,8 +757,7 @@
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 1,
-        "influence": 3
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -788,7 +768,7 @@
       "name": "Egypt Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "coastal",
+      "terrain": "forests",
       "x": 395.7,
       "y": 259.0,
       "radius": 25,
@@ -816,9 +796,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 1,
-        "influence": 1
+        "food": 2,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -829,7 +808,7 @@
       "name": "Nigeria Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "coastal",
+      "terrain": "plains",
       "x": 413.2,
       "y": 314.3,
       "radius": 25,
@@ -858,8 +837,7 @@
       "neighbors": [],
       "resources": {
         "food": 3,
-        "production": 1,
-        "influence": 1
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -870,7 +848,7 @@
       "name": "Nigeria Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "plains",
+      "terrain": "forests",
       "x": 401.7,
       "y": 299.0,
       "radius": 25,
@@ -898,9 +876,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 1,
-        "influence": 3
+        "food": 1,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -911,7 +888,7 @@
       "name": "South Africa Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "coastal",
+      "terrain": "plains",
       "x": 415.2,
       "y": 454.3,
       "radius": 25,
@@ -940,8 +917,7 @@
       "neighbors": [],
       "resources": {
         "food": 2,
-        "production": 1,
-        "influence": 3
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -952,7 +928,7 @@
       "name": "South Africa Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "plains",
+      "terrain": "forests",
       "x": 403.7,
       "y": 439.0,
       "radius": 25,
@@ -980,9 +956,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 1,
-        "production": 1,
-        "influence": 1
+        "food": 3,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -993,7 +968,7 @@
       "name": "China Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "mountains",
+      "terrain": "plains",
       "x": 605.2,
       "y": 122.3,
       "radius": 25,
@@ -1022,8 +997,7 @@
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 1,
-        "influence": 1
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1034,7 +1008,7 @@
       "name": "China Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "plains",
+      "terrain": "forests",
       "x": 604.2,
       "y": 117.8,
       "radius": 25,
@@ -1062,9 +1036,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 1,
-        "influence": 3
+        "food": 2,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1075,7 +1048,7 @@
       "name": "China Part 3",
       "ownerId": "null",
       "capital": false,
-      "terrain": "coastal",
+      "terrain": "mountains",
       "x": 601.7,
       "y": 113.2,
       "radius": 25,
@@ -1103,9 +1076,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 1,
-        "influence": 1
+        "food": 3,
+        "production": 1
       },
       "troops": 4,
       "adjacentProvinces": []
@@ -1116,7 +1088,7 @@
       "name": "China Part 4",
       "ownerId": "null",
       "capital": false,
-      "terrain": "desert",
+      "terrain": "coastal",
       "x": 598.0,
       "y": 109.5,
       "radius": 25,
@@ -1145,8 +1117,7 @@
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 1,
-        "influence": 3
+        "production": 2
       },
       "troops": 6,
       "adjacentProvinces": []
@@ -1186,8 +1157,7 @@
       "neighbors": [],
       "resources": {
         "food": 2,
-        "production": 1,
-        "influence": 1
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1226,9 +1196,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 1,
-        "production": 1,
-        "influence": 3
+        "food": 3,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1267,9 +1236,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 1,
-        "influence": 1
+        "food": 1,
+        "production": 1
       },
       "troops": 4,
       "adjacentProvinces": []
@@ -1280,7 +1248,7 @@
       "name": "Japan Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "coastal",
+      "terrain": "plains",
       "x": 724.2,
       "y": 73.3,
       "radius": 25,
@@ -1309,8 +1277,7 @@
       "neighbors": [],
       "resources": {
         "food": 2,
-        "production": 2,
-        "influence": 4
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1321,7 +1288,7 @@
       "name": "Japan Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "mountains",
+      "terrain": "forests",
       "x": 712.7,
       "y": 58.0,
       "radius": 25,
@@ -1349,9 +1316,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 1,
-        "production": 2,
-        "influence": 2
+        "food": 3,
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1362,7 +1328,7 @@
       "name": "Australia Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "desert",
+      "terrain": "plains",
       "x": 659.2,
       "y": 516.3,
       "radius": 25,
@@ -1391,8 +1357,7 @@
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 2,
-        "influence": 2
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1403,7 +1368,7 @@
       "name": "Australia Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "plains",
+      "terrain": "forests",
       "x": 656.3,
       "y": 508.2,
       "radius": 25,
@@ -1431,9 +1396,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 2,
-        "influence": 4
+        "food": 2,
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1444,7 +1408,7 @@
       "name": "Australia Part 3",
       "ownerId": "null",
       "capital": false,
-      "terrain": "coastal",
+      "terrain": "mountains",
       "x": 649.6,
       "y": 501.9,
       "radius": 25,
@@ -1472,9 +1436,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 2,
-        "influence": 2
+        "food": 3,
+        "production": 2
       },
       "troops": 4,
       "adjacentProvinces": []
@@ -1485,37 +1448,36 @@
       "name": "Russia Europe Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "forests",
-      "x": 417.2,
+      "terrain": "plains",
+      "x": 511.2,
       "y": 92.3,
       "radius": 25,
       "vertices": [
         [
-          390.0,
+          480.0,
           62.5
         ],
         [
-          407.2,
+          497.2,
           59.4
         ],
         [
-          419.0,
+          514.0,
           116.3
         ],
         [
-          476.2,
+          576.2,
           126.0
         ],
         [
-          393.6,
+          488.6,
           97.1
         ]
       ],
       "neighbors": [],
       "resources": {
         "food": 1,
-        "production": 1,
-        "influence": 1
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1526,37 +1488,36 @@
       "name": "Russia Europe Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "plains",
-      "x": 405.7,
+      "terrain": "forests",
+      "x": 499.7,
       "y": 77.0,
       "radius": 25,
       "vertices": [
         [
-          414.0,
+          504.0,
           45.0
         ],
         [
-          406.7,
+          496.7,
           35.1
         ],
         [
-          394.3,
+          489.3,
           93.7
         ],
         [
-          442.3,
+          542.3,
           113.0
         ],
         [
-          371.0,
+          466.0,
           98.2
         ]
       ],
       "neighbors": [],
       "resources": {
-        "food": 3,
-        "production": 1,
-        "influence": 3
+        "food": 2,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1567,7 +1528,7 @@
       "name": "Russia Asia Part 1",
       "ownerId": "null",
       "capital": true,
-      "terrain": "forests",
+      "terrain": "plains",
       "x": 613.2,
       "y": 74.3,
       "radius": 25,
@@ -1596,8 +1557,7 @@
       "neighbors": [],
       "resources": {
         "food": 3,
-        "production": 1,
-        "influence": 3
+        "production": 1
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1608,7 +1568,7 @@
       "name": "Russia Asia Part 2",
       "ownerId": "null",
       "capital": false,
-      "terrain": "plains",
+      "terrain": "forests",
       "x": 601.7,
       "y": 59.0,
       "radius": 25,
@@ -1636,9 +1596,8 @@
       ],
       "neighbors": [],
       "resources": {
-        "food": 2,
-        "production": 1,
-        "influence": 1
+        "food": 1,
+        "production": 2
       },
       "troops": 2,
       "adjacentProvinces": []
@@ -1653,8 +1612,8 @@
       "capital": false,
       "terrain": "water",
       "x": 380,
-      "y": 350,
-      "radius": 40,
+      "y": 330,
+      "radius": 45,
       "vertices": [],
       "neighbors": [],
       "resources": {},
@@ -1669,8 +1628,8 @@
       "capital": false,
       "terrain": "water",
       "x": 460,
-      "y": 480,
-      "radius": 40,
+      "y": 510,
+      "radius": 45,
       "vertices": [],
       "neighbors": [],
       "resources": {},
@@ -1684,9 +1643,9 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "water",
-      "x": 190,
-      "y": 320,
-      "radius": 40,
+      "x": 220,
+      "y": 340,
+      "radius": 45,
       "vertices": [],
       "neighbors": [],
       "resources": {},
@@ -1700,9 +1659,9 @@
       "ownerId": "null",
       "capital": false,
       "terrain": "water",
-      "x": 640,
-      "y": 350,
-      "radius": 40,
+      "x": 660,
+      "y": 340,
+      "radius": 45,
       "vertices": [],
       "neighbors": [],
       "resources": {},
@@ -1717,23 +1676,13 @@
       "capital": false,
       "terrain": "water",
       "x": 570,
-      "y": 80,
-      "radius": 40,
+      "y": 75,
+      "radius": 45,
       "vertices": [],
       "neighbors": [],
       "resources": {},
       "troops": 0,
       "adjacentProvinces": []
     }
-  ],
-  "metadata": {
-    "projection": "simplified_world_view",
-    "bounds": {
-      "x_min": 0,
-      "x_max": 800,
-      "y_min": 0,
-      "y_max": 700
-    },
-    "generated_at": "2026-12-11"
-  }
+  ]
 }
