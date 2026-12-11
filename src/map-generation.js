@@ -303,6 +303,7 @@ function loadApproximateData() {
     { code: 'jordan', x: 0.36, y: 0.48 },
     { code: 'china', x: 0.66, y: 0.40 },
     { code: 'japan', x: 0.95, y: 0.41 },
+    { code: 'hawaii', x: -160, y: 20 },
     { code: 'mongolia', x: 0.48, y: 0.36 },
     { code: 'india', x: 0.70, y: 0.50 },
     { code: 'pakistan', x: 0.61, y: 0.49 },
@@ -392,8 +393,9 @@ function addOceanProvinces(provinceCollection) {
     }
   }
   
-  // Add Pacific Ocean provinces near Hawaii
-  const hawaiiCenter = countryCenters['HAWAII'] || { x: -160, y: 20 };
+  // Add Pacific Ocean provinces near Hawaii (use fallback if countryCenters not in scope)
+  const hawaiiCenter = typeof countryCenters !== 'undefined' ? countryCenters['hawaii'] : null;
+  const hawaiiDefault = hawaiiCenter || { x: -160, y: 20 };
   
   for (const dir of ['north', 'south', 'east', 'west']) {
     const provId = `ocean_hawaii_${dir}`;
@@ -403,8 +405,8 @@ function addOceanProvinces(provinceCollection) {
       
       provinceCollection[provId] = {
         provinceId: provId,
-        x: hawaiiCenter.x + xOffset,
-        y: hawaiiCenter.y + yOffset,
+        x: hawaiiDefault.x + xOffset,
+        y: hawaiiDefault.y + yOffset,
         countryId: 'ocean',
         neighbors: ['hawaii'],
         capital: false,
