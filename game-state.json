@@ -8,7 +8,7 @@
       "provinceId": "usa_0",
       "countryId": "usa",
       "name": "USA 1",
-      "ownerId": "p_j2r0|",
+      "ownerId": "p_j2tm|",
       "capital": true,
       "terrain": "plains",
       "radius": 5.695236016029,
@@ -6493,6 +6493,26 @@
       "name": "PlayerBlue",
       "country": "china",
       "ownerId": "p_j2r0"
+    },
+    {
+      "name": "TestPlayer",
+      "country": "usa",
+      "ownerId": "p_j2tm"
+    },
+    {
+      "name": "TestPlayer2",
+      "country": "usa",
+      "ownerId": "p_j2tm"
+    },
+    {
+      "name": "PlayerRed",
+      "country": "usa",
+      "ownerId": "p_j2tm"
+    },
+    {
+      "name": "PlayerBlue",
+      "country": "china",
+      "ownerId": "p_j2tm"
     }
   ],
   "aiOpponents": [
