@@ -441,13 +441,15 @@ app.get('/api/game', (req, res) => {
   
   serializedState.aiOpponents = aiInfo;
   
-  // Second pass: also create index by provinceId for API endpoints that need it
+  // Second pass: create index by provinceId for API endpoints
   const provincesById = {};
   for (const [pid, prov] of Object.entries(gameState.provinces)) {
     if (prov.provinceId) {
       provincesById[prov.provinceId] = serializedState.provinces[pid];
+      // Also add to gameState for functions that directly access gameState.provinces
+      gameState.provinces[prov.provinceId] = serializedState.provinces[pid];
     } else {
-      // Fallback: use internal key with _int suffix
+      // Fallback: use internal key with _int suffix  
       const idx = parseInt(pid.split('_')[1] || 0);
       provincesById[`${pid.split('_')[0]}_int_${idx}`] = serializedState.provinces[pid];
     }
