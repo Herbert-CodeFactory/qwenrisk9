@@ -72,6 +72,21 @@ function simplifyPolygon(ring) {
 
 function generateInitialMapWithRealData() {
   let countries;
+  
+  // Load GeoJSON data from the module-level function
+  try {
+    const countryData = loadCountryData();
+    if (countryData && typeof countryData === 'object' && Array.isArray(countryData) === false) {
+      countries = countryData;
+    } else {
+      console.warn('GeoJSON data not available or invalid format');
+      return generateInitialMapFromCountryCenters(loadApproximateData());
+    }
+  } catch (e) {
+    console.warn('Error loading GeoJSON:', e.message);
+    return generateInitialMapFromCountryCenters(loadApproximateData());
+  }
+  
   const provinces = {};
   
   // If GeoJSON loaded successfully (object format), process each country
@@ -130,7 +145,7 @@ function generateInitialMapWithRealData() {
           ownerId: null,
           capital,
           terrain,
-          neighbors: [],
+          neighbors: [], // Will be populated after all provinces created
           x: xOffset + (polygon[startIndex]?.x || centerX),
           y: yOffset + (polygon[startIndex]?.y || centerY),
           radius: 15,
@@ -139,8 +154,40 @@ function generateInitialMapWithRealData() {
             y: yOffset + (pt.y - centerY)
           })),
           troops: capital ? Math.floor(Math.random() * 3) + 1 : 0,
-          resources: {}  // Resource levels (minerals, fuel, tech, rare)
+          resources: {} // Resource levels (minerals, fuel, tech, rare)
         };
+      }
+    }
+    
+    // Build adjacency graph by checking geographic proximity
+    const provinceList = Object.values(provinces);
+    for (let i = 0; i < provinceList.length; i++) {
+      const p1 = provinceList[i];
+      if (!p1 || !p1.neighbors) continue;
+      
+      for (let j = i + 1; j < provinceList.length; j++) {
+        const p2 = provinceList[j];
+        if (!p2) continue;
+        
+        // Calculate center points
+        const p1Center = { x: p1.x, y: p1.y };
+        const p2Center = { x: p2.x, y: p2.y };
+        
+        // Distance threshold (smaller values = more neighbors)
+        const distanceThreshold = 40;
+        const dx = p1Center.x - p2Center.x;
+        const dy = p1Center.y - p2Center.y;
+        const distSq = dx * dx + dy * dy;
+        
+        if (distSq < distanceThreshold * distanceThreshold) {
+          // Add bidirectional adjacency
+          if (!p1.neighbors.includes(p2.provinceId)) {
+            p1.neighbors.push(p2.provinceId);
+          }
+          if (!p2.neighbors.includes(p1.provinceId)) {
+            p2.neighbors.push(p1.provinceId);
+          }
+        }
       }
     }
     
@@ -203,17 +250,51 @@ function generateInitialMapFromCountryCenters(countryCenters) {
         ownerId: null,
         capital,
         terrain,
-        neighbors: [],
+        neighbors: [], // Will be populated after all provinces created
         x: cc.x * WORLD_WIDTH + Math.random() * CELL_SIZE,
         y: cc.y * WORLD_HEIGHT + Math.random() * CELL_SIZE,
         radius: CELL_SIZE * 2.5,
         vertices: simplifiedVertices,
         troops: capital ? Math.floor(Math.random() * 3) + 1 : 0,
-        resources: {}  // Resource levels (minerals, fuel, tech, rare)
+        resources: {} // Resource levels (minerals, fuel, tech, rare)
       };
     }
     
     Object.assign(provinces, provincesForThisCountry);
+
+    // Build adjacency graph by checking geographic proximity
+    const provinceList = Object.values(provinces);
+    for (let i = 0; i < provinceList.length; i++) {
+      const p1 = provinceList[i];
+      if (!p1 || !p1.neighbors) continue;
+      
+      for (let j = i + 1; j < provinceList.length; j++) {
+        const p2 = provinceList[j];
+        if (!p2) continue;
+        
+        // Calculate center points
+        const p1Center = { x: p1.x, y: p1.y };
+        const p2Center = { x: p2.x, y: p2.y };
+        
+        // Distance threshold (smaller values = more neighbors)
+        const distanceThreshold = 50; // Increased slightly for illustrative map
+        const dx = p1Center.x - p2Center.x;
+        const dy = p1Center.y - p2Center.y;
+        const distSq = dx * dx + dy * dy;
+        
+        if (distSq < distanceThreshold * distanceThreshold) {
+          // Add bidirectional adjacency
+          if (!p1.neighbors.includes(p2.provinceId)) {
+            p1.neighbors.push(p2.provinceId);
+          }
+          if (!p2.neighbors.includes(p1.provinceId)) {
+            p2.neighbors.push(p1.provinceId);
+          }
+        }
+      }
+    }
+    
+    return provinces;
   }
   
   // Apply resource generation after map is built
@@ -459,7 +540,8 @@ module.exports = {
   configureNavalUnits,
   loadApproximateData,
   generateInitialMap: function() {
-    console.warn('Using approximate geography - GeoJSON not available');
-    return loadApproximateData();
+    // Use real map generation which handles both GeoJSON and approximate data
+    // with proper adjacency building in both paths
+    return generateInitialMapWithRealData();
   }
 };
