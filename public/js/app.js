@@ -457,13 +457,18 @@ class GameApp {
     if (!provinceActions || !this.lastServerState) return;
     
     // Defensive check: ensure provinces object exists and is not null
-    const provincesData = this.lastServerState.provinces || {};
+    const provincesData = typeof this.lastServerState === 'object' && this.lastServerState ? this.lastServerState.provinces : {};
     if (typeof provincesData !== 'object' || Array.isArray(provincesData)) return;
     
-    // Check if we own a province to show actions
-    const ownedProvinces = Object.values(provincesData).filter(
-      p => p.ownerId && (p.ownerId === this.localPlayerId || !p.ownerId || p.ownerId.startsWith('ai_'))
-    );
+    // Check if we own a province to show actions - defensive filter for missing ownerId property
+    const ownedProvinces = Object.keys(provincesData).reduce((acc, key) => {
+      const p = provincesData[key];
+      const ownerId = p && typeof p === 'object' ? (p.ownerId || null) : null;
+      if (ownerId && (ownerId === this.localPlayerId || ownerId.startsWith('ai_'))) {
+        acc.push(p);
+      }
+      return acc;
+    }, []);
     
     if (ownedProvinces.length > 0) {
       provinceActions.style.display = 'block';
@@ -471,7 +476,8 @@ class GameApp {
       // Update troop count display
       const troopsDisplay = document.getElementById('troops-display');
       if (troopsDisplay && this.selectedProvinceId) {
-        const prov = provincesData[this.selectedProvinceId];
+        // Defensive: ensure provincesData is a valid object before accessing it
+        const prov = typeof provincesData === 'object' && !Array.isArray(provincesData) ? provincesData[this.selectedProvinceId] : null;
         if (prov) {
           troopsDisplay.textContent = `Troops: ${prov.troops || 0}`;
           
@@ -490,8 +496,8 @@ class GameApp {
             attackBtn.title = 'Attack neighboring province';
             
             // Add neighbor list using provincesData instead of lastServerState.provinces
-            const prov = provincesData[this.selectedProvinceId];
-            if (prov && prov.neighbors) {
+            const prov = typeof provincesData === 'object' && !Array.isArray(provincesData) ? provincesData[this.selectedProvinceId] : null;
+            if (prov && Array.isArray(prov.neighbors)) {
               attackBtn.title = `Attack one of these: ${prov.neighbors.join(', ')}`;
             }
           } else if (attackBtn) {
