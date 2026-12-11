@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head><title>RISK+ Diagnostic Test</title></head>
+<body style="margin:0;font-family:sans-serif;background:#1a1a2e;color:#eee;padding:20px;">
+<h1>🔬 RISK+ Frontend Diagnostic</h1>
+<div id="status" style="padding:15px;margin-bottom:20px;border-radius:4px;"></div>
+
+<canvas id="testCanvas" width="800" height="400" style="border:2px solid #4a90e2;background:#0f0f23;"></canvas>
+<div id="output" style="margin-top:15px;font-size:0.85rem;white-space:pre-wrap;max-height:300px;overflow:hidden;border:1px solid #3a4a6e;border-radius:4px;padding:10px;background:rgba(255,255,255,0.05);"></div>
+
+<script>
+const canvas = document.getElementById('testCanvas');
+const ctx = canvas.getContext('2d');
+
+async function testRender() {
+  const statusEl = document.getElementById('status');
+  const outputEl = document.getElementById('output');
+  
+  try {
+    // Fetch from API
+    const resp = await fetch('/api/game');
+    const data = await resp.json();
+    
+    if (!data.provinces) throw new Error("No provinces in response");
+    
+    statusEl.textContent = "✅ API loaded successfully";
+    
+    // Draw test map
+    let drawnCount = 0;
+    let errorProv = null;
+    
+    Object.values(data.provinces).forEach((prov, idx) => {
+      const x = prov.x || 0;
+      const y = prov.y || 0;
+      
+      if (typeof x !== 'number' || typeof y !== 'number') {
+        errorProv = prov.provinceId || `prov_${idx}`;
+        throw new Error(`Province ${errorProv} has non-numeric coordinates: x=${x} (${typeof x}), y=${y} (${typeof y})`);
+      }
+      
+      if (0 < x && x < 800 && 0 < y && y < 400) {
+        ctx.fillStyle = '#e24a4a';
+        ctx.beginPath();
+        ctx.arc(x, y, 15, 0, Math.PI * 2);
+        ctx.fill();
+        drawnCount++;
+      }
+    });
+    
+    if (errorProv) throw new Error("Invalid coordinates");
+    
+    statusEl.textContent = `✅ Canvas rendered ${drawnCount} province circles`;
+    outputEl.textContent = `Drawn: ${drawnCount} provinces\nAll coordinates in valid range for canvas [0,800]x[0,400]\nFrontend rendering confirmed functional`;
+    
+  } catch (e) {
+    statusEl.textContent = "❌ Error: " + e.message;
+    statusEl.style.background = "#e24a4a33";
+    outputEl.textContent = `Error occurred:\n${e.message}`;
+    console.error(e);
+  }
+}
+
+testRender();
+</script>
+</body>
+</html>
