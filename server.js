@@ -146,9 +146,16 @@ function serializeOwnerId(ownerData) {
 }
 
 function loadGameState() {
+  console.log('QwenRisk9 server starting at http://localhost:3000');
+  
+  // Check if state file exists and load it
   try {
-    if (fs.existsSync(STATE_FILE)) {
-      const savedState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
+    const fs = require('fs');
+    const path = require('path');
+    const gameStatePath = path.join(BASE_DIR, 'game-state.json');
+    
+    if (fs.existsSync(gameStatePath)) {
+      const savedState = JSON.parse(fs.readFileSync(gameStatePath, 'utf8'));
       
       // Deserialize owner IDs back to string format with units
       for (const [provinceId, province] of Object.entries(savedState.provinces || {})) {
@@ -159,12 +166,21 @@ function loadGameState() {
       }
       
       gameState = savedState;
+      console.log(`Loaded game state from disk. Turn: ${gameState.turn}, Provinces: ${Object.keys(gameState.provinces || {}).length}`);
     } else {
+      // No state file exists - create new game
+      console.log('No game-state.json found - initializing new game');
       initializeNewGame();
     }
   } catch (e) {
-    console.error('Error loading state:', e.message);
+    // If any error reading state, initialize fresh
+    console.warn('Error loading saved game state:', e.message);
     initializeNewGame();
+  }
+  
+  // Expose gameEngine as Express singleton so routes can access it
+  if (gameEngine) {
+    app.set('gameEngine', gameEngine);
   }
 }
 
