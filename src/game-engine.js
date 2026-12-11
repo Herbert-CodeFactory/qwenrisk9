@@ -37,6 +37,11 @@ module.exports = {
   maxGlobalResearch: 15,
 };
 
+/** Helper to safely access gameState - reads from global when available */
+function getGameStateForEndTurn() {
+  return global && typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
+}
+
 /**
  * Parse unit roster from province owner ID format
  * Format: "p_xxx|INF:2,COR:1,DES:0" where INF:2 means 2 infantry units
@@ -656,7 +661,10 @@ module.exports = {
    * End turn: advance game state and collect resources
    */
   endTurn: function() {
-    // Collect resources during economic phase
+    // Use gameState from server's global scope (set by gameEngine.setGameState)
+    const gameState = getGameStateForEndTurn();
+    if (!gameState || !gameState.provinces) throw new Error('gameState missing or lacks provinces');
+    
     const combatPhase = gameState.combatPhase;
     for (const province of Object.values(gameState.provinces)) {
       if (!province.ownerId) continue;
