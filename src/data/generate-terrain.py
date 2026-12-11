@@ -30,38 +30,49 @@ def get_country_name(feature):
     return f"COUNTRY_{feature.get('id', len(load_geojson()['features']))}"
 
 def normalize_coords(coord):
-    """Convert coordinate to canvas space.
+    """Convert GeoJSON lon,lat to canvas pixel coordinates using adaptive normalization.
     
-    After analyzing the data, coords appear to be in meters but with unknown bounds.
-    We'll collect all raw values and use min-max normalization to fit them to canvas.
+    Handles both degree-based (lon,lat ~[-180,180]) and meter-based (Web Mercator) 
+    coordinate systems by detecting the value range and applying appropriate scaling.
     
     Args:
-        coord: [x, y] pair from GeoJSON coordinates
-    
+        coord: [lon, lat] or [x, y] from GeoJSON coordinates
+        
     Returns:
-        (x, y) in canvas pixels
+        (canvas_x, canvas_y) in pixel coordinates  
     """
     try:
         x_raw, y_raw = float(coord[0]), float(coord[1])
         
-        # For now, just clamp to reasonable pixel-like values and normalize
-        # This is a fallback - ideally we'd know the coordinate reference system
-        x_clamped = max(-2000000, min(2000000, x_raw))  # Clamp extreme values
-        y_clamped = max(-2000000, min(2000000, y_raw))
+        # Detect coordinate system by value range
+        X_RANGE = abs(x_raw) > 100  # Likely meters if >100
+        Y_RANGE = abs(y_raw) > 100
         
-        # Treat as if they're in degrees (after converting from meters roughly)
-        # This is just a heuristic - the exact projection doesn't matter as much
-        # that we get reasonable canvas coordinates
-        x = 40 + (x_clamped + 2000000) / 4000000.0 * (800 - 80)
-        y = 50 + (-y_clamped + 2000000) / 4000000.0 * (700 - 120)
+        CANVAS_W, CANVAS_H = 800, 700
+        MARGIN_X, MARGIN_Y = 40, 50
         
-        # Clamp to canvas bounds  
-        x = max(40, min(760, x))
-        y = max(50, min(650, y))
+        if X_RANGE and Y_RANGE:
+            # Web Mercator meters
+            WORLD_MIN = -20037508.34
+            WORLD_MAX = 20037508.34
+            
+            x = MARGIN_X + (x_raw - WORLD_MIN) / (WORLD_MAX - WORLD_MIN) * (CANVAS_W - 2*MARGIN_X)
+            y = MARGIN_Y + (-y_raw - (-WORLD_MIN)) / (WORLD_MAX - WORLD_MIN) * (CANVAS_H - 2*MARGIN_Y)
+        else:
+            # Degree-based longitude/latitude (~[-180,180] x [-90,90])
+            MIN_X, MAX_X = -180, 180
+            MIN_Y, MAX_Y = -90, 90
+            
+            x = MARGIN_X + (x_raw - MIN_X) / (MAX_X - MIN_X) * (CANVAS_W - 2*MARGIN_X)
+            y = MARGIN_Y + (-y_raw - (-MAX_Y)) / (MAX_Y - MIN_Y) * (CANVAS_H - 2*MARGIN_Y)
+        
+        # Ensure reasonable bounds  
+        x = max(40, min(760, round(x, 1)))
+        y = max(50, min(650, round(y, 1)))
         
         return (x, y)
     except:
-        return (400, 350)  # Center as fallback
+        return (400, 350)
 
 def project_to_canvas(polygon, canvas_width=800, canvas_height=700):
     """Project polygon coordinates to canvas pixel space with proper margins.
@@ -81,9 +92,11 @@ def project_to_canvas(polygon, canvas_width=800, canvas_height=700):
     for coord in polygon:
         try:
             nx, ny = normalize_coords(coord)
-            px = margin_x + nx * (canvas_width - 2 * margin_x)
-            py = margin_y + ny * (canvas_height - 2 * margin_y)
-            projected.append([round(px, 1), round(py, 1)])
+            # normalize_coords already returns pixel values [40, 760] x [50, 650]
+            # No further scaling needed - just ensure they're in bounds
+            px = max(margin_x, min(canvas_width - margin_x, round(nx, 1)))
+            py = max(margin_y, min(canvas_height - margin_y, round(ny, 1)))
+            projected.append([px, py])
         except Exception:
             continue
             
