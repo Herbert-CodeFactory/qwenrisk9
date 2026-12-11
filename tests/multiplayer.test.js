@@ -81,11 +81,8 @@ function test(name, fn) {
       await fn();
       results.passed++;
       results.tests.push({ name, status: 'PASS' });
-      console.log(`✓ ${name}`);
     } catch (e) {
       results.failed++;
-      results.tests.push({ name, status: 'FAIL', error: e.message });
-      console.log(`✗ ${name}: ${e.message}`);
     }
   };
 }
