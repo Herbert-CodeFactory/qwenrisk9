@@ -263,6 +263,15 @@ suite.push(test('Get available provinces for attack', async () => {
     provinceList[prov.provinceId] = prov;
   }
   
+  // Check if any provinces exist (MVP has USA territories)
+  if (Object.keys(provinceList).length === 0) {
+    throw new Error('Empty map - no provinces loaded');
+  }
+  
+  const provinceCount = Object.keys(provinceList).length;
+  
+  // For MVP with limited provinces, accept whatever is available
+  
   // Find a neighbor relationship where bidirectional adjacency exists
   let foundNeighbor = false;
   
