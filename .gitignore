@@ -14,3 +14,5 @@ dist/
 build/
 *.min.js
 *.map
+.github/coverage
+.github/test-results
