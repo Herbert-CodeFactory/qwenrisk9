@@ -93,6 +93,7 @@ class GameApp {
     try {
       const svgCanvas = this.canvas;
       const width = Math.min(800, svgCanvas.clientWidth || 800);
+      const height = 520; // Fixed canvas height
       
       // Clear canvas - remove any old elements
       while (svgCanvas.firstChild) {
@@ -100,10 +101,10 @@ class GameApp {
       }
 
       // Layer 1: Ocean background with subtle grid pattern
-      this.createOceanLayer(svgCanvas, width);
+      this.createOceanLayer(svgCanvas, width, height);
 
       // Layer 2: Stylized territorial divisions with borders
-      this.createTerritoryLayer(svgCanvas, width);
+      this.createTerritoryLayer(svgCanvas, width, height);
 
       // Layer 3: Province territories based on game state data
       const allProvinces = Object.values(this.lastServerState.provinces || {}).filter(
@@ -136,10 +137,10 @@ class GameApp {
       const latSpan = (maxLat - minLat) || 360;
       
       this.scaleX = width / (longSpan * 2.2); 
-      this.scaleY = 520 / (latSpan * 2.8); 
+      this.scaleY = height / (latSpan * 2.8); 
 
       const centerX = width / 2;
-      const centerY = 260;
+      const centerY = height / 2;
 
       // Layer 4: Province territories with clear borders and colors
       for (const prov of allProvinces) {
@@ -163,11 +164,11 @@ class GameApp {
     console.log('[GameApp] Map rendering completed');
   }
 
-  createOceanLayer(svgCanvas, width) {
+  createOceanLayer(svgCanvas, width, height) {
     // Ocean background with grid for strategy game aesthetic
     const ocean = document.createElementNS(SVG_NS, 'rect');
     ocean.setAttribute('width', width);
-    ocean.setAttribute('height', 520);
+    ocean.setAttribute('height', height);
     ocean.setAttribute('fill', WORLD_MAP_DATA.oceans);
 
     // Subtle grid overlay for game board feel
@@ -199,7 +200,7 @@ class GameApp {
     svgCanvas.appendChild(tile);
   }
 
-  createTerritoryLayer(svgCanvas, width) {
+  createTerritoryLayer(svgCanvas, width, height) {
     // Create stylized territorial divisions with subtle borders
     const territoriesGroup = document.createElementNS(SVG_NS, 'g');
     
