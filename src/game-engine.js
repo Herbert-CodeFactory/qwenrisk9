@@ -672,7 +672,7 @@ module.exports = {
     // Get players from gameState (set by server via setGameState) or global
     const gameState = typeof global !== 'undefined' && global.gameStateObj ? 
       global.gameStateObj : {};
-    const players = gameState.players || (typeof global !== 'undefined' && global.players) || {};
+    const players = gameState.players || (typeof global !== 'undefined' && global.gameStateObj) ? global.gameStateObj.players : {};
     
     if (!players) {
       // Gracefully handle missing players (tests context) - STILL advance turn counter first!
