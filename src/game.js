@@ -83,11 +83,12 @@ class GameEngine {
     this.buildAdjacencyGraph(gameState);
     
     // Phase 3: Add ocean provinces for naval movement around Alaska/Hawaii coasts
+    let tempState = gameState;
     if (mapGeneration && mapGeneration.addOceanProvinces) {
-      gameState = mapGeneration.addOceanProvinces(gameState);
+      tempState = mapGeneration.addOceanProvinces(gameState);
     }
     
-    return gameState;
+    return tempState;
   }
 
   getCountryCenters() {
