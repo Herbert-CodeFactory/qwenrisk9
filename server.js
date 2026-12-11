@@ -569,57 +569,43 @@ app.post('/api/start-game', (req, res) => {
 app.post('/api/actions/recruit', (req, res) => {
   const { provinceId } = req.body;
   
-  // Defensive: validate provinceId parameter
-  if (!provinceId || typeof provinceId !== 'string' || !provinceId.trim()) {
+  if (!provinceId || typeof provinceId !== 'string') {
     return res.status(400).json({ error: 'Missing or invalid provinceId' });
   }
   
-  const normalizedProvinceId = provinceId.trim();
-  
-  // Check if game state is initialized
+  // Access gameState directly (initialized via loadGameState() on startup)
   if (!gameState || !gameState.provinces) {
     console.log('[recruit] ERROR: gameState not loaded');
     return res.status(500).json({ error: 'No provinces loaded - initialize game first' });
   }
   
-  // Debug: log what we have
-  const provinceKeys = Object.keys(gameState.provinces);
-  const hasCountryPrefix = provinceKeys.some(k => k.startsWith('country_'));
-  console.log(`[recruit] GameState provinces count: ${provinceKeys.length}, has country_ prefix: ${hasCountryPrefix}`);
-  const normalizedId = normalizedProvinceId.replace(/^country_/, ''); // e.g., 'country_USA' -> 'USA'
-  const lowerNormalized = normalizedId.toLowerCase();
-  
-  // Access gameState directly (it's initialized via loadGameState() on startup)
-  if (!gameState || !gameState.provinces) {
-    return res.status(500).json({ error: 'No provinces loaded - initialize game first' });
-  }
+  const normalizedProvinceId = provinceId.trim();
   
   // Strategy 1: Direct match with exact provinceId (e.g., 'country_USA')
-  const directMatch = gameState.provinces[normalizedProvinceId];
-  if (directMatch) {
-    // Increment troop count
-    directMatch.troops = (directMatch.troops || 0) + 1;
-    return res.json({ success: true, provinceId: normalizedProvinceId, troops: directMatch.troops });
+  const prov = gameState.provinces[normalizedProvinceId];
+  if (prov && typeof prov === 'object' && prov.troops !== undefined) {
+    prov.troops = prov.troops + 1;
+    return res.json({ success: true, provinceId: normalizedProvinceId, troops: prov.troops });
   }
   
-  // Strategy 2: Match by country name from internal key format (e.g., 'usa_0' -> 'USA')
-  for (const [key] of Object.entries(gameState.provinces)) {
-    const countryName = key.split('_')[0].toUpperCase(); // e.g., 'USA' from 'usa_0'
+  // Strategy 2: Match by country name from internal key format
+  for (const [key, prov] of Object.entries(gameState.provinces)) {
+    if (!prov) continue;
+    const countryName = key.split('_')[0].toUpperCase();
     const fullKeyFormat = `country_${countryName}`;
     
-    if (normalizedId === countryName || normalizedId === fullKeyFormat) {
-      const prov = gameState.provinces[key];
-      prov.troops = (prov.troops || 0) + 1;
+    if (normalizedProvinceId === countryName || normalizedProvinceId === fullKeyFormat) {
+      prov.troops = prov.troops + 1;
       return res.json({ success: true, provinceId: normalizedProvinceId, troops: prov.troops });
     }
   }
   
-  // Strategy 3: Case-insensitive base key match (e.g., usa_0 matches USA or country_USA)
-  for (const [key] of Object.entries(gameState.provinces)) {
+  // Strategy 3: Case-insensitive base key match
+  for (const [key, prov] of Object.entries(gameState.provinces)) {
+    if (!prov) continue;
     const baseKey = key.split('_')[0].toLowerCase();
-    if (lowerNormalized === baseKey) {
-      const prov = gameState.provinces[key];
-      prov.troops = (prov.troops || 0) + 1;
+    if (normalizedProvinceId.toLowerCase() === baseKey) {
+      prov.troops = prov.troops + 1;
       return res.json({ success: true, provinceId: normalizedProvinceId, troops: prov.troops });
     }
   }
