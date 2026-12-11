@@ -99,7 +99,25 @@ class GameEngine {
       
       // Extract center points from GeoJSON
       if (geojsonData.countryCenters && Array.isArray(geojsonData.countryCenters)) {
-        return geojsonData.countryCenters;
+        // Normalize geometry data to simple x,y coordinates
+        const centers = geojsonData.countryCenters.map(c => {
+          // If it has a geometry array, use the first point; otherwise use direct x,y
+          const geom = c.geometry || [];
+          if (Array.isArray(geom) && geom.length > 0) {
+            return {
+              code: c.code,
+              name: c.name || `Country_${c.code}`,
+              x: Math.min(...geom.map(p => p[0])),
+              y: Math.min(...geom.map(p => p[1]))
+            };
+          }
+          return c;
+        });
+        
+        console.log(`✅ Loaded ${centers.length} country centers from GeoJSON`);
+        return centers;
+      } else {
+        console.log('⚠️ No countryCenters in GeoJSON, using fallback');
       }
     } catch (e) {
       console.log('Using fallback country centers (GeoJSON not found):', e.message);
