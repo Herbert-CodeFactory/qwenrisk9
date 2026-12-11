@@ -428,7 +428,8 @@ app.get('/api/game', (req, res) => {
       y: Math.round(prov.y * 100) / 100,
       radius: Math.round(prov.radius || 25),
       vertices: prov.vertices.map(v => ({ x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 })),
-      troops: prov.troops || 0
+      troops: prov.troops || 0,
+      provinceId: `country_${pid.split('_')[0].toUpperCase()}${prov.provinceNum || ''}` // Generate ID like 'USA_0', 'CANADA_1'
     };
   }
   
