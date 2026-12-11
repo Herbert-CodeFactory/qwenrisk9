@@ -1,4 +1,5 @@
 // QwenRisk9 - Abstract Illustrative World Map (SVG-based game board)
+const SVG_NS = "http://www.w3.org/2000/svg"; // Module-level constant for createElementNS
 
 class GameApp {
   constructor() {
@@ -9,7 +10,6 @@ class GameApp {
     this.localPlayerId = null;
     this.canvas = null;
     this.zoomLevel = 1;
-    this.scaleX = 1, this.scaleY = 1;
   }
 
   async init() {
@@ -48,42 +48,41 @@ class GameApp {
     const canvasContainer = document.getElementById('map');
     if (canvasContainer && !this.canvas) {
       this.canvas = canvasContainer.querySelector('canvas') || null;
+      
+      // If no canvas exists, create it now before rendering
+      if (!this.canvas) {
+        console.log('[GameApp] Creating SVG canvas element...');
+        
+        // Create SVG canvas and append to container
+        const mapSvg = document.createElementNS(SVG_NS, 'svg');
+        mapSvg.id = 'map-canvas';
+        mapSvg.style.cssText = `width: 100%; height: 500px; border-radius: 8px; background: #6b7f8e;`;
+        
+        canvasContainer.appendChild(mapSvg);
+        this.canvas = mapSvg;
+      }
     }
 
     this.renderMap();
     this.updateUI();
   }
 
-  // Render an abstract, illustrative world map using simple SVG
   renderMap() {
     console.log('[GameApp] Rendering illustrative map...');
 
     if (!this.lastServerState) return;
 
-    // Find or create canvas element
     const canvasContainer = document.getElementById('map');
     if (!canvasContainer) {
       console.error('[GameApp] Map container not found');
       return;
     }
 
-    this.canvas = canvasContainer.querySelector('canvas') || null;
+    this.canvas = this.canvas || null;
 
     if (!this.canvas) {
-      console.error('[GameApp] Canvas element not found, creating one...');
-      
-      // Create SVG canvas as fallback if no HTML canvas exists
-      const svgNS = 'http://www.w3.org/2000/svg';
-      this.canvas = document.createElementNS(svgNS, 'svg');
-      this.canvas.id = 'map-canvas';
-      this.canvas.style.cssText = `
-        width: 100%;
-        height: 500px;
-        border-radius: 8px;
-        background: linear-gradient(180deg, #6b7f8e 0%, #4a5a62 100%);
-      `;
-      
-      canvasContainer.appendChild(this.canvas);
+      console.error('[GameApp] No canvas element available after creation');
+      return; // Cannot render without canvas
     }
 
     try {
@@ -97,61 +96,50 @@ class GameApp {
       svgCanvas.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svgCanvas.style.background = '#3d4a54';
 
-      // Create simple world map background (outline style)
-      const worldBg = document.createElementNS(svgNS, 'g');
-      
-      // Draw simplified continent silhouettes
-      worldBg.appendChild(this.createWorldOutline(width, height));
-      
-      // Draw oceans/background grid
-      this.drawOceans(svgCanvas, width, height);
+      // Draw oceans/background first
+      const ocean = document.createElementNS(SVG_NS, 'rect');
+      ocean.setAttribute('width', width);
+      ocean.setAttribute('height', height);
+      ocean.setAttribute('fill', 'rgba(51, 65, 85, 0.7)');
+      svgCanvas.appendChild(ocean);
 
-      // Add provinces as colored circles grouped by country/continent
-      const provinceGroups = {
-        'usa': [], 'canada': [], 'mexico': [],
-        'brazil': [], 'argentina': [],
-        'china': [], 'india': [],
-        'japan': [], 'russia': [],
-        'uk': [], 'france': [], 'germany': [],
-        'australia': [], 'newzealand': []
-      };
+      // Get all provinces from server state
+      const allProvinces = Object.values(this.lastServerState.provinces || {}).filter(p => p && typeof p.x !== 'undefined');
 
-      // Group provinces by logical region for clustering
-      let minLong = Infinity, maxLong = -Infinity, minLat = Infinity, maxLat = -Infinity;
-      
-      const provinceFeatures = [];
-      const allProvinces = Object.values(this.lastServerState.provinces || {}).filter(p => p && p.x !== undefined);
-
-      // Calculate bounds for proper sizing
-      if (allProvinces.length > 0) {
-        const bounds = allProvinces.reduce((acc, prov) => {
-          const x = prov.x;
-          const y = prov.y;
-          if (x < acc[0]) acc[0] = x;
-          if (x > acc[1]) acc[1] = x;
-          if (y < acc[2]) acc[2] = y;
-          if (y > acc[3]) acc[3] = y;
-          return acc;
-        }, [Infinity, -Infinity, Infinity, -Infinity]);
-
-        minLong = bounds[0]; maxLong = bounds[1];
-        minLat = bounds[2]; maxLat = bounds[3];
+      if (allProvinces.length === 0) {
+        console.warn('[GameApp] No provinces found in game state');
+        return;
       }
 
-      // Calculate scale to fit all provinces on the map
-      const longitudeSpan = (maxLong - minLong) || 1;
-      const latitudeSpan = (maxLat - minLat) || 1;
-      
-      this.scaleX = width / (longitudeSpan * 2.5); // Scale longitudes
-      this.scaleY = height / (latitudeSpan * 3.5); // Scale latitudes
+      // Calculate bounding box of all provinces
+      const bounds = allProvinces.reduce((acc, prov) => {
+        const x = parseFloat(prov.x || 0);
+        const y = parseFloat(prov.y || 0);
+        if (x < acc[0]) acc[0] = x;
+        if (x > acc[1]) acc[1] = x;
+        if (y < acc[2]) acc[2] = y;
+        if (y > acc[3]) acc[3] = y;
+        return acc;
+      }, [Infinity, -Infinity, Infinity, -Infinity]);
 
-      // Transform world to center and fit
+      const minLong = bounds[0]; 
+      const maxLong = bounds[1];
+      const minLat = bounds[2]; 
+      const maxLat = bounds[3];
+
+      // Calculate scale to fit all provinces on the map with padding
+      const longitudeSpan = (maxLong - minLong) || 180;
+      const latitudeSpan = (maxLat - minLat) || 360;
+      
+      this.scaleX = width / (longitudeSpan * 2.5); 
+      this.scaleY = height / (latitudeSpan * 3.5); 
+
       const centerX = width / 2;
       const centerY = height / 2;
 
       // Draw province circles on top of map
       for (const prov of allProvinces) {
-        if (!prov || !prov.x) continue;
+        if (!prov || typeof prov.x === 'undefined') continue;
 
         let fillColor = '#95a5a6';
         
@@ -166,10 +154,11 @@ class GameApp {
           else if (prov.ownerId?.startsWith('ai_')) fillColor = '#3498db'; // Blue for AI
         }
 
-        const featureGroup = document.createElementNS(svgNS, 'g');
+        // Draw province circle using module-level SVG_NS constant
+        const featureGroup = document.createElementNS(SVG_NS, 'g');
         
         // Draw province circle
-        const circle = document.createElementNS(svgNS, 'circle');
+        const circle = document.createElementNS(SVG_NS, 'circle');
         const radius = 12;
         const cx = centerX + (prov.x - minLong) * this.scaleX;
         const cy = centerY - (prov.y - minLat) * this.scaleY;
@@ -181,40 +170,37 @@ class GameApp {
         circle.setAttribute('stroke', '#34495e');
         circle.setAttribute('stroke-width', '1.5');
         
-        // Add province ID label on hover (tooltip)
-        const title = document.createElementNS(svgNS, 'title');
+        // Add tooltip with province info
+        const title = document.createElementNS(SVG_NS, 'title');
         title.textContent = `Province: ${prov.provinceId || 'Unknown'}\n${prov.ownerId ? 'Owner: ' + prov.ownerId : ''}\nTroops: ${prov.troops || 0}`;
         featureGroup.appendChild(title);
 
-        // Add clickable circle
-        const clickCircle = document.createElementNS(svgNS, 'circle');
-        clickCircle.setAttribute('cx', cx);
-        clickCircle.setAttribute('cy', cy);
-        clickCircle.setAttribute('r', radius * 1.5);
-        clickCircle.setAttribute('fill', 'transparent');
-        
-        // Add click handler
-        if (window.SVGElement && window.SVGElement.prototype.addEventListener) {
-          featureGroup.onclick = () => {
-            this.selectProvince(prov.provinceId || prov.id || null);
-          };
-        }
+        // Add click handler on the group
+        featureGroup.addEventListener('click', (e) => {
+          e.stopPropagation(); // Prevent bubbling
+          if (window.console) console.log('[GameApp] Province clicked:', prov.provinceId);
+          this.selectProvince(prov.provinceId || prov.id || null);
+        });
 
-        featureGroup.appendChild(clickCircle);
+        // Make circle clickable area
+        const clickArea = document.createElementNS(SVG_NS, 'circle');
+        clickArea.setAttribute('cx', cx);
+        clickArea.setAttribute('cy', cy);
+        clickArea.setAttribute('r', radius * 1.5);
+        clickArea.setAttribute('fill', 'transparent');
+
+        featureGroup.appendChild(clickArea);
         featureGroup.appendChild(circle);
         
-        provinceFeatures.push({ group: featureGroup, circle, radius, cx, cy });
+        // Add group to SVG canvas
+        svgCanvas.insertBefore(featureGroup, svgCanvas.firstChild);
       }
 
-      // Add all feature groups to SVG
-      for (const pf of provinceFeatures) {
-        svgCanvas.insertBefore(pf.group, svgCanvas.firstChild);
-      }
-
-      console.log(`[GameApp] Rendered ${provinceFeatures.length} provinces on illustrative map`);
+      console.log(`[GameApp] Rendered ${allProvinces.length} provinces on illustrative map`);
 
     } catch (err) {
       console.error('[GameApp] Render error:', err.message);
+      console.error(err.stack);
     }
 
     // Determine local player ID
@@ -227,35 +213,6 @@ class GameApp {
     this.updateUI();
   }
 
-  createWorldOutline(width, height) {
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const worldGroup = document.createElementNS(svgNS, 'g');
-    
-    // Simple continental silhouettes (illustrative, not accurate geographically)
-    const path = document.createElementNS(svgNS, 'path');
-    
-    // Abstract world shape - a simplified representation
-    const d = `M0,50 Q150,20 300,80 T600,90 T850,40 T900,100 T700,160 T500,200 
-               M100,180 Q200,160 350,180 T600,160 T750,200 T700,280 T400,320 T100,280 Z`;
-    
-    path.setAttribute('d', d);
-    path.setAttribute('fill', 'rgba(74, 90, 98, 0.6)');
-    path.setAttribute('stroke', 'rgba(92, 108, 117, 0.8)');
-    path.setAttribute('stroke-width', '1');
-    
-    worldGroup.appendChild(path);
-    return worldGroup;
-  }
-
-  drawOceans(svgCanvas, width, height) {
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const oceans = document.createElementNS(svgNS, 'rect');
-    oceans.setAttribute('width', width);
-    oceans.setAttribute('height', height);
-    oceans.setAttribute('fill', 'rgba(51, 65, 85, 0.8)');
-    svgCanvas.insertBefore(oceans, svgCanvas.firstChild);
-  }
-
   selectProvince(provinceId) {
     if (!provinceId) return;
     this.selectedProvinceId = provinceId;
@@ -266,14 +223,12 @@ class GameApp {
   updateUI() {
     if (!this.lastServerState) return;
 
-    // Update turn/day display
     const turnDisplay = document.getElementById('turn-display');
     if (turnDisplay) turnDisplay.textContent = `Turn: ${this.lastServerState.turn || '—'}`;
 
     const dayDisplay = document.getElementById('day-display');
     if (dayDisplay) dayDisplay.textContent = `Day: ${this.lastServerState.day || '—'}`;
 
-    // Update game state display
     const gameStateDisplay = document.getElementById('game-state-display');
     if (gameStateDisplay) {
       const statusText = this.lastServerState.gameState === 'idle' ? 'Recruitment Phase' : 
@@ -281,7 +236,6 @@ class GameApp {
       gameStateDisplay.textContent = `Status: ${statusText}`;
     }
 
-    // Update province actions visibility
     const provinceActions = document.getElementById('province-actions');
     if (this.selectedProvinceId && this.lastServerState.provinces[this.selectedProvinceId]) {
       const prov = this.lastServerState.provinces[this.selectedProvinceId];
@@ -291,19 +245,17 @@ class GameApp {
       const troopsDisplay = document.getElementById('troops-display');
       if (troopsDisplay) troopsDisplay.textContent = `Troops: ${prov.troops || 0}`;
 
-      // Enable/disable buttons based on phase and ownership
       this.toggleActionButtons();
     } else {
       provinceActions.style.display = 'none';
     }
 
-    // Update stats panel
     const statsContent = document.getElementById('stats-content');
     if (statsContent) {
       statsContent.innerHTML = `
         <p>Total Provinces: ${Object.keys(this.lastServerState.provinces || {}).length}</p>
         <p>AI Opponents: ${(this.lastServerState.aiOpponents || []).length}</p>
-        <p>Map Type: Abstract World Illustration</p>
+        <p>Map Type: Abstract Illustration</p>
       `;
     }
   }
