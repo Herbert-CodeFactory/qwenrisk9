@@ -441,6 +441,8 @@ function spawnNavalUnit(provinceId, unitType) {
  * End Turn - Advance to next turn/day
  */
 function endTurn() {
+  // Initialize gameState from global - must be done FIRST inside this function
+  const gameState = typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
   getGameState().turn++;
   getGameState().day++;
   getGameState().gameState = 'combat'; // Allow combat actions
