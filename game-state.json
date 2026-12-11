@@ -1,0 +1,8010 @@
+{
+  "id": "GAME_MXJ1Z6GI",
+  "turn": 0,
+  "day": 1,
+  "gameState": "idle",
+  "provinces": {
+    "usa_0": {
+      "provinceId": "usa_0",
+      "countryId": "USA",
+      "ownerId": "p_j21d|",
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "usa_1": {
+      "provinceId": "usa_1",
+      "countryId": "USA",
+      "ownerId": "ai_1|",
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "usa_2": {
+      "provinceId": "usa_2",
+      "countryId": "USA",
+      "ownerId": "ai_2|",
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "canada_0": {
+      "provinceId": "canada_0",
+      "countryId": "CANADA",
+      "ownerId": "ai_3|",
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "canada_1": {
+      "provinceId": "canada_1",
+      "countryId": "CANADA",
+      "ownerId": "ai_4|",
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "canada_2": {
+      "provinceId": "canada_2",
+      "countryId": "CANADA",
+      "ownerId": "ai_5|",
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "mexico_0": {
+      "provinceId": "mexico_0",
+      "countryId": "MEXICO",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "mexico_1": {
+      "provinceId": "mexico_1",
+      "countryId": "MEXICO",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "mexico_2": {
+      "provinceId": "mexico_2",
+      "countryId": "MEXICO",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "brazil_0": {
+      "provinceId": "brazil_0",
+      "countryId": "BRAZIL",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "brazil_1": {
+      "provinceId": "brazil_1",
+      "countryId": "BRAZIL",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "brazil_2": {
+      "provinceId": "brazil_2",
+      "countryId": "BRAZIL",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "argentina_0": {
+      "provinceId": "argentina_0",
+      "countryId": "ARGENTINA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "argentina_1": {
+      "provinceId": "argentina_1",
+      "countryId": "ARGENTINA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "argentina_2": {
+      "provinceId": "argentina_2",
+      "countryId": "ARGENTINA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "colombia_0": {
+      "provinceId": "colombia_0",
+      "countryId": "COLOMBIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "colombia_1": {
+      "provinceId": "colombia_1",
+      "countryId": "COLOMBIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "colombia_2": {
+      "provinceId": "colombia_2",
+      "countryId": "COLOMBIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "peru_0": {
+      "provinceId": "peru_0",
+      "countryId": "PERU",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "peru_1": {
+      "provinceId": "peru_1",
+      "countryId": "PERU",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "peru_2": {
+      "provinceId": "peru_2",
+      "countryId": "PERU",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "bolivia_0": {
+      "provinceId": "bolivia_0",
+      "countryId": "BOLIVIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "bolivia_1": {
+      "provinceId": "bolivia_1",
+      "countryId": "BOLIVIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "bolivia_2": {
+      "provinceId": "bolivia_2",
+      "countryId": "BOLIVIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "uk_0": {
+      "provinceId": "uk_0",
+      "countryId": "UK",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "uk_1": {
+      "provinceId": "uk_1",
+      "countryId": "UK",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "uk_2": {
+      "provinceId": "uk_2",
+      "countryId": "UK",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "ireland_0": {
+      "provinceId": "ireland_0",
+      "countryId": "IRELAND",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "ireland_1": {
+      "provinceId": "ireland_1",
+      "countryId": "IRELAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "ireland_2": {
+      "provinceId": "ireland_2",
+      "countryId": "IRELAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "france_0": {
+      "provinceId": "france_0",
+      "countryId": "FRANCE",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "france_1": {
+      "provinceId": "france_1",
+      "countryId": "FRANCE",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "france_2": {
+      "provinceId": "france_2",
+      "countryId": "FRANCE",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "spain_0": {
+      "provinceId": "spain_0",
+      "countryId": "SPAIN",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "spain_1": {
+      "provinceId": "spain_1",
+      "countryId": "SPAIN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "spain_2": {
+      "provinceId": "spain_2",
+      "countryId": "SPAIN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "germany_0": {
+      "provinceId": "germany_0",
+      "countryId": "GERMANY",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "germany_1": {
+      "provinceId": "germany_1",
+      "countryId": "GERMANY",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "germany_2": {
+      "provinceId": "germany_2",
+      "countryId": "GERMANY",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "italy_0": {
+      "provinceId": "italy_0",
+      "countryId": "ITALY",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "italy_1": {
+      "provinceId": "italy_1",
+      "countryId": "ITALY",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "italy_2": {
+      "provinceId": "italy_2",
+      "countryId": "ITALY",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "poland_0": {
+      "provinceId": "poland_0",
+      "countryId": "POLAND",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "poland_1": {
+      "provinceId": "poland_1",
+      "countryId": "POLAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "poland_2": {
+      "provinceId": "poland_2",
+      "countryId": "POLAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "russia_0": {
+      "provinceId": "russia_0",
+      "countryId": "RUSSIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "russia_1": {
+      "provinceId": "russia_1",
+      "countryId": "RUSSIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "russia_2": {
+      "provinceId": "russia_2",
+      "countryId": "RUSSIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "china_0": {
+      "provinceId": "china_0",
+      "countryId": "CHINA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "china_1": {
+      "provinceId": "china_1",
+      "countryId": "CHINA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "china_2": {
+      "provinceId": "china_2",
+      "countryId": "CHINA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "japan_0": {
+      "provinceId": "japan_0",
+      "countryId": "JAPAN",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "japan_1": {
+      "provinceId": "japan_1",
+      "countryId": "JAPAN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "japan_2": {
+      "provinceId": "japan_2",
+      "countryId": "JAPAN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "india_0": {
+      "provinceId": "india_0",
+      "countryId": "INDIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "india_1": {
+      "provinceId": "india_1",
+      "countryId": "INDIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "india_2": {
+      "provinceId": "india_2",
+      "countryId": "INDIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "mongolia_0": {
+      "provinceId": "mongolia_0",
+      "countryId": "MONGOLIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "mongolia_1": {
+      "provinceId": "mongolia_1",
+      "countryId": "MONGOLIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "mongolia_2": {
+      "provinceId": "mongolia_2",
+      "countryId": "MONGOLIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "australia_0": {
+      "provinceId": "australia_0",
+      "countryId": "AUSTRALIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "australia_1": {
+      "provinceId": "australia_1",
+      "countryId": "AUSTRALIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "australia_2": {
+      "provinceId": "australia_2",
+      "countryId": "AUSTRALIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "turkey_0": {
+      "provinceId": "turkey_0",
+      "countryId": "TURKEY",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "turkey_1": {
+      "provinceId": "turkey_1",
+      "countryId": "TURKEY",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "turkey_2": {
+      "provinceId": "turkey_2",
+      "countryId": "TURKEY",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "iran_0": {
+      "provinceId": "iran_0",
+      "countryId": "IRAN",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "iran_1": {
+      "provinceId": "iran_1",
+      "countryId": "IRAN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "iran_2": {
+      "provinceId": "iran_2",
+      "countryId": "IRAN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "iraq_0": {
+      "provinceId": "iraq_0",
+      "countryId": "IRAQ",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "iraq_1": {
+      "provinceId": "iraq_1",
+      "countryId": "IRAQ",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "iraq_2": {
+      "provinceId": "iraq_2",
+      "countryId": "IRAQ",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "saudi_arabia_0": {
+      "provinceId": "saudi_arabia_0",
+      "countryId": "SAUDI_ARABIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "saudi_arabia_1": {
+      "provinceId": "saudi_arabia_1",
+      "countryId": "SAUDI_ARABIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "saudi_arabia_2": {
+      "provinceId": "saudi_arabia_2",
+      "countryId": "SAUDI_ARABIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "egypt_0": {
+      "provinceId": "egypt_0",
+      "countryId": "EGYPT",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "egypt_1": {
+      "provinceId": "egypt_1",
+      "countryId": "EGYPT",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "egypt_2": {
+      "provinceId": "egypt_2",
+      "countryId": "EGYPT",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "algeria_0": {
+      "provinceId": "algeria_0",
+      "countryId": "ALGERIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "algeria_1": {
+      "provinceId": "algeria_1",
+      "countryId": "ALGERIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "algeria_2": {
+      "provinceId": "algeria_2",
+      "countryId": "ALGERIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "morocco_0": {
+      "provinceId": "morocco_0",
+      "countryId": "MOROCCO",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "morocco_1": {
+      "provinceId": "morocco_1",
+      "countryId": "MOROCCO",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "morocco_2": {
+      "provinceId": "morocco_2",
+      "countryId": "MOROCCO",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "libya_0": {
+      "provinceId": "libya_0",
+      "countryId": "LIBYA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "libya_1": {
+      "provinceId": "libya_1",
+      "countryId": "LIBYA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "libya_2": {
+      "provinceId": "libya_2",
+      "countryId": "LIBYA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "tunisia_0": {
+      "provinceId": "tunisia_0",
+      "countryId": "TUNISIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "tunisia_1": {
+      "provinceId": "tunisia_1",
+      "countryId": "TUNISIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "tunisia_2": {
+      "provinceId": "tunisia_2",
+      "countryId": "TUNISIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "kenya_0": {
+      "provinceId": "kenya_0",
+      "countryId": "KENYA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "kenya_1": {
+      "provinceId": "kenya_1",
+      "countryId": "KENYA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "kenya_2": {
+      "provinceId": "kenya_2",
+      "countryId": "KENYA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "ghana_0": {
+      "provinceId": "ghana_0",
+      "countryId": "GHANA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "ghana_1": {
+      "provinceId": "ghana_1",
+      "countryId": "GHANA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "ghana_2": {
+      "provinceId": "ghana_2",
+      "countryId": "GHANA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "ng_0": {
+      "provinceId": "ng_0",
+      "countryId": "NG",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "ng_1": {
+      "provinceId": "ng_1",
+      "countryId": "NG",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "ng_2": {
+      "provinceId": "ng_2",
+      "countryId": "NG",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "ethiopia_0": {
+      "provinceId": "ethiopia_0",
+      "countryId": "ETHIOPIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "ethiopia_1": {
+      "provinceId": "ethiopia_1",
+      "countryId": "ETHIOPIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "ethiopia_2": {
+      "provinceId": "ethiopia_2",
+      "countryId": "ETHIOPIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "kazakhstan_0": {
+      "provinceId": "kazakhstan_0",
+      "countryId": "KAZAKHSTAN",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "kazakhstan_1": {
+      "provinceId": "kazakhstan_1",
+      "countryId": "KAZAKHSTAN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "kazakhstan_2": {
+      "provinceId": "kazakhstan_2",
+      "countryId": "KAZAKHSTAN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "finland_0": {
+      "provinceId": "finland_0",
+      "countryId": "FINLAND",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "finland_1": {
+      "provinceId": "finland_1",
+      "countryId": "FINLAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "finland_2": {
+      "provinceId": "finland_2",
+      "countryId": "FINLAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "norway_0": {
+      "provinceId": "norway_0",
+      "countryId": "NORWAY",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "norway_1": {
+      "provinceId": "norway_1",
+      "countryId": "NORWAY",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "norway_2": {
+      "provinceId": "norway_2",
+      "countryId": "NORWAY",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "sweden_0": {
+      "provinceId": "sweden_0",
+      "countryId": "SWEDEN",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "sweden_1": {
+      "provinceId": "sweden_1",
+      "countryId": "SWEDEN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "sweden_2": {
+      "provinceId": "sweden_2",
+      "countryId": "SWEDEN",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "south_korea_0": {
+      "provinceId": "south_korea_0",
+      "countryId": "SOUTH_KOREA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "south_korea_1": {
+      "provinceId": "south_korea_1",
+      "countryId": "SOUTH_KOREA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "south_korea_2": {
+      "provinceId": "south_korea_2",
+      "countryId": "SOUTH_KOREA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "vietnam_0": {
+      "provinceId": "vietnam_0",
+      "countryId": "VIETNAM",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 1,
+      "resources": {}
+    },
+    "vietnam_1": {
+      "provinceId": "vietnam_1",
+      "countryId": "VIETNAM",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "vietnam_2": {
+      "provinceId": "vietnam_2",
+      "countryId": "VIETNAM",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "thailand_0": {
+      "provinceId": "thailand_0",
+      "countryId": "THAILAND",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "thailand_1": {
+      "provinceId": "thailand_1",
+      "countryId": "THAILAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "thailand_2": {
+      "provinceId": "thailand_2",
+      "countryId": "THAILAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "indonesia_0": {
+      "provinceId": "indonesia_0",
+      "countryId": "INDONESIA",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 2,
+      "resources": {}
+    },
+    "indonesia_1": {
+      "provinceId": "indonesia_1",
+      "countryId": "INDONESIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "indonesia_2": {
+      "provinceId": "indonesia_2",
+      "countryId": "INDONESIA",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "philippines_0": {
+      "provinceId": "philippines_0",
+      "countryId": "PHILIPPINES",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "philippines_1": {
+      "provinceId": "philippines_1",
+      "countryId": "PHILIPPINES",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "philippines_2": {
+      "provinceId": "philippines_2",
+      "countryId": "PHILIPPINES",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "new_zealand_0": {
+      "provinceId": "new_zealand_0",
+      "countryId": "NEW_ZEALAND",
+      "ownerId": null,
+      "capital": true,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 3,
+      "resources": {}
+    },
+    "new_zealand_1": {
+      "provinceId": "new_zealand_1",
+      "countryId": "NEW_ZEALAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    },
+    "new_zealand_2": {
+      "provinceId": "new_zealand_2",
+      "countryId": "NEW_ZEALAND",
+      "ownerId": null,
+      "capital": false,
+      "terrain": "plains",
+      "neighbors": [],
+      "x": null,
+      "y": null,
+      "radius": 15,
+      "vertices": [
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        },
+        {
+          "x": null,
+          "y": null
+        }
+      ],
+      "troops": 0,
+      "resources": {}
+    }
+  },
+  "players": [
+    {
+      "name": "testplayer",
+      "country": "usa",
+      "ownerId": "p_j21d"
+    }
+  ],
+  "aiOpponents": [
+    {
+      "id": "ai_0",
+      "homeProvince": "usa_0"
+    },
+    {
+      "id": "ai_1",
+      "homeProvince": "usa_1"
+    },
+    {
+      "id": "ai_2",
+      "homeProvince": "usa_2"
+    },
+    {
+      "id": "ai_3",
+      "homeProvince": "canada_0"
+    },
+    {
+      "id": "ai_4",
+      "homeProvince": "canada_1"
+    },
+    {
+      "id": "ai_5",
+      "homeProvince": "canada_2"
+    }
+  ],
+  "settings": {
+    "spawnRate": 1,
+    "maxTroopsPerDay": 5,
+    "combatModifier": 0.8
+  }
+}

@@ -87,6 +87,27 @@ const PORT = process.env.PORT || 3000;
 const BASE_DIR = '/workspace/QwenRisk9';
 const STATE_FILE = path.join(BASE_DIR, 'game-state.json');
 
+// Serve frontend HTML at root and index.html file
+app.use('/', express.static(path.join(BASE_DIR)));
+
+// Serve frontend if no API routes match
+app.get('/', (req, res) => {
+  const indexPath = path.join(BASE_DIR, 'index.html');
+  fs.readFile(indexPath, 'utf8', (err, content) => {
+    if (err) {
+      // Fallback: show a welcome page or load from public folder
+      const fallbackPath = path.join(BASE_DIR, 'public/index.html');
+      fs.readFile(fallbackPath, 'utf8', (err2, fallback) => {
+        if (!err2) res.send(fallback);
+        else res.status(500).send('No index.html found');
+      });
+    } else {
+      res.set('Content-Type', 'text/html; charset=utf-8');
+      res.send(content);
+    }
+  });
+});
+
 app.use(express.json());
 app.use(express.static(path.join(BASE_DIR, 'public')));
 
