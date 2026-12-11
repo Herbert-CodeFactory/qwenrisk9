@@ -586,7 +586,9 @@ app.post('/api/actions/recruit', (req, res) => {
   // Strategy 1: Direct match with exact provinceId (e.g., 'country_USA')
   const directMatch = gameState.provinces[normalizedProvinceId];
   if (directMatch) {
-    return res.json({ success: true, provinceId: normalizedProvinceId, troops: directMatch.troops || 0 });
+    // Increment troop count
+    directMatch.troops = (directMatch.troops || 0) + 1;
+    return res.json({ success: true, provinceId: normalizedProvinceId, troops: directMatch.troops });
   }
   
   // Strategy 2: Match by country name from internal key format (e.g., 'usa_0' -> 'USA')
@@ -595,7 +597,9 @@ app.post('/api/actions/recruit', (req, res) => {
     const fullKeyFormat = `country_${countryName}`;
     
     if (normalizedId === countryName || normalizedId === fullKeyFormat) {
-      return res.json({ success: true, provinceId: normalizedProvinceId, troops: gameState.provinces[key].troops || 0 });
+      const prov = gameState.provinces[key];
+      prov.troops = (prov.troops || 0) + 1;
+      return res.json({ success: true, provinceId: normalizedProvinceId, troops: prov.troops });
     }
   }
   
@@ -603,7 +607,9 @@ app.post('/api/actions/recruit', (req, res) => {
   for (const [key] of Object.entries(gameState.provinces)) {
     const baseKey = key.split('_')[0].toLowerCase();
     if (lowerNormalized === baseKey) {
-      return res.json({ success: true, provinceId: normalizedProvinceId, troops: gameState.provinces[key].troops || 0 });
+      const prov = gameState.provinces[key];
+      prov.troops = (prov.troops || 0) + 1;
+      return res.json({ success: true, provinceId: normalizedProvinceId, troops: prov.troops });
     }
   }
   
