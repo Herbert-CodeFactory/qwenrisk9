@@ -213,6 +213,9 @@ function initializeNewGame() {
   // Register gameState with game engine
   gameEngine.setGameState(gameState);
   
+  // Expose gameEngine as Express singleton for request handlers
+  app.set('gameEngine', gameEngine);
+  
   // Initial game state is setup, then automatically goes to idle for recruitment
   if (gameState.gameState === 'setup') {
     gameState.gameState = 'idle';
@@ -556,47 +559,42 @@ app.post('/api/actions/recruit', (req, res) => {
   }
   
   const normalizedProvinceId = provinceId.trim();
-  
-  // Helper to safely get property with fallback
-  const safeGet = (obj, key, defaultVal = null) => obj ? (obj[key] || defaultVal) : defaultVal;
-  
-  // Build lookup candidates - try multiple ID formats
   const normalizedId = normalizedProvinceId.replace(/^country_/, ''); // e.g., 'country_USA' -> 'USA'
   const lowerNormalized = normalizedId.toLowerCase();
   
-  const serializedState = typeof global !== 'undefined' && global.gameStateSerialized 
-    ? global.gameStateSerialized 
-    : { provinces: {} };
+  // Access game state via Express app singleton (shared across all requests)
+  const gameEngine = app.get('gameEngine') || null;
+  const serializedState = gameEngine ? gameEngine.getGameState() : {};
   
-  const serializedProvinces = safeGet(serializedState, 'provinces', {});
-  
-  if (Object.keys(serializedProvinces).length === 0) {
-    return res.status(500).json({ error: 'No provinces loaded - call /api/game first' });
+  if (!serializedState || !serializedState.provinces) {
+    return res.status(500).json({ error: 'No provinces loaded - initialize game first' });
   }
   
-  // Strategy 1: Direct match with exact provinceId
-  const directMatch = safeGet(serializedProvinces, normalizedProvinceId);
-  if (directMatch) return res.json({ success: true, provinceId: normalizedProvinceId, troops: directMatch.troops || 0 });
+  // Strategy 1: Direct match with exact provinceId (e.g., 'country_USA')
+  const directMatch = serializedState.provinces[normalizedProvinceId];
+  if (directMatch) {
+    return res.json({ success: true, provinceId: normalizedProvinceId, troops: directMatch.troops || 0 });
+  }
   
   // Strategy 2: Match by country name from internal key format (e.g., 'usa_0' -> 'USA')
-  for (const [key] of Object.entries(serializedProvinces)) {
-    const countryName = safeGet(safeGet(key, ''), '', '') && safeGet(key, '').split('_')[0].toUpperCase();
+  for (const [key] of Object.entries(serializedState.provinces)) {
+    const countryName = key.split('_')[0].toUpperCase(); // e.g., 'USA' from 'usa_0'
     const fullKeyFormat = `country_${countryName}`;
     
-    if (normalizedId === countryName || normalizedId === fullKeyFormat || lowerNormalized === key.toLowerCase().split('_')[0]) {
-      return res.json({ success: true, provinceId: normalizedProvinceId, troops: safeGet(serializedProvinces[key], 'troops', 0) });
+    if (normalizedId === countryName || normalizedId === fullKeyFormat) {
+      return res.json({ success: true, provinceId: normalizedProvinceId, troops: serializedState.provinces[key].troops || 0 });
     }
   }
   
   // Strategy 3: Case-insensitive base key match (e.g., usa_0 matches USA or country_USA)
-  for (const [key] of Object.entries(serializedProvinces)) {
-    const baseKey = safeGet(key, '').split('_')[0].toLowerCase();
+  for (const [key] of Object.entries(serializedState.provinces)) {
+    const baseKey = key.split('_')[0].toLowerCase();
     if (lowerNormalized === baseKey) {
-      return res.json({ success: true, provinceId: normalizedProvinceId, troops: safeGet(serializedProvinces[key], 'troops', 0) });
+      return res.json({ success: true, provinceId: normalizedProvinceId, troops: serializedState.provinces[key].troops || 0 });
     }
   }
   
-  return res.status(400).json({ error: `Province '${normalizedProvinceId}' not found` });
+  return res.status(400).json({ error: `Province '${normalizedProvinceId}' not found in game state` });
 });
 
 // Resource collection & research - Phase 2 Milestone 2
