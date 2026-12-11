@@ -6,6 +6,11 @@
 const fs = require('fs');
 const path = require('path');
 
+// Map dimensions and cell size constants
+const WORLD_WIDTH = 300;
+const WORLD_HEIGHT = 180;
+const CELL_SIZE = 6;
+
 // Import resource generation module
 const ResourceSystem = require('./resource-generation.js');
 
