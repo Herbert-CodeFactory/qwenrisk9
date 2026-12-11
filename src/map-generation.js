@@ -27,15 +27,43 @@ function loadCountryData() {
     // Check for countryCenters array format (our new GeoJSON)
     if (geojson.countryCenters && Array.isArray(geojson.countryCenters)) {
       COUNTRY_DATA = {};
-      // Build object keyed by code with center coordinates for map-generation.js
+      // Build object keyed by code with center coordinates and geometry for map-generation.js
+      const WORLD_WIDTH = 300;
+      const WORLD_HEIGHT = 180;
       for (const cc of geojson.countryCenters) {
         const countryId = cc.code.toUpperCase();
+        
+        // Use the enhanced geometry we added if available, otherwise create simple square
+        let polygonData;
+        if (Array.isArray(cc.geometry) && cc.geometry.length > 0) {
+          // Our enhanced GeoJSON format - transform polygon from WGS84 to screen coordinates
+          const centerX = cc.x * WORLD_WIDTH - 15;
+          const centerY = cc.y * WORLD_HEIGHT - 12;
+          // Transform each vertex point from WGS84 range [0,1] to screen space [0,300]x[0,180]
+          polygonData = cc.geometry.map(pt => ({
+            x: centerX + (pt.x || pt.lng) * CELL_SIZE,  // Small offset around center
+            y: centerY + (pt.y || pt.lat) * CELL_SIZE   // Small offset around center
+          }));
+        } else {
+          // Fallback: simple square polygon
+          const centerX = cc.x * 300 - 15;
+          const centerY = cc.y * 180 - 12;
+          polygonData = [
+            { x: centerX + 18, y: centerY - 8 },
+            { x: centerX + 30, y: centerY - 15 },
+            { x: centerX + 60, y: centerY - 20 },
+            { x: centerX + 75, y: centerY },
+            { x: centerX + 72, y: centerY + 8 },
+            { x: centerX + 68, y: centerY + 18 },
+            { x: centerX + 38, y: centerY + 20 },
+            { x: centerX + 18, y: centerY }
+          ];
+        }
+        
         COUNTRY_DATA[countryId] = {
           id: countryId,
-          name: cc.code.replace(/_/g, '_'),
-          geometry: [ // Minimal polygon for shape - just a point with minimal radius
-            [{ x: cc.x * 300 - 15, y: cc.y * 180 - 10 }, { x: cc.x * 300 + 15, y: cc.y * 180 - 10 }, { x: cc.x * 300 + 15, y: cc.y * 180 + 10 }, { x: cc.x * 300 - 15, y: cc.y * 180 + 10 }, { x: cc.x * 300 - 15, y: cc.y * 180 - 10 }]
-          ],
+          name: cc.name || cc.code.replace(/_/g, '_'),
+          geometry: polygonData,
           population: Math.floor(Math.random() * 2e8) + 1e6
         };
       }
