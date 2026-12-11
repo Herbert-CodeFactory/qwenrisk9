@@ -456,8 +456,12 @@ class GameApp {
     
     if (!provinceActions || !this.lastServerState) return;
     
+    // Defensive check: ensure provinces object exists and is not null
+    const provincesData = this.lastServerState.provinces || {};
+    if (typeof provincesData !== 'object' || Array.isArray(provincesData)) return;
+    
     // Check if we own a province to show actions
-    const ownedProvinces = Object.values(this.lastServerState.provinces).filter(
+    const ownedProvinces = Object.values(provincesData).filter(
       p => p.ownerId && (p.ownerId === this.localPlayerId || !p.ownerId || p.ownerId.startsWith('ai_'))
     );
     
@@ -467,7 +471,7 @@ class GameApp {
       // Update troop count display
       const troopsDisplay = document.getElementById('troops-display');
       if (troopsDisplay && this.selectedProvinceId) {
-        const prov = this.lastServerState.provinces[this.selectedProvinceId];
+        const prov = provincesData[this.selectedProvinceId];
         if (prov) {
           troopsDisplay.textContent = `Troops: ${prov.troops || 0}`;
           
@@ -485,8 +489,8 @@ class GameApp {
             attackBtn.disabled = false;
             attackBtn.title = 'Attack neighboring province';
             
-            // Add neighbor list
-            const prov = this.lastServerState.provinces[this.selectedProvinceId];
+            // Add neighbor list using provincesData instead of lastServerState.provinces
+            const prov = provincesData[this.selectedProvinceId];
             if (prov && prov.neighbors) {
               attackBtn.title = `Attack one of these: ${prov.neighbors.join(', ')}`;
             }

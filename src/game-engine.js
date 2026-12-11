@@ -661,9 +661,9 @@ module.exports = {
    * End turn: advance game state and collect resources
    */
   endTurn: function() {
-    // Use gameState from server's global scope (set by gameEngine.setGameState)
-    const gameState = getGameStateForEndTurn();
-    if (!gameState || !gameState.provinces) throw new Error('gameState missing or lacks provinces');
+    // Directly access gameState from server's global scope (set by gameEngine.setGameState)
+    const gameState = typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
+    if (!gameState.provinces) throw new Error('gameState missing or lacks provinces');
     
     const combatPhase = gameState.combatPhase;
     for (const province of Object.values(gameState.provinces)) {
