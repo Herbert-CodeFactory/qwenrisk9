@@ -166,6 +166,12 @@ function loadGameState() {
       }
       
       gameState = savedState;
+      
+      // Export to global for game-engine module to access (race-condition fix)
+      if (typeof global !== 'undefined') {
+        global.gameStateObj = gameState;
+      }
+      
       console.log(`Loaded game state from disk. Turn: ${gameState.turn}, Provinces: ${Object.keys(gameState.provinces || {}).length}`);
     } else {
       // No state file exists - create new game
@@ -243,6 +249,11 @@ function initializeNewGame() {
     // This allows recruit endpoint to work on first load
   } else {
     gameState.combatPhase = false; // Normalize: start in recruitment phase
+  }
+  
+  // Export to global for game-engine module to access (race-condition fix)
+  if (typeof global !== 'undefined') {
+    global.gameStateObj = gameState;
   }
 }
 
