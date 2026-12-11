@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies (production mode only for smaller image)
-RUN npm ci --only=production
+RUN npm install --only=production || npm install --production
 
 # Copy application source
 COPY . .
