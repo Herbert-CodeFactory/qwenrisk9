@@ -242,7 +242,22 @@
     async function initGame() {
       try {
         const response = await fetch('/api/game');
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        
         gameState = await response.json();
+        
+        // Log what we received for debugging
+        console.log('Loaded game state:', {
+          id: gameState.id,
+          turn: gameState.turn,
+          gameState: gameState.gameState,
+          provincesCount: Object.keys(gameState.provinces || {}).length,
+          hasPlayers: !!gameState.players,
+          aiOpponents: Array.isArray(gameState.aiOpponents) ? gameState.aiOpponents.length : 0
+        });
         
         gamePhase = gameState.gameState || 'idle';
         selectedProvinceId = null;
@@ -254,9 +269,9 @@
         drawMap();
         
       } catch (error) {
+        console.error('initGame error:', error);
         document.getElementById('loading').innerHTML = 
-          '<span style="color:#ff5050;">Failed to load game. Please refresh the page.</span>';
-        console.error('Game initialization failed:', error);
+          '<span style="color:#ff5050;">Failed to load game: ' + error.message + '. Please refresh the page.</span>';
       }
     }
     
