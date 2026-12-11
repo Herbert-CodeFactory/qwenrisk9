@@ -1,15 +1,11 @@
 {
-  "timestamp": "2026-12-11T13:57:42.648Z",
+  "timestamp": "2026-12-11T14:07:04.953Z",
   "baseUrl": "http://localhost:3000",
-  "passed": 8,
-  "failed": 2,
+  "passed": 7,
+  "failed": 3,
   "tests": [
     {
       "name": "GET /api/game returns valid game state",
-      "status": "PASS"
-    },
-    {
-      "name": "GET /api/map returns province data with coordinates",
       "status": "PASS"
     },
     {
