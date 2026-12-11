@@ -302,11 +302,6 @@ async function runTests() {
   
   // Defer cleanup to next event loop tick to avoid "Cannot log after tests are done" error
   setTimeout(() => {
-    console.log(`${'='.repeat(50)}`);
-    console.log(`Results: ${results.passed} passed, ${results.failed} failed`);
-    console.log(`${'='.repeat(50)}\n`);
-    
-    // Save results
     const report = {
       timestamp: new Date().toISOString(),
       baseUrl: BASE_URL,
