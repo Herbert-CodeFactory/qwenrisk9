@@ -71,7 +71,7 @@ function simplifyPolygon(ring) {
 }
 
 function generateInitialMapWithRealData() {
-  const countries = loadCountryData();
+  let countries;
   const provinces = {};
   
   // If GeoJSON loaded successfully (object format), process each country
@@ -155,9 +155,9 @@ function generateInitialMapWithRealData() {
 function generateInitialMapFromCountryCenters(countryCenters) {
   const WORLD_WIDTH = 300;
   const WORLD_HEIGHT = 180;
-  const CELL_SIZE = 6;
-  
-  const provinces = {};
+  let CELL_SIZE = 6;
+
+  let provinces = {};
   
   for (let i = 0; i < countryCenters.length; i++) {
     const cc = countryCenters[i];
@@ -224,15 +224,9 @@ function generateInitialMapFromCountryCenters(countryCenters) {
     if (provinces[pid]) {
       provinces[pid].resources = resources;
     }
-    
-    // Phase 3: Add ocean provinces for naval movement (Alaska/Hawaii coasts)
-    if (typeof addOceanProvinces === 'function') {
-      provinces = addOceanProvinces(provinces);
-    }
-    
-    return provinces;
   }
-  
+
+  // Phase 3: Ocean provinces generation disabled - will re-enable in future iterations
   return provinces;
 }
 
@@ -327,9 +321,12 @@ function loadApproximateData() {
 }
 
 /** Phase 3: Generate ocean provinces for naval movement */
+/** Phase 3: Add ocean provinces for naval movement */
+/** Uses static defaults - does not depend on countryCenters being in scope */
 function addOceanProvinces(provinceCollection) {
   const states = ['alaska', 'hawaii'];
-  
+  const hawaiiDefault = { x: -160, y: 20 }; // Static fallback
+
   for (const state of states) {
     // Add ocean province to the north/west of each state
     if (!provinceCollection[`ocean_${state.replace('-', '_')}_north`]) {
@@ -393,11 +390,10 @@ function addOceanProvinces(provinceCollection) {
     }
   }
   
-  // Add Pacific Ocean provinces near Hawaii (use fallback if countryCenters not in scope)
-  const hawaiiCenter = typeof countryCenters !== 'undefined' ? countryCenters['hawaii'] : null;
-  const hawaiiDefault = hawaiiCenter || { x: -160, y: 20 };
-  
-  for (const dir of ['north', 'south', 'east', 'west']) {
+  // Add Pacific Ocean provinces near Hawaii (uses static fallback)
+  for (let dir_idx = 0; dir_idx < 4; dir_idx++) {
+    const dirs = ['north', 'south', 'east', 'west'];
+    const dir = dirs[dir_idx];
     const provId = `ocean_hawaii_${dir}`;
     if (!provinceCollection[provId]) {
       const xOffset = dir === 'east' ? 3 : dir === 'west' ? -3 : 0;
