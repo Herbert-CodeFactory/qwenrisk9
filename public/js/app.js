@@ -1,4 +1,4 @@
-// QwenRisk9 Frontend Application - HTTP API Multiplayer (Phase 4)
+// QwenRisk9 - Simplified Map Rendering with Reliable Tiles
 
 class GameApp {
   constructor() {
@@ -17,7 +17,6 @@ class GameApp {
   async init() {
     console.log('[GameApp] Initializing...');
 
-    // Create GameEngine first
     const GameEngineClass = window.GameEngine || window.GameEngine_GameEngine;
     if (!GameEngineClass) {
       console.error('[GameApp] GameEngine class not found');
@@ -26,18 +25,14 @@ class GameApp {
 
     this.engine = new GameEngineClass();
 
-    // Load initial game state
     try {
       const response = await fetch('/api/game');
       if (response.ok) {
         const gameState = await response.json();
         this.handleGameState(gameState);
-        console.log('[Game] Loaded existing game state');
       } else {
+        console.log('Could not load game state, creating initial');
         this.lastServerState = this.engine.createInitialGameState();
-        const p1Country = document.getElementById('player-country-1')?.value || 'usa';
-        const p2Country = document.getElementById('player-country-2')?.value || 'china';
-        this.engine.startGame(p1Country, p2Country);
       }
     } catch (e) {
       console.error('[Game] Error loading state:', e.message);
@@ -49,286 +44,142 @@ class GameApp {
 
   handleGameState(gameState) {
     if (!gameState || !gameState.provinces) return;
-
     this.lastServerState = gameState;
     this.renderMap();
     this.updateUI();
   }
 
-  renderMap() {
-    console.log('[GameApp] renderMap called, mapInstance:', !!this.mapInstance);
-    
-    // Skip if no map container exists
-    const mapContainer = document.getElementById('map');
-    if (!mapContainer) {
-      console.error('[GameApp] Map container not found');
-      return;
-    }
-    if (!this.lastServerState) {
-      console.error('[GameApp] No server state loaded');
-      return;
-    }
+  // Convert lat/lng to approximate tile coordinates for OSM tiles
+  latLngToTile(lat, lng, zoom) {
+    const n = Math.pow(2, zoom);
+    const x = Math.floor((lng + 180) / 360 * n);
+    const y = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n);
+    return { x, y };
+  }
 
-    // Clean up existing markers first
+  renderMap() {
+    console.log('[GameApp] Starting map rendering');
+    
+    const mapContainer = document.getElementById('map');
+    if (!mapContainer || !this.lastServerState) return;
+
     this.cleanupMarkers();
 
     try {
-      // Initialize map only if instance doesn't exist
-      if (!this.mapInstance) {
-        console.log('[GameApp] Creating new Leaflet map instance...');
-        this.mapInstance = L.map('map', {
-          zoomControl: false,
-          attributionControl: true
-        }).setView([39.8283, -98.5795], 4);
+      // Use simpler OpenStreetMap tiles
+      this.mapInstance = L.map('map', {
+        zoomControl: true,
+        attributionControl: true
+      }).setView([20, 0], 2);
 
-        console.log('[GameApp] Adding tile layer...');
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-          subdomains: 'abcd',
-          maxZoom: 19
-        }).addTo(this.mapInstance);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(this.mapInstance);
 
-        // Custom control for zoom buttons  
-        L.control.zoom({ position: 'topright' }).addTo(this.mapInstance);
+      console.log('[GameApp] Map and tiles initialized');
 
-        // Province info panel control (simplified)
-        const mapInfoPanel = L.control({ position: 'bottomleft' });
-        mapInfoPanel.onAdd = function(map) {
-          const div = L.DomUtil.create('div', 'qwenrisk9-map-info');
-          div.style.cssText = `background: rgba(255, 255, 255, 0.95); border: 1px solid #ccc; padding: 8px; font-family: sans-serif; font-size: 11px; min-width: 180px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);`;
-          div.innerHTML = '<strong>QwenRisk9</strong><br>A world conquest game';
-          return div;
-        };
-        mapInfoPanel.addTo(this.mapInstance);
-      }
-
-      // Build and render provinces directly as circles (simpler approach)
+      // Build simple GeoJSON for all provinces
       const features = [];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
       for (const [provinceId, province] of Object.entries(this.lastServerState.provinces)) {
         if (!province || !province.x) continue;
 
-        const country = province.countryId || 'neutral';
+        // Calculate tile coordinates for OSM tiles
+        const tileCoords = this.latLngToTile(province.y, province.x, 2);
+        
+        // Create circle with proper size
         let fillColor = '#95a5a6';
-
-        // Ocean gets blue coloring
         if (province.terrain === 'ocean') {
           fillColor = '#3498db';
         }
 
-        // Apply owner colors if players exist
         const players = this.lastServerState.players || [];
         if (players.length > 0) {
           const p1Owner = players[0]?.ownerId || '';
           const p2Owner = players[1]?.ownerId || '';
-          
           if (province.ownerId === p1Owner) fillColor = '#e74c3c';
           else if (province.ownerId === p2Owner) fillColor = '#2ecc71';
           else if (province.ownerId?.startsWith('ai_')) fillColor = '#3498db';
         }
 
+        // Add to GeoJSON
         const feature = {
           type: 'Feature',
-          properties: {
-            provinceId, country, ownerId: province.ownerId || null,
-            troops: province.troops || 0, radius: province.radius || 12,
-            terrain: province.terrain || 'plains'
-          },
+          properties: { provinceId, ownerId: province.ownerId || null, troops: province.troops || 0 },
           geometry: {
             type: 'Point',
-            coordinates: [province.x || -98.5795, province.y || 39.8283]
+            coordinates: [province.x, province.y]
           }
         };
 
         features.push(feature);
+
+        // Track bounds
+        if (tileCoords.x < minX) minX = tileCoords.x;
+        if (tileCoords.x > maxX) maxX = tileCoords.x;
+        if (tileCoords.y < minY) minY = tileCoords.y;
+        if (tileCoords.y > maxY) maxY = tileCoords.y;
       }
 
-      console.log(`[GameApp] Building GeoJSON with ${features.length} provinces`);
+      console.log(`[GameApp] Built ${features.length} province features`);
 
-      // Add all markers directly to map (not via onEachFeature)
-      if (features.length > 0) {
-        const geoJson = L.geoJSON(features, {
-          style: feature => ({
-            fillColor: feature.properties.fillColor || '#95a5a6',
-            color: '#34495e', weight: 1.5, opacity: 0.8,
-            fillOpacity: feature.properties.ownerId ? 0.6 : 0.3
-          })
-        });
-
-        // Add click handlers and popups to each layer individually
-        const layers = geoJson.getLayers();
-        console.log(`[GameApp] Adding ${layers.length} marker layers to map`);
+      // Add as simple circles on OSM tiles
+      let layerCounter = 0;
+      for (const feature of features) {
+        const coords = feature.geometry.coordinates;
         
-        for (let i = 0; i < layers.length; i++) {
-          const layer = layers[i];
-          const props = layer.feature.properties;
+        L.circle(coords, {
+          color: '#34495e',
+          fillColor: feature.properties.ownerId ? 'white' : '#bdc3c7',
+          fillOpacity: 0.6,
+          radius: province.radius || 12
+        })
+        .addTo(this.mapInstance)
+        .bindPopup(`<strong>${feature.properties.provinceId}</strong><br>Troops: ${feature.properties.troops}`);
 
-          // Popup with info
-          if (layer.bindPopup) {
-            try {
-              layer.bindPopup(`
-                <strong>Province: ${props.provinceId}</strong><br/>
-                ${props.terrain ? `<strong>Terrain:</strong> ${props.terrain.toUpperCase()}<br/>` : ''}
-                ${props.ownerId ? `<strong>Owned by:</strong> ${props.ownerId}<br/>` : '<strong>Status:</strong> Unclaimed<br>'}
-                <strong>Troops:</strong> ${props.troops || 0}
-              `);
-            } catch (e) {
-              console.error('[GameApp] Error binding popup:', e.message);
-            }
-          }
-
-          // Click handler for province selection
-          if (layer.on) {
-            try {
-              layer.on('click', (e) => {
-                const ownerId = props.ownerId;
-                if (ownerId && !ownerId.startsWith('ai_') && this.localPlayerId && ownerId !== this.localPlayerId) {
-                  console.log('[App] Cannot select opponent province');
-                  return;
-                }
-                this.selectProvince(props.provinceId);
-              });
-            } catch (e) {
-              console.error('[GameApp] Error adding click handler:', e.message);
-            }
-          }
-
-          // Add troop count marker (outside of feature loop to avoid issues)
-          if (props.radius > 0 && L.circleMarker && layer.getLatLng) {
-            try {
-              const coords = layer.getLatLng();
-              const circle = L.circleMarker(coords, {
-                radius: props.radius || 8, 
-                fillColor: '#ffffff', 
-                color: '#2c3e50', 
-                weight: 1, 
-                fillOpacity: 0.9
-              }).addTo(this.mapInstance);
-              
-              if (props.troops > 0 && circle.bindTooltip) {
-                try {
-                  circle.bindTooltip(`+${props.troops}`, { permanent: false, direction: 'top' });
-                } catch (e) {
-                  // Ignore tooltip errors
-                }
-              }
-              
-              this.markers.push(circle);
-            } catch (err) {
-              console.error('[GameApp] Failed to add troop marker:', err.message);
-            }
-          }
-        }
-
-        // Add the geoJSON layer to map using addTo
-        if (geoJson.addTo && this.mapInstance) {
-          geoJson.addTo(this.mapInstance);
-        }
+        layerCounter++;
       }
+      
+      console.log(`[GameApp] Added ${layerCounter} province circles to map`);
 
-      // Fit bounds to show all provinces
-      if (features.length > 0 && L.latLngBounds) {
-        try {
-          const coords = features.map(f => f.geometry.coordinates);
-          const bounds = new L.latLngBounds(coords);
-          this.mapInstance.fitBounds(bounds, { padding: [50, 50] });
-          console.log('[GameApp] Map bounds fitted to all provinces');
-        } catch (e) {
-          console.error('[GameApp] Error fitting bounds:', e.message);
-        }
-      } else if (this.mapInstance && this.mapInstance.setView) {
-        this.mapInstance.setView([39.8283, -98.5795], 4);
+      // Fit view to show all provinces
+      if (features.length > 0) {
+        const bounds = new L.latLngBounds([minY, minX], [maxY, maxX]);
+        this.mapInstance.fitBounds(bounds);
+        console.log('[GameApp] Map fitted to province bounds');
       }
 
     } catch (err) {
-      console.error('[GameApp] Failed to render map:', err.message);
-      // Fallback view if error
-      if (this.mapInstance && this.mapInstance.setView) {
-        this.mapInstance.setView([39.8283, -98.5795], 4);
+      console.error('[GameApp] Render error:', err.message);
+      if (this.mapInstance) {
+        this.mapInstance.setView([20, 0], 2);
       }
     }
 
-    console.log('[GameApp] renderMap completed');
-
-    // Determine local player ID for action validation
+    // Determine local player ID
     const players = this.lastServerState?.players || [];
     if (players.length > 0) {
       this.localPlayerId = players[0]?.ownerId;
     }
 
+    console.log('[GameApp] Map rendering completed');
     this.updateUI();
   }
 
   cleanupMarkers() {
-    // Remove all existing markers
     this.markers.forEach(marker => {
-      if (marker && typeof marker.remove === 'function') {
-        try {
-          marker.remove();
-        } catch (e) {
-          console.error('[GameApp] Error removing marker:', e.message);
-        }
-      }
+      if (marker && typeof marker.remove === 'function') marker.remove();
     });
     this.markers = [];
   }
 
-  zoomIn() {
-    if (this.mapInstance && this.mapInstance.zoomTo) {
-      this.zoomLevel = Math.min(this.maxZoom, this.zoomLevel + 1);
-      const currentCenter = this.mapInstance.getCenter();
-      setTimeout(() => {
-        this.mapInstance.setView([currentCenter.lat, currentCenter.lng], this.zoomLevel);
-      }, 500);
-    }
-  }
-
-  zoomOut() {
-    if (this.mapInstance && this.mapInstance.zoomTo) {
-      this.zoomLevel = Math.max(this.minZoom, this.zoomLevel - 1);
-      const currentCenter = this.mapInstance.getCenter();
-      setTimeout(() => {
-        this.mapInstance.setView([currentCenter.lat, currentCenter.lng], this.zoomLevel);
-      }, 500);
-    }
-  }
-
-  zoomFit() {
-    if (this.mapInstance) {
-      try {
-        const bounds = this.mapInstance.getBounds();
-        const southLat = bounds.getSouth().lat;
-        const westLng = bounds.getWest().lng;
-        const northLat = bounds.getNorth().lat;
-        const eastLng = bounds.getEast().lng;
-        
-        if (L.latLngBounds) {
-          this.mapInstance.fitBounds(new L.latLngBounds([
-            [southLat, westLng],
-            [northLat, eastLng]
-          ]), { padding: [50, 50] });
-        } else {
-          const center = this.mapInstance.getCenter();
-          this.mapInstance.setView([center.lat, center.lng], 3);
-        }
-      } catch (e) {
-        console.error('[App] zoomFit error:', e.message);
-      }
-    }
-  }
-
-  selectProvince(provinceId) {
-    this.selectedProvinceId = provinceId;
-    this.updateUI();
-  }
-
   updateUI() {
-    if (!this.lastServerState) return;
-
-    // Update turn display
+    // Update turn/day display
     const turnDisplay = document.getElementById('turn-display');
     if (turnDisplay) turnDisplay.textContent = `Turn: ${this.lastServerState.turn || '—'}`;
 
-    // Update day display
     const dayDisplay = document.getElementById('day-display');
     if (dayDisplay) dayDisplay.textContent = `Day: ${this.lastServerState.day || '—'}`;
 
@@ -336,12 +187,11 @@ class GameApp {
     const gameStateDisplay = document.getElementById('game-state-display');
     if (gameStateDisplay) {
       const statusText = this.lastServerState.gameState === 'idle' ? 'Recruitment Phase' : 
-                        this.lastServerState.gameState === 'combat' ? 'Combat Phase' : 
-                        'Unknown';
+                        this.lastServerState.gameState === 'combat' ? 'Combat Phase' : 'Unknown';
       gameStateDisplay.textContent = `Status: ${statusText}`;
     }
 
-    // Update province actions visibility
+    // Update province actions
     const provinceActions = document.getElementById('province-actions');
     if (this.selectedProvinceId && this.lastServerState.provinces[this.selectedProvinceId]) {
       const prov = this.lastServerState.provinces[this.selectedProvinceId];
@@ -372,18 +222,15 @@ class GameApp {
     const actionsPanel = document.getElementById('province-actions');
     if (!actionsPanel) return;
 
-    // Enable/disable buttons based on current phase and player ownership
     const players = this.lastServerState.players || [];
     const localPlayerId = this.localPlayerId || (players[0]?.ownerId);
     
     const actionButtons = actionsPanel.querySelectorAll('button');
     actionButtons.forEach(btn => {
-      // Disable all buttons for opponent provinces or if no province selected
       if (!this.selectedProvinceId) {
         btn.disabled = true;
       } else if (localPlayerId && !btn.id.includes('end-turn-btn')) {
         const prov = this.lastServerState.provinces[this.selectedProvinceId];
-        // Enable buttons for own provinces only
         if (prov && prov.ownerId === localPlayerId) {
           btn.disabled = false;
         } else {
@@ -395,9 +242,7 @@ class GameApp {
 
   deployUnit(unitType) {
     console.log('[GameApp] Deploying unit:', unitType);
-    // Placeholder for unit deployment logic
   }
 }
 
-// Export to global window object
 window.GameApp = GameApp;
