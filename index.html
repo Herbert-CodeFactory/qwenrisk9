@@ -292,7 +292,7 @@
       updateProvinceInfo();
     }
     
-    // Draw the game map with all provinces
+    // Draw the game map with terrain polygons (replaces circle rendering)
     function drawMap() {
       if (!gameState.provinces) return;
       
@@ -302,60 +302,97 @@
       ctx.fillStyle = COLORS.ocean;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       
-      // Draw province borders first (background)
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 1;
-      
-      // Draw each province as a filled polygon or circle centered at coordinates
+      // Draw each province as a filled polygon (not circle)
       Object.values(provinces).forEach((prov, index) => {
-        const x = prov.x || 0;
-        const y = prov.y || 0;
-        const baseRadius = 20 + (index % 5); // Vary radius slightly for visual variety
+        const vertices = prov.vertices || [];
         
-        ctx.fillStyle = COLORS.provinces[index % COLORS.provinces.length];
-        
-        // Draw filled polygon or circle centered at (x, y)
-        ctx.beginPath();
-        ctx.arc(x, y, baseRadius, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // Draw border outline
-        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        
-        // Draw filled polygon from vertices if available
-        if (prov.vertices && prov.vertices.length >= 3) {
+        if (!vertices || vertices.length < 3) {
+          // Fall back to center-based rendering for provinces without vertex data
+          const x = prov.x || 0;
+          const y = prov.y || 0;
+          
           ctx.beginPath();
-          ctx.moveTo(prov.vertices[0].x, prov.vertices[0].y);
-          for (let i = 1; i < prov.vertices.length; i++) {
-            ctx.lineTo(prov.vertices[i].x, prov.vertices[i].y);
+          ctx.arc(x, y, 18, 0, Math.PI * 2);
+          ctx.fill();
+          
+          // Draw border outline
+          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          // Draw terrain polygon from vertices
+          ctx.beginPath();
+          ctx.moveTo(vertices[0][0], vertices[0][1]);
+          for (let i = 1; i < vertices.length; i++) {
+            ctx.lineTo(vertices[i][0], vertices[i][1]);
           }
           ctx.closePath();
-          ctx.fillStyle = 'rgba(255,255,255,0.05)';
+          
+          // Fill with territory color
+          const colors = ['#e74c3c', '#e67e22', '#f1c40f', '#2ecc71', 
+             '#3498db', '#9b59b6', '#34495e', '#1abc9c'];
+          const colorIndex = index % colors.length;
+          ctx.fillStyle = colors[colorIndex];
+          
+          // Add terrain overlay based on terrain type
+          const terrain = prov.terrain || 'plains';
+          if (terrain === 'mountains') {
+            ctx.globalAlpha = 0.85;
+          } else if (terrain === 'forests') {
+            ctx.fillStyle = '#27ae60'; // Darker green for forests
+          } else if (terrain === 'coastal') {
+            ctx.fillStyle = '#16a085'; // Teal for coastal areas
+          } else if (terrain === 'water') {
+            ctx.fillStyle = COLORS.ocean; // Ocean already filled, skip fill
+          }
+          
           ctx.fill();
+          ctx.globalAlpha = 1.0;
+          
+          // Draw border outline
+          ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          
+          // Add terrain pattern (optional overlay)
+          if (terrain !== 'water') {
+            ctx.fillStyle = 'rgba(255,255,255,0.15)';
+            ctx.fill(); // Fill same path with semi-transparent white for highlight
+          }
         }
         
-        // Draw province label (first 3 letters of name/country)
-        if (prov.name || prov.country) {
-          ctx.fillStyle = '#fff';
-          ctx.font = 'bold 10px Arial';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const labelText = (prov.name || prov.country).substring(0, 3);
-          ctx.fillText(labelText, x, y);
+        // Draw province label at vertex center
+        if (prov.name && prov.vertices && prov.vertices.length > 0) {
+          const firstVertex = prov.vertices[0];
+          if (firstVertex) {
+            ctx.fillStyle = prov.capital ? '#fff' : COLORS.text;
+            ctx.font = prov.capital ? 'bold 14px Arial' : 'bold 11px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // Get country name for label, or use province ID abbreviation
+            let labelText = prov.name || prov.countryId;
+            if (labelText && labelText.length > 4) {
+              labelText = labelText.substring(0, 4);
+            } else if (!labelText) {
+              const pid = prov.provinceId || '';
+              labelText = pid.split('_')[0] || '?';
+            }
+            
+            ctx.fillText(labelText, firstVertex[0], firstVertex[1]);
+          }
         }
       });
       
-      // Draw ocean provinces (navy)
+      // Draw ocean provinces as circles in ocean areas (navy)
       if (gameState.oceanProvinces) {
         Object.values(gameState.oceanProvinces).forEach((prov, index) => {
           const x = prov.x || 0;
           const y = prov.y || 0;
           
-          ctx.fillStyle = '#3a6ca8';
+          ctx.fillStyle = COLORS.ocean; // Blend with ocean
           ctx.beginPath();
-          ctx.arc(x, y, 12, 0, Math.PI * 2);
+          ctx.arc(x, y, 15, 0, Math.PI * 2);
           ctx.fill();
         });
       }
