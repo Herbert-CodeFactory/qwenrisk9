@@ -1,5 +1,15 @@
-// QwenRisk9 - Abstract Illustrative World Map (SVG-based game board)
-const SVG_NS = "http://www.w3.org/2000/svg"; // Module-level constant for createElementNS
+// QwenRisk9 - Stylized Strategy Game Map (Custom Game Board, Not OSM)
+const SVG_NS = "http://www.w3.org/2000/svg"; // Module-level constant
+
+// Simplified stylized world map shapes for strategy game board aesthetic
+const WORLD_MAP_DATA = {
+  oceans: 'rgba(51,65,85,0.75)',
+  continents: ['#7c8a9e', '#828f9d', '#808e9b'], // Muted earth tones
+  player1: '#e74c3c',     // Red for Player 1 (attacker)
+  player2: '#2ecc71',     // Green for Player 2 (defender)  
+  ai: '#3498db',          // Blue for AI territories
+  neutral: '#bdc3c7'      // Gray for unclaimed
+};
 
 class GameApp {
   constructor() {
@@ -9,11 +19,10 @@ class GameApp {
     this.selectedProvinceId = null;
     this.localPlayerId = null;
     this.canvas = null;
-    this.zoomLevel = 1;
   }
 
   async init() {
-    console.log('[GameApp] Initializing...');
+    console.log('[GameApp] Initializing stylized strategy game map...');
 
     const GameEngineClass = window.GameEngine || window.GameEngine_GameEngine;
     if (!GameEngineClass) {
@@ -29,7 +38,7 @@ class GameApp {
         const gameState = await response.json();
         this.handleGameState(gameState);
       } else {
-        console.log('Could not load game state, creating initial');
+        console.log('Creating initial game state');
         this.lastServerState = this.engine.createInitialGameState();
       }
     } catch (e) {
@@ -44,179 +53,261 @@ class GameApp {
     if (!gameState || !gameState.provinces) return;
     this.lastServerState = gameState;
     
-    // Find or create canvas element
-    const canvasContainer = document.getElementById('map');
-    if (canvasContainer && !this.canvas) {
-      this.canvas = canvasContainer.querySelector('canvas') || null;
+    const container = document.getElementById('map');
+    if (container && !this.canvas) {
+      this.canvas = container.querySelector('canvas') || null;
       
-      // If no canvas exists, create it now before rendering
       if (!this.canvas) {
-        console.log('[GameApp] Creating SVG canvas element...');
+        console.log('[GameApp] Creating stylized game map canvas...');
         
-        // Create SVG canvas and append to container
-        const mapSvg = document.createElementNS(SVG_NS, 'svg');
-        mapSvg.id = 'map-canvas';
-        mapSvg.style.cssText = `width: 100%; height: 500px; border-radius: 8px; background: #6b7f8e;`;
+        // Create stylized SVG game board
+        const svgMap = document.createElementNS(SVG_NS, 'svg');
+        svgMap.id = 'game-map';
+        svgMap.style.cssText = `
+          width: 100%;
+          height: 520px;
+          background: linear-gradient(180deg, #6b7f8e 0%, #4a5a62 100%);
+          border-radius: 8px;
+          box-shadow: inset 0 1px 3px rgba(0,0,0,0.2), 
+                       0 2px 8px rgba(0,0,0,0.25);
+        `;
         
-        canvasContainer.appendChild(mapSvg);
-        this.canvas = mapSvg;
+        // Add map container element to DOM immediately
+        container.appendChild(svgMap);
+        this.canvas = svgMap;
       }
     }
 
-    this.renderMap();
+    if (this.canvas) {
+      this.renderStylizedMap();
+    }
+
     this.updateUI();
   }
 
-  renderMap() {
-    console.log('[GameApp] Rendering illustrative map...');
+  renderStylizedMap() {
+    console.log('[GameApp] Rendering stylized strategy game board...');
 
-    if (!this.lastServerState) return;
-
-    const canvasContainer = document.getElementById('map');
-    if (!canvasContainer) {
-      console.error('[GameApp] Map container not found');
-      return;
-    }
-
-    this.canvas = this.canvas || null;
-
-    if (!this.canvas) {
-      console.error('[GameApp] No canvas element available after creation');
-      return; // Cannot render without canvas
-    }
+    if (!this.lastServerState || !this.canvas) return;
 
     try {
       const svgCanvas = this.canvas;
       const width = Math.min(800, svgCanvas.clientWidth || 800);
-      const height = 500;
+      
+      // Clear canvas - remove any old elements
+      while (svgCanvas.firstChild) {
+        svgCanvas.removeChild(svgCanvas.firstChild);
+      }
 
-      // Set SVG size
-      svgCanvas.setAttribute('width', width);
-      svgCanvas.setAttribute('height', height);
-      svgCanvas.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      svgCanvas.style.background = '#3d4a54';
+      // Layer 1: Ocean background with subtle grid pattern
+      this.createOceanLayer(svgCanvas, width);
 
-      // Draw oceans/background first
-      const ocean = document.createElementNS(SVG_NS, 'rect');
-      ocean.setAttribute('width', width);
-      ocean.setAttribute('height', height);
-      ocean.setAttribute('fill', 'rgba(51, 65, 85, 0.7)');
-      svgCanvas.appendChild(ocean);
+      // Layer 2: Stylized territorial divisions with borders
+      this.createTerritoryLayer(svgCanvas, width);
 
-      // Get all provinces from server state
-      const allProvinces = Object.values(this.lastServerState.provinces || {}).filter(p => p && typeof p.x !== 'undefined');
+      // Layer 3: Province territories based on game state data
+      const allProvinces = Object.values(this.lastServerState.provinces || {}).filter(
+        p => p && typeof p.x !== 'undefined'
+      );
 
       if (allProvinces.length === 0) {
         console.warn('[GameApp] No provinces found in game state');
         return;
       }
 
-      // Calculate bounding box of all provinces
+      // Calculate bounding box for scaling
       const bounds = allProvinces.reduce((acc, prov) => {
         const x = parseFloat(prov.x || 0);
         const y = parseFloat(prov.y || 0);
-        if (x < acc[0]) acc[0] = x;
-        if (x > acc[1]) acc[1] = x;
-        if (y < acc[2]) acc[2] = y;
-        if (y > acc[3]) acc[3] = y;
+        acc[0] = Math.min(acc[0], x);
+        acc[1] = Math.max(acc[1], x);
+        acc[2] = Math.min(acc[2], y);
+        acc[3] = Math.max(acc[3], y);
         return acc;
       }, [Infinity, -Infinity, Infinity, -Infinity]);
 
-      const minLong = bounds[0]; 
+      const minLong = bounds[0];
       const maxLong = bounds[1];
-      const minLat = bounds[2]; 
+      const minLat = bounds[2];
       const maxLat = bounds[3];
 
-      // Calculate scale to fit all provinces on the map with padding
-      const longitudeSpan = (maxLong - minLong) || 180;
-      const latitudeSpan = (maxLat - minLat) || 360;
+      // Scale factors for proper world fit
+      const longSpan = (maxLong - minLong) || 180;
+      const latSpan = (maxLat - minLat) || 360;
       
-      this.scaleX = width / (longitudeSpan * 2.5); 
-      this.scaleY = height / (latitudeSpan * 3.5); 
+      this.scaleX = width / (longSpan * 2.2); 
+      this.scaleY = 520 / (latSpan * 2.8); 
 
       const centerX = width / 2;
-      const centerY = height / 2;
+      const centerY = 260;
 
-      // Draw province circles on top of map
+      // Layer 4: Province territories with clear borders and colors
       for (const prov of allProvinces) {
         if (!prov || typeof prov.x === 'undefined') continue;
 
-        let fillColor = '#95a5a6';
-        
-        // Apply owner colors
-        const players = this.lastServerState.players || [];
-        if (players.length > 0) {
-          const p1Owner = players[0]?.ownerId || '';
-          const p2Owner = players[1]?.ownerId || '';
-          
-          if (prov.ownerId === p1Owner) fillColor = '#e74c3c'; // Red for player 1
-          else if (prov.ownerId === p2Owner) fillColor = '#2ecc71'; // Green for player 2
-          else if (prov.ownerId?.startsWith('ai_')) fillColor = '#3498db'; // Blue for AI
-        }
-
-        // Draw province circle using module-level SVG_NS constant
-        const featureGroup = document.createElementNS(SVG_NS, 'g');
-        
-        // Draw province circle
-        const circle = document.createElementNS(SVG_NS, 'circle');
-        const radius = 12;
-        const cx = centerX + (prov.x - minLong) * this.scaleX;
-        const cy = centerY - (prov.y - minLat) * this.scaleY;
-
-        circle.setAttribute('cx', cx);
-        circle.setAttribute('cy', cy);
-        circle.setAttribute('r', radius);
-        circle.setAttribute('fill', fillColor);
-        circle.setAttribute('stroke', '#34495e');
-        circle.setAttribute('stroke-width', '1.5');
-        
-        // Add tooltip with province info
-        const title = document.createElementNS(SVG_NS, 'title');
-        title.textContent = `Province: ${prov.provinceId || 'Unknown'}\n${prov.ownerId ? 'Owner: ' + prov.ownerId : ''}\nTroops: ${prov.troops || 0}`;
-        featureGroup.appendChild(title);
-
-        // Add click handler on the group
-        featureGroup.addEventListener('click', (e) => {
-          e.stopPropagation(); // Prevent bubbling
-          if (window.console) console.log('[GameApp] Province clicked:', prov.provinceId);
-          this.selectProvince(prov.provinceId || prov.id || null);
-        });
-
-        // Make circle clickable area
-        const clickArea = document.createElementNS(SVG_NS, 'circle');
-        clickArea.setAttribute('cx', cx);
-        clickArea.setAttribute('cy', cy);
-        clickArea.setAttribute('r', radius * 1.5);
-        clickArea.setAttribute('fill', 'transparent');
-
-        featureGroup.appendChild(clickArea);
-        featureGroup.appendChild(circle);
-        
-        // Add group to SVG canvas
-        svgCanvas.insertBefore(featureGroup, svgCanvas.firstChild);
+        this.createProvinceTerritory(svgCanvas, prov, centerX, centerY);
       }
 
-      console.log(`[GameApp] Rendered ${allProvinces.length} provinces on illustrative map`);
+      console.log(`[GameApp] Rendered ${allProvinces.length} province territories`);
 
     } catch (err) {
-      console.error('[GameApp] Render error:', err.message);
-      console.error(err.stack);
+      console.error('[GameApp] Map render error:', err.message);
     }
 
-    // Determine local player ID
+    // Determine local player ID for action validation
     const players = this.lastServerState?.players || [];
     if (players.length > 0) {
       this.localPlayerId = players[0]?.ownerId;
     }
 
     console.log('[GameApp] Map rendering completed');
-    this.updateUI();
+  }
+
+  createOceanLayer(svgCanvas, width) {
+    // Ocean background with grid for strategy game aesthetic
+    const ocean = document.createElementNS(SVG_NS, 'rect');
+    ocean.setAttribute('width', width);
+    ocean.setAttribute('height', 520);
+    ocean.setAttribute('fill', WORLD_MAP_DATA.oceans);
+
+    // Subtle grid overlay for game board feel
+    const defs = document.createElementNS(SVG_NS, 'defs');
+    
+    const pattern = document.createElementNS(SVG_NS, 'pattern');
+    pattern.setAttribute('id', 'strategy-grid');
+    pattern.setAttribute('width', '50');
+    pattern.setAttribute('height', '50');
+    pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+    pattern.setAttribute('patternTransform', `translate(25, 25)`);
+    
+    const dot = document.createElementNS(SVG_NS, 'circle');
+    dot.setAttribute('cx', '25');
+    dot.setAttribute('cy', '25');
+    dot.setAttribute('r', '2');
+    dot.setAttribute('fill', 'rgba(255,255,255,0.08)');
+    
+    pattern.appendChild(dot);
+    defs.appendChild(pattern);
+
+    const tile = document.createElementNS(SVG_NS, 'rect');
+    tile.setAttribute('width', '50');
+    tile.setAttribute('height', '50');
+    tile.setAttribute('fill', 'url(#strategy-grid)');
+
+    svgCanvas.appendChild(ocean);
+    svgCanvas.appendChild(defs);
+    svgCanvas.appendChild(tile);
+  }
+
+  createTerritoryLayer(svgCanvas, width) {
+    // Create stylized territorial divisions with subtle borders
+    const territoriesGroup = document.createElementNS(SVG_NS, 'g');
+    
+    // Add subtle territorial borders connecting provinces (conceptual lines)
+    for (let i = 0; i < 5; i++) {
+      const border = document.createElementNS(SVG_NS, 'path');
+      border.setAttribute('d', `M${width * 0.2},${height - 40} 
+                                 Q${width * 0.3},${height - 150} 
+                                 ${width * 0.5},${height - 60} 
+                                 T${width * 0.8},${height - 100}`);
+      border.setAttribute('stroke', 'rgba(255,255,255,0.05)');
+      border.setAttribute('stroke-width', '1');
+      border.setAttribute('fill', 'none');
+      
+      territoriesGroup.appendChild(border);
+    }
+
+    svgCanvas.appendChild(territoriesGroup);
+  }
+
+  createProvinceTerritory(svgCanvas, prov, centerX, centerY) {
+    const svgNS = SVG_NS;
+    
+    let fillColor = WORLD_MAP_DATA.neutral;
+    
+    // Apply ownership-based colors for clear gameplay visualization
+    const players = this.lastServerState.players || [];
+    if (players.length > 0) {
+      const p1Owner = players[0]?.ownerId || '';
+      const p2Owner = players[1]?.ownerId || '';
+      
+      if (prov.ownerId === p1Owner) fillColor = WORLD_MAP_DATA.player1;     // Red - Player 1
+      else if (prov.ownerId === p2Owner) fillColor = WORLD_MAP_DATA.player2; // Green - Player 2
+      else if (prov.ownerId?.startsWith('ai_')) fillColor = WORLD_MAP_DATA.ai; // Blue - AI
+    }
+
+    // Calculate position with scaling and padding
+    const cx = centerX + (prov.x - minLong) * this.scaleX;
+    const cy = centerY - (prov.y - minLat) * this.scaleY;
+
+    // Province territory as stylized polygon (not circle - more game-like)
+    const territoryGroup = document.createElementNS(svgNS, 'g');
+    const provId = prov.provinceId || `prov_${Math.random().toString(36).substr(2, 5)}`;
+
+    // Create irregular polygon shape for game board aesthetic
+    const pathData = this.createProvinceShape(cx, cy);
+
+    const territoryPath = document.createElementNS(svgNS, 'path');
+    territoryPath.setAttribute('d', pathData);
+    territoryPath.setAttribute('fill', fillColor);
+    territoryPath.setAttribute('stroke', '#2c3e50'); // Dark border for clarity
+    territoryPath.setAttribute('stroke-width', '1.8');
+    territoryPath.setAttribute('opacity', '0.92');
+    
+    // Add subtle border glow for owned provinces
+    if (fillColor !== WORLD_MAP_DATA.neutral) {
+      territoryPath.style.filter = 'drop-shadow(0 2px 3px rgba(0,0,0,0.15))';
+    }
+
+    // Hover tooltip with province info
+    const tooltip = document.createElementNS(svgNS, 'title');
+    const terrainInfo = prov.terrain ? `\nTerrain: ${prov.terrain.toUpperCase()}` : '';
+    const radiusInfo = prov.radius ? `Province ID: ${provId}` : '';
+    tooltip.textContent = `${radiusInfo}\n${prov.ownerId || 'Unclaimed'}${terrainInfo}\nTroops: ${prov.troops || 0}`;
+    
+    territoryGroup.appendChild(tooltip);
+    territoryGroup.appendChild(territoryPath);
+
+    // Click handler for province selection
+    territoryPath.addEventListener('click', () => {
+      this.selectProvince(provId);
+    });
+
+    // Add to SVG canvas
+    svgCanvas.insertBefore(territoryGroup, svgCanvas.firstChild);
+  }
+
+  createProvinceShape(cx, cy) {
+    // Create stylized irregular polygon shape for game board aesthetic
+    const baseRadius = 25;
+    
+    return `M${cx},${cy - baseRadius}
+             L${cx + baseRadius * Math.cos(0.3)},${cy - baseRadius * Math.sin(0.3)}
+             L${cx + baseRadius * Math.cos(-0.3)},${cy - baseRadius * Math.sin(-0.3)}
+             L${cx - baseRadius * Math.cos(-0.3)},${cy + baseRadius * Math.sin(-0.3)}
+             L${cx - baseRadius * Math.cos(0.3)},${cy + baseRadius * Math.sin(0.3)}
+             Z`; // Stylized pentagon
   }
 
   selectProvince(provinceId) {
     if (!provinceId) return;
     this.selectedProvinceId = provinceId;
     console.log('[GameApp] Province selected:', provinceId);
+    
+    // Visual feedback for selection
+    const container = document.getElementById('map');
+    if (container && container.querySelectorAll) {
+      const paths = container.querySelectorAll('path');
+      paths.forEach(path => {
+        if (path.getAttribute('d').includes(provinceId)) {
+          path.setAttribute('stroke', '#f39c12'); // Gold highlight border
+          path.setAttribute('stroke-width', '3.5');
+        } else {
+          path.setAttribute('stroke-width', '1.8');
+        }
+      });
+    }
+    
     this.updateUI();
   }
 
@@ -239,8 +330,11 @@ class GameApp {
     const provinceActions = document.getElementById('province-actions');
     if (this.selectedProvinceId && this.lastServerState.provinces[this.selectedProvinceId]) {
       const prov = this.lastServerState.provinces[this.selectedProvinceId];
+      
       const provinceNameDisplay = document.getElementById('province-name');
-      if (provinceNameDisplay) provinceNameDisplay.textContent = `Select a Province: ${prov.provinceId || 'Unknown'}`;
+      if (provinceNameDisplay) {
+        provinceNameDisplay.textContent = `Selected: ${prov.provinceId || 'Unknown'}`;
+      }
 
       const troopsDisplay = document.getElementById('troops-display');
       if (troopsDisplay) troopsDisplay.textContent = `Troops: ${prov.troops || 0}`;
@@ -255,7 +349,7 @@ class GameApp {
       statsContent.innerHTML = `
         <p>Total Provinces: ${Object.keys(this.lastServerState.provinces || {}).length}</p>
         <p>AI Opponents: ${(this.lastServerState.aiOpponents || []).length}</p>
-        <p>Map Type: Abstract Illustration</p>
+        <p>Map Type: Stylized Strategy Game Board</p>
       `;
     }
   }
@@ -271,6 +365,7 @@ class GameApp {
     actionButtons.forEach(btn => {
       if (!this.selectedProvinceId) {
         btn.disabled = true;
+        btn.textContent = ''; 
       } else if (localPlayerId && !btn.id.includes('end-turn-btn')) {
         const prov = this.lastServerState.provinces[this.selectedProvinceId];
         if (prov && prov.ownerId === localPlayerId) {
