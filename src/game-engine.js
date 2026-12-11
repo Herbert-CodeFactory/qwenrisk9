@@ -38,6 +38,7 @@ module.exports = {
 };
 
 /** Helper to safely access gameState - reads from global when available */
+/** Helper to safely access gameState - reads from global when available */
 function getGameStateForEndTurn() {
   return global && typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
 }
