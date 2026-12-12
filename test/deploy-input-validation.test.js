@@ -43,7 +43,9 @@ beforeEach(async () => {
       ESP: { provinceId: 'ESP', ownerId: 'p_owner', troops: Number.MAX_SAFE_INTEGER, neighbors: [] },
       ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] },
       PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] },
-      JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] }
+      JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] },
+      BGR: { provinceId: 'BGR', ownerId: 'p_empty', troops: 0, neighbors: ['ROU'] },
+      ROU: { provinceId: 'ROU', ownerId: 'p_other', troops: 5, neighbors: ['BGR'] }
     } }));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
@@ -97,6 +99,16 @@ test('research rejects inherited and malformed province identifiers without muta
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
   }
+});
+
+test('attack with no troops returns an error without changing state or revision', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  const result = await request('POST', '/api/actions/attack', JSON.stringify({ attackerProvinceId: 'BGR', defenderProvinceId: 'ROU' }));
+  expect(result.status).toBe(400);
+  expect(result.data).toEqual({ success: false, error: 'Attacker has no troops' });
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
 });
 
 test('persisted actions advance the revision observed by another polling client', async () => {

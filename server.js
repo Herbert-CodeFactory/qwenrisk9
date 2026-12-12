@@ -1088,6 +1088,7 @@ app.post('/api/actions/attack', (req, res) => {
     return res.status(400).json(response);
   }
   const result = gameEngine.processPlayerAttack(attackerProvinceId, defenderProvinceId);
+  if (result && result.success === false) return res.status(400).json(result);
   saveGameState();
   res.json(result);
 });
