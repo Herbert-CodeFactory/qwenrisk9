@@ -2,6 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
+const TechGroups = require('../public/js/tech-groups');
 
 async function loadMapPage() {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
@@ -12,21 +13,24 @@ async function loadMapPage() {
   function element(id) {
     const classes = new Set();
     if (!elements[id]) elements[id] = {
-      style: {}, classList: { remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }, toggle(name, force) { const add = force === undefined ? !classes.has(name) : force; if (add) classes.add(name); else classes.delete(name); return add; } }, addEventListener(event, callback) { listeners[`${id}:${event}`] = callback; }, appendChild() {},
+      style: {}, value: '', options: [], replaceChildren() { this.options = []; },
+      classList: { remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }, toggle(name, force) { const add = force === undefined ? !classes.has(name) : force; if (add) classes.add(name); else classes.delete(name); return add; } }, addEventListener(event, callback) { listeners[`${id}:${event}`] = callback; }, appendChild(child) { this.options.push(child); },
       getContext: () => ctx, setAttribute() {}, clientWidth: 800, clientHeight: 700, hidden: true
     };
     return elements[id];
   }
   const geometry = { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 0]]] };
   const responses = {
-    '/api/game': { provinces: { USA: { name: 'United States', playable: true } }, players: [] },
-    '/assets/world-basemap-8857.json': { crs: 'EPSG:8857', features: [{ code: 'USA', geometry }] }
+    '/api/game': { provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [] },
+    '/assets/world-basemap-8857.json': { crs: 'EPSG:8857', features: [{ code: 'USA', geometry }] },
+    '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] }
   };
   const fetch = jest.fn(async url => ({ ok: true, json: async () => responses[url] }));
   const context = {
-    document: { getElementById: element, createElement: () => element('created'), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
+    document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
     window: { devicePixelRatio: 1, addEventListener() {} },
-    MapViewport, MapGeometry, fetch, console, setInterval() {},
+    localStorage: { getItem() { return null; } },
+    MapViewport, MapGeometry, TechGroups, fetch, console, setInterval() {},
     Path2D: class { moveTo() {} lineTo() {} closePath() {} }
   };
   vm.runInNewContext(script, context);
@@ -40,6 +44,8 @@ test('loads the one-country-per-territory map at startup', async () => {
   expect(fetch).toHaveBeenCalledWith('/assets/world-basemap-8857.json');
   expect(fetch).not.toHaveBeenCalledWith('/assets/provisional-provinces.json');
   expect(elements.previewMapBtn).toBeUndefined();
+  expect(elements.gameContent.style.display).toBe('block');
+  expect(elements.countrySelect.options.map(option => option.value)).toContain('USA');
 });
 
 test('expanded map keeps game controls available and closes with Escape', async () => {
@@ -51,4 +57,12 @@ test('expanded map keeps game controls available and closes with Escape', async 
   listeners['document:keydown']({ key: 'Escape' });
   expect(elements.gameLayout.classList.contains('expanded-map')).toBe(false);
   expect(elements.expandMapBtn.textContent).toBe('Expand map');
+});
+
+test('selecting an available country shows its tech group and enables entry', async () => {
+  const { elements, listeners } = await loadMapPage();
+  elements.countrySelect.value = 'USA';
+  listeners['countrySelect:change']();
+  expect(elements.countryTechGroup.textContent).toBe('american');
+  expect(elements.joinBtn.disabled).toBe(false);
 });

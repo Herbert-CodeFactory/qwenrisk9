@@ -165,14 +165,34 @@
       border-left-color: #4a90e2;
     }
   </style>
+  <link rel="stylesheet" href="/public/css/command-ui.css">
 </head>
 <body>
-  <header>
-    <div class="container">
-      <h1>🌍 RISK+ - World Conquest Strategy Game</h1>
-      <p style="color:#8a90e2; font-size: 1rem;">Build your empire, conquer territories, dominate the world!</p>
+  <section id="startScreen" class="start-screen" aria-labelledby="startHeading">
+    <div class="start-visual">
+      <div class="start-brand">QWENRISK / WORLD COMMAND</div>
+      <div class="start-intro">
+        <div class="eyebrow">A world of nations</div>
+        <h1>Choose your<br>starting country.</h1>
+        <p>Take command of a nation on the world map. Select an available country to enter the current game.</p>
+      </div>
+      <div class="start-footer">Country selection · one territory per country</div>
     </div>
-  </header>
+    <div class="start-form">
+      <div class="eyebrow">New command</div>
+      <h2 id="startHeading">Select a country</h2>
+      <p>Small countries and city states are NPC-controlled. Countries already chosen by another player are unavailable.</p>
+      <label for="countrySearch">Find a country</label>
+      <input id="countrySearch" type="search" placeholder="Search by name" autocomplete="off">
+      <label for="countrySelect">Available country</label>
+      <select id="countrySelect" aria-describedby="techNote"></select>
+      <div class="country-brief"><span>Tech group</span><strong id="countryTechGroup">Select a country</strong></div>
+      <p id="techNote">Tech groups are provisional; Africa, Oceania and remaining features temporarily use Western. No gameplay effects yet.</p>
+      <p id="joinError" role="status" aria-live="polite"></p>
+      <button id="joinBtn" type="button" disabled>Enter game</button>
+      <button id="spectateBtn" type="button" disabled>View map without joining</button>
+    </div>
+  </section>
   
   <div class="container">
     <div id="loading" class="loading">
@@ -180,6 +200,17 @@
     </div>
     
     <div id="gameContent" style="display:none;">
+      <nav class="command-bar" aria-label="Game navigation">
+        <div class="brand">QWENRISK / 09</div>
+        <div class="command-identity"><strong id="commandCountry">World map</strong><small id="commandTechGroup">Observer view</small></div>
+        <div class="command-nav">
+          <button type="button" id="chooseCountryBtn">Choose country</button>
+          <button type="button" id="buildQueueBtn">Build queue</button>
+          <button type="button" id="economyBtn">Economy</button>
+          <button type="button" id="overviewBtn">Overview</button>
+        </div>
+        <div class="command-user">COMMANDER<strong id="commandUser">Username</strong></div>
+      </nav>
       <div class="game-layout" id="gameLayout">
         <div id="mapPane">
           <div id="mapNotice" class="alert alert-info" hidden></div>
@@ -189,40 +220,18 @@
             <button type="button" id="resetMapBtn">Reset view</button>
 
             <button type="button" id="expandMapBtn" aria-pressed="false">Expand map</button>
-            <span>Drag to pan · scroll to zoom</span>
+            <span class="hint">Drag to pan · scroll to zoom</span>
           </div>
           <canvas id="gameCanvas" width="800" height="450" aria-label="World map. Drag to pan and use the mouse wheel to zoom."></canvas>
         </div>
         
         <div class="sidebar">
-          <!-- Game Actions -->
-          <div class="panel" id="actionPanel">
-            <h3>⚔️ Game Controls</h3>
-            <label for="countrySelect">Starting country</label>
-            <select id="countrySelect" style="width:100%; margin:8px 0; padding:8px;"></select>
-            <button id="joinBtn">👤 Join a new game</button>
-            
-            <div id="playerList" style="margin-top:10px; max-height: 120px; overflow-y: auto;">
-              <!-- Players will appear here -->
-            </div>
-            
-            <div class="panel alert alert-info">
-              <strong>Tips:</strong><br>
-              • Click a province to select it<br>
-              • Use "End Turn" to progress the game<br>
-              • Watch your troops and research levels!
-            </div>
-          </div>
-          
-          <!-- Selected Province Info -->
           <div class="panel">
-            <h3>📍 Province Details</h3>
+            <h3>Selected territory</h3>
             <div id="provinceInfo">Select a territory...</div>
             
             <div id="actionMenu" class="action-menu">
-              <button id="recruitBtn">⛑ Recruit Troops</button>
-              <button id="attackBtn" style="background:linear-gradient(45deg,#e24a4a,#c03535);">🗡️ Attack Adjacent Province</button>
-              <button id="endTurnBtn" style="background:linear-gradient(45deg,#4ae27e,#35b85f);">⏭️ End Turn</button>
+              <button id="recruitBtn">Recruit troops</button>
             </div>
             
             <div id="actionButtons" style="display:none; margin-top:10px;">
@@ -230,18 +239,16 @@
             </div>
           </div>
           
-          <!-- Game State -->
-          <div class="panel">
-            <h3>🎮 Game Info</h3>
-            <div id="gameInfo">Connecting...</div>
-          </div>
         </div>
       </div>
+      <aside id="featurePanel" hidden aria-live="polite"><button id="closeFeature" type="button" aria-label="Close panel">×</button><h2 id="featureTitle"></h2><p id="featureText"></p></aside>
+      <div id="playerList" hidden></div><div id="gameInfo" hidden></div>
     </div>
   </div>
   
   <script src="/public/js/map-viewport.js"></script>
   <script src="/public/js/map-geometry.js"></script>
+  <script src="/public/js/tech-groups.js"></script>
   <script>
     // Game State and UI Management
     const canvas = document.getElementById('gameCanvas');
@@ -257,6 +264,53 @@
     let previewGeometry = null;
     let previewFit = null;
     let previewPaths = null;
+    let countryTechGroups = {};
+    let commandCountryId = null;
+    const identityKey = 'qwenrisk9.commandView';
+
+    function updateCountryChoice() {
+      const selected = document.getElementById('countrySelect').value;
+      document.getElementById('countryTechGroup').textContent = countryTechGroups[selected] || 'Select a country';
+      document.getElementById('joinBtn').disabled = !selected;
+    }
+
+    function refreshCountryChoices() {
+      const select = document.getElementById('countrySelect');
+      const previous = select.value;
+      const query = document.getElementById('countrySearch').value.trim().toLowerCase();
+      select.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'Choose a country';
+      select.appendChild(placeholder);
+      Object.values(gameState.provinces)
+        .filter(country => country.playable && !country.ownerId && country.name.toLowerCase().includes(query))
+        .sort((a, b) => a.name.localeCompare(b.name)).forEach(country => {
+          const option = document.createElement('option');
+          option.value = country.countryId;
+          option.textContent = `${country.name} · ${countryTechGroups[country.countryId]}`;
+          select.appendChild(option);
+        });
+      if (Array.from(select.options).some(option => option.value === previous)) select.value = previous;
+      updateCountryChoice();
+    }
+
+    function setCommandCountry(countryId) {
+      const country = gameState.provinces[countryId];
+      commandCountryId = country ? countryId : null;
+      document.getElementById('commandCountry').textContent = country ? country.name : 'World map';
+      document.getElementById('commandTechGroup').textContent = country ? `${countryTechGroups[countryId]} tech group · provisional` : 'Observer view';
+      document.getElementById('commandUser').textContent = 'Username';
+    }
+
+    async function prepareTechGroups() {
+      const response = await fetch('/assets/natural-earth-50m-countries.geojson');
+      if (!response.ok) throw new Error('Country tech groups unavailable');
+      const data = await response.json();
+      if (!Array.isArray(data.features)) throw new Error('Invalid country tech group data');
+      countryTechGroups = Object.fromEntries(data.features.map(feature => [feature.properties.ADM0_A3, TechGroups.getTechGroup(feature.properties)]));
+      if (!Object.keys(gameState.provinces).every(id => countryTechGroups[id])) throw new Error('Tech groups do not match the game state');
+    }
 
     
     // Initialize game
@@ -309,23 +363,26 @@
           }
         }
         
-        await prepareGeographicPreview();
+        await Promise.all([prepareGeographicPreview(), prepareTechGroups()]);
         document.getElementById('loading').style.display = 'none';
         document.getElementById('gameContent').style.display = 'block';
-        const countrySelect = document.getElementById('countrySelect');
-        Object.values(gameState.provinces).filter(country => country.playable && !country.ownerId)
-          .sort((a, b) => a.name.localeCompare(b.name)).forEach(country => {
-            const option = document.createElement('option');
-            option.value = country.countryId;
-            option.textContent = country.name;
-            countrySelect.appendChild(option);
-          });
+        refreshCountryChoices();
+        document.getElementById('spectateBtn').disabled = false;
+        try {
+          const saved = JSON.parse(localStorage.getItem(identityKey) || 'null');
+          const ownsCountry = saved && saved.gameId === gameState.id && (gameState.players || []).some(player => player.country === saved.countryId);
+          if (ownsCountry) {
+            setCommandCountry(saved.countryId);
+            document.getElementById('startScreen').hidden = true;
+          }
+        } catch (_) { /* A missing or malformed display preference is not a login. */ }
         updateUI();
         resizeMapCanvas();
         drawMap();
         
       } catch (error) {
         console.error('initGame error:', error);
+        document.getElementById('joinError').textContent = `Unable to load game: ${error.message}`;
         document.getElementById('loading').innerHTML = 
           '<span style="color:#ff5050;">Failed to load game: ' + error.message + '. Please refresh the page.</span>';
       }
@@ -428,24 +485,14 @@
       
       let html = '';
       
-      // Show game phase info
-      const phaseMessages = {
-        'idle': '<span>🟢 Game initialized. Click "Join" to start playing!</span>',
-        'setup': '<span>🔵 Setup phase: Recruit troops and prepare your conquest!</span>',
-        'active': '<span>🟠 Active phase: Attack enemy territories and expand your empire!</span>',
-        'end': '<span>🔴 End of game. Winner determined!</span>'
-      };
-      
-      if (phaseMessages[gamePhase]) {
-        html += `<div class="alert-info"><strong>Phase:</strong> ${phaseMessages[gamePhase]}</div>`;
-      }
-      
+
       // Show selected province details
       if (selectedProvinceId && gameState.provinces[selectedProvinceId]) {
         const p = gameState.provinces[selectedProvinceId];
         html += `
           <div><strong>Province ID:</strong> ${selectedProvinceId}</div>
           <div><strong>Territory Name:</strong> ${p.name || 'Unknown'}</div>
+          <div><strong>Tech group:</strong> ${countryTechGroups[selectedProvinceId] || 'Unknown'} (provisional)</div>
           <div><strong>Current Troops:</strong> ${p.troops || 0}</div>
           <div><strong>Owner:</strong> ${p.ownerId ? (String(p.ownerId).startsWith('ai_') ? 'NPC' : 'Player') : 'Unclaimed'}</div>
         `;
@@ -537,21 +584,58 @@
       drawMap();
     });
     
-    // Join game button
+    document.getElementById('countrySelect').addEventListener('change', updateCountryChoice);
+    document.getElementById('countrySearch').addEventListener('input', refreshCountryChoices);
+    document.getElementById('spectateBtn').addEventListener('click', () => {
+      if (!commandCountryId) setCommandCountry(null);
+      document.getElementById('startScreen').hidden = true;
+      resizeMapCanvas();
+      drawMap();
+    });
+    document.getElementById('chooseCountryBtn').addEventListener('click', () => {
+      refreshCountryChoices();
+      document.getElementById('spectateBtn').textContent = commandCountryId ? 'Back to map' : 'View map without joining';
+      document.getElementById('startScreen').hidden = false;
+    });
+    function showFeature(title, text) {
+      document.getElementById('featureTitle').textContent = title;
+      document.getElementById('featureText').textContent = text;
+      document.getElementById('featurePanel').hidden = false;
+    }
+    document.getElementById('buildQueueBtn').addEventListener('click', () => showFeature('Build queue', 'Construction queues are not implemented yet.'));
+    document.getElementById('economyBtn').addEventListener('click', () => showFeature('Economy', 'Economy figures are not available yet.'));
+    document.getElementById('overviewBtn').addEventListener('click', () => showFeature('Overview', `Territories: ${Object.keys(gameState.provinces).length} · Players: ${(gameState.players || []).length}`));
+    document.getElementById('closeFeature').addEventListener('click', () => { document.getElementById('featurePanel').hidden = true; });
+
+    // A selected country is registered with the existing server join flow.
     document.getElementById('joinBtn').addEventListener('click', async () => {
+      const country = document.getElementById('countrySelect').value;
+      if (!country) return;
+      const button = document.getElementById('joinBtn');
+      const errorText = document.getElementById('joinError');
+      button.disabled = true;
+      errorText.textContent = '';
       try {
-        const name = prompt('Enter your player name:', 'My Country');
-        if (name) {
-          const response = await fetch('/api/join', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, country: document.getElementById('countrySelect').value })
-          });
-          if (!response.ok) throw new Error((await response.json()).error || 'Unable to join');
-          location.reload();
-        }
+        const response = await fetch('/api/join', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'Commander', country })
+        });
+        if (!response.ok) throw new Error((await response.json()).error || 'Unable to join');
+        // This is a display preference only; no session token is stored here.
+        try { localStorage.setItem(identityKey, JSON.stringify({ gameId: gameState.id, countryId: country })); } catch (_) { /* Continue without a saved preference. */ }
+        const updated = await fetch('/api/game');
+        if (!updated.ok) throw new Error('Country selected, but the game state could not be refreshed');
+        gameState = await updated.json();
+        setCommandCountry(country);
+        document.getElementById('startScreen').hidden = true;
+        updateUI();
+        resizeMapCanvas();
+        drawMap();
       } catch (error) {
-        alert(`Failed to join game: ${error.message}`);
+        errorText.textContent = error.message;
+      } finally {
+        updateCountryChoice();
       }
     });
     
@@ -572,49 +656,7 @@
       }
     });
     
-    // End turn button
-    document.getElementById('endTurnBtn').addEventListener('click', async () => {
-      try {
-        await fetch('/api/actions/end-turn', {
-          method: 'POST'
-        });
-        
-        location.reload();
-      } catch (error) {
-        alert('Failed to end turn');
-      }
-    });
-    
-    // Attack button
-    document.getElementById('attackBtn').addEventListener('click', async () => {
-      if (!selectedProvinceId) return;
-      const attackerProvinceId = selectedProvinceId;
 
-      try {
-        const response = await fetch('/api/actions/attack?province=' + encodeURIComponent(attackerProvinceId));
-        if (!response.ok) throw new Error(`Unable to load targets (HTTP ${response.status})`);
-        const available = await response.json();
-        if (available.targets && available.targets.length > 0) {
-          const targetId = prompt('Enter target province ID to attack:', available.targets[0]);
-          if (targetId) {
-            if (!available.targets.includes(targetId)) throw new Error('Choose a listed neighboring target.');
-            const result = await fetch('/api/actions/attack', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ attackerProvinceId, defenderProvinceId: targetId })
-            });
-            const body = await result.json();
-            if (!result.ok || body.success === false) throw new Error(body.error || 'Attack failed');
-            location.reload();
-          }
-        } else {
-          alert('No neighboring attack targets available.');
-        }
-      } catch (error) {
-        alert(`Attack failed: ${error.message}`);
-      }
-    });
-    
     // Poll for game updates
     setInterval(async () => {
       if (gameState) {
