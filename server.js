@@ -1131,8 +1131,35 @@ app.get('/api/actions/attack', (req, res) => {
 
 app.post('/api/actions/attack', (req, res) => {
   const { attackerProvinceId, defenderProvinceId } = req.body;
+  
+  // Security: Validate session token if provided (optional for backward compatibility with old saves)
+  let playerId = null;
+  if (req.body.sessionId || req.headers.authorization?.startsWith('Bearer ')) {
+    const token = req.body.sessionId || req.headers.authorization.replace('Bearer ', '');
+    const session = playerStore.validateSession(token);
+    if (session) {
+      playerId = session.playerId;
+    } else {
+      return res.status(401).json({ error: 'Invalid or expired session' });
+    }
+  }
+  
   if (!attackerProvinceId || !defenderProvinceId) {
     return res.status(400).json({ error: 'Missing province IDs' });
+  }
+
+  // If using sessions, verify attacker owns the source province
+  if (playerId) {
+    const attackerProv = gameState.provinces[attackerProvinceId];
+    if (!attackerProv || !attackerProv.ownerId) {
+      return res.status(403).json({ error: 'Cannot attack from unowned territory' });
+    }
+    
+    // Extract playerId from ownerId format (p_uuid|units...)
+    const actualPlayerId = attackerProv.ownerId.split('|')[0] || '';
+    if (!actualPlayerId.startsWith(playerId)) {
+      return res.status(403).json({ error: 'Cannot attack from another player\'s territory' });
+    }
   }
   const validation = validateAttack(gameState.provinces, attackerProvinceId, defenderProvinceId);
   if (!validation.valid) {
