@@ -605,7 +605,7 @@ app.post('/api/actions/recruit', (req, res) => {
   let targetKey = null;
 
   // Strategy 1: Direct exact key match
-  if (gs.provinces[normalizedProvinceId]) {
+  if (Object.prototype.hasOwnProperty.call(gs.provinces, normalizedProvinceId) && gs.provinces[normalizedProvinceId]) {
     targetProv = gs.provinces[normalizedProvinceId];
     targetKey = normalizedProvinceId;
   }

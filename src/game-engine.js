@@ -334,7 +334,8 @@ function recruitmentPhase() {
  */
 function processPlayerRecruitment(provinceId) {
   const gameState = getGameState();
-  if (!gameState || !gameState.provinces || !gameState.provinces[provinceId]) {
+  if (!gameState || !gameState.provinces || typeof provinceId !== 'string' || !provinceId ||
+      !Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId) || !gameState.provinces[provinceId]) {
     return { success: false, error: 'Invalid province' };
   }
   
