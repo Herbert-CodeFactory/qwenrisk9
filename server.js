@@ -337,7 +337,7 @@ function saveGameState() {
     }
   }
   
-  // Save to file with fsync for crash safety (atomic write)
+  // This truncates the existing file; fsync alone does not make the write atomic.
   const stateData = JSON.stringify(gameState, null, 2);
   const fd = fs.openSync(gameStatePath, 'w');
   try {
@@ -1154,22 +1154,10 @@ app.post('/api/actions/end-turn', (req, res) => {
     return res.status(500).json({ error: 'No game state available - initialize game first' });
   }
   
-  // Safety check 1: Verify save function is working (basic health check)
-  let willSave = true;
-  try {
-    // Test write path with a dummy value
-    const testFile = '/tmp/qwenrisk-endturn-healthcheck.json';
-    const testFd = fs.openSync(testFile, 'w');
-    fs.writeSync(testFd, '{"health": true}');
-    fs.fsyncSync(testFd);
-    fs.closeSync(testFd);
-    fs.unlinkSync(testFile); // Clean up test file
-  } catch (err) {
-    console.log('[endTurn] WARNING: Cannot write state - rejecting end turn:', err.message);
-    willSave = false;
-  }
-  
-  if (!willSave) {
+  // Probe the same filesystem as the configured save, without a shared fixed path.
+  const health = require('./src/disk-health').checkDiskHealth(path.dirname(STATE_FILE));
+  if (!health.healthy) {
+    console.log('[endTurn] WARNING: Cannot write state - rejecting end turn:', health.message);
     return res.status(503).json({ 
       error: 'Service unavailable',
       reason: 'Cannot persist state right now - try again later'
@@ -1186,7 +1174,7 @@ app.post('/api/actions/end-turn', (req, res) => {
   gs.day++;
   gs.gameState = 'combat';
   
-  // Persist to disk (already has crash-safe implementation from Task 26)
+  // A successful preflight does not guarantee this write will succeed.
   saveGameState();
   
   return res.json({

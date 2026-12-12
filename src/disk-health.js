@@ -18,7 +18,14 @@ function checkDiskHealth(directory = os.tmpdir()) {
   try {
     const probeDirectory = fs.mkdtempSync(path.join(directory, '.qwenrisk-health-'));
     try {
-      fs.writeFileSync(path.join(probeDirectory, 'probe'), '0', { mode: 0o600, flag: 'wx' });
+      const probe = path.join(probeDirectory, 'probe');
+      fs.writeFileSync(probe, '0', { mode: 0o600, flag: 'wx' });
+      const fd = fs.openSync(probe, 'r+');
+      try {
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
     } finally {
       fs.rmSync(probeDirectory, { recursive: true, force: true });
     }

@@ -30,6 +30,12 @@ test('failed health probes leave no temporary files', () => {
   expect(fs.readdirSync(directory)).toEqual([]);
 });
 
+test('a failed probe fsync reports degraded health and removes its temporary files', () => {
+  jest.spyOn(fs, 'fsyncSync').mockImplementation(() => { throw Object.assign(new Error('sync failure'), { code: 'EIO' }); });
+  expect(checkDiskHealth(directory)).toMatchObject({ healthy: false, error: 'EIO' });
+  expect(fs.readdirSync(directory)).toEqual([]);
+});
+
 test('a failed target-directory probe leaves an existing state file unchanged', () => {
   const target = path.join(directory, 'state.json');
   fs.writeFileSync(target, 'original');
