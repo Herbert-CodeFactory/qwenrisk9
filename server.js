@@ -287,8 +287,19 @@ function loadGameState() {
     const path = require('path');
     const gameStatePath = STATE_FILE;
     
-    if (fs.existsSync(gameStatePath)) {
+    let hasSave = true;
+    try {
+      fs.lstatSync(gameStatePath);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      hasSave = false;
+    }
+    if (hasSave) {
       const savedState = JSON.parse(fs.readFileSync(gameStatePath, 'utf8'));
+      if (!savedState || typeof savedState !== 'object' || !savedState.provinces ||
+          typeof savedState.provinces !== 'object' || Array.isArray(savedState.provinces)) {
+        throw new Error('Saved game has no valid province map');
+      }
       
       normalizeProvinceOwners(savedState.provinces);
       
@@ -307,9 +318,9 @@ function loadGameState() {
       initializeNewGame();
     }
   } catch (e) {
-    // If any error reading state, initialize fresh
-    console.warn('Error loading saved game state:', e.message);
-    initializeNewGame();
+    // Never replace an existing save after a read, parse or initialization failure.
+    console.error('Error loading saved game state:', e.message);
+    throw e;
   }
   
   // Expose gameEngine as Express singleton so routes can access it
