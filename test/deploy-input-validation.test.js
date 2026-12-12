@@ -104,6 +104,8 @@ test('research rejects inherited and malformed province identifiers without muta
 test('attack rejects malformed troop counts on either side without mutation', async () => {
   const before = (await request('GET', '/api/game')).data;
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  expect((await request('GET', '/api/actions/attack?province=SWE')).data.targets).toEqual(['GBR']);
+  expect((await request('GET', '/api/actions/attack?province=FRA')).data.targets).toEqual([]);
   for (const [attackerProvinceId, defenderProvinceId] of [['SWE', 'FRA'], ['FRA', 'SWE']]) {
     const result = await request('POST', '/api/actions/attack', JSON.stringify({ attackerProvinceId, defenderProvinceId }));
     expect(result.status).toBe(400);

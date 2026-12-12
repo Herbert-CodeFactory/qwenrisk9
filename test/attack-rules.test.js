@@ -1,15 +1,28 @@
 const { getAttackTargets, validateAttack } = require('../src/attack-rules');
 
 const provinces = {
-  a: { ownerId: 'player1|infantry:2', neighbors: ['b', 'c', 'missing'] },
-  b: { ownerId: 'player1|infantry:5', neighbors: ['a'] },
-  c: { ownerId: 'player2|', neighbors: ['a'] },
-  d: { ownerId: 'player3', neighbors: [] },
-  empty: { ownerId: null, neighbors: ['a'] }
+  a: { ownerId: 'player1|infantry:2', troops: 2, neighbors: ['b', 'c', 'missing'] },
+  b: { ownerId: 'player1|infantry:5', troops: 5, neighbors: ['a'] },
+  c: { ownerId: 'player2|', troops: 1, neighbors: ['a'] },
+  d: { ownerId: 'player3', troops: 1, neighbors: [] },
+  empty: { ownerId: null, troops: 1, neighbors: ['a'] }
 };
 
 test('attack discovery excludes friendly and missing neighbors', () => {
   expect(getAttackTargets(provinces, 'a')).toEqual(['c']);
+});
+
+test('attack discovery excludes invalid combat troop counts but accepts fractional attackers and empty defenders', () => {
+  const map = {
+    a: { ownerId: 'one', troops: 2.5, neighbors: ['empty', 'bad'] },
+    empty: { ownerId: 'two', troops: 0 },
+    bad: { ownerId: 'three', troops: '3' }
+  };
+  expect(getAttackTargets(map, 'a')).toEqual(['empty']);
+  for (const troops of [0, -1, '2', NaN, Infinity, undefined, Number.MAX_SAFE_INTEGER + 1]) {
+    map.a.troops = troops;
+    expect(getAttackTargets(map, 'a')).toEqual([]);
+  }
 });
 
 test('attack validation rejects non-neighbors and the same owner regardless of unit encoding', () => {

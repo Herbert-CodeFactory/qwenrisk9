@@ -5,7 +5,7 @@
 
 // Import unit system definitions
 const Units = require('./unit-system.js');
-const { validateAttack } = require('./attack-rules.js');
+const { validateAttack, validCombatTroops } = require('./attack-rules.js');
 
 // Import resource generation module
 const ResourceSystem = require('./resource-generation.js');
@@ -111,10 +111,6 @@ function unitsToBaseTroops(units) {
     }
   }
   return Math.floor(total);
-}
-
-function validCombatTroops(troops) {
-  return Number.isFinite(troops) && troops >= 0 && troops <= Number.MAX_SAFE_INTEGER;
 }
 
 /**

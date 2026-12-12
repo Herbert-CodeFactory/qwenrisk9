@@ -9,6 +9,10 @@ function baseOwner(province) {
   return typeof province.ownerId === 'string' ? province.ownerId.split('|')[0] : null;
 }
 
+function validCombatTroops(troops) {
+  return Number.isFinite(troops) && troops >= 0 && troops <= Number.MAX_SAFE_INTEGER;
+}
+
 function validateAttack(provinces, attackerId, defenderId) {
   const attacker = provinceAt(provinces, attackerId);
   const defender = provinceAt(provinces, defenderId);
@@ -26,8 +30,11 @@ function validateAttack(provinces, attackerId, defenderId) {
 
 function getAttackTargets(provinces, attackerId) {
   const attacker = provinceAt(provinces, attackerId);
-  if (!attacker || !Array.isArray(attacker.neighbors)) return [];
-  return attacker.neighbors.filter(defenderId => validateAttack(provinces, attackerId, defenderId).valid);
+  if (!attacker || !Array.isArray(attacker.neighbors) || !validCombatTroops(attacker.troops) || attacker.troops <= 0) return [];
+  return attacker.neighbors.filter(defenderId => {
+    const defender = provinceAt(provinces, defenderId);
+    return defender && validCombatTroops(defender.troops) && validateAttack(provinces, attackerId, defenderId).valid;
+  });
 }
 
-module.exports = { getAttackTargets, validateAttack };
+module.exports = { getAttackTargets, validateAttack, validCombatTroops };
