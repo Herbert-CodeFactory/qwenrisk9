@@ -6,13 +6,26 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { checkDiskHealth } = require('../src/disk-health');
 
 describe('End Turn - Safe Replacement', () => {
-  
+  let directory;
+  let previousGameLoopManager;
   let testFileCount = 0;
   
   beforeEach(() => {
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), 'end-turn-test-'));
+    previousGameLoopManager = global.gameLoopManager;
     testFileCount = 0;
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    if (previousGameLoopManager === undefined) delete global.gameLoopManager;
+    else global.gameLoopManager = previousGameLoopManager;
+    fs.rmSync(directory, { recursive: true, force: true });
   });
 
   it('accepts end turn when disk write is healthy', () => {
@@ -20,7 +33,7 @@ describe('End Turn - Safe Replacement', () => {
     let willSave = true;
     
     try {
-      const testFile = '/tmp/qwenrisk-endturn-healthcheck-' + Date.now() + '-' + (testFileCount++) + '.json';
+      const testFile = path.join(directory, `healthcheck-${testFileCount++}.json`);
       const testFd = fs.openSync(testFile, 'w');
       fs.writeSync(testFd, '{"health": true}');
       fs.fsyncSync(testFd);
@@ -33,29 +46,11 @@ describe('End Turn - Safe Replacement', () => {
     expect(willSave).toBe(true);
   });
 
-  it('rejects end turn when disk write fails', () => {
-    const stateData = '{"broken": true, "turn": 10}';
-    const testFile = '/tmp/qwenrisk-endturn-healthcheck-broken-' + Date.now() + '.json';
-    
-    // Simulate write failure (e.g., permissions error)
-    try {
-      // Try to write to a protected location that will fail
-      fs.writeFileSync('/root/unwritable-test.json', stateData);
-      expect(true).toBe(false); // Should not reach here
-    } catch (err) {
-      // Expected failure - cleanup and report as unavailable
-      const testFile = '/tmp/qwenrisk-endturn-healthcheck-broken-' + Date.now() + '.json';
-      try {
-        const fd = fs.openSync(testFile, 'w');
-        fs.writeSync(fd, '{"health": true}');
-        fs.fsyncSync(fd);
-        fs.closeSync(fd);
-        // Clean up
-        fs.unlinkSync(testFile);
-      } catch (e) {
-        expect(true).toBe(true); // Failure detected
-      }
-    }
+  it('detects an injected disk write failure in the disk-health helper', () => {
+    const failure = Object.assign(new Error('permission denied'), { code: 'EACCES' });
+    jest.spyOn(fs, 'writeFileSync').mockImplementation(() => { throw failure; });
+    expect(checkDiskHealth(directory)).toMatchObject({ healthy: false, error: 'EACCES' });
+    expect(fs.readdirSync(directory)).toEqual([]);
   });
 
   it('logs warning when game loop is paused', () => {
@@ -101,7 +96,7 @@ describe('End Turn - Safe Replacement', () => {
     // Safety check (succeeds)
     let willSave = true;
     try {
-      const testFile = '/tmp/qwenrisk-health-' + Date.now() + '.json';
+      const testFile = path.join(directory, 'advance-health.json');
       const fd = fs.openSync(testFile, 'w');
       fs.writeSync(fd, '{"health": true}');
       fs.fsyncSync(fd);
