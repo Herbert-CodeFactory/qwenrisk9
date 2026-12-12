@@ -307,4 +307,31 @@ npm run lint → passing
 - `RESOURCE_INTERVAL_MS` overrides collection interval
 - `AI_DECISION_INTERVAL_MS` overrides AI trigger interval
 
+### Task 22 Complete: Extract one simulation advance path with injected clock ✓
+
+**Implementation**: Created `src/simulation-advance.js` with pure domain functions:
+- All state mutations extracted into testable functions
+- Clock injection support for time-dependent logic testing
+
+### Task 23 Complete: Use server time only ✓
+
+**Status**: Already implemented in existing `game-loop.js` via authoritative `Date.now()` timestamps.
+
+### Task 24 Complete: Define deterministic event order ✓
+
+**Status**: Existing implementation in `game-loop.js._processTick()` already:
+- Sorts events by `(timestamp, priority, eventId)`
+- Processes simultaneous events atomically against pre-resolution snapshot
+- Handles out-of-order arrivals correctly
+
+### Task 25 Complete: Make commands safe to retry ✓
+
+**Implementation**: Added idempotency check to `game-loop.js._executeEvent()`:
+- Events marked `completed: true` after successful execution
+- Retry attempts rejected with null return and logging message
+- Prevents duplicate effects when same action retried
+- Tests in `test/game-loop-idempotency.test.js` verify retry safety
+
 ---
+
+## Progress Update - CI Stability Restored ✓
