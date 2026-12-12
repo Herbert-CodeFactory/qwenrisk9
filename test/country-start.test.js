@@ -1,5 +1,6 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const http = require('http');
 
@@ -15,7 +16,7 @@ function request(method, route, body) {
   });
 }
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(process.env.TMPDIR, 'qwenrisk-country-'));
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-country-'));
   child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json') }, stdio: 'ignore' });
   for (let i = 0; i < 80; i++) { try { await request('GET', '/api/game'); return; } catch (_) { await new Promise(r => setTimeout(r, 100)); } }
   throw new Error('test server did not start');
