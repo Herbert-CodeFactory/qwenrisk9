@@ -6,6 +6,11 @@
 
 const fs = require('fs');
 
+const TARGET_CLASSES = new Set([
+  'Soft', 'Hard', 'Fixed', 'Rotary', 'Drone',
+  'Surface', 'Sub', 'Missile', 'Building', 'Civilian'
+]);
+
 // Inventory source blocks without interpreting or defaulting any unit statistics.
 function extractUnitBlocks(source) {
   const heading = /^-{10,}\r?\n([^\r\n]+)\r?\n-{10,}\r?\nClass:\s*([^\r\n]+)\r?$/gm;
@@ -162,8 +167,12 @@ function buildUnitCandidates(source) {
   return blocks.map(block => {
     const attributes = parseUnitScalars(block);
     const speed = attributes.speed ?? attributes.groundSpeed;
-    if (!attributes.class || !Number.isFinite(attributes.hp) || attributes.hp <= 0 ||
-        !Number.isFinite(speed) || speed <= 0 || !Number.isFinite(attributes.sight)) {
+    const invalidDistance = ['sight', 'range', 'radius'].some(key =>
+      attributes[key] !== undefined && (!Number.isFinite(attributes[key]) || attributes[key] < 0));
+    const invalidSpeed = ['speed', 'groundSpeed'].some(key =>
+      attributes[key] !== undefined && (!Number.isFinite(attributes[key]) || attributes[key] <= 0));
+    if (!TARGET_CLASSES.has(attributes.class) || !Number.isFinite(attributes.hp) || attributes.hp <= 0 ||
+        !Number.isFinite(speed) || invalidSpeed || !Number.isFinite(attributes.sight) || invalidDistance) {
       throw new Error(`Missing or invalid base attributes: ${block.name}`);
     }
     return {
@@ -283,12 +292,8 @@ function validateUnits(units) {
     errors.push('Unit database contains no units');
   }
   
-  const targetClasses = new Set([
-    'Soft', 'Hard', 'Fixed', 'Rotary', 'Drone',
-    'Surface', 'Sub', 'Missile', 'Building', 'Civilian'
-  ]);
   for (const [name, unit] of Object.entries(units)) {
-    if (!unit || !targetClasses.has(unit.class)) {
+    if (!unit || !TARGET_CLASSES.has(unit.class)) {
       errors.push(`Unit "${name}" missing or unknown class`);
     }
     if (!unit || !Number.isFinite(unit.hp) || unit.hp <= 0) {

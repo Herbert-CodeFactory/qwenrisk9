@@ -30,3 +30,10 @@ test('rejects incomplete or damaged source before producing candidate definition
   expect(() => buildUnitCandidates(source.replace('HP: 30', ''))).toThrow(/missing or invalid base attributes/i);
   expect(() => buildUnitCandidates(source.replace('Capabilities:', 'Unavailable:'))).toThrow(/missing capabilities/i);
 });
+
+test('rejects unknown unit classes and negative sight, range or radius', () => {
+  expect(() => buildUnitCandidates(source.replace('Class: Soft', 'Class: Imaginary'))).toThrow(/invalid base attributes/i);
+  expect(() => buildUnitCandidates(source.replace('Sight: 48', 'Sight: -48'))).toThrow(/invalid base attributes/i);
+  expect(() => buildUnitCandidates(source.replace('Sight: 48', 'Sight: 48\nRange: -1'))).toThrow(/invalid base attributes/i);
+  expect(() => buildUnitCandidates(source.replace('Sight: 48', 'Sight: 48\nRadius: -1'))).toThrow(/invalid base attributes/i);
+});
