@@ -235,15 +235,15 @@ function aiTurn() {
   if (!getGameState().provinces) return [];
   
   const results = [];
-  const aiProvinces = Object.values(getGameState().provinces).filter(
-    p => p && typeof p.ownerId === 'string' && p.ownerId.startsWith('ai_')
+  const aiProvinces = Object.entries(getGameState().provinces).filter(
+    ([, p]) => p && typeof p.ownerId === 'string' && p.ownerId.startsWith('ai_')
   );
   
   // AI decision priority for each province:
   // 1. If has more than maxTroopsPerDay, attack weakest neighbor
   // 2. Otherwise recruit
   
-  for (const prov of aiProvinces) {
+  for (const [provinceId, prov] of aiProvinces) {
     if (!prov || !prov.troops) continue;
     
     const hasEnoughTroops = prov.troops > (getGameState().settings.maxTroopsPerDay || 5);
@@ -255,7 +255,7 @@ function aiTurn() {
         prov.troops++;
         results.push({
           action: 'recruit',
-          provinceId: prov.provinceId,
+          provinceId,
           newTroopCount: prov.troops
         });
       }
@@ -265,7 +265,7 @@ function aiTurn() {
       let minNeighborStrength = Infinity;
       
       for (const neighborId of Array.isArray(prov.neighbors) ? prov.neighbors : []) {
-        if (!validateAttack(getGameState().provinces, prov.provinceId, neighborId).valid) continue;
+        if (!validateAttack(getGameState().provinces, provinceId, neighborId).valid) continue;
         const neighbor = getGameState().provinces[neighborId];
         if (!validCombatTroops(neighbor.troops)) continue;
         if (typeof neighbor.ownerId === 'string' && neighbor.ownerId.startsWith('ai_')) continue; // Skip friendly AI
@@ -281,7 +281,7 @@ function aiTurn() {
       
       if (bestTarget) {
         // AI attacks
-        const result = resolveAttack(prov.provinceId, bestTarget);
+        const result = resolveAttack(provinceId, bestTarget);
         
         if (result && result.conquered) {
           // Update ownership
@@ -290,7 +290,7 @@ function aiTurn() {
           
           // Attacker's army moves in
           conqueredProv.troops = Math.max(1, result.casualties);
-          prov.troops -= result.casualties;
+          prov.troops = Math.max(0, prov.troops - result.casualties);
         } else {
           // Defender held - attacker takes casualties
           prov.troops = Math.max(0, prov.troops - result.casualties);
@@ -298,7 +298,7 @@ function aiTurn() {
         
         results.push({
           action: 'attack',
-          fromProvince: prov.provinceId,
+          fromProvince: provinceId,
           toProvince: bestTarget,
           result
         });

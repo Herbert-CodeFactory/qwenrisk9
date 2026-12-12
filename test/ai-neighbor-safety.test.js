@@ -72,6 +72,41 @@ test('AI ignores malformed neighbor collections without changing state', () => {
   }
 });
 
+test.each(['a', 'legacy-id'])('AI attacks from map key and keeps troops nonnegative with embedded ID %s', embeddedId => {
+  const engine = require('../src/game-engine');
+  const previous = global.gameStateObj;
+  const state = { gameState: 'combat', settings: { maxTroopsPerDay: 5, combatModifier: 0.8 }, provinces: {
+    a: { provinceId: embeddedId, ownerId: 'ai_owner|infantry:100', troops: 6, neighbors: ['enemy'] },
+    enemy: { provinceId: 'enemy', ownerId: 'player_owner', troops: 1, neighbors: ['a'] }
+  } };
+  try {
+    engine.setGameState(state);
+    const actions = engine.aiTurn();
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatchObject({ action: 'attack', fromProvince: 'a', toProvince: 'enemy', result: { conquered: true } });
+    expect(actions[0].result.casualties).toBeGreaterThan(6);
+    expect(state.provinces.a.troops).toBe(0);
+    expect(state.provinces.enemy.ownerId).toBe('ai_owner|infantry:100');
+  } finally {
+    global.gameStateObj = previous;
+  }
+});
+
+test('AI recruitment reports the map key when an embedded province ID differs', () => {
+  const engine = require('../src/game-engine');
+  const previous = global.gameStateObj;
+  const state = { gameState: 'idle', settings: { maxTroopsPerDay: 5 }, provinces: {
+    a: { provinceId: 'legacy-id', ownerId: 'ai_owner', troops: 2, neighbors: [] }
+  } };
+  try {
+    engine.setGameState(state);
+    expect(engine.aiTurn()).toEqual([{ action: 'recruit', provinceId: 'a', newTroopCount: 3 }]);
+    expect(state.provinces.a.troops).toBe(3);
+  } finally {
+    global.gameStateObj = previous;
+  }
+});
+
 test('AI ignores malformed owner identifiers without changing state', () => {
   const engine = require('../src/game-engine');
   const previous = global.gameStateObj;
