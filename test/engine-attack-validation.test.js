@@ -52,6 +52,20 @@ test('combat accepts fractional survivors and an empty defending province', () =
   expect(engine.processPlayerAttack('a', 'enemy')).toMatchObject({ winner: 'a', conquered: true });
 });
 
+test.each(['broken', -1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])(
+  'attack rejects invalid persisted combat modifier %s without changing state', modifier => {
+    global.gameStateObj.settings.combatModifier = modifier;
+    const before = structuredClone(global.gameStateObj);
+    expect(engine.processPlayerAttack('a', 'enemy')).toMatchObject({ success: false, error: 'Invalid combat result' });
+    expect(global.gameStateObj).toEqual(before);
+  }
+);
+
+test.each([0, 0.8, null, undefined])('attack retains combat modifier or default %s', modifier => {
+  global.gameStateObj.settings.combatModifier = modifier;
+  expect(engine.processPlayerAttack('a', 'enemy')).toHaveProperty('winner');
+});
+
 test('attack rejects unsafe calculated casualties without changing either province', () => {
   const maximum = Number.MAX_SAFE_INTEGER;
   global.gameStateObj.provinces.a.ownerId = `player1|infantry:${maximum},tank:${maximum},carrier:${maximum}`;

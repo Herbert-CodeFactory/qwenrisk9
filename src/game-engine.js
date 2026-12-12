@@ -182,6 +182,7 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   
   // Combat formula with proper calculations using original variables
   const combatModifier = getGameState().settings?.combatModifier ?? 0.8;
+  if (!Number.isFinite(combatModifier) || combatModifier < 0 || combatModifier > Number.MAX_SAFE_INTEGER) return null;
 
   // Compare the attacking force against the terrain-adjusted defense.
   const effectiveAttack = baseAttackForce * attackMod * combatModifier;

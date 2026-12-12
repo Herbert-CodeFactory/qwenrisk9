@@ -92,6 +92,23 @@ test.each(['a', 'legacy-id'])('AI attacks from map key and keeps troops nonnegat
   }
 });
 
+test('AI skips combat when its combat modifier is malformed', () => {
+  const engine = require('../src/game-engine');
+  const previous = global.gameStateObj;
+  const state = { gameState: 'combat', settings: { maxTroopsPerDay: 5, combatModifier: 'broken' }, provinces: {
+    a: { provinceId: 'a', ownerId: 'ai_owner', troops: 30, neighbors: ['enemy'] },
+    enemy: { provinceId: 'enemy', ownerId: 'player_owner', troops: 1, neighbors: ['a'] }
+  } };
+  try {
+    engine.setGameState(state);
+    const before = structuredClone(state);
+    expect(engine.aiTurn()).toEqual([]);
+    expect(state).toEqual(before);
+  } finally {
+    global.gameStateObj = previous;
+  }
+});
+
 test('AI skips unsafe calculated casualties without changing either province', () => {
   const engine = require('../src/game-engine');
   const previous = global.gameStateObj;

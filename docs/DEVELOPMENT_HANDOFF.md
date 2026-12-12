@@ -20,6 +20,8 @@ Legacy player and AI attacks now reject a combat result whose calculated casualt
 
 The legacy combat resolver now applies its existing jungle defense multiplier based on the defender's terrain rather than the attacker's. Deterministic unit and isolated API tests cover both directions and persisted ownership. This corrects the legacy calculation only; per-unit terrain modifiers from the 43-type specification are not implemented by it.
 
+Legacy combat now rejects malformed, negative, non-finite or numerically unsafe combat modifiers before changing provinces; the existing null/missing default and valid zero modifier remain supported. Player, AI and isolated HTTP tests cover rejection, including unchanged saved state. Attack discovery does not predict this rejection, and this does not implement the planned per-unit combat model.
+
 `test/persistence-crash.test.js` previously used timestamp-based names in the shared temporary directory and left three files behind. It now uses disposable per-test directories, with a subprocess regression test for cleanup. Its tests simulate synchronous writes only; they do not establish atomicity, crash recovery, concurrency, or behavior of the server's actual save function.
 
 Startup now stops rather than initializing a new game when an existing save cannot be loaded or lacks a province map; a missing save still initializes normally. Isolated subprocess tests cover malformed JSON, invalid province shape, a dangling symlink, an unreadable path and a valid existing save. This is not a complete save-schema validation or recovery mechanism, and it does not repair non-atomic writes.
