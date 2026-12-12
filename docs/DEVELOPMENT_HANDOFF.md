@@ -42,6 +42,8 @@ The legacy unit-system progression helper no longer throws because its availabil
 
 Malformed and oversized JSON request bodies now produce structured 400 and 413 responses rather than Express HTML errors; isolated tests cover several mutation endpoints and unchanged state. Other errors and the UI's presentation of them remain to be audited under Task 18.
 
+Unexpected synchronous API route errors now receive a generic JSON 500 instead of Express's HTML response or a development stack trace. Isolated tests inject an error before mutation in development and production modes. This does not fix the broken resource route, catch errors in background callbacks, roll back mutations after failed saves, or verify UI error presentation; Task 18 remains open.
+
 Legacy recruitment rejects non-numeric, non-finite, negative or overflow-prone stored troop counts before mutation. The initial integer-only guard broke recruitment after combat because the existing resolver can produce fractional counts; it now accepts finite nonnegative fractions. Isolated API tests cover invalid counts, saved-state preservation and recruitment after combat. Recruitment still permits unauthenticated actions for compatibility, so Task 13 remains open.
 
 Direct engine recruitment now rejects inherited or non-string province keys before lookup; a subprocess test reproduces and prevents the former `Object.prototype` pollution. The HTTP recruitment lookup likewise restricts exact matches to own province keys while retaining its existing aliases. These checks do not establish actor authorization.

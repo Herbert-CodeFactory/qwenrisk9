@@ -1269,6 +1269,13 @@ if (shouldEnableGameLoop) {
   console.log('[GameLoop] Disabled by environment variable');
 }
 
+// Do not return Express's HTML error pages or stack traces to API clients.
+app.use((error, req, res, next) => {
+  if (!/^\/api(?:\/|$)/i.test(req.path) || res.headersSent) return next(error);
+  console.error('[api] Unhandled request error:', error.name);
+  return res.status(500).json({ error: 'Internal server error' });
+});
+
 app.listen(PORT, process.env.HOST || undefined, () => {
   console.log(`QwenRisk9 HTTP server running at http://localhost:${PORT}`);
   console.log('API endpoints available:');
