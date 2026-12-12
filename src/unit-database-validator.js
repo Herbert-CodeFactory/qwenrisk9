@@ -89,6 +89,46 @@ function parseUnitCombat(block) {
   return result;
 }
 
+// Preserve signed percentage points and distinct effects on the same terrain.
+function parseUnitTerrain(block) {
+  const result = [];
+  const seen = new Set();
+  let inTerrain = false;
+  let seenTerrain = false;
+  let neutral = false;
+  for (const line of block.text.split(/\r?\n/)) {
+    if (line === 'Terrain:') {
+      if (seenTerrain) throw new Error('Duplicate terrain section');
+      seenTerrain = true;
+      inTerrain = true;
+      continue;
+    }
+    if (!inTerrain) continue;
+    if (/^[A-Za-z][^:]*:\s*$/.test(line)) {
+      inTerrain = false;
+      continue;
+    }
+    const text = line.trim();
+    if (!text) continue;
+    if (text === 'Neutral') {
+      if (neutral || result.length) throw new Error('Invalid terrain section');
+      neutral = true;
+      continue;
+    }
+    const match = /^(Urban|Mountain|Jungle|Forest|Desert|Plains|Coastal waters|High seas):\s*([+-]\d+(?:\.\d+)?)%\s+(ATK|DEF|effective maximum HP)$/.exec(text);
+    if (!match || neutral || !Number.isFinite(Number(match[2]))) {
+      throw new Error(`Invalid terrain entry: ${text}`);
+    }
+    const key = `${match[1]}:${match[3]}`;
+    if (seen.has(key)) throw new Error(`Duplicate terrain modifier: ${key}`);
+    seen.add(key);
+    result.push({ terrain: match[1], percent: Number(match[2]), stat: match[3] });
+  }
+  if (!seenTerrain) throw new Error('Missing terrain section');
+  if (!neutral && result.length === 0) throw new Error('Invalid terrain section');
+  return result;
+}
+
 // Helper: parse single field line
 function parseFieldLine(line, unit) {
   if (line.startsWith('Class:')) {
@@ -281,6 +321,7 @@ module.exports = {
   extractUnitBlocks,
   parseUnitScalars,
   parseUnitCombat,
+  parseUnitTerrain,
   parseDatabase,
   validateUnits,
   saveUnitIfActive
