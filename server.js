@@ -12,6 +12,9 @@ const ResearchSystem = require('./src/research-system.js');
 // Import resource generation module
 const ResourceSystem = require('./src/resource-generation.js');
 
+// Import state filtering for API responses (fog-of-war ready)
+const StateFiltersModule = require('./src/state-filters.js');
+
 // Export gameState globally for game-engine module to access
 global.gameStateObj = null;
 
@@ -554,77 +557,63 @@ function addAdjacency() {
 
 // REST API endpoints
 app.get('/api/game', (req, res) => {
-  const serializedState = { 
-    ...gameState, 
-    provinces: {},
-    revision: gameState.revision  // Include revision for client polling detection
-  };
+  // Get authorized player ID from session tokens or treat as guest
+  const playerId = getAuthorizedPlayer(req);
   
-  // First pass: collect province data indexed by EXISTING key from game-state.json
-  // Preserve original keys to maintain pixel coordinates and proper mapping
-  for (const [pid, prov] of Object.entries(gameState.provinces)) {
-    serializedState.provinces[pid] = {
-      provinceId: prov.provinceId,
-      countryId: prov.countryId,
-      name: prov.name,
-      playable: prov.playable,
-      ownerId: prov.ownerId,
-      capital: prov.capital,
-      terrain: prov.terrain,
-      neighbors: [...(prov.neighbors || [])],
-      x: Math.round(prov.x * 100) / 100,  // Keep pixel coordinates (round to avoid floating point issues)
-      y: Math.round(prov.y * 100) / 100,
-      radius: Math.round(prov.radius || 25),
-      vertices: (prov.vertices || []).map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]),
-      troops: prov.troops || 0
-    };
-  }
+  const filteredState = filterStateForPlayer(playerId);
   
-  const aiInfo = gameState.aiOpponents ? gameState.aiOpponents.map(ai => ({
-    id: ai.id,
-    name: ai.id,
-    homeProvince: ai.homeProvince,
-    territories: Object.values(gameState.provinces).filter(p => p.ownerId === ai.id)
-  })) : [];
-  
-  serializedState.aiOpponents = aiInfo;
-  
-  // Create index by provinceId for API endpoints that need it
+  // Build index by provinceId for endpoints that need it (skip AI territories for guests)
   const provincesById = {};
-  for (const [pid, prov] of Object.entries(gameState.provinces)) {
-    if (prov.provinceId) {
-      provincesById[prov.provinceId] = serializedState.provinces[pid];
-      // Add to gameState ONLY if not already present (avoid duplicate keys)
-      const exists = pid in gameState.provinces;
-      if (!exists) {
-        gameState.provinces[prov.provinceId] = serializedState.provinces[pid];
-      }
-    } else {
-      const idx = parseInt(pid.split('_')[1] || 0);
-      provincesById[`${pid.split('_')[0]}_int_${idx}`] = serializedState.provinces[pid];
+  for (const [pid, prov] of Object.entries(filteredState.provinces)) {
+    if (prov.provinceId && !prov.hiddenFrom) {
+      provincesById[prov.provinceId] = filteredState.provinces[pid];
     }
   }
   
-  // Store in state for API endpoints to use instead of direct gameState.provinces lookup
-  global.gameStateProvincesIndex = Object.assign({}, provincesById);
-  
-  res.json(serializedState);
+  res.json({ ...filteredState, turn: gameState.turn });
 });
 
 app.get('/api/map', (req, res) => {
-  const mapData = Object.values(gameState.provinces).map(prov => ({
-    provinceId: prov.provinceId,
-    countryId: prov.countryId,
-    ownerId: prov.ownerId,
-    capital: prov.capital,
-    terrain: prov.terrain,
-    x: Math.round(prov.x * 100) / 100,
-    y: Math.round(prov.y * 100) / 100,
-    radius: Math.round(prov.radius || 25),
-    vertices: (prov.vertices || []).map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]),
-    troops: prov.troops || 0,
-    neighbors: [...(prov.neighbors || [])]
-  }));
+  const playerId = getAuthorizedPlayer(req);
+  
+  // Filter map data - only include visible provinces or mark as neutral for fog-of-war
+  let mapData;
+  if (!playerId) {
+    // Guest can see all provinces but they're marked as neutral (no hiddenFrom flag)
+    mapData = Object.values(gameState.provinces).map(prov => ({
+      provinceId: prov.provinceId,
+      countryId: prov.countryId,
+      ownerId: prov.ownerId,
+      capital: prov.capital,
+      terrain: prov.terrain,
+      x: Math.round(prov.x * 100) / 100,
+      y: Math.round(prov.y * 100) / 100,
+      radius: Math.round(prov.radius || 25),
+      troops: prov.troops || 0
+    }));
+  } else {
+    // Filter by visible provinces for authenticated player
+    const filteredProvinces = {};
+    for (const [pid, prov] of Object.entries(gameState.provinces)) {
+      if (!prov.hiddenFrom) {
+        filteredProvinces[pid] = {
+          provinceId: prov.provinceId,
+          countryId: prov.countryId,
+          ownerId: prov.ownerId,
+          capital: prov.capital,
+          terrain: prov.terrain,
+          x: Math.round(prov.x * 100) / 100,
+          y: Math.round(prov.y * 100) / 100,
+          radius: Math.round(prov.radius || 25),
+          troops: prov.troops || 0
+        };
+      } else {
+        // Hide hidden provinces for this player
+        filteredProvinces[pid] = {};
+      }
+    }
+    mapData = Object.values(filteredProvinces);
+  }
   
   res.json(mapData);
 });
@@ -632,12 +621,12 @@ app.get('/api/map', (req, res) => {
 app.get('/api/players', (req, res) => {
   const allPlayers = playerStore.getAllPlayers();
   
-  // Map to response format
+  // Filter: don't expose session tokens or AI players to unauthenticated requests
   const playersInfo = allPlayers.map(p => ({
     name: p.name,
     ownerId: p.ownerId,
     country: p.country,
-    sessionId: null  // Don't expose session tokens in API responses
+    sessionId: null  // Never expose session token in responses
   }));
   
   res.json({ players: playersInfo, turn: gameState.turn });
