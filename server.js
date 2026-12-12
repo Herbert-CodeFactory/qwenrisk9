@@ -19,6 +19,98 @@ function setGlobalGameState(g) {
   global.gameStateObj = g;
 }
 
+/**
+ * Session management for player authentication
+ */
+class PlayerSessionStore {
+  constructor() {
+    this.sessions = new Map();  // sessionId -> { playerId, token, expires }
+    this.players = new Map();   // playerId -> { name, country, ownerId: serialized format }
+  }
+
+  /**
+   * Generate a cryptographically random session token
+   */
+  generateToken() {
+    return require('crypto').randomBytes(16).toString('hex');
+  }
+
+  /**
+   * Register a new player and issue a session token
+   */
+  register(name, country) {
+    const playerId = `p_${require('crypto').randomUUID().replace(/-/g, '')}`;
+    const sessionToken = this.generateToken();
+    
+    const player = {
+      name,
+      country,
+      ownerId: null,  // Will be set when they claim a province
+      createdAt: Date.now()
+    };
+    
+    const session = {
+      playerId,
+      token: sessionToken,
+      expires: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+      lastActivity: Date.now()
+    };
+    
+    this.players.set(playerId, player);
+    this.sessions.set(sessionToken, session);
+    
+    return { playerId, token: sessionToken };
+  }
+
+  /**
+   * Validate session token
+   */
+  validateSession(token) {
+    const session = this.sessions.get(token);
+    if (!session) return null;
+    if (Date.now() > session.expires) {
+      // Expired - cleanup and return null
+      this.sessions.delete(token);
+      return null;
+    }
+    return session;
+  }
+
+  /**
+   * Get player by ID
+   */
+  getPlayer(playerId) {
+    return this.players.get(playerId) || null;
+  }
+
+  /**
+   * Delete expired sessions (cleanup)
+   */
+  cleanup() {
+    const now = Date.now();
+    for (const [token, session] of this.sessions.entries()) {
+      if (now > session.expires) {
+        this.sessions.delete(token);
+      }
+    }
+  }
+
+  /**
+   * Get all active player IDs for API /api/players endpoint
+   */
+  getAllPlayers() {
+    return Array.from(this.players.values());
+  }
+}
+
+// Global session store instance
+const playerStore = new PlayerSessionStore();
+
+/**
+ * Cleanup expired sessions periodically
+ */
+setInterval(() => playerStore.cleanup(), 60 * 1000);
+
 // Helper function to parse units from owner ID
 function parseUnitsFromOwnerId(ownerId) {
   if (!ownerId || typeof ownerId !== 'string') {
@@ -532,19 +624,15 @@ app.get('/api/map', (req, res) => {
 });
 
 app.get('/api/players', (req, res) => {
-  const playersInfo = gameState.players.map(p => ({
+  const allPlayers = playerStore.getAllPlayers();
+  
+  // Map to response format
+  const playersInfo = allPlayers.map(p => ({
     name: p.name,
     ownerId: p.ownerId,
-    country: p.country
+    country: p.country,
+    sessionId: null  // Don't expose session tokens in API responses
   }));
-  
-  if (gameState.aiOpponents) {
-    playersInfo.push(...gameState.aiOpponents.map(ai => ({ 
-      name: ai.id,
-      ownerId: ai.id,
-      difficulty: 'medium'
-    })));
-  }
   
   res.json({ players: playersInfo, turn: gameState.turn });
 });
@@ -554,17 +642,44 @@ app.post('/api/join', (req, res) => {
   if (!player?.name || !player?.country) {
     return res.status(400).json({ error: 'Missing name and country' });
   }
-  
+
+  // Issue session token for authentication
+  const joinResult = playerStore.register(player.name, player.country);
+  const { playerId, token: sessionToken } = joinResult;
+
   const homeProv = gameState.provinces[player.country];
-  if (!homeProv || !homeProv.playable) return res.status(400).json({ error: 'Country is not playable' });
-  if (homeProv.ownerId) return res.status(409).json({ error: 'Country is already taken' });
-  const joined = { name: player.name, country: player.country, ownerId: `p_${require('crypto').randomUUID()}` };
-  gameState.players.push(joined);
+  if (!homeProv || !homeProv.playable) 
+    return res.status(400).json({ error: 'Country is not playable' });
+  if (homeProv.ownerId) 
+    return res.status(409).json({ error: 'Country is already taken' });
+
+  const joined = { 
+    name: player.name, 
+    country: player.country, 
+    playerId,
+    sessionToken,
+    ownerId: `p_${playerId}`
+  };
+  
+  // Store reference in gameState for compatibility with existing code
+  gameState.players.push({
+    name: joined.name,
+    ownerId: joined.ownerId,
+    country: joined.country
+  });
+
+  // Assign player to home province
   homeProv.ownerId = joined.ownerId;
   homeProv.troops = 2;
-  
+
   saveGameState();
-  res.json({ success: true, player: joined });
+  
+  res.json({ 
+    success: true, 
+    player: joined,
+    sessionId: sessionToken,
+    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+  });
 });
 
 app.post('/api/start-game', (req, res) => {
@@ -576,6 +691,18 @@ app.post('/api/actions/recruit', (req, res) => {
   
   if (!provinceId || typeof provinceId !== 'string') {
     return res.status(400).json({ error: 'Missing or invalid provinceId' });
+  }
+  
+  // Security: Validate session token if provided (optional for backward compatibility)
+  let playerId = null;
+  if (req.body.sessionId || req.headers.authorization?.startsWith('Bearer ')) {
+    const token = req.body.sessionId || req.headers.authorization.replace('Bearer ', '');
+    const session = playerStore.validateSession(token);
+    if (session) {
+      playerId = session.playerId;
+    } else {
+      return res.status(401).json({ error: 'Invalid or expired session' });
+    }
   }
   
   // Access gameState directly (initialized via loadGameState() on startup)
@@ -627,8 +754,19 @@ app.post('/api/actions/recruit', (req, res) => {
     }
   }
 
-  // If found, increment troops and persist to global game state
+  // If found, check ownership (if using sessions) and increment troops
   if (targetProv && targetProv.troops !== undefined) {
+    // If playerId is set from session validation, verify province belongs to that player
+    if (playerId) {
+      const ownerIdPrefix = typeof targetProv.ownerId === 'string' 
+        ? targetProv.ownerId.split('|')[0] 
+        : '';
+      
+      if (!ownerIdPrefix.startsWith(playerId)) {
+        return res.status(403).json({ error: "Cannot perform action on another player's territory" });
+      }
+    }
+    
     targetProv.troops = targetProv.troops + 1;
     saveGameState();
     return res.json({ success: true, provinceId: targetKey, troops: targetProv.troops });
