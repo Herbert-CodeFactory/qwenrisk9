@@ -129,6 +129,32 @@ function parseUnitTerrain(block) {
   return result;
 }
 
+// Preserve capability statements as source text without assigning gameplay semantics.
+function parseUnitCapabilities(block) {
+  const result = [];
+  let inCapabilities = false;
+  let seenCapabilities = false;
+  for (const line of block.text.split(/\r?\n/)) {
+    if (line === 'Capabilities:') {
+      if (seenCapabilities) throw new Error('Duplicate capabilities section');
+      seenCapabilities = true;
+      inCapabilities = true;
+      continue;
+    }
+    if (!inCapabilities) continue;
+    if (/^[A-Za-z][^:]*:\s*$/.test(line)) {
+      inCapabilities = false;
+      continue;
+    }
+    if (!line.trim()) continue;
+    if (!/^[ \t]+\S/.test(line)) throw new Error(`Invalid capability: ${line}`);
+    result.push(line.trim());
+  }
+  if (!seenCapabilities) throw new Error('Missing capabilities section');
+  if (!result.length) throw new Error('Empty capabilities section');
+  return result;
+}
+
 // Helper: parse single field line
 function parseFieldLine(line, unit) {
   if (line.startsWith('Class:')) {
@@ -322,6 +348,7 @@ module.exports = {
   parseUnitScalars,
   parseUnitCombat,
   parseUnitTerrain,
+  parseUnitCapabilities,
   parseDatabase,
   validateUnits,
   saveUnitIfActive
