@@ -112,15 +112,19 @@ function validateUnits(units) {
     errors.push('Unit database contains no units');
   }
   
+  const targetClasses = new Set([
+    'Soft', 'Hard', 'Fixed', 'Rotary', 'Drone',
+    'Surface', 'Sub', 'Missile', 'Building', 'Civilian'
+  ]);
   for (const [name, unit] of Object.entries(units)) {
-    if (!unit.class || unit.class === 'Unknown') {
+    if (!unit || !targetClasses.has(unit.class)) {
       errors.push(`Unit "${name}" missing or unknown class`);
-    } else if (unit.hp <= 0) {
-      errors.push(`Unit "${name}" has non-positive HP: ${unit.hp}`);
     }
-    
-    if (!unit.speed || unit.speed === null) {
-      errors.push(`Unit "${name}" missing speed field`);
+    if (!unit || !Number.isFinite(unit.hp) || unit.hp <= 0) {
+      errors.push(`Unit "${name}" has missing or invalid HP`);
+    }
+    if (!unit || !Number.isFinite(unit.speed) || unit.speed <= 0) {
+      errors.push(`Unit "${name}" has missing or invalid speed`);
     }
   }
   

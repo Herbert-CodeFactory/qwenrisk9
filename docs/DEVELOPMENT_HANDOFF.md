@@ -8,7 +8,7 @@ Prior completion reports for Tasks 31 and 33–35 are not reliable. The unit dat
 
 The capture module's unused Jest import was removed after reproducing that a normal Node process could not load it; `test/capture-runtime.test.js` guards that narrow runtime defect. This does not establish capture correctness.
 
-The unit validator no longer runs its export on import and refuses to replace an export when its existing validation fails, including for the current source database. This is a safety guard, not a complete validator: parsing, validation of all 43 definitions, and the correctness of the checked-in export remain unresolved.
+The unit validator no longer runs its export on import and refuses to replace an export when its existing validation fails, including for the current source database. Basic checks reject unknown classes and invalid HP or speed, but validation can still accept an incomplete subset. This is a safety guard, not a complete validator: parsing, validation of all 43 definitions, and the correctness of the checked-in export remain unresolved.
 
 ## Starting point and safety
 
