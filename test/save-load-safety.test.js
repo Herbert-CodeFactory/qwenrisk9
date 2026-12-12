@@ -38,6 +38,16 @@ test('a save without a province map aborts startup without replacing it', () => 
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(original);
 });
 
+test.each([null, [], 7, 'invalid'])('a malformed province entry %j aborts without replacing the save', value => {
+  const stateFile = path.join(directory, 'state.json');
+  const original = JSON.stringify({ turn: 1, day: 1, gameState: 'idle', players: [], provinces: { bad: value } });
+  fs.writeFileSync(stateFile, original);
+  const result = start(stateFile);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Error loading saved game state: Saved game contains an invalid province');
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(original);
+});
+
 test('an unreadable save path aborts rather than initializing a new game', () => {
   const stateFile = path.join(directory, 'state-directory');
   fs.mkdirSync(stateFile);
@@ -59,9 +69,12 @@ test('a dangling save symlink does not get treated as a missing save', () => {
   expect(fs.existsSync(missingTarget)).toBe(false);
 });
 
-test('a valid existing save still loads without replacement', async () => {
+test.each([
+  ['empty map', {}],
+  ['province with metadata', { example: { ownerId: 'player|unknown:2|research:1', troops: 2, customMetadata: { preserved: true } } }]
+])('a valid existing save with %s still loads without replacement', async (_label, provinces) => {
   const stateFile = path.join(directory, 'state.json');
-  const original = JSON.stringify({ turn: 8, day: 9, gameState: 'idle', provinces: {}, players: [] });
+  const original = JSON.stringify({ turn: 8, day: 9, gameState: 'idle', provinces, players: [] });
   fs.writeFileSync(stateFile, original);
   const child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),

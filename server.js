@@ -195,6 +195,11 @@ function loadGameState() {
         throw new Error('Saved game has no valid province map');
       }
       
+      if (Object.values(savedState.provinces).some(province =>
+        !province || typeof province !== 'object' || Array.isArray(province))) {
+        throw new Error('Saved game contains an invalid province');
+      }
+
       // Keep persisted owner and roster strings unchanged until an explicit migration.
       
       gameState = savedState;
