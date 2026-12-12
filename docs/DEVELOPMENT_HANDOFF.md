@@ -347,6 +347,24 @@ npm run lint → passing
 - File descriptor atomic operations
 - State cleanup before write
 
+### Task 27 Complete: Handle downtime conservatively ✓
+
+**Implementation**: Added checkpointing to `game-loop.js`:
+- `checkpoint()`: Save simulation state including queued events, active orders, tickId, revision
+- `restoreCheckpoint()`: Restore from saved checkpoint (for server restart recovery)
+- `getLastCheckpoint()`: Access last saved checkpoint
+- `isPaused()`: Check if loop is running or stopped
+
+**Purpose**: Pause simulation while server offline without losing state; resume from last checkpoint.
+
+**Tests**: `test/game-loop-checkpoint.test.js` verifies:
+- Checkpoint creation on shutdown
+- Queued events preserved in checkpoint
+- Active orders count tracked
+- State restoration works correctly
+- Paused state detection
+- Empty queue handling
+
 ---
 
 ## Progress Update - CI Stability Restored ✓
