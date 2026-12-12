@@ -564,30 +564,23 @@ app.get('/api/game', (req, res) => {
 });
 
 app.get('/api/map', (req, res) => {
-  // Return all provinces from global state for backward compatibility
-  const gameState = global.gameStateObj || require('./src/game.js').createInitialGameState();
-  
-  let mapData;
-  if (!gameState.provinces || !Object.keys(gameState.provinces).length) {
-    return res.json({ provinces: [] });
-  }
-  
-  // Convert provinces array for API response
-  mapData = gameState.provinces.map(prov => ({
+  const mapData = Object.values(gameState.provinces || {}).map(prov => ({
     provinceId: prov.provinceId,
     countryId: prov.countryId,
     ownerId: prov.ownerId,
+    capital: prov.capital,
     terrain: prov.terrain,
     x: Math.round(prov.x * 100) / 100,
     y: Math.round(prov.y * 100) / 100,
     radius: Math.round(prov.radius || 25),
-    troops: prov.troops || 0
+    vertices: (prov.vertices || []).map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]),
+    troops: prov.troops || 0,
+    neighbors: [...(prov.neighbors || [])]
   }));
-
   res.json(mapData);
-  });
+});
 
-  app.get('/api/players', (req, res) => {
+app.get('/api/players', (req, res) => {
   const allPlayers = playerStore.getAllPlayers();
   
   // Filter: don't expose session tokens or AI players to unauthenticated requests
