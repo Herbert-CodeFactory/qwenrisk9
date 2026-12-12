@@ -45,7 +45,7 @@ beforeEach(async () => {
       PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] },
       JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       KOR: { provinceId: 'KOR', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
-      BGR: { provinceId: 'BGR', ownerId: 'p_empty', troops: 0, neighbors: ['ROU'] },
+      BGR: { provinceId: 'BGR', ownerId: 'p_empty', troops: 0, playable: true, neighbors: ['ROU'] },
       ROU: { provinceId: 'ROU', ownerId: 'p_other', troops: 5, neighbors: ['BGR'] }
     } }));
   port = await new Promise((resolve, reject) => {
@@ -89,6 +89,31 @@ test('malformed and oversized JSON receive structured errors without state chang
   expect(oversized.data).toEqual({ error: 'JSON body too large' });
   expect((await request('GET', '/api/game')).data).toEqual(before);
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
+test('invalid join requests do not create players or change saved state', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const playersBefore = (await request('GET', '/api/players')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const [body, status] of [
+    [{ name: 'Tester', country: '__proto__' }, 400],
+    [{ name: 'Tester', country: 'constructor' }, 400],
+    [{ name: 'Tester', country: ['JPN'] }, 400],
+    [{ name: 'Tester', country: 'missing' }, 400],
+    [{ name: {}, country: 'JPN' }, 400],
+    [{ name: ['Tester'], country: 'JPN' }, 400],
+    [{ name: 'Tester', country: 'BGR' }, 409]
+  ]) {
+    const result = await request('POST', '/api/join', JSON.stringify(body));
+    expect(result.status).toBe(status);
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect((await request('GET', '/api/players')).data).toEqual(playersBefore);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
+  const valid = await request('POST', '/api/join', JSON.stringify({ name: 'Tester', country: 'JPN' }));
+  expect(valid.status).toBe(200);
+  expect(valid.data.player).toMatchObject({ name: 'Tester', country: 'JPN' });
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.JPN.ownerId).toBe(valid.data.player.ownerId);
 });
 
 test('research rejects inherited and malformed province identifiers without mutation', async () => {

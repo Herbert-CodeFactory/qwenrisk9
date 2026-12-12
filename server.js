@@ -532,19 +532,19 @@ app.get('/api/players', (req, res) => {
 
 app.post('/api/join', (req, res) => {
   const player = req.body;
-  if (!player?.name || !player?.country) {
+  if (typeof player?.name !== 'string' || !player.name || typeof player.country !== 'string' || !player.country) {
     return res.status(400).json({ error: 'Missing name and country' });
   }
 
-  // Issue session token for authentication
-  const joinResult = playerStore.register(player.name, player.country);
-  const { playerId, token: sessionToken } = joinResult;
-
-  const homeProv = gameState.provinces[player.country];
+  const homeProv = Object.prototype.hasOwnProperty.call(gameState.provinces, player.country)
+    ? gameState.provinces[player.country] : null;
   if (!homeProv || !homeProv.playable) 
     return res.status(400).json({ error: 'Country is not playable' });
   if (homeProv.ownerId) 
     return res.status(409).json({ error: 'Country is already taken' });
+
+  const joinResult = playerStore.register(player.name, player.country);
+  const { playerId, token: sessionToken } = joinResult;
 
   const joined = { 
     name: player.name, 
