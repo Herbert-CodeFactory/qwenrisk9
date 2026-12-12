@@ -13,6 +13,11 @@ function validCombatTroops(troops) {
   return Number.isFinite(troops) && troops >= 0 && troops <= Number.MAX_SAFE_INTEGER;
 }
 
+function validCombatModifier(modifier) {
+  const value = modifier ?? 0.8;
+  return Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
+}
+
 function validateAttack(provinces, attackerId, defenderId) {
   const attacker = provinceAt(provinces, attackerId);
   const defender = provinceAt(provinces, defenderId);
@@ -37,4 +42,4 @@ function getAttackTargets(provinces, attackerId) {
   });
 }
 
-module.exports = { getAttackTargets, validateAttack, validCombatTroops };
+module.exports = { getAttackTargets, validateAttack, validCombatTroops, validCombatModifier };

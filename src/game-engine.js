@@ -5,7 +5,7 @@
 
 // Import unit system definitions
 const Units = require('./unit-system.js');
-const { validateAttack, validCombatTroops } = require('./attack-rules.js');
+const { validateAttack, validCombatTroops, validCombatModifier } = require('./attack-rules.js');
 
 // Import resource generation module
 const ResourceSystem = require('./resource-generation.js');
@@ -182,7 +182,7 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   
   // Combat formula with proper calculations using original variables
   const combatModifier = getGameState().settings?.combatModifier ?? 0.8;
-  if (!Number.isFinite(combatModifier) || combatModifier < 0 || combatModifier > Number.MAX_SAFE_INTEGER) return null;
+  if (!validCombatModifier(combatModifier)) return null;
 
   // Compare the attacking force against the terrain-adjusted defense.
   const effectiveAttack = baseAttackForce * attackMod * combatModifier;

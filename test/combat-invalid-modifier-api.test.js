@@ -28,7 +28,10 @@ async function availablePort() {
   });
 }
 
-test.each(['invalid', -1])('invalid combat modifier %s cannot mutate API state or save', async modifier => {
+test.each([
+  ['invalid', false], [-1, false], [Number.MAX_SAFE_INTEGER + 1, false],
+  [0, true], [0.8, true], [null, true], [undefined, true]
+])('discovery and attack agree for combat modifier %s', async (modifier, valid) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'combat-modifier-api-'));
   const save = path.join(directory, 'state.json');
   const port = await availablePort();
@@ -49,11 +52,21 @@ test.each(['invalid', -1])('invalid combat modifier %s cannot mutate API state o
     }
     if (!ready) throw new Error('test server did not start');
     const before = (await request(port, 'GET', '/api/game')).data;
-    const result = await request(port, 'POST', '/api/actions/attack', { attackerProvinceId: 'a', defenderProvinceId: 'b' });
-    expect(result.status).toBe(400);
-    expect(result.data).toMatchObject({ error: 'Invalid combat result' });
+    const discovered = await request(port, 'GET', '/api/actions/attack?province=a');
+    expect(discovered.status).toBe(200);
+    expect(discovered.data.targets).toEqual(valid ? ['b'] : []);
     expect((await request(port, 'GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(save, 'utf8')).toBe(original);
+    const result = await request(port, 'POST', '/api/actions/attack', { attackerProvinceId: 'a', defenderProvinceId: 'b' });
+    if (valid) {
+      expect(result.status).toBe(200);
+      expect(['a', 'b']).toContain(result.data.winner);
+    } else {
+      expect(result.status).toBe(400);
+      expect(result.data).toMatchObject({ error: 'Invalid combat result' });
+      expect((await request(port, 'GET', '/api/game')).data).toEqual(before);
+      expect(fs.readFileSync(save, 'utf8')).toBe(original);
+    }
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const stopped = new Promise(resolve => child.once('exit', resolve));

@@ -1,4 +1,9 @@
-const { getAttackTargets, validateAttack } = require('../src/attack-rules');
+const { getAttackTargets, validateAttack, validCombatModifier } = require('../src/attack-rules');
+
+test('combat modifier validation keeps existing defaults and rejects unsafe values', () => {
+  for (const value of [undefined, null, 0, 0.8, Number.MAX_SAFE_INTEGER]) expect(validCombatModifier(value)).toBe(true);
+  for (const value of ['0.8', -1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) expect(validCombatModifier(value)).toBe(false);
+});
 
 const provinces = {
   a: { ownerId: 'player1|infantry:2', troops: 2, neighbors: ['b', 'c', 'missing'] },

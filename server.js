@@ -125,7 +125,7 @@ function getGameState() {
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
 const { createCountryWorld, applyCountryNeighbors } = require('./src/map/country-world.js');
-const { getAttackTargets, validateAttack } = require('./src/attack-rules.js');
+const { getAttackTargets, validateAttack, validCombatModifier } = require('./src/attack-rules.js');
 
 
 const app = express();
@@ -1110,7 +1110,7 @@ app.get('/api/actions/attack', (req, res) => {
   if (actionSession.playerId && !isOwnedByPlayer(gameState.provinces[provinceId]?.ownerId, actionSession.playerId)) {
     return res.status(403).json({ error: "Cannot perform action on another player's territory" });
   }
-  if (gameState.gameState !== 'combat') return res.json({ targets: [] });
+  if (gameState.gameState !== 'combat' || !validCombatModifier(gameState.settings?.combatModifier)) return res.json({ targets: [] });
   return res.json({ targets: getAttackTargets(gameState.provinces, provinceId) });
 });
 
