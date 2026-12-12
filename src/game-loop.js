@@ -32,15 +32,23 @@ class GameLoopManager extends EventEmitter {
    * Create a new game loop manager
    * @param {Object} config - Override configuration (optional)
    * @param {Server} app - Express server instance for graceful shutdown
+   * @param {ClockInjector} clockInject - Optional clock injector for testing (e.g., Jest fake timers)
    */
-  constructor(config = {}, app = null) {
+  constructor(config = {}, app = null, clockInject = null) {
     super();
     
     this.config = { ...DEFAULT_CONFIG, ...config };
     this.app = app;
     
     // Simulation clock: monotonic timestamp when server started + offset
-    this.simulationClockEpoch = Date.now();
+    if (clockInject) {
+      // Clock injection for testing (e.g., Jest fake timers)
+      this.simulationClockEpoch = clockInject.now() || Date.now();
+      this.clockInjector = clockInject;
+    } else {
+      this.simulationClockEpoch = Date.now();
+      this.clockInjector = null;
+    }
     
     // Track active simulation intervals to prevent duplicates
     this.intervals = new Map();
@@ -53,6 +61,28 @@ class GameLoopManager extends EventEmitter {
     this.activeOrders = new Map();  // orderId -> { type, timestamp, priority, status, result }
     
     this._start();
+  }
+
+  /**
+   * Set simulation time using injected clock (for testing)
+   * Call with clockInjector.now() for Jest fake timers compatibility
+   */
+  setTestTime(testTimestamp = null) {
+    if (!this.clockInjector && !testTimestamp) return;
+    
+    const timestamp = testTimestamp || this.clockInjector.now();
+    // Epoch offset: preserve original start time plus delta from now
+    const currentRealNow = Date.now();
+    const simulatedOffset = timestamp - (timestamp % 1000); // Align to second boundary
+    
+    // We already set epoch in constructor; just use it with provided time or clock
+    if (this.clockInjector) {
+      this.simulationClockEpoch = timestamp;
+    } else {
+      // Fallback: use real time + offset from testTimestamp
+      const epochNow = Date.now();
+      this.simulationClockEpoch = epochNow - (epochNow % 1000);
+    }
   }
 
   /**
