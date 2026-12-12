@@ -224,6 +224,10 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   }
 }
 
+function canIncrementTroops(troops) {
+  return Number.isFinite(troops) && troops >= 0 && troops < Number.MAX_SAFE_INTEGER;
+}
+
 /**
  * AI Turn - AI takes actions for their controlled provinces
  */
@@ -247,7 +251,7 @@ function aiTurn() {
     if (!hasEnoughTroops && getGameState().gameState === 'idle') {
       // Recruit action
       const maxTroops = getGameState().settings.maxTroopsPerDay || 5;
-      if (prov.troops < maxTroops) {
+      if (canIncrementTroops(prov.troops) && prov.troops < maxTroops) {
         prov.troops++;
         results.push({
           action: 'recruit',
@@ -320,7 +324,7 @@ function recruitmentPhase() {
     
     // All owned provinces can recruit during idle phase
     const maxTroops = getGameState().settings.maxTroopsPerDay || 5;
-    if (prov.troops < targetTroopsPerProvince && prov.troops < maxTroops) {
+    if (canIncrementTroops(prov.troops) && prov.troops < targetTroopsPerProvince && prov.troops < maxTroops) {
       prov.troops++;
       recruitedCount++;
     }
@@ -344,6 +348,10 @@ function processPlayerRecruitment(provinceId) {
   // Check phase - can recruit during idle phase
   if (getGameState().gameState !== 'idle') {
     return { success: false, error: 'Cannot recruit - not idle phase' };
+  }
+
+  if (!canIncrementTroops(prov.troops)) {
+    return { success: false, error: 'Invalid troop count in province' };
   }
   
   // Check troop limit

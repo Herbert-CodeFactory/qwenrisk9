@@ -22,6 +22,8 @@ Legacy recruitment rejects non-numeric, non-finite, negative or overflow-prone s
 
 Direct engine recruitment now rejects inherited or non-string province keys before lookup; a subprocess test reproduces and prevents the former `Object.prototype` pollution. The HTTP recruitment lookup likewise restricts exact matches to own province keys while retaining its existing aliases. These checks do not establish actor authorization.
 
+The legacy engine's direct, automatic and AI recruitment paths now reject or skip invalid troop counts without changing them, while preserving the existing fractional combat-survivor behavior. Unit tests cover those paths; this does not establish that the disconnected legacy recruitment helpers are used by the active UI.
+
 The legacy combat resolver now passes recognized roster units to the existing unit-power calculation and reads uppercase/lowercase unit names across owner metadata sections. Invalid or unsafe counts do not contribute. Deterministic unit tests and an isolated deploy-to-attack API test cover the narrow defect. This is not the 43-type military combat model: conquest currently copies the attacker's complete encoded roster to the captured province and its casualty handling needs separate review. Attack authorization remains incomplete.
 
 Direct calls to the legacy player-attack engine now apply the same server-owned adjacency, ownership and province-key checks as the HTTP route. The legacy AI target loop also applies these checks, rejects inherited neighbor keys and handles malformed owner/neighbor data; a subprocess test guards against prototype pollution. Isolated tests cover invalid targets and valid attacks. This is not actor authentication, full AI validation or an implementation of Task 30.
