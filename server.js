@@ -648,27 +648,27 @@ app.post('/api/actions/recruit', (req, res) => {
 
   // Strategy 2: Try matching by country name from internal key format (e.g., 'usa_0' -> 'country_USA')
   if (!targetProv) {
-    const countryMatch = Object.entries(gs.provinces).find(([key, prov]) => {
+    const countryMatches = Object.entries(gs.provinces).filter(([key, prov]) => {
       if (!prov || typeof prov !== 'object') return false;
       const expectedKey = `country_${key.split('_')[0].toUpperCase()}`;
       return normalizedProvinceId === key || normalizedProvinceId === expectedKey;
     });
-    if (countryMatch) {
-      targetProv = countryMatch[1];
-      targetKey = countryMatch[0];
+    if (countryMatches.length > 1) return res.status(400).json({ error: 'Ambiguous province ID' });
+    if (countryMatches.length === 1) {
+      [targetKey, targetProv] = countryMatches[0];
     }
   }
 
   // Strategy 3: Case-insensitive base key match
   if (!targetProv) {
-    const baseMatch = Object.entries(gs.provinces).find(([key, prov]) => {
+    const baseMatches = Object.entries(gs.provinces).filter(([key, prov]) => {
       if (!prov || typeof prov !== 'object') return false;
       const baseKey = key.split('_')[0].toLowerCase();
       return normalizedProvinceId.toLowerCase() === baseKey;
     });
-    if (baseMatch) {
-      targetProv = baseMatch[1];
-      targetKey = baseMatch[0];
+    if (baseMatches.length > 1) return res.status(400).json({ error: 'Ambiguous province ID' });
+    if (baseMatches.length === 1) {
+      [targetKey, targetProv] = baseMatches[0];
     }
   }
 

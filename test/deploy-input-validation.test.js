@@ -47,6 +47,9 @@ beforeEach(async () => {
       YYY: { provinceId: 'YYY', ownerId: 'p_enemy', troops: 1, neighbors: ['ZZZ'] },
       OVR: { provinceId: 'OVR', ownerId: `p_owner|infantry:${Number.MAX_SAFE_INTEGER},tank:${Number.MAX_SAFE_INTEGER},carrier:${Number.MAX_SAFE_INTEGER}`, troops: 5, neighbors: ['OVD'] },
       OVD: { provinceId: 'OVD', ownerId: 'p_enemy', troops: 1, neighbors: ['OVR'] },
+      AAA_0: { provinceId: 'AAA_0', ownerId: 'p_owner', troops: 2, neighbors: [] },
+      AAA_1: { provinceId: 'AAA_1', ownerId: 'p_other', troops: 3, neighbors: [] },
+      BBB_0: { provinceId: 'BBB_0', ownerId: 'p_owner', troops: 2, neighbors: [] },
       JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       KOR: { provinceId: 'KOR', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       BGR: { provinceId: 'BGR', ownerId: 'p_empty', troops: 0, playable: true, neighbors: ['ROU'] },
@@ -348,6 +351,28 @@ test('a newly joined player can recruit and attack from their own province', asy
   expect(attack.data).toMatchObject({ winner: 'JPN', conquered: true });
   const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   expect(saved.provinces.BGR.ownerId.split('|')[0]).toBe(joined.data.player.ownerId);
+});
+
+test.each(['country_AAA', 'aaa'])('recruitment rejects ambiguous legacy alias %s without changing state', async provinceId => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  const result = await request('POST', '/api/actions/recruit', JSON.stringify({ provinceId }));
+  expect(result.status).toBe(400);
+  expect(result.data).toEqual({ error: 'Ambiguous province ID' });
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
+test.each(['country_BBB', 'bbb'])('recruitment retains an unambiguous legacy alias %s', async provinceId => {
+  const result = await request('POST', '/api/actions/recruit', JSON.stringify({ provinceId }));
+  expect(result.status).toBe(200);
+  expect(result.data).toMatchObject({ provinceId: 'BBB_0', troops: 3 });
+});
+
+test('recruitment accepts an exact province ID even when a legacy alias is ambiguous', async () => {
+  const exact = await request('POST', '/api/actions/recruit', JSON.stringify({ provinceId: 'AAA_0' }));
+  expect(exact.status).toBe(200);
+  expect(exact.data).toMatchObject({ provinceId: 'AAA_0', troops: 3 });
 });
 
 test('recruitment rejects inherited and malformed province keys without mutation', async () => {
