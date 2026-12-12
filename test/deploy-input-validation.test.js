@@ -1,0 +1,84 @@
+'use strict';
+
+const fs = require('fs');
+const http = require('http');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+
+let child, directory, port, stateFile;
+function request(method, route, rawBody) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
+      headers: rawBody === undefined ? {} : { 'Content-Type': 'application/json' } }, response => {
+      let body = '';
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => {
+        try { resolve({ status: response.statusCode, data: JSON.parse(body) }); } catch (error) { reject(error); }
+      });
+    });
+    req.on('error', reject);
+    req.end(rawBody);
+  });
+}
+
+beforeEach(async () => {
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-validation-'));
+  stateFile = path.join(directory, 'state.json');
+  fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, gameState: 'combat', players: [],
+    provinces: { SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 10, neighbors: [] } } }));
+  port = await new Promise((resolve, reject) => {
+    const socket = net.createServer();
+    socket.on('error', reject);
+    socket.listen(0, '127.0.0.1', () => { const p = socket.address().port; socket.close(() => resolve(p)); });
+  });
+  child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'),
+    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: stateFile, ENABLE_GAME_LOOP: 'false' }, stdio: 'ignore' });
+  for (let i = 0; i < 80; i++) {
+    if (child.exitCode !== null) throw new Error('test server exited');
+    try { if ((await request('GET', '/api/game')).status === 200) return; } catch (_) { /* wait */ }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error('test server did not start');
+}, 15000);
+
+afterEach(async () => {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const stopped = new Promise(resolve => child.once('exit', resolve));
+    child.kill();
+    await stopped;
+  }
+  if (directory) fs.rmSync(directory, { recursive: true, force: true });
+  child = undefined;
+  directory = undefined;
+});
+
+test('rejects malformed deployment counts and identifiers without changing state', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const fileBefore = fs.readFileSync(stateFile, 'utf8');
+  const invalid = [
+    '{"provinceId":"SWE","unitType":"INFANTRY","count":0.5}',
+    '{"provinceId":"SWE","unitType":"INFANTRY","count":0}',
+    '{"provinceId":"SWE","unitType":"INFANTRY","count":-1}',
+    '{"provinceId":"SWE","unitType":"INFANTRY","count":9007199254740992}',
+    '{"provinceId":"SWE","unitType":"INFANTRY","count":1e309}',
+    '{"provinceId":["SWE"],"unitType":"INFANTRY","count":1}',
+    '{"provinceId":"__proto__","unitType":"INFANTRY","count":1}',
+    '{"provinceId":"constructor","unitType":"INFANTRY","count":1}',
+    '{"provinceId":"SWE","unitType":{},"count":1}'
+  ];
+  for (const body of invalid) {
+    const result = await request('POST', '/api/actions/unit-deploy', body);
+    expect(result.status).toBe(400);
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(fileBefore);
+  }
+});
+
+test('a valid integer deployment still succeeds', async () => {
+  const result = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId: 'SWE', unitType: 'INFANTRY', count: 2 }));
+  expect(result.status).toBe(200);
+  expect(result.data).toMatchObject({ success: true, provinceId: 'SWE', unitType: 'INFANTRY', deployed: 2, totalCount: 2 });
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.SWE.ownerId).toBe('p_owner|infantry:2');
+});

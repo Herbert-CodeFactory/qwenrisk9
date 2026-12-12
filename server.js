@@ -792,13 +792,15 @@ app.post('/api/actions/naval-spawn', (req, res) => {
 app.post('/api/actions/unit-deploy', (req, res) => {
   const { provinceId, unitType, count } = req.body;
   
-  if (!provinceId || !unitType || typeof count !== 'number') {
+  if (typeof provinceId !== 'string' || !provinceId || typeof unitType !== 'string' || !unitType ||
+      !Number.isSafeInteger(count) || count <= 0) {
     return res.status(400).json({ 
-      error: 'Missing required fields: provinceId, unitType, count' 
+      error: 'provinceId and unitType must be strings; count must be a positive safe integer'
     });
   }
   
-  const province = gameState.provinces[provinceId];
+  const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
+    ? gameState.provinces[provinceId] : null;
   if (!province) {
     return res.status(400).json({ error: 'Province not found' });
   }
