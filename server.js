@@ -217,67 +217,6 @@ app.use(express.static(path.join(BASE_DIR, 'assets')));
 
 let gameState;
 
-/**
- * Parse owner ID into object with base + units
- */
-function parseUnits(ownerId) {
-  if (!ownerId || typeof ownerId !== 'string') return { base: '', units: [] };
-  
-  const parts = ownerId.split('|');
-  const baseOwner = parts[0] || '';
-  const unitData = parts.slice(1).join('|') || '';
-  const units = [];
-  
-  if (unitData) {
-    for (const entry of unitData.split(',')) {
-      const match = entry.match(/([^:]*):?(\d+)/);
-      if (match) {
-        const [_, typeStr, countStr] = match;
-        const normalizedType = UNIT_TYPES[typeStr]?.id || typeStr;
-        
-        if (normalizedType && parseInt(countStr) > 0) {
-          units.push({ typeId: normalizedType, count: parseInt(countStr) });
-        }
-      }
-    }
-  }
-  
-  return { base: baseOwner, units };
-}
-
-/**
- * Serialize owner ID to string with unit counts
- * Simple version: just concatenate type names with their counts
- */
-function serializeOwnerId(ownerData) {
-  const base = ownerData.base || '';
-  const parts = [];
-  
-  for (const u of ownerData.units) {
-    // Don't accumulate - use the exact count from unit object
-    // Format: type:N,type2:N,etc
-    const existingEntry = parts.filter(p => /^(\w+):/.test(p)).slice(-1)[0] || '';
-    
-    if (existingEntry && existingEntry.startsWith(u.typeId)) {
-      // Same unit type - update its count to match the parsed object exactly
-      parts[parts.length - 1] = u.typeId + ':' + u.count;
-    } else {
-      parts.push(u.typeId + ':' + u.count);
-    }
-  }
-  
-  return base + '|' + parts.join(',');
-}
-
-// Preserve the existing owner/unit encoding on both load and save.
-function normalizeProvinceOwners(provinces) {
-  for (const province of Object.values(provinces || {})) {
-    if (province.ownerId && typeof province.ownerId === 'string') {
-      province.ownerId = serializeOwnerId(parseUnits(province.ownerId));
-    }
-  }
-}
-
 function loadGameState() {
   console.log('QwenRisk9 server starting at http://localhost:3000');
   
@@ -301,7 +240,7 @@ function loadGameState() {
         throw new Error('Saved game has no valid province map');
       }
       
-      normalizeProvinceOwners(savedState.provinces);
+      // Keep persisted owner and roster strings unchanged until an explicit migration.
       
       gameState = savedState;
       applyCountryNeighbors(gameState.provinces);
