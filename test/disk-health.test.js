@@ -5,60 +5,62 @@
 'use strict';
 
 const { describe, it, expect } = require('@jest/globals');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const diskHealth = require('../src/disk-health.js');
 
 describe('Disk Write Health Check', () => {
+  let directory;
+  let previousStateFile;
+
+  beforeEach(() => {
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), 'disk-health-tests-'));
+    previousStateFile = process.env.GAME_STATE_FILE;
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    if (previousStateFile === undefined) delete process.env.GAME_STATE_FILE;
+    else process.env.GAME_STATE_FILE = previousStateFile;
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
   
   it('should check disk health and return healthy status when available', () => {
-    const result = diskHealth.checkDiskHealth();
+    const result = diskHealth.checkDiskHealth(directory);
     
     expect(result.healthy).toBe(true);
     expect(result.status).toBe('OK');
     expect(typeof result.message).toBe('string');
+    expect(fs.readdirSync(directory)).toEqual([]);
   });
 
   it('should handle write failures gracefully', () => {
-    // Always expects healthy disk in normal environment
-    const result = diskHealth.checkDiskHealth();
-    
-    expect(typeof result.healthy).toBe('boolean');
-    expect(typeof result.status).toBe('string');
+    jest.spyOn(fs, 'writeFileSync').mockImplementation(() => {
+      throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+    });
+    const result = diskHealth.checkDiskHealth(directory);
+    expect(result).toMatchObject({ healthy: false, status: 'DEGRADED', error: 'ENOSPC' });
+    expect(fs.readdirSync(directory)).toEqual([]);
   });
 
   it('should return safeWriteFile function that handles errors', () => {
-    const result = diskHealth.safeWriteFile('/tmp/test-xyz.json', { test: true });
-    
-    // Should always succeed on healthy disk
-    expect(result.success).toBe(true);
-    expect(typeof result.written).toBe('boolean');
+    const target = path.join(directory, 'state.json');
+    const result = diskHealth.safeWriteFile(target, { test: true });
+    expect(result).toEqual({ success: true, written: true });
+    expect(JSON.parse(fs.readFileSync(target, 'utf8'))).toEqual({ test: true });
   });
 
-  it('should return error for missing files (not existing paths)', () => {
-    const path = '/nonexistent/path/xyz.json';
-    
-    try {
-      // This should succeed because safeWriteFile creates directories automatically
-      diskHealth.safeWriteFile(path, { test: true });
-      
-      expect(true).toBe(true);  // We reached here without exception
-    } catch (error) {
-      expect(error.message).toContain('ENOENT');
-    }
+  it('should create a missing parent directory', () => {
+    const target = path.join(directory, 'missing', 'state.json');
+    expect(diskHealth.safeWriteFile(target, { test: true })).toEqual({ success: true, written: true });
+    expect(JSON.parse(fs.readFileSync(target, 'utf8'))).toEqual({ test: true });
   });
 
   it('should clean up temp files on success', () => {
-    const testPath = '/tmp/test-safewrite-' + Math.random() + '.json';
-    
-    try {
-      diskHealth.safeWriteFile(testPath, { timestamp: Date.now() });
-      
-      // Clean up
-      try {
-        fs.unlinkSync(testPath);
-      } catch {}
-    } catch (error) {
-      expect(error.message).toContain('EACCES');
-    }
+    const target = path.join(directory, 'state.json');
+    expect(diskHealth.safeWriteFile(target, { timestamp: 123 })).toEqual({ success: true, written: true });
+    expect(fs.readdirSync(directory)).toEqual(['state.json']);
   });
 
   it('should accept JSON-serializable data', () => {
@@ -68,15 +70,10 @@ describe('Disk Write Health Check', () => {
       timestamp: Date.now()
     };
     
-    const result = diskHealth.safeWriteFile('/tmp/test-data.json', testData);
-    
-    expect(result.success).toBe(true);
-    expect(typeof result.written).toBe('boolean');
-    
-    // Clean up
-    try {
-      fs.unlinkSync('/tmp/test-data.json');
-    } catch {}
+    const target = path.join(directory, 'data.json');
+    const result = diskHealth.safeWriteFile(target, testData);
+    expect(result).toEqual({ success: true, written: true });
+    expect(JSON.parse(fs.readFileSync(target, 'utf8'))).toEqual(testData);
   });
 
   it('should handle game state path from environment variable', () => {
@@ -94,25 +91,15 @@ describe('Disk Write Health Check', () => {
   });
 
   it('should create parent directories if missing', () => {
-    const nestedPath = '/tmp/nested/test/path-' + Math.random() + '.json';
-    
-    diskHealth.safeWriteFile(nestedPath, { test: true });
-    
-    // Verify file was created
-    try {
-      expect(fs.existsSync(nestedPath)).toBe(true);
-    } catch {}
+    const nestedPath = path.join(directory, 'nested', 'test', 'state.json');
+    expect(diskHealth.safeWriteFile(nestedPath, { test: true })).toEqual({ success: true, written: true });
+    expect(JSON.parse(fs.readFileSync(nestedPath, 'utf8'))).toEqual({ test: true });
   });
 
   it('should respect write mode for security', () => {
-    const testPath = '/tmp/test-permissions-' + Math.random() + '.json';
-    
-    diskHealth.safeWriteFile(testPath, { test: true });
-    
-    try {
-      const stats = fs.statSync(testPath);
-      expect(stats.mode & 0o777).toBe(0o600);
-    } catch {}
+    const testPath = path.join(directory, 'permissions.json');
+    expect(diskHealth.safeWriteFile(testPath, { test: true })).toEqual({ success: true, written: true });
+    expect(fs.statSync(testPath).mode & 0o777).toBe(0o600);
   });
 
   it('should be importable without errors', () => {
