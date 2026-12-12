@@ -1127,6 +1127,10 @@ app.post('/api/actions/end-turn', (req, res) => {
     return res.status(500).json({ error: 'No game state available - initialize game first' });
   }
   
+  if (![gs.turn, gs.day].every(value => Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER)) {
+    return res.status(400).json({ error: 'Invalid turn or day in game state' });
+  }
+
   // Probe the same filesystem as the configured save, without a shared fixed path.
   const health = require('./src/disk-health').checkDiskHealth(path.dirname(STATE_FILE));
   if (!health.healthy) {

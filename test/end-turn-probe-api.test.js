@@ -25,8 +25,9 @@ function request(method, route) {
   });
 }
 
-async function start(failProbe) {
+async function start(failProbe, initialState) {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'end-turn-api-'));
+  if (initialState) fs.writeFileSync(path.join(directory, 'state.json'), JSON.stringify(initialState));
   const shim = path.join(directory, 'fs-shim.js');
   fs.writeFileSync(shim, `
     const fs = require('fs');
@@ -92,6 +93,26 @@ test('end turn uses the destination filesystem, not the forbidden fixed probe', 
   const saved = JSON.parse(fs.readFileSync(path.join(directory, 'state.json'), 'utf8'));
   expect(saved).toMatchObject({ turn: before.turn + 1, day: before.day + 1, gameState: 'combat' });
   expect(fs.readdirSync(directory).filter(name => name.startsWith('.qwenrisk-health-'))).toEqual([]);
+}, 15000);
+
+test.each([
+  [{ turn: '3', day: 1 }, 'string turn'],
+  [{ turn: -1, day: 1 }, 'negative turn'],
+  [{ turn: 1.5, day: 1 }, 'fractional turn'],
+  [{ turn: Number.MAX_SAFE_INTEGER, day: 1 }, 'overflow turn'],
+  [{ turn: 1, day: null }, 'null day'],
+  [{ turn: 1, day: Number.MAX_SAFE_INTEGER }, 'overflow day']
+])('end turn rejects invalid persisted counters: %s (%s)', async (counters) => {
+  await start(false, { ...counters, gameState: 'idle', players: [], provinces: {} });
+  const file = path.join(directory, 'state.json');
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(file, 'utf8');
+  const result = await request('POST', '/api/actions/end-turn');
+  expect(result.status).toBe(400);
+  expect(result.data).toEqual({ error: 'Invalid turn or day in game state' });
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(file, 'utf8')).toBe(savedBefore);
+  expect(fs.existsSync(path.join(directory, 'probe-marker'))).toBe(false);
 }, 15000);
 
 test('failed destination probe rejects end turn without mutating state or save', async () => {
