@@ -188,6 +188,7 @@ test('supplied invalid credentials cannot fall back to anonymous mutations', asy
     ['/api/actions/attack', { attackerProvinceId: 'SWE', defenderProvinceId: 'GBR' }],
     ['/api/actions/unit-deploy', { provinceId: 'SWE', unitType: 'INFANTRY', count: 2 }],
     ['/api/actions/research', { provinceId: 'SWE', targetUnit: 'INFANTRY' }],
+    ['/api/actions/resource', { provinceId: 'SWE' }],
     ['/api/actions/naval-spawn', { provinceId: 'SWE', unitType: 'corvette' }],
     ['/api/actions/end-turn', {}]
   ]) {
@@ -218,6 +219,8 @@ test('valid session tokens reach ownership checks and conflicting credentials ar
   expect(header.status).toBe(403);
   const field = await request('POST', '/api/actions/recruit', JSON.stringify({ ...body, sessionId: token }));
   expect(field.status).toBe(403);
+  const foreignResource = await request('POST', '/api/actions/resource', JSON.stringify({ ...body, sessionId: token }));
+  expect(foreignResource.status).toBe(403);
   const both = await request('POST', '/api/actions/recruit', JSON.stringify({ ...body, sessionId: token }), { Authorization: `Bearer ${token}` });
   expect(both.status).toBe(403);
   const conflict = await request('POST', '/api/actions/recruit', JSON.stringify({ ...body, sessionId: token }), { Authorization: 'Bearer another-token' });

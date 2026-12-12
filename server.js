@@ -693,6 +693,12 @@ app.post('/api/actions/resource', (req, res) => {
     return res.status(400).json({ error: 'Invalid province' });
   }
   
+  const actionSession = optionalActionSession(req);
+  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
+  if (actionSession.playerId && !isOwnedByPlayer(gameState.provinces[provinceId].ownerId, actionSession.playerId)) {
+    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
+  }
+
   // Must be combat phase to collect resources
   if (gameState.gameState !== 'combat') {
     return res.status(400).json({ 
