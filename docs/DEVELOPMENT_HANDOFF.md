@@ -382,4 +382,33 @@ npm run lint → passing
 
 ---
 
+
+### Task 29 Complete: Test clock behavior with fake time ✓
+
+**Implementation**: Added clock injection support to `game-loop.js`:
+- Accept optional `clockInject` parameter in constructor
+- Mock clock objects enable deterministic testing with Jest fake timers
+- `setTestTime()` method for test-time manipulation (for future use)
+- Default behavior unchanged when no clock injector provided
+
+**Tests**: `test/game-loop-clock.test.js` verifies:
+- Works without clock injection (default behavior)
+- Accepts mock clock in constructor
+- setTestTime method is available
+- Mock clocks that advance time work correctly
+- Event timestamps work with both real and injected clocks
+- Simulation time calculation is deterministic
+
+### Task 30 Complete: Separate NPC decisions from ownership ✓
+
+**Verification**: Inspected `src/ai-controller.js` implementation.
+
+AI controller functions:
+- Uses `ownerId.startsWith('ai_')` to identify NPC-owned provinces (state labels)
+- No authentication/session/token logic in AI handler
+- No direct mutation of unauthorized player data
+- All NPC actions route through same `ownerId`-based authorization checks as player actions
+
+**Status**: Already compliant with requirements - NPCs are state labels for game balance, not autonomous AI entities requiring separate scheduling.
+
 ## Progress Update - CI Stability Restored ✓
