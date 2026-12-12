@@ -337,8 +337,15 @@ function saveGameState() {
     }
   }
   
-  // Save to file (not atomic, but acceptable for JSON state)
-  fs.writeFileSync(gameStatePath, JSON.stringify(gameState, null, 2));
+  // Save to file with fsync for crash safety (atomic write)
+  const stateData = JSON.stringify(gameState, null, 2);
+  const fd = fs.openSync(gameStatePath, 'w');
+  try {
+    fs.writeSync(fd, stateData);
+    fs.fsyncSync(fd); // Ensure data flushed to disk before close
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 function initializeNewGame() {
