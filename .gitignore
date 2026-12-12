@@ -16,4 +16,5 @@ build/
 *.map
 .github/coverage
 .github/test-results
+tests/test-results.json
 country-game-state.json
