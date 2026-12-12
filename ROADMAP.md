@@ -14,6 +14,7 @@
 - Move 3D-rendered units between provinces, attack units, and claim empty enemy provinces by occupying them.
 - Add cities, production, research points and manpower, improved through buildings.
 - Add multiplayer and game-session migration when those are explicitly designed.
+- Implement the server-authoritative semi-real-time clock and military capabilities in the dependency order in the [military implementation plan](docs/semi-real-time-military-plan.md), while preserving existing saves and gameplay until tested migration is approved.
 
 ## Verification and delivery
 
