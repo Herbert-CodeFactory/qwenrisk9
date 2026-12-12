@@ -573,6 +573,13 @@ app.post('/api/start-game', (req, res) => {
   res.status(410).json({ error: 'Legacy game setup is unavailable; choose a country via /api/join.' });
 });
 
+function isOwnedByPlayer(ownerId, playerId) {
+  if (typeof ownerId !== 'string' || typeof playerId !== 'string') return false;
+  const baseOwner = ownerId.split('|')[0];
+  // Current joins prefix the already-prefixed session ID; older saves may not.
+  return baseOwner === playerId || baseOwner === `p_${playerId}`;
+}
+
 function optionalActionSession(req) {
   const hasBodyToken = Object.prototype.hasOwnProperty.call(req.body, 'sessionId');
   const hasHeader = Object.prototype.hasOwnProperty.call(req.headers, 'authorization');
@@ -653,11 +660,7 @@ app.post('/api/actions/recruit', (req, res) => {
   if (targetProv && targetProv.troops !== undefined) {
     // If playerId is set from session validation, verify province belongs to that player
     if (playerId) {
-      const ownerIdPrefix = typeof targetProv.ownerId === 'string' 
-        ? targetProv.ownerId.split('|')[0] 
-        : '';
-      
-      if (!ownerIdPrefix.startsWith(playerId)) {
+      if (!isOwnedByPlayer(targetProv.ownerId, playerId)) {
         return res.status(403).json({ error: "Cannot perform action on another player's territory" });
       }
     }
@@ -1072,9 +1075,7 @@ app.post('/api/actions/attack', (req, res) => {
       return res.status(403).json({ error: 'Cannot attack from unowned territory' });
     }
     
-    // Extract playerId from ownerId format (p_uuid|units...)
-    const actualPlayerId = attackerProv.ownerId.split('|')[0] || '';
-    if (!actualPlayerId.startsWith(playerId)) {
+    if (!isOwnedByPlayer(attackerProv.ownerId, playerId)) {
       return res.status(403).json({ error: 'Cannot attack from another player\'s territory' });
     }
   }

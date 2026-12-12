@@ -43,7 +43,7 @@ beforeEach(async () => {
       ESP: { provinceId: 'ESP', ownerId: 'p_owner', troops: Number.MAX_SAFE_INTEGER, neighbors: [] },
       ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] },
       PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] },
-      JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] },
+      JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       BGR: { provinceId: 'BGR', ownerId: 'p_empty', troops: 0, neighbors: ['ROU'] },
       ROU: { provinceId: 'ROU', ownerId: 'p_other', troops: 5, neighbors: ['BGR'] }
     } }));
@@ -168,6 +168,22 @@ test('valid session tokens reach ownership checks and conflicting credentials ar
   expect(conflict.status).toBe(401);
   expect((await request('GET', '/api/game')).data).toEqual(before);
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
+test('a newly joined player can recruit and attack from their own province', async () => {
+  const joined = await request('POST', '/api/join', JSON.stringify({ name: 'Tester', country: 'JPN' }));
+  expect(joined.status).toBe(200);
+  const token = joined.data.sessionId;
+  const recruit = await request('POST', '/api/actions/recruit', JSON.stringify({ provinceId: 'JPN' }), { Authorization: `Bearer ${token}` });
+  expect(recruit.status).toBe(200);
+  expect(recruit.data.troops).toBe(3);
+  const deploy = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId: 'JPN', unitType: 'INFANTRY', count: 10 }));
+  expect(deploy.status).toBe(200);
+  const attack = await request('POST', '/api/actions/attack', JSON.stringify({ attackerProvinceId: 'JPN', defenderProvinceId: 'BGR' }), { Authorization: `Bearer ${token}` });
+  expect(attack.status).toBe(200);
+  expect(attack.data).toMatchObject({ winner: 'JPN', conquered: true });
+  const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  expect(saved.provinces.BGR.ownerId.split('|')[0]).toBe(joined.data.player.ownerId);
 });
 
 test('recruitment rejects inherited and malformed province keys without mutation', async () => {
