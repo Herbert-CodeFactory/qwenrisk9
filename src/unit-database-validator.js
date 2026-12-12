@@ -89,7 +89,7 @@ function parseDatabase(filePath) {
       }
     } else {
       // Not in a unit block - look for unit name
-      const unitNameMatch = line.match(/^([A-Z][A-Z\s\-]+\w+)\s*-?$/);
+      const unitNameMatch = line.match(/^([A-Z][A-Z\s-]+\w+)\s*-?$/);
       if (unitNameMatch) {
         currentBlock = { 
           name: unitNameMatch[1].trim(), 
@@ -108,6 +108,9 @@ function parseDatabase(filePath) {
 
 function validateUnits(units) {
   const errors = [];
+  if (Object.keys(units).length === 0) {
+    errors.push('Unit database contains no units');
+  }
   
   for (const [name, unit] of Object.entries(units)) {
     if (!unit.class || unit.class === 'Unknown') {
@@ -144,13 +147,18 @@ function main() {
       units[name].originalHP = unit.hp || 0;
     }
     
+    const validationResult = validateUnits(units);
+    if (!validationResult.valid) {
+      console.error('Unit database validation failed; export was not written.');
+      console.error(validationResult.errors.join('\n'));
+      process.exitCode = 1;
+      return;
+    }
+
     const jsonExport = JSON.stringify(units, null, 2);
     fs.writeFileSync('unit-definitions.json', jsonExport);
     
     console.log(`\nValidated ${Object.keys(units).length} units exported to: unit-definitions.json`);
-    
-    // Validate results
-    const validationResult = validateUnits(units);
     
     console.log('\nUnit Database Validation Report');
     console.log('================================');
@@ -170,7 +178,7 @@ function main() {
   }
 }
 
-main();
+if (require.main === module) main();
 
 // Export functions for testing
 module.exports = {
