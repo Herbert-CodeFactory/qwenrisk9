@@ -524,62 +524,52 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
  * Get research level for a province owner
  * Parses ownerId to extract research level if present
  */
-function getProvinceResearchLevel(provinceId) {
-  const province = getGameState().provinces[provinceId];
-  if (!province) return 0;
-  
-  const ownerId = province.ownerId || '';
-  const parts = ownerId.split('|');
-  
-  // Research level is in format: playerX|research:N
-  for (let i = 1; i < parts.length; i++) {
-    const part = parts[i];
-    if (part.startsWith('research:')) {
-      return parseInt(part.replace('research:', '')) || 0;
+function getResearchField(provinceId) {
+  const provinces = getGameState().provinces;
+  if (!provinces || typeof provinceId !== 'string' ||
+      !Object.prototype.hasOwnProperty.call(provinces, provinceId)) return null;
+  const province = provinces[provinceId];
+  if (!province || typeof province !== 'object') return null;
+  const ownerId = province.ownerId === null || province.ownerId === undefined ? '' : province.ownerId;
+  if (typeof ownerId !== 'string') return null;
+  const sections = ownerId.split('|');
+  let match = null;
+  for (let sectionIndex = 1; sectionIndex < sections.length; sectionIndex++) {
+    const entries = sections[sectionIndex].split(',');
+    for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+      const entry = entries[entryIndex];
+      const separator = entry.indexOf(':');
+      const name = separator < 0 ? entry : entry.slice(0, separator);
+      if (name !== 'research') continue;
+      const value = separator < 0 ? '' : entry.slice(separator + 1);
+      const level = Number(value);
+      if (match || !/^\d+$/.test(value) || !Number.isSafeInteger(level)) return null;
+      match = { sectionIndex, entryIndex, entries, level };
     }
   }
-  
-  // Default research level is 1
-  return 1;
+  return { province, sections, match, level: match ? match.level : 1 };
+}
+
+function getProvinceResearchLevel(provinceId) {
+  const research = getResearchField(provinceId);
+  return research ? research.level : 0;
 }
 
 /**
  * Add research points to a province owner
  */
 function addProvinceResearch(provinceId, amount) {
-  const province = getGameState().provinces[provinceId];
-  if (!province) return false;
-  
-  let currentLevel = getProvinceResearchLevel(provinceId);
-  
-  // Don't exceed max research level
-  const maxLevel = module.exports.maxGlobalResearch || 15;
-  if (currentLevel + amount >= maxLevel) {
-    currentLevel = maxLevel;
+  const research = getResearchField(provinceId);
+  if (!research || !Number.isSafeInteger(amount) || amount < 0) return false;
+
+  const currentLevel = Math.min(research.level + amount, module.exports.maxGlobalResearch || 15);
+  if (research.match) {
+    research.match.entries[research.match.entryIndex] = `research:${currentLevel}`;
+    research.sections[research.match.sectionIndex] = research.match.entries.join(',');
   } else {
-    currentLevel += amount;
+    research.sections.push(`research:${currentLevel}`);
   }
-  
-  // Update ownerId with new research level
-  const parts = (province.ownerId || '').split('|');
-  let baseOwner = parts[0] || '';
-  let unitData = parts.slice(1).join('|') || '';
-  
-  // Check if research field exists, update or create it
-  const researchIndex = parts.findIndex(p => p.startsWith('research:'));
-  if (researchIndex >= 0) {
-    // Update existing research field
-    parts[researchIndex] = `research:${currentLevel}`;
-  } else {
-    // Add new research field after unit data
-    if (parts.length > 0 && !parts[parts.length - 1].startsWith('research:')) {
-      parts.push(`research:${currentLevel}`);
-    } else {
-      parts.push(`research:${currentLevel}`);
-    }
-  }
-  
-  province.ownerId = [baseOwner, ...parts.filter(p => p)].join('|');
+  research.province.ownerId = research.sections.join('|');
   
   return currentLevel;
 }
