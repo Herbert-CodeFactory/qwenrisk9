@@ -4,6 +4,8 @@ This is the working checklist for the next agent. Work in order where dependenci
 
 ## Current verification warning
 
+Do not run the full suite until its fixed-path tests are isolated: `test/disk-health.test.js` writes under `/tmp` and `/nonexistent`, and `test/end-turn-safety.test.js` writes under `/tmp` and attempts `/root/unwritable-test.json`. Previous reports calling the entire suite isolated overlooked these paths. The `disk-health.js` helper now probes a unique temporary directory on the destination filesystem, but it is not the server's persistence implementation; its temporary-write collision and crash-safety properties remain unverified.
+
 Prior completion reports for Tasks 31 and 33–35 are not reliable. The unit database validator reported INVALID and 35 parsed entries during the isolated suite; a passing test does not verify all 43 definitions. The geography, ground-movement and capture modules are not referenced by the application; they are prototypes, not verified gameplay. Ground movement uses a permissive placeholder adjacency check, not the map, and does not implement formation speed. Capture's hard-coded types differ from the six named in `docs/military-unit-database.txt`; its defender and simultaneous-arrival handling require redesign and regression tests. Do not integrate these modules or mark these tasks complete until their requirements are met. Earlier claims that CI passed must be verified against the actual commit runs.
 
 The capture module's unused Jest import was removed after reproducing that a normal Node process could not load it; `test/capture-runtime.test.js` guards that narrow runtime defect. This does not establish capture correctness.

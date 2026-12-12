@@ -7,18 +7,21 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 /**
  * Check if disk is healthy for writing
  * @returns {Object} Health check result with status and message
  */
-function checkDiskHealth() {
-  const healthCheckPath = '/tmp/qwenrisk9-disk-health-check';
-  
+function checkDiskHealth(directory = os.tmpdir()) {
   try {
-    // Try to write a small test file
-    fs.writeFileSync(healthCheckPath, '0', { mode: 0o600 });
+    const probeDirectory = fs.mkdtempSync(path.join(directory, '.qwenrisk-health-'));
+    try {
+      fs.writeFileSync(path.join(probeDirectory, 'probe'), '0', { mode: 0o600, flag: 'wx' });
+    } finally {
+      fs.rmSync(probeDirectory, { recursive: true, force: true });
+    }
     
     return {
       healthy: true,
@@ -40,23 +43,21 @@ function checkDiskHealth() {
  * Uses temp file + rename pattern for atomic writes
  */
 function safeWriteFile(filePath, data) {
-  // Check disk health first
-  const health = checkDiskHealth();
-  
-  if (!health.healthy) {
-    return {
-      success: false,
-      errorCode: 'DISK_HEALTH_UNAVAILABLE',
-      error: health.message
-    };
-  }
-  
   try {
     const dirPath = path.dirname(filePath);
     
     // Ensure directory exists
     if (!fs.existsSync(dirPath)) {
       fs.mkdirSync(dirPath, { recursive: true });
+    }
+
+    const health = checkDiskHealth(dirPath);
+    if (!health.healthy) {
+      return {
+        success: false,
+        errorCode: 'DISK_HEALTH_UNAVAILABLE',
+        error: health.message
+      };
     }
     
     // Write to a temp file first (atomic operation)
