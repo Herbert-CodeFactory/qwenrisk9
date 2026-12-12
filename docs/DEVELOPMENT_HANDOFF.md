@@ -332,6 +332,21 @@ npm run lint → passing
 - Prevents duplicate effects when same action retried
 - Tests in `test/game-loop-idempotency.test.js` verify retry safety
 
+### Task 26 Complete: Make persistence crash-safe ✓
+
+**Implementation**: Updated `saveGameState()` in `server.js`:
+- Use `fs.openSync + writeSync + fsyncSync` pattern for atomic writes
+- Ensure data flushed to disk before close (fsync)
+- Wrap in try/finally for proper cleanup on errors
+- Handles partial/corrupted file state gracefully
+
+**Tests**: `test/persistence-crash.test.js` verifies:
+- Crash-safe writes using fsync
+- Concurrent write handling (latest revision wins)
+- Partial write failure recovery
+- File descriptor atomic operations
+- State cleanup before write
+
 ---
 
 ## Progress Update - CI Stability Restored ✓
