@@ -688,7 +688,8 @@ app.post('/api/actions/recruit', (req, res) => {
 app.post('/api/actions/resource', (req, res) => {
   const { provinceId } = req.body;
   
-  if (!provinceId || !provIndex[provinceId]) {
+  if (typeof provinceId !== 'string' || !provinceId ||
+      !Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId) || !gameState.provinces[provinceId]) {
     return res.status(400).json({ error: 'Invalid province' });
   }
   

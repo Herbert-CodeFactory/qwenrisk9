@@ -127,6 +127,18 @@ test('research rejects inherited and malformed province identifiers without muta
   }
 });
 
+test('resource collection rejects unknown and inherited province keys without mutating state', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const provinceId of ['__proto__', 'constructor', 'missing', ['SWE']]) {
+    const result = await request('POST', '/api/actions/resource', JSON.stringify({ provinceId }));
+    expect(result.status).toBe(400);
+    expect(result.data).toEqual({ error: 'Invalid province' });
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
+});
+
 test('attack rejects malformed troop counts on either side without mutation', async () => {
   const before = (await request('GET', '/api/game')).data;
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
