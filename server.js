@@ -1147,7 +1147,6 @@ app.post('/api/actions/attack', (req, res) => {
 });
 
 app.post('/api/actions/end-turn', (req, res) => {
-  // Ensure we use global.gameStateObj for consistency with recruit endpoint
   const gs = global.gameStateObj;
   
   if (!gs || !gs.provinces) {
@@ -1155,10 +1154,39 @@ app.post('/api/actions/end-turn', (req, res) => {
     return res.status(500).json({ error: 'No game state available - initialize game first' });
   }
   
+  // Safety check 1: Verify save function is working (basic health check)
+  let willSave = true;
+  try {
+    // Test write path with a dummy value
+    const testFile = '/tmp/qwenrisk-endturn-healthcheck.json';
+    const testFd = fs.openSync(testFile, 'w');
+    fs.writeSync(testFd, '{"health": true}');
+    fs.fsyncSync(testFd);
+    fs.closeSync(testFd);
+    fs.unlinkSync(testFile); // Clean up test file
+  } catch (err) {
+    console.log('[endTurn] WARNING: Cannot write state - rejecting end turn:', err.message);
+    willSave = false;
+  }
+  
+  if (!willSave) {
+    return res.status(503).json({ 
+      error: 'Service unavailable',
+      reason: 'Cannot persist state right now - try again later'
+    });
+  }
+  
+  // Safety check 2: Check game loop is not in an invalid state
+  if (global.gameLoopManager && global.gameLoopManager.isPaused() === true) {
+    console.log('[endTurn] WARNING: Game loop paused, but proceeding anyway');
+  }
+  
   // Advance turn counter and phase
   gs.turn++;
   gs.day++;
   gs.gameState = 'combat';
+  
+  // Persist to disk (already has crash-safe implementation from Task 26)
   saveGameState();
   
   return res.json({
