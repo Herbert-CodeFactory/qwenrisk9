@@ -10,6 +10,10 @@ button:disabled { opacity: .48; }
 .container { max-width: none; padding: 0; margin: 0; }
 #gameContent { height: 100dvh; }
 .command-bar { height: var(--bar-height); padding: 0 24px; display: flex; align-items: center; gap: 20px; background: #101e1e; border-bottom: 1px solid #52645b; position: relative; z-index: 3; }
+.command-flag { position: absolute; left: 0; top: 0; width: 76px; height: 66px; overflow: hidden; pointer-events: none; }
+.command-flag[hidden] { display: none; }
+.command-flag img { position: absolute; width: 110px; height: 66px; left: -34px; top: 0; object-fit: cover; box-shadow: 0 0 14px #0008; }
+.has-country-flag .brand { margin-left: 64px; }
 .brand { color: var(--gold); font-weight: 750; letter-spacing: .18em; font-size: .9rem; white-space: nowrap; }
 .command-identity { border-left: 1px solid var(--line); padding-left: 20px; min-width: 150px; }
 .command-identity strong, .command-identity small { display: block; }
@@ -76,6 +80,9 @@ button:disabled { opacity: .48; }
   .command-bar { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 52px 51px; padding: 0 12px; gap: 0; }
   .brand { display: none; }
   .command-identity { min-width: 0; border-left: 0; padding-left: 0; }
+  .command-flag { height: 52px; }
+  .command-flag img { height: 52px; }
+  .has-country-flag .command-identity { padding-left: 76px; }
   .command-identity strong { font-size: .8rem; }
   .command-nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; margin-left: 0; gap: 1px; }
   .command-nav button { min-height: 42px; padding: 8px 6px; font-size: .7rem; }

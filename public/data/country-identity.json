@@ -1,0 +1,970 @@
+{
+  "ABW": {
+    "color": "#9c6e6e",
+    "flag": "aw"
+  },
+  "AFG": {
+    "color": "#6f7fa7",
+    "flag": "af"
+  },
+  "AGO": {
+    "color": "#96b26f",
+    "flag": "ao"
+  },
+  "AIA": {
+    "color": "#be6db4",
+    "flag": "ai"
+  },
+  "ALB": {
+    "color": "#529c8f",
+    "flag": "al"
+  },
+  "ALD": {
+    "color": "#a79177",
+    "flag": "ax"
+  },
+  "AND": {
+    "color": "#8677b2",
+    "flag": "ad"
+  },
+  "ARE": {
+    "color": "#79be76",
+    "flag": "ae"
+  },
+  "ARG": {
+    "color": "#9c5970",
+    "flag": "ar"
+  },
+  "ARM": {
+    "color": "#598aa7",
+    "flag": "am"
+  },
+  "ASM": {
+    "color": "#aeb27f",
+    "flag": "as"
+  },
+  "ATA": {
+    "color": "#b17ebe",
+    "flag": "aq"
+  },
+  "ATC": {
+    "color": "#609c7e",
+    "flag": "au"
+  },
+  "ATF": {
+    "color": "#a76f60",
+    "flag": "tf"
+  },
+  "ATG": {
+    "color": "#5f66b2",
+    "flag": "ag"
+  },
+  "AUS": {
+    "color": "#ba9b6b",
+    "flag": "au"
+  },
+  "AUT": {
+    "color": "#9c678a",
+    "flag": "at"
+  },
+  "AZE": {
+    "color": "#68a5a7",
+    "flag": "az"
+  },
+  "BDI": {
+    "color": "#b29f67",
+    "flag": "bi"
+  },
+  "BEL": {
+    "color": "#8d65be",
+    "flag": "be"
+  },
+  "BEN": {
+    "color": "#6e9c76",
+    "flag": "bj"
+  },
+  "BFA": {
+    "color": "#a76f76",
+    "flag": "bf"
+  },
+  "BGD": {
+    "color": "#6f8bb2",
+    "flag": "bd"
+  },
+  "BGR": {
+    "color": "#a7be6d",
+    "flag": "bg"
+  },
+  "BHR": {
+    "color": "#9b529c",
+    "flag": "bh"
+  },
+  "BHS": {
+    "color": "#77a799",
+    "flag": "bs"
+  },
+  "BIH": {
+    "color": "#b28f77",
+    "flag": "ba"
+  },
+  "BLM": {
+    "color": "#7f76be",
+    "flag": "bl"
+  },
+  "BLR": {
+    "color": "#659c59",
+    "flag": "by"
+  },
+  "BLZ": {
+    "color": "#a7597d",
+    "flag": "bz"
+  },
+  "BMU": {
+    "color": "#7fa6b2",
+    "flag": "bm"
+  },
+  "BOL": {
+    "color": "#bebb7e",
+    "flag": "bo"
+  },
+  "BRA": {
+    "color": "#78a779",
+    "flag": "br"
+  },
+  "BRB": {
+    "color": "#60a77a",
+    "flag": "bb"
+  },
+  "BRN": {
+    "color": "#b2655f",
+    "flag": "bn"
+  },
+  "BTN": {
+    "color": "#8793be",
+    "flag": "bt"
+  },
+  "BWA": {
+    "color": "#829c67",
+    "flag": "bw"
+  },
+  "CAF": {
+    "color": "#a7689a",
+    "flag": "cf"
+  },
+  "CAN": {
+    "color": "#bb7771",
+    "flag": "ca"
+  },
+  "CHE": {
+    "color": "#be9c65",
+    "flag": "ch"
+  },
+  "CHL": {
+    "color": "#7d6e9c",
+    "flag": "cl"
+  },
+  "CHN": {
+    "color": "#c67a72",
+    "flag": "cn"
+  },
+  "CIV": {
+    "color": "#b26f80",
+    "flag": "ci"
+  },
+  "CMR": {
+    "color": "#6d99be",
+    "flag": "cm"
+  },
+  "COD": {
+    "color": "#909c52",
+    "flag": "cd"
+  },
+  "COG": {
+    "color": "#a177a7",
+    "flag": "cg"
+  },
+  "COK": {
+    "color": "#77b299",
+    "flag": "ck"
+  },
+  "COL": {
+    "color": "#be8a76",
+    "flag": "co"
+  },
+  "COM": {
+    "color": "#595a9c",
+    "flag": "km"
+  },
+  "CPV": {
+    "color": "#70a759",
+    "flag": "cv"
+  },
+  "CRI": {
+    "color": "#b27f9d",
+    "flag": "cr"
+  },
+  "CUB": {
+    "color": "#7eb6be",
+    "flag": "cu"
+  },
+  "CUW": {
+    "color": "#9c9160",
+    "flag": "cw"
+  },
+  "CYM": {
+    "color": "#8660a7",
+    "flag": "ky"
+  },
+  "CYN": {
+    "color": "#5fb273",
+    "flag": "cyn"
+  },
+  "CYP": {
+    "color": "#be878a",
+    "flag": "cy"
+  },
+  "CZE": {
+    "color": "#67799c",
+    "flag": "cz"
+  },
+  "DEU": {
+    "color": "#b69667",
+    "flag": "de"
+  },
+  "DJI": {
+    "color": "#b267ad",
+    "flag": "dj"
+  },
+  "DMA": {
+    "color": "#65beab",
+    "flag": "dm"
+  },
+  "DNK": {
+    "color": "#c15e6a",
+    "flag": "dk"
+  },
+  "DOM": {
+    "color": "#7a6fa7",
+    "flag": "do"
+  },
+  "DZA": {
+    "color": "#75b26f",
+    "flag": "dz"
+  },
+  "ECU": {
+    "color": "#be6d8c",
+    "flag": "ec"
+  },
+  "EGY": {
+    "color": "#52849c",
+    "flag": "eg"
+  },
+  "ERI": {
+    "color": "#a5a777",
+    "flag": "er"
+  },
+  "ESP": {
+    "color": "#a377b2",
+    "flag": "es"
+  },
+  "EST": {
+    "color": "#76be96",
+    "flag": "ee"
+  },
+  "ETH": {
+    "color": "#9c6459",
+    "flag": "et"
+  },
+  "FIN": {
+    "color": "#79a8c9",
+    "flag": "fi"
+  },
+  "FJI": {
+    "color": "#95b27f",
+    "flag": "fj"
+  },
+  "FLK": {
+    "color": "#be7eac",
+    "flag": "fk"
+  },
+  "FRA": {
+    "color": "#758dc4",
+    "flag": "fr"
+  },
+  "FRO": {
+    "color": "#a79260",
+    "flag": "fo"
+  },
+  "FSM": {
+    "color": "#815fb2",
+    "flag": "fm"
+  },
+  "GAB": {
+    "color": "#87be8d",
+    "flag": "ga"
+  },
+  "GBR": {
+    "color": "#af7693",
+    "flag": "gb"
+  },
+  "GEO": {
+    "color": "#6885a7",
+    "flag": "ge"
+  },
+  "GGY": {
+    "color": "#a0b267",
+    "flag": "gg"
+  },
+  "GHA": {
+    "color": "#b965be",
+    "flag": "gh"
+  },
+  "GIN": {
+    "color": "#6e9c8c",
+    "flag": "gn"
+  },
+  "GMB": {
+    "color": "#a7836f",
+    "flag": "gm"
+  },
+  "GNB": {
+    "color": "#746fb2",
+    "flag": "gw"
+  },
+  "GNQ": {
+    "color": "#7fbe6d",
+    "flag": "gq"
+  },
+  "GRC": {
+    "color": "#9c5278",
+    "flag": "gr"
+  },
+  "GRD": {
+    "color": "#779da7",
+    "flag": "gd"
+  },
+  "GRL": {
+    "color": "#b2ad77",
+    "flag": "gl"
+  },
+  "GTM": {
+    "color": "#a276be",
+    "flag": "gt"
+  },
+  "GUM": {
+    "color": "#599c6f",
+    "flag": "gu"
+  },
+  "GUY": {
+    "color": "#a75b59",
+    "flag": "gy"
+  },
+  "HKG": {
+    "color": "#7f8cb2",
+    "flag": "hk"
+  },
+  "HMD": {
+    "color": "#a2be7e",
+    "flag": "hm"
+  },
+  "HND": {
+    "color": "#9c6092",
+    "flag": "hn"
+  },
+  "HRV": {
+    "color": "#60a79d",
+    "flag": "hr"
+  },
+  "HTI": {
+    "color": "#b28f5f",
+    "flag": "ht"
+  },
+  "HUN": {
+    "color": "#9687be",
+    "flag": "hu"
+  },
+  "IDN": {
+    "color": "#689c67",
+    "flag": "id"
+  },
+  "IMN": {
+    "color": "#a7687b",
+    "flag": "im"
+  },
+  "IND": {
+    "color": "#c99762",
+    "flag": "in"
+  },
+  "IOA": {
+    "color": "#b4be65",
+    "flag": "au"
+  },
+  "IOT": {
+    "color": "#936e9c",
+    "flag": "io"
+  },
+  "IRL": {
+    "color": "#6fa78d",
+    "flag": "ie"
+  },
+  "IRN": {
+    "color": "#b27f6f",
+    "flag": "ir"
+  },
+  "IRQ": {
+    "color": "#6d72be",
+    "flag": "iq"
+  },
+  "ISL": {
+    "color": "#627cad",
+    "flag": "is"
+  },
+  "ISR": {
+    "color": "#a77796",
+    "flag": "il"
+  },
+  "ITA": {
+    "color": "#77aeb2",
+    "flag": "it"
+  },
+  "JAM": {
+    "color": "#beae76",
+    "flag": "jm"
+  },
+  "JEY": {
+    "color": "#7a599c",
+    "flag": "je"
+  },
+  "JOR": {
+    "color": "#59a768",
+    "flag": "jo"
+  },
+  "JPN": {
+    "color": "#d5a5a0",
+    "flag": "jp"
+  },
+  "KAS": {
+    "color": "#7e97be",
+    "flag": null
+  },
+  "KAZ": {
+    "color": "#899c60",
+    "flag": "kz"
+  },
+  "KEN": {
+    "color": "#a760a5",
+    "flag": "ke"
+  },
+  "KGZ": {
+    "color": "#5fb29c",
+    "flag": "kg"
+  },
+  "KHM": {
+    "color": "#be9f87",
+    "flag": "kh"
+  },
+  "KIR": {
+    "color": "#6f679c",
+    "flag": "ki"
+  },
+  "KNA": {
+    "color": "#70a768",
+    "flag": "kn"
+  },
+  "KOR": {
+    "color": "#b26787",
+    "flag": "kr"
+  },
+  "KOS": {
+    "color": "#65a5be",
+    "flag": "xk"
+  },
+  "KWT": {
+    "color": "#9c9b6e",
+    "flag": "kw"
+  },
+  "LAO": {
+    "color": "#966fa7",
+    "flag": "la"
+  },
+  "LBN": {
+    "color": "#6fb28a",
+    "flag": "lb"
+  },
+  "LBR": {
+    "color": "#be766d",
+    "flag": "lr"
+  },
+  "LBY": {
+    "color": "#52609c",
+    "flag": "ly"
+  },
+  "LCA": {
+    "color": "#8ea777",
+    "flag": "lc"
+  },
+  "LIE": {
+    "color": "#b277a5",
+    "flag": "li"
+  },
+  "LKA": {
+    "color": "#76beba",
+    "flag": "lk"
+  },
+  "LSO": {
+    "color": "#9c8459",
+    "flag": "ls"
+  },
+  "LTU": {
+    "color": "#7559a7",
+    "flag": "lt"
+  },
+  "LUX": {
+    "color": "#7fb282",
+    "flag": "lu"
+  },
+  "LVA": {
+    "color": "#be7e8d",
+    "flag": "lv"
+  },
+  "MAC": {
+    "color": "#607f9c",
+    "flag": "mo"
+  },
+  "MAF": {
+    "color": "#99a760",
+    "flag": "mf"
+  },
+  "MAR": {
+    "color": "#aa5fb2",
+    "flag": "ma"
+  },
+  "MCO": {
+    "color": "#87bea8",
+    "flag": "mc"
+  },
+  "MDA": {
+    "color": "#9c7867",
+    "flag": "md"
+  },
+  "MDG": {
+    "color": "#6968a7",
+    "flag": "mg"
+  },
+  "MDV": {
+    "color": "#7bb267",
+    "flag": "mv"
+  },
+  "MEX": {
+    "color": "#be6597",
+    "flag": "mx"
+  },
+  "MHL": {
+    "color": "#6e959c",
+    "flag": "mh"
+  },
+  "MKD": {
+    "color": "#a79f6f",
+    "flag": "mk"
+  },
+  "MLI": {
+    "color": "#956fb2",
+    "flag": "ml"
+  },
+  "MLT": {
+    "color": "#6dbe83",
+    "flag": "mt"
+  },
+  "MMR": {
+    "color": "#9c5254",
+    "flag": "mm"
+  },
+  "MNE": {
+    "color": "#7786a7",
+    "flag": "me"
+  },
+  "MNG": {
+    "color": "#9bb277",
+    "flag": "mn"
+  },
+  "MNP": {
+    "color": "#be76b6",
+    "flag": "mp"
+  },
+  "MOZ": {
+    "color": "#599c8f",
+    "flag": "mz"
+  },
+  "MRT": {
+    "color": "#a78259",
+    "flag": "mr"
+  },
+  "MSR": {
+    "color": "#8b7fb2",
+    "flag": "ms"
+  },
+  "MUS": {
+    "color": "#82be7e",
+    "flag": "mu"
+  },
+  "MWI": {
+    "color": "#9c6075",
+    "flag": "mw"
+  },
+  "MYS": {
+    "color": "#608ea7",
+    "flag": "my"
+  },
+  "NAM": {
+    "color": "#adb25f",
+    "flag": "na"
+  },
+  "NCL": {
+    "color": "#b187be",
+    "flag": "nc"
+  },
+  "NER": {
+    "color": "#679c80",
+    "flag": "ne"
+  },
+  "NFK": {
+    "color": "#a77368",
+    "flag": "nf"
+  },
+  "NGA": {
+    "color": "#676fb2",
+    "flag": "ng"
+  },
+  "NIC": {
+    "color": "#88be65",
+    "flag": "ni"
+  },
+  "NIU": {
+    "color": "#9c6e8d",
+    "flag": "nu"
+  },
+  "NLD": {
+    "color": "#6fa6a7",
+    "flag": "nl"
+  },
+  "NOR": {
+    "color": "#b95d5d",
+    "flag": "no"
+  },
+  "NPL": {
+    "color": "#916dbe",
+    "flag": "np"
+  },
+  "NRU": {
+    "color": "#529c5d",
+    "flag": "nr"
+  },
+  "NZL": {
+    "color": "#a7777e",
+    "flag": "nz"
+  },
+  "OMN": {
+    "color": "#7791b2",
+    "flag": "om"
+  },
+  "PAK": {
+    "color": "#aabe76",
+    "flag": "pk"
+  },
+  "PAN": {
+    "color": "#9a599c",
+    "flag": "pa"
+  },
+  "PCN": {
+    "color": "#59a78e",
+    "flag": "pn"
+  },
+  "PER": {
+    "color": "#b2937f",
+    "flag": "pe"
+  },
+  "PHL": {
+    "color": "#857ebe",
+    "flag": "ph"
+  },
+  "PLW": {
+    "color": "#6c9c60",
+    "flag": "pw"
+  },
+  "PNG": {
+    "color": "#a76082",
+    "flag": "pg"
+  },
+  "POL": {
+    "color": "#5f9fb2",
+    "flag": "pl"
+  },
+  "PRI": {
+    "color": "#beba87",
+    "flag": "pr"
+  },
+  "PRK": {
+    "color": "#89679c",
+    "flag": "kp"
+  },
+  "PRT": {
+    "color": "#68a77e",
+    "flag": "pt"
+  },
+  "PRY": {
+    "color": "#b26b67",
+    "flag": "py"
+  },
+  "PSX": {
+    "color": "#6579be",
+    "flag": "ps"
+  },
+  "PYF": {
+    "color": "#869c6e",
+    "flag": "pf"
+  },
+  "QAT": {
+    "color": "#a76f9d",
+    "flag": "qa"
+  },
+  "ROU": {
+    "color": "#6fb2ab",
+    "flag": "ro"
+  },
+  "RUS": {
+    "color": "#8d9c79",
+    "flag": "ru"
+  },
+  "RWA": {
+    "color": "#69529c",
+    "flag": "rw"
+  },
+  "SAH": {
+    "color": "#77a777",
+    "flag": "eh"
+  },
+  "SAU": {
+    "color": "#b27787",
+    "flag": "sa"
+  },
+  "SDN": {
+    "color": "#769fbe",
+    "flag": "sd"
+  },
+  "SDS": {
+    "color": "#929c59",
+    "flag": "ss"
+  },
+  "SEN": {
+    "color": "#9b59a7",
+    "flag": "sn"
+  },
+  "SGP": {
+    "color": "#7fb29c",
+    "flag": "sg"
+  },
+  "SGS": {
+    "color": "#be8f7e",
+    "flag": "gs"
+  },
+  "SHN": {
+    "color": "#60629c",
+    "flag": "sh"
+  },
+  "SLB": {
+    "color": "#77a760",
+    "flag": "sb"
+  },
+  "SLE": {
+    "color": "#b25f92",
+    "flag": "sl"
+  },
+  "SLV": {
+    "color": "#87b8be",
+    "flag": "sv"
+  },
+  "SMR": {
+    "color": "#9c9267",
+    "flag": "sm"
+  },
+  "SOL": {
+    "color": "#8868a7",
+    "flag": "sol"
+  },
+  "SOM": {
+    "color": "#67b278",
+    "flag": "so"
+  },
+  "SPM": {
+    "color": "#be656b",
+    "flag": "pm"
+  },
+  "SRB": {
+    "color": "#6e7f9c",
+    "flag": "rs"
+  },
+  "STP": {
+    "color": "#93a76f",
+    "flag": "st"
+  },
+  "SUR": {
+    "color": "#b26faf",
+    "flag": "sr"
+  },
+  "SVK": {
+    "color": "#6dbeab",
+    "flag": "sk"
+  },
+  "SVN": {
+    "color": "#9c7552",
+    "flag": "si"
+  },
+  "SWE": {
+    "color": "#3579b9",
+    "flag": "se"
+  },
+  "SWZ": {
+    "color": "#7db277",
+    "flag": "sz"
+  },
+  "SXM": {
+    "color": "#be7693",
+    "flag": "sx"
+  },
+  "SYC": {
+    "color": "#59879c",
+    "flag": "sc"
+  },
+  "SYR": {
+    "color": "#a6a759",
+    "flag": "sy"
+  },
+  "TCA": {
+    "color": "#a47fb2",
+    "flag": "tc"
+  },
+  "TCD": {
+    "color": "#7ebe9a",
+    "flag": "td"
+  },
+  "TGO": {
+    "color": "#9c6960",
+    "flag": "tg"
+  },
+  "THA": {
+    "color": "#606ba7",
+    "flag": "th"
+  },
+  "TJK": {
+    "color": "#84b25f",
+    "flag": "tj"
+  },
+  "TKM": {
+    "color": "#be87af",
+    "flag": "tm"
+  },
+  "TLS": {
+    "color": "#679c9a",
+    "flag": "tl"
+  },
+  "TON": {
+    "color": "#a79368",
+    "flag": "to"
+  },
+  "TTO": {
+    "color": "#8467b2",
+    "flag": "tt"
+  },
+  "TUN": {
+    "color": "#65be6d",
+    "flag": "tn"
+  },
+  "TUR": {
+    "color": "#9c6e77",
+    "flag": "tr"
+  },
+  "TUV": {
+    "color": "#6f8aa7",
+    "flag": "tv"
+  },
+  "TWN": {
+    "color": "#a3b26f",
+    "flag": "tw"
+  },
+  "TZA": {
+    "color": "#b86dbe",
+    "flag": "tz"
+  },
+  "UGA": {
+    "color": "#529c81",
+    "flag": "ug"
+  },
+  "UKR": {
+    "color": "#a78777",
+    "flag": "ua"
+  },
+  "URY": {
+    "color": "#7a77b2",
+    "flag": "uy"
+  },
+  "USA": {
+    "color": "#6589a9",
+    "flag": "us"
+  },
+  "UZB": {
+    "color": "#9c597c",
+    "flag": "uz"
+  },
+  "VAT": {
+    "color": "#5999a7",
+    "flag": "va"
+  },
+  "VCT": {
+    "color": "#b2ad7f",
+    "flag": "vc"
+  },
+  "VEN": {
+    "color": "#a47ebe",
+    "flag": "ve"
+  },
+  "VGB": {
+    "color": "#609c72",
+    "flag": "vg"
+  },
+  "VIR": {
+    "color": "#a76160",
+    "flag": "vi"
+  },
+  "VNM": {
+    "color": "#5f76b2",
+    "flag": "vn"
+  },
+  "VUT": {
+    "color": "#a6be87",
+    "flag": "vu"
+  },
+  "WLF": {
+    "color": "#9c6794",
+    "flag": "wf"
+  },
+  "WSM": {
+    "color": "#68a79d",
+    "flag": "ws"
+  },
+  "YEM": {
+    "color": "#b29167",
+    "flag": "ye"
+  },
+  "ZAF": {
+    "color": "#7c65be",
+    "flag": "za"
+  },
+  "ZMB": {
+    "color": "#709c6e",
+    "flag": "zm"
+  },
+  "ZWE": {
+    "color": "#a76f81",
+    "flag": "zw"
+  }
+}

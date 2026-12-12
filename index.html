@@ -201,6 +201,7 @@
     
     <div id="gameContent" style="display:none;">
       <nav class="command-bar" aria-label="Game navigation">
+        <div id="commandFlag" class="command-flag" hidden><img id="commandFlagImage" alt=""></div>
         <div class="brand">QWENRISK / 09</div>
         <div class="command-identity"><strong id="commandCountry">World map</strong><small id="commandTechGroup">Observer view</small></div>
         <div class="command-nav">
@@ -249,6 +250,7 @@
   <script src="/public/js/map-viewport.js"></script>
   <script src="/public/js/map-geometry.js"></script>
   <script src="/public/js/tech-groups.js"></script>
+  <script src="/public/js/country-identity.js"></script>
   <script>
     // Game State and UI Management
     const canvas = document.getElementById('gameCanvas');
@@ -265,6 +267,7 @@
     let previewFit = null;
     let previewPaths = null;
     let countryTechGroups = {};
+    let countryIdentities = {};
     let commandCountryId = null;
     const identityKey = 'qwenrisk9.commandView';
 
@@ -300,6 +303,13 @@
       commandCountryId = country ? countryId : null;
       document.getElementById('commandCountry').textContent = country ? country.name : 'World map';
       document.getElementById('commandTechGroup').textContent = country ? `${countryTechGroups[countryId]} tech group · provisional` : 'Observer view';
+      const flagPath = country ? CountryIdentity.flagPath(countryIdentities, countryId) : '';
+      const flag = document.getElementById('commandFlag');
+      const flagImage = document.getElementById('commandFlagImage');
+      flag.hidden = !flagPath;
+      flag.parentElement.classList.toggle('has-country-flag', !!flagPath);
+      if (flagPath) flagImage.src = flagPath;
+      else flagImage.removeAttribute('src');
       document.getElementById('commandUser').textContent = 'Username';
     }
 
@@ -363,7 +373,7 @@
           }
         }
         
-        await Promise.all([prepareGeographicPreview(), prepareTechGroups()]);
+        await Promise.all([prepareGeographicPreview(), prepareTechGroups(), prepareCountryIdentities()]);
         document.getElementById('loading').style.display = 'none';
         document.getElementById('gameContent').style.display = 'block';
         refreshCountryChoices();
@@ -446,6 +456,15 @@
       previewFit = fit;
     }
 
+    async function prepareCountryIdentities() {
+      const response = await fetch('/public/data/country-identity.json');
+      if (!response.ok) throw new Error('Country colors and flags unavailable');
+      countryIdentities = await response.json();
+      if (!Object.keys(gameState.provinces).every(id => countryIdentities[id]?.color)) {
+        throw new Error('Country colors do not match the game state');
+      }
+    }
+
     function drawGeographicPreview() {
       ctx.fillStyle = '#172d3a';
       ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
@@ -453,13 +472,9 @@
       ctx.translate(viewport.x, viewport.y);
       ctx.scale(viewport.scale, viewport.scale);
 
-      const palette = ['#c97b64', '#729e80', '#b69b68', '#7796ae', '#a780a2', '#b59471'];
+      const owners = CountryIdentity.ownerCountries(gameState.players);
       for (const [id, province] of Object.entries(gameState.provinces)) {
-        const owner = String(province.ownerId || '').split('|')[0];
-        const isNeutral = !owner || owner === 'null';
-        let hash = 0;
-        for (const char of owner) hash = ((hash * 31 + char.charCodeAt(0)) >>> 0);
-        ctx.fillStyle = isNeutral ? '#627b72' : palette[hash % palette.length];
+        ctx.fillStyle = CountryIdentity.colorFor(countryIdentities, id, province.ownerId, owners);
         ctx.fill(previewPaths[id], 'evenodd');
         ctx.strokeStyle = id === selectedProvinceId ? '#ffe485' : '#c9d4c6';
         ctx.lineWidth = (id === selectedProvinceId ? 2 : 0.6) / viewport.scale;
