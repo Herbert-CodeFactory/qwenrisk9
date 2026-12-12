@@ -8,10 +8,10 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 let child, directory, port, stateFile;
-function request(method, route, rawBody) {
+function request(method, route, rawBody, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
-      headers: rawBody === undefined ? {} : { 'Content-Type': 'application/json' } }, response => {
+      headers: rawBody === undefined ? extraHeaders : { 'Content-Type': 'application/json', ...extraHeaders } }, response => {
       let body = '';
       response.on('data', chunk => { body += chunk; });
       response.on('end', () => {
@@ -42,7 +42,8 @@ beforeEach(async () => {
       FRA: { provinceId: 'FRA', ownerId: 'p_owner', troops: '2', neighbors: [] },
       ESP: { provinceId: 'ESP', ownerId: 'p_owner', troops: Number.MAX_SAFE_INTEGER, neighbors: [] },
       ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] },
-      PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] }
+      PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] },
+      JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] }
     } }));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
@@ -96,6 +97,48 @@ test('research rejects inherited and malformed province identifiers without muta
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
   }
+});
+
+test('supplied invalid credentials cannot fall back to anonymous mutations', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const [route, body] of [
+    ['/api/actions/recruit', { provinceId: 'SWE' }],
+    ['/api/actions/attack', { attackerProvinceId: 'SWE', defenderProvinceId: 'GBR' }]
+  ]) {
+    for (const invalid of ['', null, 0, 'not-a-session']) {
+      const result = await request('POST', route, JSON.stringify({ ...body, sessionId: invalid }));
+      expect(result.status).toBe(401);
+      expect((await request('GET', '/api/game')).data).toEqual(before);
+      expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+    }
+    for (const authorization of ['Basic invalid', 'Bearer', 'Bearer not-a-session']) {
+      const result = await request('POST', route, JSON.stringify(body), { Authorization: authorization });
+      expect(result.status).toBe(401);
+      expect((await request('GET', '/api/game')).data).toEqual(before);
+      expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+    }
+  }
+});
+
+test('valid session tokens reach ownership checks and conflicting credentials are rejected', async () => {
+  const joined = await request('POST', '/api/join', JSON.stringify({ name: 'Tester', country: 'JPN' }));
+  expect(joined.status).toBe(200);
+  const token = joined.data.sessionId;
+  expect(typeof token).toBe('string');
+  const body = { provinceId: 'SWE' };
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  const header = await request('POST', '/api/actions/recruit', JSON.stringify(body), { Authorization: `Bearer ${token}` });
+  expect(header.status).toBe(403);
+  const field = await request('POST', '/api/actions/recruit', JSON.stringify({ ...body, sessionId: token }));
+  expect(field.status).toBe(403);
+  const both = await request('POST', '/api/actions/recruit', JSON.stringify({ ...body, sessionId: token }), { Authorization: `Bearer ${token}` });
+  expect(both.status).toBe(403);
+  const conflict = await request('POST', '/api/actions/recruit', JSON.stringify({ ...body, sessionId: token }), { Authorization: 'Bearer another-token' });
+  expect(conflict.status).toBe(401);
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
 });
 
 test('recruitment rejects inherited and malformed province keys without mutation', async () => {

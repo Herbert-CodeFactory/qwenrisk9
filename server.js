@@ -568,6 +568,21 @@ app.post('/api/start-game', (req, res) => {
   res.status(410).json({ error: 'Legacy game setup is unavailable; choose a country via /api/join.' });
 });
 
+function optionalActionSession(req) {
+  const hasBodyToken = Object.prototype.hasOwnProperty.call(req.body, 'sessionId');
+  const hasHeader = Object.prototype.hasOwnProperty.call(req.headers, 'authorization');
+  if (!hasBodyToken && !hasHeader) return { valid: true, playerId: null };
+
+  const bodyToken = hasBodyToken ? req.body.sessionId : null;
+  const header = hasHeader ? req.headers.authorization : null;
+  if ((hasBodyToken && (typeof bodyToken !== 'string' || !bodyToken)) ||
+      (hasHeader && (typeof header !== 'string' || !header.startsWith('Bearer ') || !header.slice(7))) ||
+      (hasBodyToken && hasHeader && bodyToken !== header.slice(7))) return { valid: false };
+
+  const session = playerStore.validateSession(hasBodyToken ? bodyToken : header.slice(7));
+  return session ? { valid: true, playerId: session.playerId } : { valid: false };
+}
+
 app.post('/api/actions/recruit', (req, res) => {
   const { provinceId } = req.body;
   
@@ -576,16 +591,9 @@ app.post('/api/actions/recruit', (req, res) => {
   }
   
   // Security: Validate session token if provided (optional for backward compatibility)
-  let playerId = null;
-  if (req.body.sessionId || req.headers.authorization?.startsWith('Bearer ')) {
-    const token = req.body.sessionId || req.headers.authorization.replace('Bearer ', '');
-    const session = playerStore.validateSession(token);
-    if (session) {
-      playerId = session.playerId;
-    } else {
-      return res.status(401).json({ error: 'Invalid or expired session' });
-    }
-  }
+  const actionSession = optionalActionSession(req);
+  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
+  const playerId = actionSession.playerId;
   
   // Access gameState directly (initialized via loadGameState() on startup)
   const gs = global.gameStateObj;
@@ -1044,16 +1052,9 @@ app.post('/api/actions/attack', (req, res) => {
   const { attackerProvinceId, defenderProvinceId } = req.body;
   
   // Security: Validate session token if provided (optional for backward compatibility with old saves)
-  let playerId = null;
-  if (req.body.sessionId || req.headers.authorization?.startsWith('Bearer ')) {
-    const token = req.body.sessionId || req.headers.authorization.replace('Bearer ', '');
-    const session = playerStore.validateSession(token);
-    if (session) {
-      playerId = session.playerId;
-    } else {
-      return res.status(401).json({ error: 'Invalid or expired session' });
-    }
-  }
+  const actionSession = optionalActionSession(req);
+  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
+  const playerId = actionSession.playerId;
   
   if (!attackerProvinceId || !defenderProvinceId) {
     return res.status(400).json({ error: 'Missing province IDs' });
