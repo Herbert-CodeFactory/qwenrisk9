@@ -18,7 +18,7 @@ The legacy engine research helper now preserves owner and roster fields and reje
 
 Malformed and oversized JSON request bodies now produce structured 400 and 413 responses rather than Express HTML errors; isolated tests cover several mutation endpoints and unchanged state. Other errors and the UI's presentation of them remain to be audited under Task 18.
 
-Legacy recruitment now rejects invalid, negative or overflow-prone stored troop counts before mutation; an isolated API test verifies unchanged state and a valid increment. Recruitment still permits unauthenticated actions for compatibility, so Task 13 remains open.
+Legacy recruitment rejects non-numeric, non-finite, negative or overflow-prone stored troop counts before mutation. The initial integer-only guard broke recruitment after combat because the existing resolver can produce fractional counts; it now accepts finite nonnegative fractions. Isolated API tests cover invalid counts, saved-state preservation and recruitment after combat. Recruitment still permits unauthenticated actions for compatibility, so Task 13 remains open.
 
 The legacy combat resolver now passes recognized roster units to the existing unit-power calculation and reads uppercase/lowercase unit names across owner metadata sections. Invalid or unsafe counts do not contribute. Deterministic unit tests and an isolated deploy-to-attack API test cover the narrow defect. This is not the 43-type military combat model: conquest currently copies the attacker's complete encoded roster to the captured province and its casualty handling needs separate review. Attack authorization remains incomplete.
 

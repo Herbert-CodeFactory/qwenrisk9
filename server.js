@@ -649,7 +649,7 @@ app.post('/api/actions/recruit', (req, res) => {
       }
     }
     
-    if (!Number.isSafeInteger(targetProv.troops) || targetProv.troops < 0 || targetProv.troops === Number.MAX_SAFE_INTEGER) {
+    if (!Number.isFinite(targetProv.troops) || targetProv.troops < 0 || targetProv.troops >= Number.MAX_SAFE_INTEGER) {
       return res.status(400).json({ error: 'Invalid troop count in province' });
     }
     targetProv.troops = targetProv.troops + 1;

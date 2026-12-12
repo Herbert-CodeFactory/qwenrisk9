@@ -41,7 +41,8 @@ beforeEach(async () => {
       DEU: { provinceId: 'DEU', ownerId: 'p_owner|research:10|infantry:2', troops: 10, neighbors: [] },
       FRA: { provinceId: 'FRA', ownerId: 'p_owner', troops: '2', neighbors: [] },
       ESP: { provinceId: 'ESP', ownerId: 'p_owner', troops: Number.MAX_SAFE_INTEGER, neighbors: [] },
-      ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] }
+      ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] },
+      PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] }
     } }));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
@@ -110,6 +111,10 @@ test('recruitment rejects invalid stored troop counts and preserves state', asyn
   expect(valid.status).toBe(200);
   expect(valid.data.troops).toBe(3);
   expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.SWE.troops).toBe(3);
+  const fractional = await request('POST', '/api/actions/recruit', JSON.stringify({ provinceId: 'PRT' }));
+  expect(fractional.status).toBe(200);
+  expect(fractional.data.troops).toBe(3.5);
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.PRT.troops).toBe(3.5);
 });
 
 test('rejects malformed deployment counts and identifiers without changing state', async () => {
@@ -141,6 +146,12 @@ test('deployed infantry affects the actual attack endpoint', async () => {
   expect(attack.status).toBe(200);
   expect(attack.data).toMatchObject({ winner: 'SWE', conquered: true });
   expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.GBR.ownerId.split('|')[0]).toBe('p_owner');
+  const afterCombat = (await request('GET', '/api/game')).data.provinces.GBR.troops;
+  expect(Number.isInteger(afterCombat)).toBe(false);
+  const recruit = await request('POST', '/api/actions/recruit', JSON.stringify({ provinceId: 'GBR' }));
+  expect(recruit.status).toBe(200);
+  expect(recruit.data.troops).toBe(afterCombat + 1);
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.GBR.troops).toBe(afterCombat + 1);
 });
 
 test('a valid integer deployment still succeeds', async () => {
