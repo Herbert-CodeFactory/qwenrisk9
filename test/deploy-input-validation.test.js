@@ -28,7 +28,7 @@ beforeEach(async () => {
   stateFile = path.join(directory, 'state.json');
   fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, revision: 4, gameState: 'combat', players: [],
     provinces: {
-      SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 2, neighbors: ['GBR'] },
+      SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 2, neighbors: ['GBR', 'FRA'] },
       GBR: { provinceId: 'GBR', ownerId: 'p_enemy', troops: 6, neighbors: ['SWE'] },
       NOR: { provinceId: 'NOR', ownerId: 'p_owner|mystery:7,infantry:0|research:3', troops: 10, neighbors: [] },
       FIN: { provinceId: 'FIN', ownerId: 'p_owner|research:3|mystery:7', troops: 10, neighbors: [] },
@@ -39,7 +39,7 @@ beforeEach(async () => {
       LTU: { provinceId: 'LTU', ownerId: 'p_owner|research:2|research:3', troops: 10, neighbors: [] },
       POL: { provinceId: 'POL', ownerId: 'p_owner|research:broken,infantry:2', troops: 10, neighbors: [] },
       DEU: { provinceId: 'DEU', ownerId: 'p_owner|research:10|infantry:2', troops: 10, neighbors: [] },
-      FRA: { provinceId: 'FRA', ownerId: 'p_owner', troops: '2', neighbors: [] },
+      FRA: { provinceId: 'FRA', ownerId: 'p_other', troops: '2', neighbors: ['SWE'] },
       ESP: { provinceId: 'ESP', ownerId: 'p_owner', troops: Number.MAX_SAFE_INTEGER, neighbors: [] },
       ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] },
       PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] },
@@ -96,6 +96,18 @@ test('research rejects inherited and malformed province identifiers without muta
   for (const provinceId of ['__proto__', 'constructor', ['SWE']]) {
     const result = await request('POST', '/api/actions/research', JSON.stringify({ provinceId, targetUnit: 'INFANTRY' }));
     expect(result.status).toBe(400);
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
+});
+
+test('attack rejects malformed troop counts on either side without mutation', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const [attackerProvinceId, defenderProvinceId] of [['SWE', 'FRA'], ['FRA', 'SWE']]) {
+    const result = await request('POST', '/api/actions/attack', JSON.stringify({ attackerProvinceId, defenderProvinceId }));
+    expect(result.status).toBe(400);
+    expect(result.data).toMatchObject({ success: false, error: 'Invalid troop count in combat' });
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
   }

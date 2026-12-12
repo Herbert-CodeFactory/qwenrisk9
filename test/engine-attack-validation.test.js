@@ -32,6 +32,26 @@ test('direct player attack rejects friendly, unowned, non-neighbor and inherited
   }
 });
 
+test('direct player attack rejects malformed troop counts on either side without mutation', () => {
+  for (const id of ['a', 'enemy']) {
+    for (const troops of ['2', -1, NaN, Infinity, undefined, Number.MAX_SAFE_INTEGER + 1]) {
+      const province = global.gameStateObj.provinces[id];
+      const original = province.troops;
+      province.troops = troops;
+      const before = structuredClone(global.gameStateObj);
+      expect(engine.processPlayerAttack('a', 'enemy')).toMatchObject({ success: false, error: 'Invalid troop count in combat' });
+      expect(global.gameStateObj).toEqual(before);
+      province.troops = original;
+    }
+  }
+});
+
+test('combat accepts fractional survivors and an empty defending province', () => {
+  global.gameStateObj.provinces.a.troops = 30.5;
+  global.gameStateObj.provinces.enemy.troops = 0;
+  expect(engine.processPlayerAttack('a', 'enemy')).toMatchObject({ winner: 'a', conquered: true });
+});
+
 test('direct player attack still processes a valid hostile neighbor', () => {
   const random = jest.spyOn(Math, 'random').mockImplementation(() => { throw new Error('unexpected random combat'); });
   expect(engine.processPlayerAttack('a', 'enemy')).toMatchObject({ winner: 'a', conquered: true });

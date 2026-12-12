@@ -40,6 +40,23 @@ test('AI retains its existing behavior of not attacking AI-owned neighbors', () 
   }
 });
 
+test('AI skips enemies with malformed troop counts and chooses a valid neighbor', () => {
+  const engine = require('../src/game-engine');
+  const previous = global.gameStateObj;
+  const state = { gameState: 'combat', settings: { maxTroopsPerDay: 5, combatModifier: 0.8 }, provinces: {
+    a: { provinceId: 'a', ownerId: 'ai_owner', troops: 30, neighbors: ['bad', 'enemy'] },
+    bad: { provinceId: 'bad', ownerId: 'bad_owner', troops: '0', neighbors: ['a'] },
+    enemy: { provinceId: 'enemy', ownerId: 'player_owner', troops: 1, neighbors: ['a'] }
+  } };
+  try {
+    engine.setGameState(state);
+    expect(engine.aiTurn().map(action => action.toProvince)).toEqual(['enemy']);
+    expect(state.provinces.bad).toMatchObject({ ownerId: 'bad_owner', troops: '0' });
+  } finally {
+    global.gameStateObj = previous;
+  }
+});
+
 test('AI ignores malformed neighbor collections without changing state', () => {
   const engine = require('../src/game-engine');
   const previous = global.gameStateObj;

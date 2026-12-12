@@ -113,6 +113,10 @@ function unitsToBaseTroops(units) {
   return Math.floor(total);
 }
 
+function validCombatTroops(troops) {
+  return Number.isFinite(troops) && troops >= 0 && troops <= Number.MAX_SAFE_INTEGER;
+}
+
 /**
  * Combat resolution function - supports both ground and naval units
  */
@@ -120,7 +124,7 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   const attacker = getGameState().provinces[attackerProvinceId];
   const defender = getGameState().provinces[defenderProvinceId];
   
-  if (!attacker || !defender) return null;
+  if (!attacker || !defender || !validCombatTroops(attacker.troops) || !validCombatTroops(defender.troops)) return null;
   
   // Parse units from owner IDs
   const attUnits = parseUnitsFromOwnerId(attacker.ownerId);
@@ -259,7 +263,7 @@ function aiTurn() {
           newTroopCount: prov.troops
         });
       }
-    } else if (hasEnoughTroops) {
+    } else if (hasEnoughTroops && validCombatTroops(prov.troops)) {
       // Find weakest neighboring province to attack
       let bestTarget = null;
       let minNeighborStrength = Infinity;
@@ -267,6 +271,7 @@ function aiTurn() {
       for (const neighborId of Array.isArray(prov.neighbors) ? prov.neighbors : []) {
         if (!validateAttack(getGameState().provinces, prov.provinceId, neighborId).valid) continue;
         const neighbor = getGameState().provinces[neighborId];
+        if (!validCombatTroops(neighbor.troops)) continue;
         if (typeof neighbor.ownerId === 'string' && neighbor.ownerId.startsWith('ai_')) continue; // Skip friendly AI
         
         const neighborOwner = neighbor.ownerId || 'neutral';
@@ -489,6 +494,9 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
   }
   
   // Attacker needs at least 1 troop to attack
+  if (!validCombatTroops(attacker.troops) || !validCombatTroops(getGameState().provinces[defenderProvinceId].troops)) {
+    return { success: false, error: 'Invalid troop count in combat' };
+  }
   if (attacker.troops <= 0) {
     return { success: false, error: 'Attacker has no troops' };
   }
