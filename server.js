@@ -251,7 +251,13 @@ function saveGameState() {
   const stateData = JSON.stringify(gameState, null, 2);
   const fd = fs.openSync(gameStatePath, 'w');
   try {
-    fs.writeSync(fd, stateData);
+    const bytes = Buffer.from(stateData, 'utf8');
+    let offset = 0;
+    while (offset < bytes.length) {
+      const written = fs.writeSync(fd, bytes, offset, bytes.length - offset, null);
+      if (written <= 0) throw new Error('Save write made no progress');
+      offset += written;
+    }
     fs.fsyncSync(fd); // Ensure data flushed to disk before close
   } finally {
     fs.closeSync(fd);
