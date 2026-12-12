@@ -58,3 +58,17 @@ test('direct player attack still processes a valid hostile neighbor', () => {
   expect(global.gameStateObj.provinces.enemy.ownerId.split('|')[0]).toBe('player1');
   expect(random).not.toHaveBeenCalled();
 });
+
+test.each([['victory', 30, 1, true], ['defeat', 1, 1000, false]])(
+  'combat applies attacker losses on %s using the province map key',
+  (_label, attackingTroops, defendingTroops, conquered) => {
+    const attacker = global.gameStateObj.provinces.a;
+    attacker.provinceId = 'legacy-different-id';
+    attacker.troops = attackingTroops;
+    global.gameStateObj.provinces.enemy.troops = defendingTroops;
+    const result = engine.processPlayerAttack('a', 'enemy');
+    expect(result.conquered).toBe(conquered);
+    expect(result.casualties).toBeGreaterThan(0);
+    expect(attacker.troops).toBe(Math.max(0, attackingTroops - result.casualties));
+  }
+);

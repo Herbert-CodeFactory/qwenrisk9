@@ -507,27 +507,13 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
     // Attacker's army moves to conquered territory with casualties remaining
     conqueredProv.troops = Math.max(1, result.casualties);
     
-    // Subtract casualties from attacker (subtract from the attacker province itself)
-    if (attackerProvinceId !== defenderProvinceId) {
-      const homeProvinceIndex = Object.values(getGameState().provinces).findIndex(p => 
-        p.ownerId === attacker.ownerId && p.provinceId === attackerProvinceId
-      );
-      if (homeProvinceIndex >= 0) {
-        getGameState().provinces[Object.keys(getGameState().provinces)[homeProvinceIndex]].troops =
-          Math.max(0, getGameState().provinces[Object.keys(getGameState().provinces)[homeProvinceIndex]].troops - result.casualties);
-      }
-    }
+    // The validated attacker is already the province addressed by the map key.
+    attacker.troops = Math.max(0, attacker.troops - result.casualties);
     
     return result;
   } else {
     // Defender held - attacker takes casualties
-    const homeProvinceIndex = Object.values(getGameState().provinces).findIndex(p => 
-      p.ownerId === attacker.ownerId && p.provinceId === attackerProvinceId
-    );
-    if (homeProvinceIndex >= 0) {
-      const homeProv = getGameState().provinces[Object.keys(getGameState().provinces)[homeProvinceIndex]];
-      homeProv.troops = Math.max(0, homeProv.troops - result.casualties);
-    }
+    attacker.troops = Math.max(0, attacker.troops - result.casualties);
     
     return result;
   }

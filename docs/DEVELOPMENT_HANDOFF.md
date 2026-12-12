@@ -10,6 +10,8 @@ The actual server save now completes partial writes using byte offsets; an isola
 
 The HTTP end-turn route rejects invalid or overflow-prone persisted turn/day counters before probing or mutating state. Isolated API tests cover strings, negative and fractional values, nulls and overflow, plus normal end turn. The separate legacy `game-engine.js` export has a different end-turn implementation and is not validated by these tests; it is not the route's execution path.
 
+Legacy player combat now applies the existing casualty calculation to the already-validated attacking province rather than searching by its embedded `provinceId`. Isolated tests cover victory and defeat with a mismatched legacy ID, and an API attack verifies the resulting troop count is saved. This does not resolve the separate questions around casualty semantics or transferring encoded unit rosters on conquest.
+
 `test/persistence-crash.test.js` previously used timestamp-based names in the shared temporary directory and left three files behind. It now uses disposable per-test directories, with a subprocess regression test for cleanup. Its tests simulate synchronous writes only; they do not establish atomicity, crash recovery, concurrency, or behavior of the server's actual save function.
 
 Startup now stops rather than initializing a new game when an existing save cannot be loaded or lacks a province map; a missing save still initializes normally. Isolated subprocess tests cover malformed JSON, invalid province shape, a dangling symlink, an unreadable path and a valid existing save. This is not a complete save-schema validation or recovery mechanism, and it does not repair non-atomic writes.

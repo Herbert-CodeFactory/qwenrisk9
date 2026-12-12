@@ -43,6 +43,8 @@ beforeEach(async () => {
       ESP: { provinceId: 'ESP', ownerId: 'p_owner', troops: Number.MAX_SAFE_INTEGER, neighbors: [] },
       ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] },
       PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] },
+      ZZZ: { provinceId: 'legacy-id', ownerId: 'p_owner', troops: 50, neighbors: ['YYY'] },
+      YYY: { provinceId: 'YYY', ownerId: 'p_enemy', troops: 1, neighbors: ['ZZZ'] },
       JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       KOR: { provinceId: 'KOR', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       BGR: { provinceId: 'BGR', ownerId: 'p_empty', troops: 0, playable: true, neighbors: ['ROU'] },
@@ -151,6 +153,17 @@ test('attack rejects malformed troop counts on either side without mutation', as
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
   }
+});
+
+test('attack persists attacker casualties when a saved province ID differs from its map key', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const response = await request('POST', '/api/actions/attack', JSON.stringify({ attackerProvinceId: 'ZZZ', defenderProvinceId: 'YYY' }));
+  expect(response.status).toBe(200);
+  expect(response.data.conquered).toBe(true);
+  expect(response.data.casualties).toBeGreaterThan(0);
+  const after = (await request('GET', '/api/game')).data;
+  expect(after.provinces.ZZZ.troops).toBe(before.provinces.ZZZ.troops - response.data.casualties);
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.ZZZ.troops).toBe(after.provinces.ZZZ.troops);
 });
 
 test('attack with no troops returns an error without changing state or revision', async () => {
