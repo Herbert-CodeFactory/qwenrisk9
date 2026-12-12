@@ -120,57 +120,6 @@ const playerStore = new PlayerSessionStore();
  */
 setInterval(() => playerStore.cleanup(), 60 * 1000);
 
-// Helper function to parse units from owner ID
-function parseUnitsFromOwnerId(ownerId) {
-  if (!ownerId || typeof ownerId !== 'string') {
-    return { baseOwner: ownerId, units: [] };
-  }
-  
-  const parts = ownerId.split('|');
-  let baseOwner = parts[0] || '';
-  let unitData = parts.slice(1).join('|') || '';
-  
-  const units = [];
-  if (unitData) {
-    for (const pair of unitData.split(',')) {
-      const [type, count] = pair.split(':');
-      // Handle both short names (INFANTRY, CAVALRY, ARTILLERY) and stored format (infantry, cavalry, artillery)
-      let normalizedType = type.toUpperCase();
-      if (normalizedType in UNIT_TYPES) {
-        units.push({ 
-          typeId: normalizedType,  // Use uppercase key for UNIT_TYPES lookup
-          count: parseInt(count) || 0 
-        });
-      } else if (type.toLowerCase() in Object.values(UNIT_TYPES).map(u => u.id)) {
-        // Fallback: try lowercase id from values
-        const unitDef = Object.values(UNIT_TYPES).find(u => u.id === type.toLowerCase());
-        if (unitDef) {
-          units.push({ 
-            typeId: normalizedType,
-            count: parseInt(count) || 0 
-          });
-        }
-      }
-    }
-  }
-
-  
-  return { baseOwner, units };
-}
-
-function buildUnitsString(units) {
-  if (!units || !Array.isArray(units)) return '';
-  
-  const parts = [];
-  for (const u of units) {
-    const typeName = UNIT_TYPES[u.typeId]?.id;
-    if (typeName && u.count > 0) {
-      parts.push(`${typeName}:${u.count}`);
-    }
-  }
-  return parts.join(',');
-}
-
 function getGameState() {
   return global.gameStateObj || {};
 }
@@ -812,9 +761,12 @@ app.post('/api/actions/unit-deploy', (req, res) => {
     });
   }
   
-  // Check if owner has units in their roster string
-  let ownerId = province.ownerId || '';
-  const ownerUnits = parseUnitsFromOwnerId(ownerId);
+  // Keep unrelated roster entries and metadata intact when changing one unit.
+  const ownerId = province.ownerId === null || province.ownerId === undefined ? '' : province.ownerId;
+  if (typeof ownerId !== 'string') {
+    return res.status(400).json({ error: 'Invalid owner roster' });
+  }
+  const sections = ownerId.split('|');
   
   // Parse unitType - convert lowercase to uppercase to match UNIT_TYPES keys
   const normalizedUnitTypeKey = typeof unitType === 'string' ? unitType.toUpperCase() : unitType;
@@ -824,16 +776,25 @@ app.post('/api/actions/unit-deploy', (req, res) => {
     return res.status(400).json({ error: 'Unknown unit type' });
   }
   
-  // Find or create existing entry for this unit type using the normalized key
-  let existingEntry = ownerUnits.units.find(u => u.typeId === normalizedUnitTypeKey);
-  if (!existingEntry) {
-    // Create new entry
-    existingEntry = { typeId: normalizedUnitTypeKey, count: 0 };
-    ownerUnits.units.push(existingEntry);
+  let match = null;
+  for (let sectionIndex = 1; sectionIndex < sections.length; sectionIndex++) {
+    const entries = sections[sectionIndex].split(',');
+    for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+      const entry = entries[entryIndex];
+      const separator = entry.indexOf(':');
+      const name = separator < 0 ? entry : entry.slice(0, separator);
+      if (name.toUpperCase() !== normalizedUnitTypeKey) continue;
+      const value = separator < 0 ? '' : entry.slice(separator + 1);
+      const currentCount = Number(value);
+      if (match || !/^\d+$/.test(value) || !Number.isSafeInteger(currentCount)) {
+        return res.status(400).json({ error: 'Invalid or ambiguous unit roster' });
+      }
+      match = { sectionIndex, entryIndex, entries, name, currentCount };
+    }
   }
   
   // Add units up to the requested count
-  const currentCount = existingEntry.count;
+  const currentCount = match ? match.currentCount : 0;
   const toAdd = Math.min(count - currentCount, 10); // Max 10 per deployment
 
   if (toAdd <= 0) {
@@ -842,18 +803,15 @@ app.post('/api/actions/unit-deploy', (req, res) => {
     });
   }
 
-  existingEntry.count += toAdd;
-
-  // Build owner ID string from unit objects using UNIT_TYPES keys
-  const unitString = buildUnitsString(ownerUnits.units);
-  
-  if (unitString) {
-    const baseOwner = ownerId.split('|')[0];
-    // Store the normalized unit type in owner ID for persistence
-    province.ownerId = `${baseOwner}|${unitString}`;
+  const totalCount = currentCount + toAdd;
+  if (match) {
+    match.entries[match.entryIndex] = `${match.name}:${totalCount}`;
+    sections[match.sectionIndex] = match.entries.join(',');
   } else {
-    province.ownerId = ownerId;
+    if (sections.length === 1) sections.push('');
+    sections[1] += `${sections[1] ? ',' : ''}${unitTypeDef.id}:${totalCount}`;
   }
+  province.ownerId = sections.join('|');
 
   console.log('DEBUG after update:', {provinceId, ownerId: province.ownerId});
 
@@ -865,7 +823,7 @@ app.post('/api/actions/unit-deploy', (req, res) => {
     provinceId,
     unitType: normalizedUnitTypeKey || 'infantry',  // Use the uppercase normalized key or default
     deployed: toAdd,
-    totalCount: existingEntry.count
+    totalCount
   });
 });
 

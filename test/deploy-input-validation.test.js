@@ -27,7 +27,15 @@ beforeEach(async () => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-validation-'));
   stateFile = path.join(directory, 'state.json');
   fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, gameState: 'combat', players: [],
-    provinces: { SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 10, neighbors: [] } } }));
+    provinces: {
+      SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 10, neighbors: [] },
+      NOR: { provinceId: 'NOR', ownerId: 'p_owner|mystery:7,infantry:0|research:3', troops: 10, neighbors: [] },
+      FIN: { provinceId: 'FIN', ownerId: 'p_owner|research:3|mystery:7', troops: 10, neighbors: [] },
+      DNK: { provinceId: 'DNK', ownerId: 'p_owner|INFANTRY:2,artillery:1', troops: 10, neighbors: [] },
+      ISL: { provinceId: 'ISL', ownerId: 'p_owner|infantry:1,INFANTRY:2', troops: 10, neighbors: [] },
+      EST: { provinceId: 'EST', ownerId: 'p_owner|infantry:broken,unknown:3', troops: 10, neighbors: [] },
+      LVA: { provinceId: 'LVA', ownerId: 0, troops: 10, neighbors: [] }
+    } }));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
     socket.on('error', reject);
@@ -81,4 +89,35 @@ test('a valid integer deployment still succeeds', async () => {
   expect(result.status).toBe(200);
   expect(result.data).toMatchObject({ success: true, provinceId: 'SWE', unitType: 'INFANTRY', deployed: 2, totalCount: 2 });
   expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.SWE.ownerId).toBe('p_owner|infantry:2');
+});
+
+test('deployment preserves unrelated roster entries and metadata', async () => {
+  const result = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId: 'NOR', unitType: 'INFANTRY', count: 2 }));
+  expect(result.status).toBe(200);
+  expect(result.data).toMatchObject({ deployed: 2, totalCount: 2 });
+  const ownerId = 'p_owner|mystery:7,infantry:2|research:3';
+  expect((await request('GET', '/api/game')).data.provinces.NOR.ownerId).toBe(ownerId);
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.NOR.ownerId).toBe(ownerId);
+});
+
+test('adding a new entry preserves other sections and existing deployment limits', async () => {
+  const added = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId: 'FIN', unitType: 'INFANTRY', count: 2 }));
+  expect(added.status).toBe(200);
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.FIN.ownerId).toBe('p_owner|research:3,infantry:2|mystery:7');
+  const capped = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId: 'DNK', unitType: 'infantry', count: 50 }));
+  expect(capped.status).toBe(200);
+  expect(capped.data).toMatchObject({ deployed: 10, totalCount: 12 });
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.DNK.ownerId).toBe('p_owner|INFANTRY:12,artillery:1');
+});
+
+test('ambiguous and malformed target entries are rejected without changing state', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const [provinceId, error] of [['ISL', 'Invalid or ambiguous unit roster'], ['EST', 'Invalid or ambiguous unit roster'], ['LVA', 'Invalid owner roster']]) {
+    const result = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId, unitType: 'INFANTRY', count: 5 }));
+    expect(result.status).toBe(400);
+    expect(result.data.error).toBe(error);
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
 });
