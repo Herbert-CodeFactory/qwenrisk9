@@ -187,7 +187,8 @@ test('supplied invalid credentials cannot fall back to anonymous mutations', asy
     ['/api/actions/recruit', { provinceId: 'SWE' }],
     ['/api/actions/attack', { attackerProvinceId: 'SWE', defenderProvinceId: 'GBR' }],
     ['/api/actions/unit-deploy', { provinceId: 'SWE', unitType: 'INFANTRY', count: 2 }],
-    ['/api/actions/research', { provinceId: 'SWE', targetUnit: 'INFANTRY' }]
+    ['/api/actions/research', { provinceId: 'SWE', targetUnit: 'INFANTRY' }],
+    ['/api/actions/end-turn', {}]
   ]) {
     for (const invalid of ['', null, 0, 'not-a-session']) {
       const result = await request('POST', route, JSON.stringify({ ...body, sessionId: invalid }));
@@ -222,6 +223,20 @@ test('valid session tokens reach ownership checks and conflicting credentials ar
   expect(conflict.status).toBe(401);
   expect((await request('GET', '/api/game')).data).toEqual(before);
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
+test('end turn accepts valid credentials and rejects conflicting credentials', async () => {
+  const joined = await request('POST', '/api/join', JSON.stringify({ name: 'Tester', country: 'JPN' }));
+  const token = joined.data.sessionId;
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  const conflict = await request('POST', '/api/actions/end-turn', JSON.stringify({ sessionId: token }), { Authorization: 'Bearer another-token' });
+  expect(conflict.status).toBe(401);
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  const result = await request('POST', '/api/actions/end-turn', JSON.stringify({ sessionId: token }));
+  expect(result.status).toBe(200);
+  expect(result.data).toMatchObject({ newTurn: before.turn + 1, newDay: before.day + 1, phase: 'combat' });
 });
 
 test('supplied credentials authorize attack discovery only for the owning player', async () => {

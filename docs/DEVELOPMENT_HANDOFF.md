@@ -28,7 +28,7 @@ Legacy recruitment rejects non-numeric, non-finite, negative or overflow-prone s
 
 Direct engine recruitment now rejects inherited or non-string province keys before lookup; a subprocess test reproduces and prevents the former `Object.prototype` pollution. The HTTP recruitment lookup likewise restricts exact matches to own province keys while retaining its existing aliases. These checks do not establish actor authorization.
 
-Recruit and attack now reject malformed, empty, expired or conflicting supplied credentials instead of silently treating them as anonymous. Anonymous requests are still allowed for compatibility; this is not mandatory authentication and does not address unprotected mutation routes. Tests cover rejected credentials, state preservation and valid session tokens reaching ownership checks.
+Recruit, attack, deployment, research and end turn reject malformed, empty, expired or conflicting supplied credentials instead of silently treating them as anonymous. Anonymous requests are still allowed for compatibility; this is not mandatory authentication and does not address other unprotected mutation routes. Isolated tests cover rejected credentials, state preservation, valid session tokens reaching ownership checks, and a valid authenticated end turn. End turn remains a global action and does not enforce player turn authorization.
 
 Joining now requires string names and country IDs, checks only own province keys, and registers a session only after country availability is confirmed. An isolated API regression checks invalid, inherited, unavailable and occupied countries do not create ghost players or alter the saved game, and that a valid join still works. This does not resolve session persistence or existing-player recovery.
 

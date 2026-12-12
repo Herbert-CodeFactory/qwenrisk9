@@ -1121,6 +1121,8 @@ app.post('/api/actions/attack', (req, res) => {
 });
 
 app.post('/api/actions/end-turn', (req, res) => {
+  const actionSession = optionalActionSession(req);
+  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
   const gs = global.gameStateObj;
   
   if (!gs || !gs.provinces) {
