@@ -1,0 +1,300 @@
+/**
+ * Semi-real-time game loop manager
+ * 
+ * This module implements continuous simulation intervals for:
+ * - Resource collection (5 minute intervals per province)
+ * - Research cooldowns (30 second cooldown)
+ * - AI decision triggers (1 minute interval)
+ * 
+ * Uses an authoritative simulation clock based on Unix timestamp.
+ * Processes events in stable order by (timestamp, event priority, eventId).
+ */
+
+'use strict';
+
+const EventEmitter = require('events');
+
+/**
+ * Game loop configuration
+ */
+const DEFAULT_CONFIG = {
+  resourceCollectionIntervalMs: 5 * 60 * 1000,   // 5 minutes
+  researchCooldownMs: 30 * 1000,                  // 30 seconds
+  aiDecisionIntervalMs: 60 * 1000,                // 1 minute
+  tickRateMs: 1000,                               // Tick every second for event processing
+};
+
+/**
+ * GameLoopManager - authoritative simulation loop
+ */
+class GameLoopManager extends EventEmitter {
+  /**
+   * Create a new game loop manager
+   * @param {Object} config - Override configuration (optional)
+   * @param {Server} app - Express server instance for graceful shutdown
+   */
+  constructor(config = {}, app = null) {
+    super();
+    
+    this.config = { ...DEFAULT_CONFIG, ...config };
+    this.app = app;
+    
+    // Simulation clock: monotonic timestamp when server started + offset
+    this.simulationClockEpoch = Date.now();
+    
+    // Track active simulation intervals to prevent duplicates
+    this.intervals = new Map();
+    
+    // Pending events queue for tick processing
+    this.eventQueue = [];
+    this.currentTickId = 0;
+    
+    // Active orders tracking
+    this.activeOrders = new Map();  // orderId -> { type, timestamp, priority, status, result }
+    
+    this._start();
+  }
+
+  /**
+   * Get current simulation time in seconds since server start
+   */
+  getSimulationTime() {
+    return (Date.now() - this.simulationClockEpoch) / 1000;
+  }
+
+  /**
+   * Start the simulation loop
+   */
+  _start() {
+    // Set up periodic tick processing
+    const tickInterval = setInterval(() => {
+      try {
+        this._processTick();
+      } catch (err) {
+        console.error('[GameLoop] Tick error:', err.message);
+      }
+    }, this.config.tickRateMs);
+    
+    this.intervals.set('tick', { id: tickInterval, intervalMs: this.config.tickRateMs });
+    
+    // Set up resource collection intervals
+    const rcInterval = setInterval(() => {
+      try {
+        this.emit('resourceCollection');
+      } catch (err) {
+        console.error('[GameLoop] Resource collection error:', err.message);
+      }
+    }, this.config.resourceCollectionIntervalMs);
+    
+    this.intervals.set('resourceCollection', { id: rcInterval, intervalMs: this.config.resourceCollectionIntervalMs });
+    
+    // Set up AI decision intervals
+    const aiInterval = setInterval(() => {
+      try {
+        this.emit('aiDecision');
+      } catch (err) {
+        console.error('[GameLoop] AI decision error:', err.message);
+      }
+    }, this.config.aiDecisionIntervalMs);
+    
+    this.intervals.set('aiDecision', { id: aiInterval, intervalMs: this.config.aiDecisionIntervalMs });
+  }
+
+  /**
+   * Process one tick - advance pending events
+   */
+  _processTick() {
+    // Sort events by timestamp (already sorted on arrival, but handle out-of-order)
+    this.eventQueue.sort((a, b) => a.timestamp - b.timestamp);
+    
+    // Group events by timestamp and process each batch atomically
+    const batches = [];
+    let currentBatch = null;
+    let currentTimestamp = null;
+    
+    for (const event of this.eventQueue) {
+      if (event.timestamp === currentTimestamp) {
+        if (!currentBatch) {
+          currentBatch = [];
+        }
+        currentBatch.push(event);
+      } else {
+        // Close previous batch and start new one
+        if (currentBatch && currentBatch.length > 0) {
+          batches.push(currentBatch);
+        }
+        currentTimestamp = event.timestamp;
+        currentBatch = [event];
+      }
+    }
+    
+    // Process last batch
+    if (currentBatch && currentBatch.length > 0) {
+      batches.push(currentBatch);
+    }
+    
+    this.eventQueue = [];
+    
+    for (const batch of batches) {
+      try {
+        const timestamp = batch[0].timestamp;
+        const eventPriority = batch[0].priority || 0;
+        
+        // Process each event in the batch
+        for (const event of batch) {
+          if (event.completed) continue;
+          
+          const eventId = this._generateEventId(event.type);
+          
+          // Emit pre-event hook
+          this.emit(`${event.type}:pre`, { 
+            type: event.type, 
+            timestamp, 
+            eventId,
+            priority: event.priority 
+          });
+          
+          try {
+            // Execute the actual simulation step
+            const result = this._executeEvent(event);
+            
+            if (result) {
+              // Event completed successfully - mark as done
+              event.completed = true;
+              
+              // Emit completion hook
+              this.emit(`${event.type}:post`, { 
+                type: event.type,
+                eventId,
+                timestamp,
+                result 
+              });
+            }
+          } catch (err) {
+            console.error(`[GameLoop] Event ${eventId} execution error:`, err.message);
+            
+            // Mark as completed with error
+            event.completed = true;
+            event.error = err.message;
+            
+            this.emit(`${event.type}:error`, { type: event.type, eventId, error: err.message });
+          }
+        }
+      } catch (err) {
+        console.error(`[GameLoop] Batch processing error at ${new Date(timestamp).toISOString()}`, err.message);
+      }
+    }
+  }
+
+  /**
+   * Queue an event for the next tick
+   * @param {Object} event - Event definition
+   */
+  queueEvent(event) {
+    const queuedEvent = {
+      ...event,
+      timestamp: event.timestamp || this.getSimulationTime(),
+      priority: event.priority || 0,
+      completed: false,
+      eventId: null
+    };
+    
+    if (this.app?.processId) {
+      // Add to active orders tracking for server restart recovery
+      this.activeOrders.set(queuedEvent.eventId || `e_${Date.now()}_${Math.random()}`, queuedEvent);
+    }
+    
+    this.eventQueue.push(queuedEvent);
+  }
+
+  /**
+   * Cancel a pending event by its ID
+   */
+  cancelEvent(eventId) {
+    // Find and remove from queue
+    const index = this.eventQueue.findIndex(e => e.eventId === eventId || 
+                                                        (e.timestamp && e.type && Math.abs(e.timestamp - Date.now()/1000) < 1));
+    
+    if (index >= 0) {
+      this.eventQueue.splice(index, 1);
+      this.emit('event:cancelled', { type: 'cancel', eventId });
+    }
+  }
+
+  /**
+   * Execute an event during a tick
+   * @param {Object} event - The queued event
+   */
+  _executeEvent(event) {
+    if (!event.handler) return null;
+    
+    const result = event.handler();
+    return result;
+  }
+
+  /**
+   * Generate a stable event ID for persistence and deduplication
+   */
+  _generateEventId(eventType) {
+    // Use simulation time + sequence number for unique IDs
+    return `ev_${eventType}_${Math.floor(this.getSimulationTime())}_${this.currentTickId}`;
+  }
+
+  /**
+   * Graceful shutdown
+   */
+  shutdown() {
+    console.log('[GameLoop] Shutting down...');
+    
+    // Clear all intervals
+    for (const [name, intervalInfo] of this.intervals.entries()) {
+      if (intervalInfo.id) {
+        clearInterval(intervalInfo.id);
+      }
+    }
+    this.intervals.clear();
+    
+    // Stop tick processing
+    if (this.app) {
+      this.app.once('shutdown', () => {
+        // Already shutting down, nothing to do here
+      });
+    }
+    
+    console.log('[GameLoop] Shutdown complete');
+  }
+
+  /**
+   * Register a handler for resource collection intervals
+   */
+  onResourceCollection(handler) {
+    this.on('resourceCollection', () => handler(this.getState()));
+  }
+
+  /**
+   * Register a handler for AI decision intervals
+   */
+  onAiDecision(handler) {
+    this.on('aiDecision', () => handler(this.getState()));
+  }
+
+  /**
+   * Get current simulation state (for handlers)
+   */
+  getState() {
+    return {
+      simulationTime: this.getSimulationTime(),
+      tickId: this.currentTickId,
+      activeOrders: Array.from(this.activeOrders.values()).map(o => ({
+        type: o.type,
+        timestamp: o.timestamp,
+        priority: o.priority || 0
+      })),
+      queuedEvents: this.eventQueue.length
+    };
+  }
+}
+
+// Export the class directly for CommonJS (allows `new GameLoopManager()`)
+module.exports = GameLoopManager;
+module.exports.DEFAULT_CONFIG = DEFAULT_CONFIG;

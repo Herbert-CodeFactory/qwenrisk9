@@ -20,6 +20,12 @@ function setGlobalGameState(g) {
 }
 
 /**
+ * Semi-real-time game loop integration
+ */
+const GameLoopManager = require('./src/game-loop.js');
+const DEFAULT_LOOP_CONFIG = GameLoopManager.DEFAULT_CONFIG;
+
+/**
  * Session management for player authentication
  */
 class PlayerSessionStore {
@@ -1172,6 +1178,79 @@ setInterval(() => {
 
 console.log(`QwenRisk9 server starting at http://localhost:${PORT}`);
 loadGameState();
+
+// Initialize semi-real-time game loop if not disabled
+const shouldEnableGameLoop = process.env.ENABLE_GAME_LOOP !== 'false';
+if (shouldEnableGameLoop) {
+  const gameLoop = new GameLoopManager(
+    {
+      resourceCollectionIntervalMs: parseInt(process.env.RESOURCE_INTERVAL_MS, 10) || DEFAULT_LOOP_CONFIG.resourceCollectionIntervalMs,
+      aiDecisionIntervalMs: parseInt(process.env.AI_DECISION_INTERVAL_MS, 10) || DEFAULT_LOOP_CONFIG.aiDecisionIntervalMs
+    },
+    app
+  );
+  
+  global.gameLoop = gameLoop;
+  
+  // Register resource collection handler
+  gameLoop.onResourceCollection((state) => {
+    const collectors = ResourceSystem.getCollectors();
+    if (collectors) {
+      for (const collector of collectors) {
+        collector.collectResources(global.gameStateObj, DEFAULT_LOOP_CONFIG.resourceCollectionIntervalMs);
+        saveGameState();
+      }
+    }
+  });
+  
+  // Register AI decision handler (placeholder - actual implementation later)
+  gameLoop.onAiDecision(() => {
+    console.log('[GameLoop] AI decision trigger fired');
+    // TODO: Implement AI decision logic
+  });
+  
+  console.log('[GameLoop] Semi-real-time loop initialized');
+  console.log(`  Resource collection interval: ${DEFAULT_LOOP_CONFIG.resourceCollectionIntervalMs / 1000}s`);
+  console.log(`  AI decision interval: ${DEFAULT_LOOP_CONFIG.aiDecisionIntervalMs / 1000}s`);
+  
+  // Add endpoints for game loop control
+  app.get('/api/game-loop/status', (req, res) => {
+    const loop = global.gameLoop;
+    if (!loop) {
+      return res.json({ enabled: false });
+    }
+    res.json({
+      enabled: true,
+      simulationTime: loop.getSimulationTime(),
+      tickRateMs: DEFAULT_LOOP_CONFIG.tickRateMs,
+      resourceCollectionIntervalMs: DEFAULT_LOOP_CONFIG.resourceCollectionIntervalMs,
+      aiDecisionIntervalMs: DEFAULT_LOOP_CONFIG.aiDecisionIntervalMs
+    });
+  });
+  
+  app.post('/api/game-loop/start', (req, res) => {
+    // Ensure loop is initialized and running
+    if (!global.gameLoop) {
+      global.gameLoop = new GameLoopManager(DEFAULT_LOOP_CONFIG);
+    }
+    console.log('[GameLoop] Loop ensured active');
+    saveGameState();
+    res.json({ enabled: true });
+  });
+  
+  app.post('/api/game-loop/stop', (req, res) => {
+    if (global.gameLoop) {
+      global.gameLoop.shutdown();
+      delete global.gameLoop;
+    }
+    console.log('[GameLoop] Loop stopped');
+    saveGameState();
+    res.json({ enabled: false });
+  });
+} else {
+  // Disable game loop for testing or old saves compatibility
+  console.log('[GameLoop] Disabled by environment variable');
+}
 
 app.listen(PORT, () => {
   console.log(`QwenRisk9 HTTP server running at http://localhost:${PORT}`);
