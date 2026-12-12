@@ -755,18 +755,26 @@ app.post('/api/actions/resource', (req, res) => {
 app.post('/api/actions/naval-spawn', (req, res) => {
   const { provinceId, unitType } = req.body;
   
-  if (!provinceId || !unitType) {
+  if (typeof provinceId !== 'string' || !provinceId || typeof unitType !== 'string' || !unitType) {
     return res.status(400).json({ 
       error: 'Missing required fields: provinceId, unitType' 
     });
   }
-  
-  if (!gameState.provinces[provinceId]) {
+
+  const actionSession = optionalActionSession(req);
+  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
+  const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
+    ? gameState.provinces[provinceId] : null;
+  if (!province) {
     return res.status(400).json({ error: 'Province not found' });
+  }
+  if (actionSession.playerId && !isOwnedByPlayer(province.ownerId, actionSession.playerId)) {
+    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
   }
   
   // Call game engine naval spawn function
   const result = gameEngine.spawnNavalUnit(provinceId, unitType);
+  if (result && result.success === false) return res.status(400).json(result);
   res.json(result);
 });
 

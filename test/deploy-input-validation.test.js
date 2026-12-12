@@ -188,6 +188,7 @@ test('supplied invalid credentials cannot fall back to anonymous mutations', asy
     ['/api/actions/attack', { attackerProvinceId: 'SWE', defenderProvinceId: 'GBR' }],
     ['/api/actions/unit-deploy', { provinceId: 'SWE', unitType: 'INFANTRY', count: 2 }],
     ['/api/actions/research', { provinceId: 'SWE', targetUnit: 'INFANTRY' }],
+    ['/api/actions/naval-spawn', { provinceId: 'SWE', unitType: 'corvette' }],
     ['/api/actions/end-turn', {}]
   ]) {
     for (const invalid of ['', null, 0, 'not-a-session']) {
@@ -221,6 +222,23 @@ test('valid session tokens reach ownership checks and conflicting credentials ar
   expect(both.status).toBe(403);
   const conflict = await request('POST', '/api/actions/recruit', JSON.stringify({ ...body, sessionId: token }), { Authorization: 'Bearer another-token' });
   expect(conflict.status).toBe(401);
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
+test('naval spawn checks province IDs, supplied sessions and ownership before calling the engine', async () => {
+  const first = await request('POST', '/api/join', JSON.stringify({ name: 'One', country: 'JPN' }));
+  const second = await request('POST', '/api/join', JSON.stringify({ name: 'Two', country: 'KOR' }));
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const provinceId of ['__proto__', 'constructor', ['JPN']]) {
+    expect((await request('POST', '/api/actions/naval-spawn', JSON.stringify({ provinceId, unitType: 'corvette' }))).status).toBe(400);
+  }
+  const foreign = await request('POST', '/api/actions/naval-spawn', JSON.stringify({ provinceId: 'JPN', unitType: 'corvette', sessionId: second.data.sessionId }));
+  expect(foreign.status).toBe(403);
+  const own = await request('POST', '/api/actions/naval-spawn', JSON.stringify({ provinceId: 'JPN', unitType: 'corvette', sessionId: first.data.sessionId }));
+  expect(own.status).toBe(400);
+  expect(own.data.error).toMatch(/only spawn in ocean/);
   expect((await request('GET', '/api/game')).data).toEqual(before);
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
 });
