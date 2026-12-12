@@ -77,7 +77,7 @@ function getGameState() {
 
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
-const { createCountryWorld } = require('./src/map/country-world.js');
+const { createCountryWorld, applyCountryNeighbors } = require('./src/map/country-world.js');
 
 
 const app = express();
@@ -187,6 +187,7 @@ function loadGameState() {
       }
       
       gameState = savedState;
+      applyCountryNeighbors(gameState.provinces);
       
       // Export to global for game-engine module to access (race-condition fix)
       if (typeof global !== 'undefined') {

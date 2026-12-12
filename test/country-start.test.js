@@ -27,6 +27,8 @@ test('new game exposes one country per territory and NPC-only places cannot be s
   expect(state.status).toBe(200);
   expect(Object.keys(state.data.provinces).length).toBeGreaterThan(200);
   expect(state.data.provinces.USA.name).toBe('United States of America');
+  expect(state.data.provinces.USA.neighbors).toContain('CAN');
+  expect(state.data.provinces.CAN.neighbors).toContain('USA');
   expect(state.data.provinces.MCO.playable).toBe(false);
   const npc = await request('POST', '/api/join', { name: 'Test', country: 'MCO' });
   expect(npc.status).toBe(400);

@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const source = JSON.parse(fs.readFileSync(path.join(__dirname, '../../assets/natural-earth-50m-countries.geojson'), 'utf8'));
 const world = require('../../assets/world-basemap-8857.json');
+const landNeighbors = require('../../assets/country-neighbors.json').neighbors;
 
 // Explicit, reviewable first-pass list; no hidden population or area cutoff.
 const NPC_ONLY_COUNTRIES = new Set([
@@ -25,11 +26,24 @@ function getCountryCatalog() {
 }
 
 function createCountryWorld() {
-  return Object.fromEntries(getCountryCatalog().map(country => [country.code, {
+  const provinces = Object.fromEntries(getCountryCatalog().map(country => [country.code, {
     provinceId: country.code, countryId: country.code, name: country.name,
     playable: country.playable, ownerId: country.playable ? null : `ai_${country.code}`,
     troops: 0, capital: true, terrain: 'plains', neighbors: [], vertices: []
   }]));
+  if (!applyCountryNeighbors(provinces)) throw new Error('Country border data does not match the map');
+  return provinces;
 }
 
-module.exports = { createCountryWorld, getCountryCatalog };
+// Refresh derived geography only when the entire save matches this country schema.
+function applyCountryNeighbors(provinces) {
+  if (!provinces || typeof provinces !== 'object') return false;
+  const ids = Object.keys(provinces);
+  if (ids.length !== Object.keys(landNeighbors).length ||
+      !ids.every(id => Object.prototype.hasOwnProperty.call(landNeighbors, id) &&
+        provinces[id] && provinces[id].countryId === id)) return false;
+  for (const id of ids) provinces[id].neighbors = [...landNeighbors[id]];
+  return true;
+}
+
+module.exports = { createCountryWorld, getCountryCatalog, applyCountryNeighbors };

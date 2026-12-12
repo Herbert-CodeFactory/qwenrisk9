@@ -6,7 +6,7 @@
 - Let players choose an available playable country. Keep a documented, curated list of small countries and city states NPC-only; review the list with the user.
 - Preserve the previous game-state file without migrating it. The new country game uses a separate state file.
 - Verify map appearance with the user; test selection, zoom, pan, resize and player choice in an isolated browser. Resolve country-border and disputed-territory policy deliberately.
-- Implement meaningful adjacency, NPC behavior and a playable combat loop; these are not established merely by rendering the map.
+- Validate the derived Natural Earth land-border graph and design sea routes; enforce adjacency in actions, then implement NPC behavior and a playable combat loop. Rendering and generated neighbors alone do not establish gameplay.
 
 ## Later scope
 
