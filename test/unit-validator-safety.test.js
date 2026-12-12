@@ -39,6 +39,29 @@ test('empty database cannot replace an existing export', () => {
   expect(fs.readFileSync(path.join(directory, 'unit-definitions.json'), 'utf8')).toBe('preserve existing file\n');
 });
 
+test('a valid-looking but incomplete source does not replace an existing export', () => {
+  const line = '------------------------------------------------------------';
+  const partial = `${line}\nMOTORIZED INFANTRY\n${line}\nClass: Soft\nHP: 30\nSpeed: 1.20\n`;
+  fs.writeFileSync(path.join(directory, 'docs', 'military-unit-database.txt'), partial);
+  const result = spawnSync(process.execPath, [script], { cwd: directory, encoding: 'utf8' });
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('export was not written');
+  expect(fs.readFileSync(path.join(directory, 'unit-definitions.json'), 'utf8')).toBe('preserve existing file\n');
+});
+
+test('43 source blocks with a missing parsed unit do not replace the export', () => {
+  const line = '------------------------------------------------------------';
+  const names = Array.from({ length: 42 }, (_, index) =>
+    `UNIT ${String.fromCharCode(65 + Math.floor(index / 26))}${String.fromCharCode(65 + index % 26)}`);
+  names.push('SPECIAL UNIT (AWACS)');
+  const source = names.map(name => `${line}\n${name}\n${line}\nClass: Soft\nHP: 30\nSpeed: 1.20\n`).join('');
+  fs.writeFileSync(path.join(directory, 'docs', 'military-unit-database.txt'), source);
+  const result = spawnSync(process.execPath, [script], { cwd: directory, encoding: 'utf8' });
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('Source and parsed units must match all 43 entries');
+  expect(fs.readFileSync(path.join(directory, 'unit-definitions.json'), 'utf8')).toBe('preserve existing file\n');
+});
+
 test('current source database cannot replace an existing export while validation fails', () => {
   fs.copyFileSync(path.join(__dirname, '..', 'docs', 'military-unit-database.txt'),
     path.join(directory, 'docs', 'military-unit-database.txt'));

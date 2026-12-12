@@ -158,7 +158,16 @@ function main() {
   }
   
   try {
+    const sourceBlocks = extractUnitBlocks(fs.readFileSync(filePath, 'utf8'));
     const units = parseDatabase(filePath);
+    const parsedNames = Object.keys(units);
+    const sourceNames = new Set(sourceBlocks.map(block => block.name));
+    if (sourceBlocks.length !== 43 || parsedNames.length !== sourceBlocks.length ||
+        parsedNames.some(name => !sourceNames.has(name))) {
+      console.error('Unit database validation failed; export was not written. Source and parsed units must match all 43 entries.');
+      process.exitCode = 1;
+      return;
+    }
     
     // Validate and export
     for (const [name, unit] of Object.entries(units)) {
