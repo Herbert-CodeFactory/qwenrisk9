@@ -220,6 +220,9 @@ function loadGameState() {
 function saveGameState() {
   normalizeProvinceOwners(gameState.provinces);
   
+  // Increment revision for polling detection
+  gameState.revision += 1;
+  
   // Save the game state with serialized owner IDs
   fs.writeFileSync(STATE_FILE, JSON.stringify(gameState, null, 2));
 }
@@ -230,6 +233,7 @@ function initializeNewGame() {
     turn: 0,
     day: 1,
     gameState: 'setup', // setup -> idle -> combat
+    revision: 0,  // State revision number for client polling
     provinces: {},
     players: [],
     aiOpponents: [],
@@ -452,7 +456,11 @@ function addAdjacency() {
 
 // REST API endpoints
 app.get('/api/game', (req, res) => {
-  const serializedState = { ...gameState, provinces: {} };
+  const serializedState = { 
+    ...gameState, 
+    provinces: {},
+    revision: gameState.revision  // Include revision for client polling detection
+  };
   
   // First pass: collect province data indexed by EXISTING key from game-state.json
   // Preserve original keys to maintain pixel coordinates and proper mapping

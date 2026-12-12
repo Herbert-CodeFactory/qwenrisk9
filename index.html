@@ -270,11 +270,17 @@
         
         gameState = await response.json();
         
+        // Set default revision if missing (for backward compatibility with old saves)
+        if (gameState.revision === undefined || gameState.revision === null) {
+          gameState.revision = 0;
+        }
+        
         // Log what we received for debugging
         console.log('Loaded game state:', {
           id: gameState.id,
           turn: gameState.turn,
           gameState: gameState.gameState,
+          revision: gameState.revision,  // New polling mechanism
           provincesCount: Object.keys(gameState.provinces || {}).length,
           hasPlayers: !!gameState.players,
           aiOpponents: Array.isArray(gameState.aiOpponents) ? gameState.aiOpponents.length : 0
@@ -616,8 +622,11 @@
           const response = await fetch('/api/game');
           const newGameState = await response.json();
           
-          // Check if state changed
-          if (newGameState.id !== gameState.id) {
+          // Check if state changed using revision number (more reliable than game ID)
+          const currentRevision = gameState?.revision;
+          const newRevision = newGameState.revision;
+          
+          if (newRevision !== currentRevision) {
             gameState = newGameState;
             gamePhase = gameState.gameState || 'idle';
             
