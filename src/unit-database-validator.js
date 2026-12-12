@@ -50,6 +50,45 @@ function parseUnitScalars(block) {
   return result;
 }
 
+// Keep explicitly listed combat pairs separate from unspecified zero defaults.
+function parseUnitCombat(block) {
+  const result = {};
+  let inCombat = false;
+  let seenCombat = false;
+  let noDamage = false;
+  let entries = 0;
+  for (const line of block.text.split(/\r?\n/)) {
+    if (line === 'Combat:') {
+      if (seenCombat) throw new Error('Duplicate combat section');
+      seenCombat = true;
+      inCombat = true;
+      continue;
+    }
+    if (!inCombat) continue;
+    if (/^[A-Za-z][^:]*:\s*$/.test(line)) {
+      inCombat = false;
+      continue;
+    }
+    const text = line.trim();
+    if (!text) continue;
+    if (text === 'No direct combat damage.') {
+      if (noDamage || entries) throw new Error('Invalid combat section');
+      noDamage = true;
+      continue;
+    }
+    const match = /^(Soft|Hard|Fixed|Rotary|Drone|Surface|Sub|Missile|Building|Civilian):\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(text);
+    if (!match || noDamage || !Number.isFinite(Number(match[2])) || !Number.isFinite(Number(match[3]))) {
+      throw new Error(`Invalid combat entry: ${text}`);
+    }
+    if (Object.hasOwn(result, match[1])) throw new Error(`Duplicate combat target: ${match[1]}`);
+    result[match[1]] = { atk: Number(match[2]), def: Number(match[3]) };
+    entries++;
+  }
+  if (!seenCombat) throw new Error('Missing combat section');
+  if (!noDamage && entries === 0) throw new Error('Invalid combat section');
+  return result;
+}
+
 // Helper: parse single field line
 function parseFieldLine(line, unit) {
   if (line.startsWith('Class:')) {
@@ -241,6 +280,7 @@ if (require.main === module) main();
 module.exports = {
   extractUnitBlocks,
   parseUnitScalars,
+  parseUnitCombat,
   parseDatabase,
   validateUnits,
   saveUnitIfActive
