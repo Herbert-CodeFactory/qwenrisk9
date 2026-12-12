@@ -531,10 +531,10 @@ app.get('/api/map', (req, res) => {
 });
 
 app.get('/api/players', (req, res) => {
-  const allPlayers = playerStore.getAllPlayers();
-  
-  // Filter: don't expose session tokens or AI players to unauthenticated requests
-  const playersInfo = allPlayers.map(p => ({
+  const allPlayers = Array.isArray(gameState.players) ? gameState.players : [];
+
+  // Return public participant fields, not session credentials.
+  const playersInfo = allPlayers.filter(p => p && typeof p === 'object' && !Array.isArray(p)).map(p => ({
     name: p.name,
     ownerId: p.ownerId,
     country: p.country,

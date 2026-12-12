@@ -5,7 +5,7 @@ const http = require('http');
 const net = require('net');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 function request(port, method, route, body) {
   return new Promise((resolve, reject) => {
@@ -31,12 +31,18 @@ async function availablePort() {
 test.each([undefined, null, {}, 'invalid'])('join fails without registering a ghost player when saved players is %j', async players => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'join-invalid-players-'));
   const save = path.join(directory, 'state.json');
+  const marker = path.join(directory, 'registrations');
+  const shim = path.join(directory, 'observe-registration.js');
   const port = await availablePort();
   const state = { gameState: 'idle', turn: 1, day: 1, revision: 1, players, provinces: {
     JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] }
   } };
   fs.writeFileSync(save, JSON.stringify(state));
-  const child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'),
+  fs.writeFileSync(shim, `const crypto = require('crypto'); const original = crypto.randomUUID; crypto.randomUUID = (...args) => { require('fs').appendFileSync(${JSON.stringify(marker)}, 'registration\\n'); return original(...args); };\n`);
+  const probe = spawnSync(process.execPath, ['--require', shim, '-e', "require('crypto').randomUUID()"], { encoding: 'utf8' });
+  expect(probe.status).toBe(0);
+  expect(fs.readFileSync(marker, 'utf8')).toBe('registration\n');
+  const child = spawn(process.execPath, ['--require', shim, 'server.js'], { cwd: path.join(__dirname, '..'),
     env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: save, ENABLE_GAME_LOOP: 'false' }, stdio: 'ignore' });
   try {
     let ready = false;
@@ -49,7 +55,9 @@ test.each([undefined, null, {}, 'invalid'])('join fails without registering a gh
     const before = (await request(port, 'GET', '/api/players')).data;
     const mapBefore = (await request(port, 'GET', '/api/map')).data;
     const savedBefore = fs.readFileSync(save, 'utf8');
+    const registrationsBefore = fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8') : '';
     const result = await request(port, 'POST', '/api/join', { name: 'Tester', country: 'JPN' });
+    expect(fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8') : '').toBe(registrationsBefore);
     expect((await request(port, 'GET', '/api/players')).data).toEqual(before);
     expect(result.status).toBe(500);
     expect(result.data).toEqual({ error: 'Invalid player list in game state' });

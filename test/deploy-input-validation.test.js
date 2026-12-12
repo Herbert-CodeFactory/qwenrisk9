@@ -8,6 +8,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 let child, directory, port, stateFile;
+let registrationMarker;
 function request(method, route, rawBody, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
@@ -26,6 +27,9 @@ function request(method, route, rawBody, extraHeaders = {}) {
 beforeEach(async () => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-validation-'));
   stateFile = path.join(directory, 'state.json');
+  registrationMarker = path.join(directory, 'registrations');
+  const shim = path.join(directory, 'observe-registration.js');
+  fs.writeFileSync(shim, `const crypto = require('crypto'); const original = crypto.randomUUID; crypto.randomUUID = (...args) => { require('fs').appendFileSync(${JSON.stringify(registrationMarker)}, 'registration\\n'); return original(...args); };\n`);
   fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, revision: 4, gameState: 'combat', players: [],
     provinces: {
       SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 2, neighbors: ['GBR', 'FRA'] },
@@ -60,7 +64,7 @@ beforeEach(async () => {
     socket.on('error', reject);
     socket.listen(0, '127.0.0.1', () => { const p = socket.address().port; socket.close(() => resolve(p)); });
   });
-  child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'),
+  child = spawn(process.execPath, ['--require', shim, 'server.js'], { cwd: path.join(__dirname, '..'),
     env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: stateFile, ENABLE_GAME_LOOP: 'false' }, stdio: 'ignore' });
   for (let i = 0; i < 80; i++) {
     if (child.exitCode !== null) throw new Error('test server exited');
@@ -102,6 +106,7 @@ test('invalid join requests do not create players or change saved state', async 
   const before = (await request('GET', '/api/game')).data;
   const playersBefore = (await request('GET', '/api/players')).data;
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  const registrationsBefore = fs.existsSync(registrationMarker) ? fs.readFileSync(registrationMarker, 'utf8') : '';
   for (const [body, status] of [
     [{ name: 'Tester', country: '__proto__' }, 400],
     [{ name: 'Tester', country: 'constructor' }, 400],
@@ -116,10 +121,12 @@ test('invalid join requests do not create players or change saved state', async 
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect((await request('GET', '/api/players')).data).toEqual(playersBefore);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+    expect(fs.existsSync(registrationMarker) ? fs.readFileSync(registrationMarker, 'utf8') : '').toBe(registrationsBefore);
   }
   const valid = await request('POST', '/api/join', JSON.stringify({ name: 'Tester', country: 'JPN' }));
   expect(valid.status).toBe(200);
   expect(valid.data.player).toMatchObject({ name: 'Tester', country: 'JPN' });
+  expect(fs.readFileSync(registrationMarker, 'utf8')).toBe(`${registrationsBefore}registration\n`);
   expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.JPN.ownerId).toBe(valid.data.player.ownerId);
 });
 
