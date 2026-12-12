@@ -501,7 +501,16 @@ app.get('/api/game', (req, res) => {
   // Get full game state for backward compatibility
   const gameState = global.gameStateObj || require('./src/game.js').createInitialGameState();
 
-  res.json({ ...gameState });
+  if (gameState.players != null && !Array.isArray(gameState.players)) {
+    return res.status(500).json({ error: 'Invalid player list in game state' });
+  }
+  const players = Array.isArray(gameState.players) ? gameState.players.map(player => {
+    if (!player || typeof player !== 'object' || Array.isArray(player)) return player;
+    const publicPlayer = { ...player };
+    for (const key of ['sessionHash', 'sessionExpiresAt', 'sessionToken', 'sessionId', 'token']) delete publicPlayer[key];
+    return publicPlayer;
+  }) : gameState.players;
+  res.json({ ...gameState, players });
 });
 
 app.get('/api/map', (req, res) => {
