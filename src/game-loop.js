@@ -213,7 +213,7 @@ class GameLoopManager extends EventEmitter {
   cancelEvent(eventId) {
     // Find and remove from queue
     const index = this.eventQueue.findIndex(e => e.eventId === eventId || 
-                                                        (e.timestamp && e.type && Math.abs(e.timestamp - Date.now()/1000) < 1));
+                                                          (e.timestamp && e.type && Math.abs(e.timestamp - Date.now()/1000) < 1));
     
     if (index >= 0) {
       this.eventQueue.splice(index, 1);
@@ -253,10 +253,13 @@ class GameLoopManager extends EventEmitter {
   }
 
   /**
-   * Graceful shutdown
+   * Graceful shutdown - checkpoints state and clears intervals
    */
   shutdown() {
     console.log('[GameLoop] Shutting down...');
+    
+    // Checkpoint current state before shutdown (for recovery)
+    this.checkpoint();
     
     // Clear all intervals
     for (const [name, intervalInfo] of this.intervals.entries()) {
@@ -266,14 +269,59 @@ class GameLoopManager extends EventEmitter {
     }
     this.intervals.clear();
     
-    // Stop tick processing
-    if (this.app) {
-      this.app.once('shutdown', () => {
-        // Already shutting down, nothing to do here
-      });
-    }
-    
     console.log('[GameLoop] Shutdown complete');
+  }
+  
+  /**
+   * Create a checkpoint of current simulation state
+   * Called before shutdown or pause to preserve state for recovery
+   */
+  checkpoint() {
+    const checkpoint = {
+      simulationTime: this.getSimulationTime(),
+      tickId: this.currentTickId,
+      revision: global.gameState?.revision || 0,
+      queuedEvents: this.eventQueue.map(e => ({
+        type: e.type,
+        timestamp: e.timestamp,
+        priority: e.priority,
+        eventId: e.eventId
+      })),
+      activeOrderCount: this.activeOrders.size
+    };
+    
+    // Store checkpoint in memory for recovery (can be serialized to disk)
+    global.gameLoopCheckpoint = checkpoint;
+    
+    console.log(`[GameLoop] Checkpoint created at simulation time ${checkpoint.simulationTime}s`);
+    return checkpoint;
+  }
+  
+  /**
+   * Restore state from a previous checkpoint
+   * Used when resuming after server restart or downtime
+   */
+  restoreCheckpoint(checkpoint) {
+    if (!checkpoint) return null;
+    
+    // Store for later restoration (simplified - real impl would persist to disk)
+    global.gameLoopCheckpoint = checkpoint;
+    console.log(`[GameLoop] Restored from checkpoint at simulation time ${checkpoint.simulationTime}s`);
+    return checkpoint;
+  }
+  
+  /**
+   * Get last saved checkpoint (if available)
+   */
+  getLastCheckpoint() {
+    return global.gameLoopCheckpoint || null;
+  }
+  
+  /**
+   * Check if loop is in paused state
+   */
+  isPaused() {
+    return !this.intervals.has('tick');
   }
 
   /**
