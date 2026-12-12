@@ -336,6 +336,18 @@ const RESOURCES = {
   ]
 };
 
+// Each unit type becomes available at different tech thresholds.
+const unitAvailability = {
+  infantry:    0,   // Always available
+  cavalry:     1,   // Available after tech level 1
+  artillery:   2,   // Available after tech level 2
+  tank:        4,   // Heavy armor requires tech 4+
+  airborne:    6,   // Advanced mobility at tech 6+
+  corvette:    3,   // Naval requires tech 3+ (Phase 3)
+  destroyer:   5,
+  carrier:     8
+};
+
 /**
  * Research system with tech points and unlock progression
  */
@@ -357,18 +369,6 @@ const RESEARCH = {
    * Get available upgrades based on current research level
    */
   getAvailableUpgrades(currentLevel) {
-    // Each unit type becomes available at different tech thresholds
-    const unitAvailability = {
-      infantry:    0,   // Always available
-      cavalry:     1,   // Available after tech level 1
-      artillery:   2,   // Available after tech level 2
-      tank:        4,   // Heavy armor requires tech 4+
-      airborne:    6,   // Advanced mobility at tech 6+
-      corvette:    3,   // Naval requires tech 3+ (Phase 3)
-      destroyer:   5,
-      carrier:     8
-    };
-    
     return Object.keys(unitAvailability).filter(type => 
       unitAvailability[type] <= currentLevel
     );

@@ -22,6 +22,8 @@ The legacy engine research helper now preserves owner and roster fields and reje
 
 The unit-system resource-to-tech conversion now recognizes the lowercase resource IDs produced by the existing terrain calculation, applying its existing rates; a unit regression covers each type and unknown IDs. This helper is not connected correctly to the broken resource endpoint and does not resolve its conflicting gameplay rules or research progression defects.
 
+The legacy unit-system progression helper no longer throws because its availability table was out of scope; it shares the unchanged thresholds with the upgrade list. Unit tests cover the existing formula and availability checks, not their game-design correctness. The broken resource route passes uppercase unit keys while the table uses lowercase names, so this does not establish correct endpoint progression or resolve its conflicting research limits.
+
 Malformed and oversized JSON request bodies now produce structured 400 and 413 responses rather than Express HTML errors; isolated tests cover several mutation endpoints and unchanged state. Other errors and the UI's presentation of them remain to be audited under Task 18.
 
 Legacy recruitment rejects non-numeric, non-finite, negative or overflow-prone stored troop counts before mutation. The initial integer-only guard broke recruitment after combat because the existing resolver can produce fractional counts; it now accepts finite nonnegative fractions. Isolated API tests cover invalid counts, saved-state preservation and recruitment after combat. Recruitment still permits unauthenticated actions for compatibility, so Task 13 remains open.
