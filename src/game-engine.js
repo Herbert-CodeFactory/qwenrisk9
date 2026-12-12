@@ -55,17 +55,22 @@ function parseUnitsFromOwnerId(ownerId) {
   
   const parts = ownerId.split('|');
   let baseOwner = parts[0] || '';
-  let unitData = parts.slice(1).join('|') || '';
+  let unitData = parts.slice(1).join(',') || '';
   
   // Parse unit data from format: "INF:2,CVR:1,ART:1"
   const units = [];
   if (unitData) {
     for (const pair of unitData.split(',')) {
-      const [type, count] = pair.split(':');
-      if (type && type in Units.UNIT_TYPES) {
+      const fields = pair.split(':');
+      if (fields.length !== 2) continue;
+      const [type, count] = fields;
+      const typeId = type && type.toUpperCase();
+      const quantity = Number(count);
+      if (typeId && Object.prototype.hasOwnProperty.call(Units.UNIT_TYPES, typeId) &&
+          /^\d+$/.test(count || '') && Number.isSafeInteger(quantity) && quantity > 0) {
         units.push({ 
-          typeId: type, 
-          count: parseInt(count) || 0 
+          typeId,
+          count: quantity
         });
       }
     }
@@ -124,7 +129,7 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   let baseAttackForce = Math.max(0, (attacker.troops || 0) * 0.5); // Troops convert to ~50% of their value as base
   
   // Add unit combat power with naval modifiers for ocean provinces
-  const attUnitPower = Units.calculateUnitPower(attUnits.units);
+  const attUnitPower = Units.calculateUnitPower(attUnits.units.map(({ typeId, count }) => ({ type: typeId, count })));
   
   // Apply naval terrain bonus if attacker is in ocean province
   if (attacker.terrain === 'ocean' && attUnits.units.length > 0) {
@@ -139,7 +144,7 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   // Defense bonus: defender gets bonuses for home country and units
   let defenseBonus = 0;
   // Unit defense contribution with naval modifiers
-  const defUnitPower = Units.calculateUnitPower(defUnits.units) || 0;
+  const defUnitPower = Units.calculateUnitPower(defUnits.units.map(({ typeId, count }) => ({ type: typeId, count }))) || 0;
   
   // Apply naval terrain bonus for defender in ocean province
   if (defender.terrain === 'ocean' && defUnits.units.length > 0) {

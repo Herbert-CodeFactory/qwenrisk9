@@ -28,7 +28,8 @@ beforeEach(async () => {
   stateFile = path.join(directory, 'state.json');
   fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, gameState: 'combat', players: [],
     provinces: {
-      SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 10, neighbors: [] },
+      SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 2, neighbors: ['GBR'] },
+      GBR: { provinceId: 'GBR', ownerId: 'p_enemy', troops: 6, neighbors: ['SWE'] },
       NOR: { provinceId: 'NOR', ownerId: 'p_owner|mystery:7,infantry:0|research:3', troops: 10, neighbors: [] },
       FIN: { provinceId: 'FIN', ownerId: 'p_owner|research:3|mystery:7', troops: 10, neighbors: [] },
       DNK: { provinceId: 'DNK', ownerId: 'p_owner|INFANTRY:2,artillery:1', troops: 10, neighbors: [] },
@@ -113,6 +114,15 @@ test('rejects malformed deployment counts and identifiers without changing state
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(fileBefore);
   }
+});
+
+test('deployed infantry affects the actual attack endpoint', async () => {
+  const deploy = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId: 'SWE', unitType: 'INFANTRY', count: 10 }));
+  expect(deploy.status).toBe(200);
+  const attack = await request('POST', '/api/actions/attack', JSON.stringify({ attackerProvinceId: 'SWE', defenderProvinceId: 'GBR' }));
+  expect(attack.status).toBe(200);
+  expect(attack.data).toMatchObject({ winner: 'SWE', conquered: true });
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.GBR.ownerId.split('|')[0]).toBe('p_owner');
 });
 
 test('a valid integer deployment still succeeds', async () => {
