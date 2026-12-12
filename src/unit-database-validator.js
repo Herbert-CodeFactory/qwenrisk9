@@ -6,6 +6,24 @@
 
 const fs = require('fs');
 
+// Inventory source blocks without interpreting or defaulting any unit statistics.
+function extractUnitBlocks(source) {
+  const heading = /^-{10,}\r?\n([^\r\n]+)\r?\n-{10,}\r?\nClass:\s*([^\r\n]+)\r?$/gm;
+  const blocks = [];
+  const names = new Set();
+  let match;
+  while ((match = heading.exec(source)) !== null) {
+    const name = match[1].trim();
+    if (names.has(name)) throw new Error(`Duplicate unit name: ${name}`);
+    names.add(name);
+    const rest = source.slice(heading.lastIndex);
+    const boundary = /^[-=]{10,}\s*$/m.exec(rest);
+    const end = boundary ? heading.lastIndex + boundary.index : source.length;
+    blocks.push({ name, class: match[2].trim(), text: source.slice(match.index, end).trim() });
+  }
+  return blocks;
+}
+
 // Helper: parse single field line
 function parseFieldLine(line, unit) {
   if (line.startsWith('Class:')) {
@@ -186,6 +204,7 @@ if (require.main === module) main();
 
 // Export functions for testing
 module.exports = {
+  extractUnitBlocks,
   parseDatabase,
   validateUnits,
   saveUnitIfActive
