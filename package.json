@@ -30,6 +30,7 @@
   },
   "jest": {
     "testPathIgnorePatterns": ["/node_modules/", "/docs/"],
-    "verbose": true
+    "verbose": true,
+    "globalTimeout": 5000
   }
 }
