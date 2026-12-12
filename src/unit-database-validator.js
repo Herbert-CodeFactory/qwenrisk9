@@ -155,6 +155,28 @@ function parseUnitCapabilities(block) {
   return result;
 }
 
+// Assemble a non-authoritative in-memory candidate without writing an export.
+function buildUnitCandidates(source) {
+  const blocks = extractUnitBlocks(source);
+  if (blocks.length !== 43) throw new Error('Expected 43 source units');
+  return blocks.map(block => {
+    const attributes = parseUnitScalars(block);
+    const speed = attributes.speed ?? attributes.groundSpeed;
+    if (!attributes.class || !Number.isFinite(attributes.hp) || attributes.hp <= 0 ||
+        !Number.isFinite(speed) || speed <= 0 || !Number.isFinite(attributes.sight)) {
+      throw new Error(`Missing or invalid base attributes: ${block.name}`);
+    }
+    return {
+      name: block.name,
+      attributes,
+      combat: parseUnitCombat(block),
+      terrain: parseUnitTerrain(block),
+      capabilities: parseUnitCapabilities(block),
+      sourceText: block.text
+    };
+  });
+}
+
 // Helper: parse single field line
 function parseFieldLine(line, unit) {
   if (line.startsWith('Class:')) {
@@ -349,6 +371,7 @@ module.exports = {
   parseUnitCombat,
   parseUnitTerrain,
   parseUnitCapabilities,
+  buildUnitCandidates,
   parseDatabase,
   validateUnits,
   saveUnitIfActive
