@@ -557,7 +557,7 @@
         await fetch('/api/actions/recruit', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ province: selectedProvinceId })
+          body: JSON.stringify({ provinceId: selectedProvinceId })
         });
         
         location.reload();
