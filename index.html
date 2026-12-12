@@ -582,27 +582,30 @@
     // Attack button
     document.getElementById('attackBtn').addEventListener('click', async () => {
       if (!selectedProvinceId) return;
-      
-      const available = await fetch('/api/actions/attack?province=' + selectedProvinceId)
-        .then(r => r.json());
-      
-      if (available.targets && available.targets.length > 0) {
-        const targetId = prompt('Enter target province ID to attack:', available.targets[0]);
-        if (targetId) {
-          try {
-            await fetch('/api/actions/attack', {
+      const attackerProvinceId = selectedProvinceId;
+
+      try {
+        const response = await fetch('/api/actions/attack?province=' + encodeURIComponent(attackerProvinceId));
+        if (!response.ok) throw new Error(`Unable to load targets (HTTP ${response.status})`);
+        const available = await response.json();
+        if (available.targets && available.targets.length > 0) {
+          const targetId = prompt('Enter target province ID to attack:', available.targets[0]);
+          if (targetId) {
+            if (!available.targets.includes(targetId)) throw new Error('Choose a listed neighboring target.');
+            const result = await fetch('/api/actions/attack', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ province: selectedProvinceId, target: targetId })
+              body: JSON.stringify({ attackerProvinceId, defenderProvinceId: targetId })
             });
-            
+            const body = await result.json();
+            if (!result.ok || body.success === false) throw new Error(body.error || 'Attack failed');
             location.reload();
-          } catch (error) {
-            alert('Attack failed!');
           }
+        } else {
+          alert('No neighboring attack targets available.');
         }
-      } else {
-        alert('No valid attack targets available.');
+      } catch (error) {
+        alert(`Attack failed: ${error.message}`);
       }
     });
     

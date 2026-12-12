@@ -40,6 +40,25 @@ test('new game exposes one country per territory and NPC-only places cannot be s
   expect(joined.status).toBe(200);
   const after = await request('GET', '/api/game');
   expect(after.data.provinces.USA.ownerId.split('|')[0]).toBe(joined.data.player.ownerId);
+  const targets = await request('GET', '/api/actions/attack?province=USA');
+  expect(targets.status).toBe(200);
+  expect(targets.data.targets).toEqual(expect.arrayContaining(['CAN', 'MEX']));
+  expect(targets.data.targets).not.toContain('JPN');
+  const unknownTargets = await request('GET', '/api/actions/attack?province=DOES_NOT_EXIST');
+  expect(unknownTargets.status).toBe(404);
+  expect(unknownTargets.data.error).toBeTruthy();
+  expect((await request('GET', '/api/actions/attack')).status).toBe(400);
   const taken = await request('POST', '/api/join', { name: 'Other', country: 'USA' });
   expect(taken.status).toBe(409);
+  for (let i = 0; i < 10; i++) {
+    expect((await request('POST', '/api/actions/recruit', { provinceId: 'USA' })).status).toBe(200);
+  }
+  await request('POST', '/api/actions/end-turn');
+  const attack = await request('POST', '/api/actions/attack', { attackerProvinceId: 'USA', defenderProvinceId: 'CAN' });
+  expect(attack.status).toBe(200);
+  expect(attack.data.conquered).toBe(true);
+  const conquered = await request('GET', '/api/game');
+  expect(conquered.data.provinces.CAN.ownerId.split('|')[0]).toBe(joined.data.player.ownerId);
+  const afterAttackTargets = await request('GET', '/api/actions/attack?province=USA');
+  expect(afterAttackTargets.data.targets).not.toContain('CAN');
 });

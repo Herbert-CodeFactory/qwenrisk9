@@ -963,6 +963,25 @@ function getAvailableUnitsString(level) {
   return available.join(', ');
 }
 
+app.get('/api/actions/attack', (req, res) => {
+  const provinceId = req.query.province;
+  if (typeof provinceId !== 'string' || !provinceId) {
+    return res.status(400).json({ error: 'Missing province ID' });
+  }
+  if (!Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)) {
+    return res.status(404).json({ error: 'Province not found' });
+  }
+  const province = gameState.provinces[provinceId];
+  const owner = typeof province.ownerId === 'string' ? province.ownerId.split('|')[0] : province.ownerId;
+  const targets = (province.neighbors || []).filter(id => {
+    const neighbor = gameState.provinces[id];
+    if (!neighbor) return false;
+    const neighborOwner = typeof neighbor.ownerId === 'string' ? neighbor.ownerId.split('|')[0] : neighbor.ownerId;
+    return !owner || owner !== neighborOwner;
+  });
+  return res.json({ targets });
+});
+
 app.post('/api/actions/attack', (req, res) => {
   const { attackerProvinceId, defenderProvinceId } = req.body;
   if (!attackerProvinceId || !defenderProvinceId) {
