@@ -44,6 +44,7 @@ beforeEach(async () => {
       ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] },
       PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] },
       JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
+      KOR: { provinceId: 'KOR', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       BGR: { provinceId: 'BGR', ownerId: 'p_empty', troops: 0, neighbors: ['ROU'] },
       ROU: { provinceId: 'ROU', ownerId: 'p_other', troops: 5, neighbors: ['BGR'] }
     } }));
@@ -180,6 +181,28 @@ test('valid session tokens reach ownership checks and conflicting credentials ar
   expect(both.status).toBe(403);
   const conflict = await request('POST', '/api/actions/recruit', JSON.stringify({ ...body, sessionId: token }), { Authorization: 'Bearer another-token' });
   expect(conflict.status).toBe(401);
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
+test('supplied credentials authorize attack discovery only for the owning player', async () => {
+  const first = await request('POST', '/api/join', JSON.stringify({ name: 'One', country: 'JPN' }));
+  const second = await request('POST', '/api/join', JSON.stringify({ name: 'Two', country: 'KOR' }));
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  const own = await request('GET', '/api/actions/attack?province=JPN', undefined, { Authorization: `Bearer ${first.data.sessionId}` });
+  expect(own.status).toBe(200);
+  expect(own.data.targets).toEqual(['BGR']);
+  const foreign = await request('GET', '/api/actions/attack?province=JPN', undefined, { Authorization: `Bearer ${second.data.sessionId}` });
+  expect(foreign.status).toBe(403);
+  for (const authorization of ['Basic invalid', 'Bearer', 'Bearer not-a-session']) {
+    expect((await request('GET', '/api/actions/attack?province=JPN', undefined, { Authorization: authorization })).status).toBe(401);
+  }
+  const anonymous = await request('GET', '/api/actions/attack?province=JPN');
+  expect(anonymous.status).toBe(200);
+  expect(anonymous.data.targets).toEqual(['BGR']);
   expect((await request('GET', '/api/game')).data).toEqual(before);
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
 });

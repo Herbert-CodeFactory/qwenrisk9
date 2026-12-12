@@ -581,11 +581,12 @@ function isOwnedByPlayer(ownerId, playerId) {
 }
 
 function optionalActionSession(req) {
-  const hasBodyToken = Object.prototype.hasOwnProperty.call(req.body, 'sessionId');
+  const body = req.body || {};
+  const hasBodyToken = Object.prototype.hasOwnProperty.call(body, 'sessionId');
   const hasHeader = Object.prototype.hasOwnProperty.call(req.headers, 'authorization');
   if (!hasBodyToken && !hasHeader) return { valid: true, playerId: null };
 
-  const bodyToken = hasBodyToken ? req.body.sessionId : null;
+  const bodyToken = hasBodyToken ? body.sessionId : null;
   const header = hasHeader ? req.headers.authorization : null;
   if ((hasBodyToken && (typeof bodyToken !== 'string' || !bodyToken)) ||
       (hasHeader && (typeof header !== 'string' || !header.startsWith('Bearer ') || !header.slice(7))) ||
@@ -1052,6 +1053,11 @@ app.get('/api/actions/attack', (req, res) => {
   }
   if (!Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)) {
     return res.status(404).json({ error: 'Province not found' });
+  }
+  const actionSession = optionalActionSession(req);
+  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
+  if (actionSession.playerId && !isOwnedByPlayer(gameState.provinces[provinceId]?.ownerId, actionSession.playerId)) {
+    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
   }
   if (gameState.gameState !== 'combat') return res.json({ targets: [] });
   return res.json({ targets: getAttackTargets(gameState.provinces, provinceId) });
