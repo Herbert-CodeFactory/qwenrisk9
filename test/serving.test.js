@@ -1,0 +1,65 @@
+const { spawn } = require('child_process');
+const fs = require('fs');
+const http = require('http');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+
+let child, dir, port;
+
+function request(route) {
+  return new Promise((resolve, reject) => {
+    const req = http.get({ hostname: '127.0.0.1', port, path: route }, res => {
+      let body = '';
+      res.on('data', chunk => { body += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode, body }));
+    });
+    req.on('error', reject);
+  });
+}
+
+beforeAll(async () => {
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-serving-'));
+  port = await new Promise((resolve, reject) => {
+    const socket = net.createServer();
+    socket.on('error', reject);
+    socket.listen(0, '127.0.0.1', () => {
+      const available = socket.address().port;
+      socket.close(() => resolve(available));
+    });
+  });
+  child = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json'), ENABLE_GAME_LOOP: 'false' },
+    stdio: 'ignore'
+  });
+  for (let i = 0; i < 80; i++) {
+    if (child.exitCode !== null) throw new Error('test server exited');
+    try { await request('/'); return; } catch (_) { await new Promise(resolve => setTimeout(resolve, 100)); }
+  }
+  throw new Error('test server did not start');
+}, 15000);
+
+afterAll(async () => {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const stopped = new Promise(resolve => child.once('exit', resolve));
+    child.kill();
+    await stopped;
+  }
+  if (dir) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('serves the active country-map page and its required files', async () => {
+  const page = await request('/');
+  expect(page.status).toBe(200);
+  expect(page.body).toBe(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'));
+  for (const route of ['/public/js/map-viewport.js', '/public/js/map-geometry.js', '/assets/world-basemap-8857.json']) {
+    expect((await request(route)).status).toBe(200);
+  }
+});
+
+test('does not expose source, saved games, or git files through static hosting', async () => {
+  for (const route of ['/server.js', '/game-state.json', '/country-game-state.json', '/.git/config']) {
+    expect((await request(route)).status).toBe(404);
+  }
+});
