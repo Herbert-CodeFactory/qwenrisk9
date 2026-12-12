@@ -14,6 +14,8 @@ Legacy player combat now applies the existing casualty calculation to the alread
 
 The legacy AI helper now uses province map keys for attacks and reported recruitment, and clamps attacking troops to zero after conquest, matching the existing player path. Isolated engine tests cover mismatched IDs and casualties larger than base troop count. The current server loop's AI callback is a placeholder, so these tests do not establish active AI gameplay; conquest still copies encoded rosters and needs design review.
 
+Legacy player and AI attacks now reject a combat result whose calculated casualties are non-finite, negative or above the existing safe troop range before changing state. Isolated tests cover an extreme but individually valid encoded roster, the HTTP error and unchanged save. Attack discovery does not yet predict this rejection, and this does not validate the combat formula or military unit balance.
+
 `test/persistence-crash.test.js` previously used timestamp-based names in the shared temporary directory and left three files behind. It now uses disposable per-test directories, with a subprocess regression test for cleanup. Its tests simulate synchronous writes only; they do not establish atomicity, crash recovery, concurrency, or behavior of the server's actual save function.
 
 Startup now stops rather than initializing a new game when an existing save cannot be loaded or lacks a province map; a missing save still initializes normally. Isolated subprocess tests cover malformed JSON, invalid province shape, a dangling symlink, an unreadable path and a valid existing save. This is not a complete save-schema validation or recovery mechanism, and it does not repair non-atomic writes.

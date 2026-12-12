@@ -282,6 +282,7 @@ function aiTurn() {
       if (bestTarget) {
         // AI attacks
         const result = resolveAttack(provinceId, bestTarget);
+        if (!result || !validCombatTroops(result.casualties)) continue;
         
         if (result && result.conquered) {
           // Update ownership
@@ -498,6 +499,9 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
   }
   
   const result = resolveAttack(attackerProvinceId, defenderProvinceId);
+  if (!result || !validCombatTroops(result.casualties)) {
+    return { success: false, error: 'Invalid combat result' };
+  }
   
   if (result && result.conquered) {
     // Attacker conquered province - update ownership

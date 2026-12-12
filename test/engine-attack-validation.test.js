@@ -52,6 +52,14 @@ test('combat accepts fractional survivors and an empty defending province', () =
   expect(engine.processPlayerAttack('a', 'enemy')).toMatchObject({ winner: 'a', conquered: true });
 });
 
+test('attack rejects unsafe calculated casualties without changing either province', () => {
+  const maximum = Number.MAX_SAFE_INTEGER;
+  global.gameStateObj.provinces.a.ownerId = `player1|infantry:${maximum},tank:${maximum},carrier:${maximum}`;
+  const before = structuredClone(global.gameStateObj);
+  expect(engine.processPlayerAttack('a', 'enemy')).toMatchObject({ success: false, error: 'Invalid combat result' });
+  expect(global.gameStateObj).toEqual(before);
+});
+
 test('direct player attack still processes a valid hostile neighbor', () => {
   const random = jest.spyOn(Math, 'random').mockImplementation(() => { throw new Error('unexpected random combat'); });
   expect(engine.processPlayerAttack('a', 'enemy')).toMatchObject({ winner: 'a', conquered: true });

@@ -45,6 +45,8 @@ beforeEach(async () => {
       PRT: { provinceId: 'PRT', ownerId: 'p_owner', troops: 2.5, neighbors: [] },
       ZZZ: { provinceId: 'legacy-id', ownerId: 'p_owner', troops: 50, neighbors: ['YYY'] },
       YYY: { provinceId: 'YYY', ownerId: 'p_enemy', troops: 1, neighbors: ['ZZZ'] },
+      OVR: { provinceId: 'OVR', ownerId: `p_owner|infantry:${Number.MAX_SAFE_INTEGER},tank:${Number.MAX_SAFE_INTEGER},carrier:${Number.MAX_SAFE_INTEGER}`, troops: 5, neighbors: ['OVD'] },
+      OVD: { provinceId: 'OVD', ownerId: 'p_enemy', troops: 1, neighbors: ['OVR'] },
       JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       KOR: { provinceId: 'KOR', ownerId: null, troops: 0, playable: true, neighbors: ['BGR'] },
       BGR: { provinceId: 'BGR', ownerId: 'p_empty', troops: 0, playable: true, neighbors: ['ROU'] },
@@ -153,6 +155,16 @@ test('attack rejects malformed troop counts on either side without mutation', as
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
   }
+});
+
+test('attack rejects unsafe calculated casualties without changing state or save', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  const result = await request('POST', '/api/actions/attack', JSON.stringify({ attackerProvinceId: 'OVR', defenderProvinceId: 'OVD' }));
+  expect(result.status).toBe(400);
+  expect(result.data).toMatchObject({ success: false, error: 'Invalid combat result' });
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
 });
 
 test('attack persists attacker casualties when a saved province ID differs from its map key', async () => {

@@ -92,6 +92,24 @@ test.each(['a', 'legacy-id'])('AI attacks from map key and keeps troops nonnegat
   }
 });
 
+test('AI skips unsafe calculated casualties without changing either province', () => {
+  const engine = require('../src/game-engine');
+  const previous = global.gameStateObj;
+  const maximum = Number.MAX_SAFE_INTEGER;
+  const state = { gameState: 'combat', settings: { maxTroopsPerDay: 5, combatModifier: 0.8 }, provinces: {
+    a: { provinceId: 'a', ownerId: `ai_owner|infantry:${maximum},tank:${maximum},carrier:${maximum}`, troops: 30, neighbors: ['enemy'] },
+    enemy: { provinceId: 'enemy', ownerId: 'player_owner', troops: 1, neighbors: ['a'] }
+  } };
+  try {
+    engine.setGameState(state);
+    const before = structuredClone(state);
+    expect(engine.aiTurn()).toEqual([]);
+    expect(state).toEqual(before);
+  } finally {
+    global.gameStateObj = previous;
+  }
+});
+
 test('AI recruitment reports the map key when an embedded province ID differs', () => {
   const engine = require('../src/game-engine');
   const previous = global.gameStateObj;
