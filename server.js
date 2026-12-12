@@ -6,9 +6,6 @@ const fs = require('fs');
 const UnitsModule = require('./src/unit-system.js');
 const UNIT_TYPES = UnitsModule.UNIT_TYPES;
 
-// Import research system for tech progression
-const ResearchSystem = require('./src/research-system.js');
-
 // Import resource generation module
 const ResourceSystem = require('./src/resource-generation.js');
 
@@ -833,25 +830,40 @@ app.post('/api/actions/unit-deploy', (req, res) => {
 app.post('/api/actions/research', (req, res) => {
   const { provinceId, targetUnit } = req.body;
   
-  if (!provinceId || !targetUnit) {
+  if (typeof provinceId !== 'string' || !provinceId || typeof targetUnit !== 'string' || !targetUnit) {
     return res.status(400).json({ 
       error: 'Missing required fields: provinceId, targetUnit' 
     });
   }
   
-  const province = gameState.provinces[provinceId];
+  const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
+    ? gameState.provinces[provinceId] : null;
   if (!province) {
     return res.status(400).json({ error: 'Province not found' });
   }
   
-  // Research increases tech level (enables higher tier units)
-  let researchLevel = 1;
-  
-  // Parse existing research level from owner ID if present
-  const parsedResearch = ResearchSystem.parseResearchFromOwnerId(province.ownerId || '');
-  if (parsedResearch.researchLevel > 0) {
-    researchLevel = parsedResearch.researchLevel;
+  const ownerId = province.ownerId === null || province.ownerId === undefined ? '' : province.ownerId;
+  if (typeof ownerId !== 'string') {
+    return res.status(400).json({ error: 'Invalid owner roster' });
   }
+  const sections = ownerId.split('|');
+  let researchEntry = null;
+  for (let sectionIndex = 1; sectionIndex < sections.length; sectionIndex++) {
+    const entries = sections[sectionIndex].split(',');
+    for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+      const entry = entries[entryIndex];
+      const separator = entry.indexOf(':');
+      const name = separator < 0 ? entry : entry.slice(0, separator);
+      if (name !== 'research') continue;
+      const value = separator < 0 ? '' : entry.slice(separator + 1);
+      const level = Number(value);
+      if (researchEntry || !/^\d+$/.test(value) || !Number.isSafeInteger(level)) {
+        return res.status(400).json({ error: 'Invalid or ambiguous research level' });
+      }
+      researchEntry = { sectionIndex, entryIndex, entries, level };
+    }
+  }
+  const researchLevel = researchEntry && researchEntry.level > 0 ? researchEntry.level : 1;
   
   const baseCost = 50; // Base cost for first tech point
   const multiplier = 1.3;
@@ -865,8 +877,14 @@ app.post('/api/actions/research', (req, res) => {
     });
   }
   
-  // Apply research (simplified - in reality would check resources/troops cost)
-  province.ownerId = parsedResearch.baseOwner + `|research:${researchLevel + 1}`;
+  // Update only research; leave every unrelated roster entry unchanged.
+  if (researchEntry) {
+    researchEntry.entries[researchEntry.entryIndex] = `research:${researchLevel + 1}`;
+    sections[researchEntry.sectionIndex] = researchEntry.entries.join(',');
+  } else {
+    sections.splice(1, 0, `research:${researchLevel + 1}`);
+  }
+  province.ownerId = sections.join('|');
   
   saveGameState();
   

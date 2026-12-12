@@ -34,7 +34,10 @@ beforeEach(async () => {
       DNK: { provinceId: 'DNK', ownerId: 'p_owner|INFANTRY:2,artillery:1', troops: 10, neighbors: [] },
       ISL: { provinceId: 'ISL', ownerId: 'p_owner|infantry:1,INFANTRY:2', troops: 10, neighbors: [] },
       EST: { provinceId: 'EST', ownerId: 'p_owner|infantry:broken,unknown:3', troops: 10, neighbors: [] },
-      LVA: { provinceId: 'LVA', ownerId: 0, troops: 10, neighbors: [] }
+      LVA: { provinceId: 'LVA', ownerId: 0, troops: 10, neighbors: [] },
+      LTU: { provinceId: 'LTU', ownerId: 'p_owner|research:2|research:3', troops: 10, neighbors: [] },
+      POL: { provinceId: 'POL', ownerId: 'p_owner|research:broken,infantry:2', troops: 10, neighbors: [] },
+      DEU: { provinceId: 'DEU', ownerId: 'p_owner|research:10|infantry:2', troops: 10, neighbors: [] }
     } }));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
@@ -60,6 +63,17 @@ afterEach(async () => {
   if (directory) fs.rmSync(directory, { recursive: true, force: true });
   child = undefined;
   directory = undefined;
+});
+
+test('research rejects inherited and malformed province identifiers without mutation', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const provinceId of ['__proto__', 'constructor', ['SWE']]) {
+    const result = await request('POST', '/api/actions/research', JSON.stringify({ provinceId, targetUnit: 'INFANTRY' }));
+    expect(result.status).toBe(400);
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
 });
 
 test('rejects malformed deployment counts and identifiers without changing state', async () => {
@@ -115,6 +129,40 @@ test('ambiguous and malformed target entries are rejected without changing state
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
   for (const [provinceId, error] of [['ISL', 'Invalid or ambiguous unit roster'], ['EST', 'Invalid or ambiguous unit roster'], ['LVA', 'Invalid owner roster']]) {
     const result = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId, unitType: 'INFANTRY', count: 5 }));
+    expect(result.status).toBe(400);
+    expect(result.data.error).toBe(error);
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
+});
+
+test('research advances the existing level without discarding roster data', async () => {
+  const result = await request('POST', '/api/actions/research', JSON.stringify({ provinceId: 'NOR', targetUnit: 'INFANTRY' }));
+  expect(result.status).toBe(200);
+  expect(result.data).toMatchObject({ success: true, previousLevel: 3, currentLevel: 4 });
+  const ownerId = 'p_owner|mystery:7,infantry:0|research:4';
+  expect((await request('GET', '/api/game')).data.provinces.NOR.ownerId).toBe(ownerId);
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.NOR.ownerId).toBe(ownerId);
+});
+
+test('research adds a missing level without losing units and respects the existing maximum', async () => {
+  const first = await request('POST', '/api/actions/research', JSON.stringify({ provinceId: 'DNK', targetUnit: 'INFANTRY' }));
+  expect(first.status).toBe(200);
+  expect(first.data).toMatchObject({ success: true, previousLevel: 1, currentLevel: 2 });
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.DNK.ownerId).toBe('p_owner|research:2|INFANTRY:2,artillery:1');
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  const before = (await request('GET', '/api/game')).data;
+  const max = await request('POST', '/api/actions/research', JSON.stringify({ provinceId: 'DEU', targetUnit: 'INFANTRY' }));
+  expect(max.data).toMatchObject({ success: false, currentLevel: 10 });
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
+test('invalid or ambiguous research metadata is rejected without mutation', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const [provinceId, error] of [['LTU', 'Invalid or ambiguous research level'], ['POL', 'Invalid or ambiguous research level'], ['LVA', 'Invalid owner roster']]) {
+    const result = await request('POST', '/api/actions/research', JSON.stringify({ provinceId, targetUnit: 'INFANTRY' }));
     expect(result.status).toBe(400);
     expect(result.data.error).toBe(error);
     expect((await request('GET', '/api/game')).data).toEqual(before);
