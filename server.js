@@ -88,8 +88,10 @@ const PORT = process.env.PORT || 3000;
 const BASE_DIR = __dirname;
 const STATE_FILE = process.env.GAME_STATE_FILE || path.join(BASE_DIR, 'country-game-state.json');
 
-// Serve frontend HTML at root and index.html file
-app.use('/', express.static(path.join(BASE_DIR)));
+// SECURITY FIX: Only serve files from public/ and assets/ directories
+// This prevents direct access to game-state.json, .git/config, package-lock.json, etc.
+app.use(express.static(path.join(BASE_DIR, 'public')));
+app.use(express.static(path.join(BASE_DIR, 'assets')));
 
 // Serve frontend if no API routes match
 app.get('/', (req, res) => {
