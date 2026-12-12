@@ -147,7 +147,7 @@ function parseUnits(ownerId) {
  */
 function serializeOwnerId(ownerData) {
   const base = ownerData.base || '';
-  let parts = [];
+  const parts = [];
   
   for (const u of ownerData.units) {
     // Don't accumulate - use the exact count from unit object
@@ -156,7 +156,6 @@ function serializeOwnerId(ownerData) {
     
     if (existingEntry && existingEntry.startsWith(u.typeId)) {
       // Same unit type - update its count to match the parsed object exactly
-      const [_, existingC] = existingEntry.split(':');
       parts[parts.length - 1] = u.typeId + ':' + u.count;
     } else {
       parts.push(u.typeId + ':' + u.count);
@@ -164,6 +163,15 @@ function serializeOwnerId(ownerData) {
   }
   
   return base + '|' + parts.join(',');
+}
+
+// Preserve the existing owner/unit encoding on both load and save.
+function normalizeProvinceOwners(provinces) {
+  for (const province of Object.values(provinces || {})) {
+    if (province.ownerId && typeof province.ownerId === 'string') {
+      province.ownerId = serializeOwnerId(parseUnits(province.ownerId));
+    }
+  }
 }
 
 function loadGameState() {
@@ -178,13 +186,7 @@ function loadGameState() {
     if (fs.existsSync(gameStatePath)) {
       const savedState = JSON.parse(fs.readFileSync(gameStatePath, 'utf8'));
       
-      // Deserialize owner IDs back to string format with units
-      for (const [provinceId, province] of Object.entries(savedState.provinces || {})) {
-        if (province.ownerId && typeof province.ownerId === 'string') {
-          const parsed = parseUnits(province.ownerId);
-          province.ownerId = serializeOwnerId(parsed);
-        }
-      }
+      normalizeProvinceOwners(savedState.provinces);
       
       gameState = savedState;
       applyCountryNeighbors(gameState.provinces);
@@ -213,13 +215,7 @@ function loadGameState() {
 }
 
 function saveGameState() {
-  // Serialize owner IDs with units before saving
-  for (const [provinceId, province] of Object.entries(gameState.provinces || {})) {
-    if (province.ownerId && typeof province.ownerId === 'string') {
-      const parsed = parseUnits(province.ownerId);
-      province.ownerId = serializeOwnerId(parsed);
-    }
-  }
+  normalizeProvinceOwners(gameState.provinces);
   
   // Save the game state with serialized owner IDs
   fs.writeFileSync(STATE_FILE, JSON.stringify(gameState, null, 2));
