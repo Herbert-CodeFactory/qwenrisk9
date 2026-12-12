@@ -54,6 +54,15 @@ test('new game exposes one country per territory and NPC-only places cannot be s
     expect((await request('POST', '/api/actions/recruit', { provinceId: 'USA' })).status).toBe(200);
   }
   await request('POST', '/api/actions/end-turn');
+  const beforeIllegalAttack = await request('GET', '/api/game');
+  const distantAttack = await request('POST', '/api/actions/attack', { attackerProvinceId: 'USA', defenderProvinceId: 'JPN' });
+  expect(distantAttack.status).toBe(400);
+  expect(distantAttack.data.error).toMatch(/neighbor/i);
+  const unownedAttack = await request('POST', '/api/actions/attack', { attackerProvinceId: 'CAN', defenderProvinceId: 'USA' });
+  expect(unownedAttack.status).toBe(400);
+  const invalidAttack = await request('POST', '/api/actions/attack', { attackerProvinceId: 'USA', defenderProvinceId: '__proto__' });
+  expect(invalidAttack.status).toBe(400);
+  expect((await request('GET', '/api/game')).data).toEqual(beforeIllegalAttack.data);
   const attack = await request('POST', '/api/actions/attack', { attackerProvinceId: 'USA', defenderProvinceId: 'CAN' });
   expect(attack.status).toBe(200);
   expect(attack.data.conquered).toBe(true);
@@ -61,4 +70,7 @@ test('new game exposes one country per territory and NPC-only places cannot be s
   expect(conquered.data.provinces.CAN.ownerId.split('|')[0]).toBe(joined.data.player.ownerId);
   const afterAttackTargets = await request('GET', '/api/actions/attack?province=USA');
   expect(afterAttackTargets.data.targets).not.toContain('CAN');
+  const friendly = await request('POST', '/api/actions/attack', { attackerProvinceId: 'USA', defenderProvinceId: 'CAN' });
+  expect(friendly.status).toBe(400);
+  expect(friendly.data).toMatchObject({ error: 'Cannot attack friendly territory', attacker: 'USA', defender: 'CAN' });
 });

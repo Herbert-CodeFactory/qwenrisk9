@@ -78,6 +78,7 @@ function getGameState() {
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
 const { createCountryWorld, applyCountryNeighbors } = require('./src/map/country-world.js');
+const { getAttackTargets, validateAttack } = require('./src/attack-rules.js');
 
 
 const app = express();
@@ -971,15 +972,7 @@ app.get('/api/actions/attack', (req, res) => {
   if (!Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)) {
     return res.status(404).json({ error: 'Province not found' });
   }
-  const province = gameState.provinces[provinceId];
-  const owner = typeof province.ownerId === 'string' ? province.ownerId.split('|')[0] : province.ownerId;
-  const targets = (province.neighbors || []).filter(id => {
-    const neighbor = gameState.provinces[id];
-    if (!neighbor) return false;
-    const neighborOwner = typeof neighbor.ownerId === 'string' ? neighbor.ownerId.split('|')[0] : neighbor.ownerId;
-    return !owner || owner !== neighborOwner;
-  });
-  return res.json({ targets });
+  return res.json({ targets: getAttackTargets(gameState.provinces, provinceId) });
 });
 
 app.post('/api/actions/attack', (req, res) => {
@@ -987,17 +980,14 @@ app.post('/api/actions/attack', (req, res) => {
   if (!attackerProvinceId || !defenderProvinceId) {
     return res.status(400).json({ error: 'Missing province IDs' });
   }
-  const attacker = gameState.provinces[attackerProvinceId];
-  const defender = gameState.provinces[defenderProvinceId];
-  if (!attacker || !defender) {
-    return res.status(400).json({ error: 'Province not found' });
-  }
-  if (attacker.ownerId === defender.ownerId && attacker.ownerId) {
-    return res.status(400).json({ 
-      error: 'Cannot attack friendly territory', 
-      attacker: attacker.provinceId, 
-      defender: defender.provinceId 
-    });
+  const validation = validateAttack(gameState.provinces, attackerProvinceId, defenderProvinceId);
+  if (!validation.valid) {
+    const response = { error: validation.error };
+    if (validation.error === 'Cannot attack friendly territory') {
+      response.attacker = gameState.provinces[attackerProvinceId].provinceId;
+      response.defender = gameState.provinces[defenderProvinceId].provinceId;
+    }
+    return res.status(400).json(response);
   }
   const result = gameEngine.processPlayerAttack(attackerProvinceId, defenderProvinceId);
   saveGameState();

@@ -16,7 +16,9 @@ country-game-state.json (default mutable state)
 
 `GAME_STATE_FILE` overrides the save path for isolated testing. The old `game-state.json` is not migrated or overwritten. `public/index.html` and `public/js/app.js` are separate historical frontend paths; the root page is the active entry point. A valid HTTP response does not verify map rendering or gameplay.
 
-`assets/natural-earth-50m-countries.geojson` supplies country identities; `assets/world-basemap-8857.json` supplies corresponding projected geometry. `src/map/country-world.js` creates one territory per feature and classifies NPC-only countries. The root page has one country map. Adjacency and autonomous NPC behavior remain unfinished. Provenance and limitations are in [Geography](assets/GEOGRAPHY.md).
+`assets/natural-earth-50m-countries.geojson` supplies country identities; `assets/world-basemap-8857.json` supplies corresponding projected geometry. `src/map/country-world.js` creates one territory per feature and classifies NPC-only countries. `src/attack-rules.js` checks land adjacency and ownership relationships for attack discovery and submission. The root page has one country map. Sea routes and autonomous NPC behavior remain unfinished. Provenance and limitations are in [Geography](assets/GEOGRAPHY.md).
+
+The Express process is the current standalone game server. The Python geography scripts are offline asset builders and tests, not game-loop processes; they remain necessary to reproduce and verify map data. The server does not yet authenticate players, so callers can impersonate another player's actions. Other action routes also lack equivalent authorization and validation. Do not treat the current server as cheat-resistant or expose it as a trusted multiplayer service.
 
 ## Goals and verification
 
