@@ -251,6 +251,7 @@ class GameApp {
 
     // Create irregular polygon shape for game board aesthetic
     const pathData = this.createProvinceShape(cx, cy);
+    const territoryPath = document.createElementNS(svgNS, 'path');
     territoryPath.setAttribute('d', pathData);
     territoryPath.setAttribute('fill', fillColor);
     territoryPath.setAttribute('stroke', '#2c3e50'); // Dark border for clarity

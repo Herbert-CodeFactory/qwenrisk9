@@ -19,7 +19,7 @@
     }
     
     .container {
-      max-width: 1400px;
+      max-width: 1900px;
       margin: 0 auto;
       padding: 20px;
     }
@@ -48,10 +48,20 @@
       border-radius: 8px;
       background: #0f0f23;
       width: 100%;
-      height: 700px;
-      cursor: crosshair;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      touch-action: none;
+      cursor: grab;
     }
     
+    .map-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; color: #b9c9dc; }
+    .map-controls button { width: auto; margin: 0; padding: 8px 14px; }
+    #gameLayout.expanded-map { position: fixed; inset: 0; z-index: 1000; background: #16213e; padding: 8px; overflow: auto; }
+    #gameLayout.expanded-map #gameCanvas { width: min(100%, calc((100vh - 160px) * 16 / 9)); }
+    @media (max-width: 800px) {
+      .game-layout { grid-template-columns: 1fr; }
+    }
+
     .province-hover {
       filter: brightness(1.3) drop-shadow(0 0 4px rgba(255,210,100,0.8));
     }
@@ -170,13 +180,26 @@
     </div>
     
     <div id="gameContent" style="display:none;">
-      <div class="game-layout">
-        <canvas id="gameCanvas" width="800" height="700"></canvas>
+      <div class="game-layout" id="gameLayout">
+        <div id="mapPane">
+          <div id="mapNotice" class="alert alert-info" hidden></div>
+          <div class="map-controls">
+            <button type="button" id="zoomInBtn" aria-label="Zoom in">+</button>
+            <button type="button" id="zoomOutBtn" aria-label="Zoom out">−</button>
+            <button type="button" id="resetMapBtn">Reset view</button>
+
+            <button type="button" id="expandMapBtn" aria-pressed="false">Expand map</button>
+            <span>Drag to pan · scroll to zoom</span>
+          </div>
+          <canvas id="gameCanvas" width="800" height="450" aria-label="World map. Drag to pan and use the mouse wheel to zoom."></canvas>
+        </div>
         
         <div class="sidebar">
           <!-- Game Actions -->
           <div class="panel" id="actionPanel">
             <h3>⚔️ Game Controls</h3>
+            <label for="countrySelect">Starting country</label>
+            <select id="countrySelect" style="width:100%; margin:8px 0; padding:8px;"></select>
             <button id="joinBtn">👤 Join a new game</button>
             
             <div id="playerList" style="margin-top:10px; max-height: 120px; overflow-y: auto;">
@@ -217,26 +240,24 @@
     </div>
   </div>
   
+  <script src="/public/js/map-viewport.js"></script>
+  <script src="/public/js/map-geometry.js"></script>
   <script>
     // Game State and UI Management
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+    // Geometry and camera stay in a stable logical space; the bitmap can resize.
+    const MAP_WIDTH = 800, MAP_HEIGHT = 450;
+
+    const viewport = MapViewport.createViewport(MAP_WIDTH, MAP_HEIGHT);
     
     let gameState = null;
     let gamePhase = 'loading';
     let selectedProvinceId = null;
-    
-    // Map styling constants
-    const COLORS = {
-      ocean: '#1a3a5c',
-      land: '#2d5a3f',
-      provinces: [
-        '#4a90e2', '#e24a4a', '#9e4ae2', '#e29e4a',
-        '#4ae28a', '#e24a7a', '#7ae2e2', '#4ad62a'
-      ],
-      hover: 'rgba(255,255,255,0.3)',
-      selected: 'rgba(255,210,100,0.8)'
-    };
+    let previewGeometry = null;
+    let previewFit = null;
+    let previewPaths = null;
+
     
     // Initialize game
     async function initGame() {
@@ -282,10 +303,19 @@
           }
         }
         
+        await prepareGeographicPreview();
         document.getElementById('loading').style.display = 'none';
         document.getElementById('gameContent').style.display = 'block';
-        
+        const countrySelect = document.getElementById('countrySelect');
+        Object.values(gameState.provinces).filter(country => country.playable && !country.ownerId)
+          .sort((a, b) => a.name.localeCompare(b.name)).forEach(country => {
+            const option = document.createElement('option');
+            option.value = country.countryId;
+            option.textContent = country.name;
+            countrySelect.appendChild(option);
+          });
         updateUI();
+        resizeMapCanvas();
         drawMap();
         
       } catch (error) {
@@ -312,122 +342,73 @@
       updateProvinceInfo();
     }
     
-    // Draw the game map with terrain polygons (replaces circle rendering)
+    // The map uses the same country IDs as the game state.
+    async function prepareGeographicPreview() {
+      const response = await fetch('/assets/world-basemap-8857.json');
+      if (!response.ok) throw new Error('Country map asset unavailable');
+      const data = await response.json();
+      if (data.crs !== 'EPSG:8857' || !Array.isArray(data.features)) {
+        throw new Error('Invalid country map asset');
+      }
+      const countries = Object.fromEntries(data.features.map(feature => [feature.code, feature]));
+      if (!MapGeometry.matchingProvinceIds(gameState.provinces, countries)) throw new Error('Country map does not match the game state');
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      const geometries = Object.keys(gameState.provinces).map(id => countries[id].geometry);
+      for (const geom of geometries) {
+        const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+        for (const polygon of polygons) for (const ring of polygon) for (const [x, y] of ring) {
+          minX = Math.min(minX, x); minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+        }
+      }
+      const fit = MapGeometry.fitProjectedBounds([minX, minY, maxX, maxY], MAP_WIDTH, MAP_HEIGHT, 20);
+      function makePath(geom) {
+        const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+        const path = new Path2D();
+        for (const polygon of polygons) for (const ring of polygon) {
+          ring.forEach(([x, y], index) => {
+            const point = MapGeometry.projectedToScreen(fit, x, y);
+            if (index === 0) path.moveTo(point.x, point.y); else path.lineTo(point.x, point.y);
+          });
+          path.closePath();
+        }
+        return path;
+      }
+      const paths = {};
+      for (const id of Object.keys(gameState.provinces)) {
+        paths[id] = makePath(countries[id].geometry);
+      }
+      previewGeometry = countries;
+      previewPaths = paths;
+      previewFit = fit;
+    }
+
+    function drawGeographicPreview() {
+      ctx.fillStyle = '#172d3a';
+      ctx.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
+      ctx.save();
+      ctx.translate(viewport.x, viewport.y);
+      ctx.scale(viewport.scale, viewport.scale);
+
+      const palette = ['#c97b64', '#729e80', '#b69b68', '#7796ae', '#a780a2', '#b59471'];
+      for (const [id, province] of Object.entries(gameState.provinces)) {
+        const owner = String(province.ownerId || '').split('|')[0];
+        const isNeutral = !owner || owner === 'null';
+        let hash = 0;
+        for (const char of owner) hash = ((hash * 31 + char.charCodeAt(0)) >>> 0);
+        ctx.fillStyle = isNeutral ? '#627b72' : palette[hash % palette.length];
+        ctx.fill(previewPaths[id], 'evenodd');
+        ctx.strokeStyle = id === selectedProvinceId ? '#ffe485' : '#c9d4c6';
+        ctx.lineWidth = (id === selectedProvinceId ? 2 : 0.6) / viewport.scale;
+        ctx.stroke(previewPaths[id]);
+      }
+      ctx.restore();
+    }
+
     function drawMap() {
-      if (!gameState.provinces) return;
-      
-      const provinces = gameState.provinces;
-      
-      // Clear canvas with ocean background
-      ctx.fillStyle = COLORS.ocean;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      
-      // Draw each province as a filled polygon (not circle)
-      Object.values(provinces).forEach((prov, index) => {
-        const vertices = prov.vertices || [];
-        
-        if (!vertices || vertices.length < 3) {
-          // Fall back to center-based rendering for provinces without vertex data
-          const x = prov.x || 0;
-          const y = prov.y || 0;
-          
-          ctx.beginPath();
-          ctx.arc(x, y, 18, 0, Math.PI * 2);
-          ctx.fill();
-          
-          // Draw border outline
-          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        } else {
-          // Draw terrain polygon from vertices
-          ctx.beginPath();
-          ctx.moveTo(vertices[0][0], vertices[0][1]);
-          for (let i = 1; i < vertices.length; i++) {
-            ctx.lineTo(vertices[i][0], vertices[i][1]);
-          }
-          ctx.closePath();
-          
-          // Fill with territory color
-          const colors = ['#e74c3c', '#e67e22', '#f1c40f', '#2ecc71', 
-             '#3498db', '#9b59b6', '#34495e', '#1abc9c'];
-          const colorIndex = index % colors.length;
-          ctx.fillStyle = colors[colorIndex];
-          
-          // Add terrain overlay based on terrain type
-          const terrain = prov.terrain || 'plains';
-          if (terrain === 'mountains') {
-            ctx.globalAlpha = 0.85;
-          } else if (terrain === 'forests') {
-            ctx.fillStyle = '#27ae60'; // Darker green for forests
-          } else if (terrain === 'coastal') {
-            ctx.fillStyle = '#16a085'; // Teal for coastal areas
-          } else if (terrain === 'water') {
-            ctx.fillStyle = COLORS.ocean; // Ocean already filled, skip fill
-          }
-          
-          ctx.fill();
-          ctx.globalAlpha = 1.0;
-          
-          // Draw border outline
-          ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          
-          // Add terrain pattern (optional overlay)
-          if (terrain !== 'water') {
-            ctx.fillStyle = 'rgba(255,255,255,0.15)';
-            ctx.fill(); // Fill same path with semi-transparent white for highlight
-          }
-        }
-        
-        // Draw province label at vertex center
-        if (prov.name && prov.vertices && prov.vertices.length > 0) {
-          const firstVertex = prov.vertices[0];
-          if (firstVertex) {
-            ctx.fillStyle = prov.capital ? '#fff' : COLORS.text;
-            ctx.font = prov.capital ? 'bold 14px Arial' : 'bold 11px Arial';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            
-            // Get country name for label, or use province ID abbreviation
-            let labelText = prov.name || prov.countryId;
-            if (labelText && labelText.length > 4) {
-              labelText = labelText.substring(0, 4);
-            } else if (!labelText) {
-              const pid = prov.provinceId || '';
-              labelText = pid.split('_')[0] || '?';
-            }
-            
-            ctx.fillText(labelText, firstVertex[0], firstVertex[1]);
-          }
-        }
-      });
-      
-      // Draw ocean provinces as circles in ocean areas (navy)
-      if (gameState.oceanProvinces) {
-        Object.values(gameState.oceanProvinces).forEach((prov, index) => {
-          const x = prov.x || 0;
-          const y = prov.y || 0;
-          
-          ctx.fillStyle = COLORS.ocean; // Blend with ocean
-          ctx.beginPath();
-          ctx.arc(x, y, 15, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-      
-      // Debug: Draw grid lines to verify coordinate system (optional - comment out in production)
-      /*
-      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx <= canvas.width; gx += 100) {
-        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
-      }
-      for (let gy = 0; gy <= canvas.height; gy += 100) {
-        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
-      }
-      */
+      if (!previewPaths) return;
+      ctx.setTransform(canvas.width / MAP_WIDTH, 0, 0, canvas.height / MAP_HEIGHT, 0, 0);
+      drawGeographicPreview();
     }
     
     // Update province info panel
@@ -460,7 +441,7 @@
           <div><strong>Province ID:</strong> ${selectedProvinceId}</div>
           <div><strong>Territory Name:</strong> ${p.name || 'Unknown'}</div>
           <div><strong>Current Troops:</strong> ${p.troops || 0}</div>
-          <div><strong>Owner:</strong> ${p.owner ? getCountryName(p.owner.country) : 'No owner'}</div>
+          <div><strong>Owner:</strong> ${p.ownerId ? (String(p.ownerId).startsWith('ai_') ? 'NPC' : 'Player') : 'Unclaimed'}</div>
         `;
       } else {
         html = '<span>Select a province to see details...</span>';
@@ -481,96 +462,72 @@
       return countries[countryId] || countryId || '';
     }
     
-    // Handle province click with improved hit detection
-    canvas.addEventListener('click', async (e) => {
+    // Translate pointer coordinates through the camera for polygon hit testing.
+    function canvasPoint(e) {
       const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      
-      // Draw hover highlight for clicked province first
-      const provincesData = gameState.provinces || {};
-      
-      let clickedProvince = null;
-      
-      // Improved hit detection: try to find closest province center to click
-      Object.entries(provincesData).forEach(([id, prov]) => {
-        // Try multiple coordinate formats (canvas vs pixel coords)
-        let px = 0, py = 0;
-        
-        if (prov.x && prov.y) {
-          // Already canvas coordinates - use as center
-          px = prov.x || 0;
-          py = prov.y || 0;
-        } else if (prov.polygon && Array.isArray(prov.polygon)) {
-          // Calculate centroid from polygon vertices
-          const poly = prov.polygon;
-          let cx = 0, cy = 0, totalWeight = 0;
-          for (const [vi, viVal] of Object.entries(poly)) {
-            const [xv, yv] = Array.isArray(viVal) ? viVal : [viVal, viVal];
-            if (typeof xv === 'number') {
-              cx += xv / 10; // Normalize if large coordinates
-              cy += yv / 10;
-              totalWeight++;
-            }
-          }
-          px = cx / Math.max(1, totalWeight);
-          py = cy / Math.max(1, totalWeight);
-        } else {
-          // Fallback: estimate from neighbors and terrain
-          const name = prov.country || prov.name || prov.provinceId;
-          const neighbors = prov.neighbors || [];
-          let estX = 50 + (hashString(name) % 600),
-            estY = 30 + (name.length * 8);
-          // Adjust based on neighbors to spread provinces across map
-          neighbors.forEach((n, i) => {
-            const nCoords = provincesData[n];
-            if (nCoords && nCoords.x) {
-              estX += (nCoords.x % 50) / (neighbors.length + 1);
-              estY += (nCoords.y % 40) / (neighbors.length + 1);
-            }
-          });
-          px = estX;
-          py = estY;
-        }
-        
-        const hw = 20, hh = 20; // Hit box radius
-        
-        if (!clickedProvince && 
-            x >= px - hw && x <= px + hw && 
-            y >= py - hh && y <= py + hh) {
-          clickedProvince = id;
-          
-          // Add hover effect to canvas rendering
-          drawMapWithHighlight(x, y, 8);
-        }
-      });
-      
-      // Helper: draw map with click highlight
-      function drawMapWithHighlight(cx, cy, radius) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(74, 144, 226, 0.6)';
-        ctx.lineWidth = 3;
-        ctx.stroke();
+      return MapViewport.clientToCanvas(e.clientX, e.clientY, {
+        left: rect.left + canvas.clientLeft, top: rect.top + canvas.clientTop,
+        width: canvas.clientWidth, height: canvas.clientHeight
+      }, MAP_WIDTH, MAP_HEIGHT);
+    }
+    let drag = null;
+    let dragged = false;
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      drag = canvasPoint(e);
+      dragged = false;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const point = canvasPoint(e);
+      const dx = point.x - drag.x, dy = point.y - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 0) {
+        MapViewport.panBy(viewport, dx, dy);
+        dragged = true;
+        drag = point;
+        if (gameState) drawMap();
       }
-      
-      if (clickedProvince) {
-        selectedProvinceId = clickedProvince;
-        updateUI();
-        if (gamePhase === 'idle' || gamePhase === 'end') {
-          actionButtons.style.display = 'none';
-        } else if (clickedProvince && gameState.provinces[clickedProvince]) {
-          // Show attack option only for non-ocean provinces in active phase
-          if (gamePhase === 'active' && !gameState.oceanProvinces) {
-            actionButtons.style.display = 'block';
-          }
-        }
-      } else {
-        selectedProvinceId = null;
-        updateUI();
-        actionButtons.style.display = 'none';
-      }
-      
+    });
+    canvas.addEventListener('pointerup', () => { drag = null; });
+    canvas.addEventListener('pointercancel', () => { drag = null; });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const point = canvasPoint(e);
+      MapViewport.zoomAt(viewport, point.x, point.y, e.deltaY < 0 ? 1.2 : 1 / 1.2);
+      if (gameState) drawMap();
+    }, { passive: false });
+    function zoomCenter(factor) {
+      MapViewport.zoomAt(viewport, MAP_WIDTH / 2, MAP_HEIGHT / 2, factor);
+      if (gameState) drawMap();
+    }
+    document.getElementById('zoomInBtn').addEventListener('click', () => zoomCenter(1.5));
+    document.getElementById('zoomOutBtn').addEventListener('click', () => zoomCenter(1 / 1.5));
+    const gameLayout = document.getElementById('gameLayout');
+    const expandButton = document.getElementById('expandMapBtn');
+    function setExpandedMap(expanded) {
+      gameLayout.classList.toggle('expanded-map', expanded);
+      expandButton.textContent = expanded ? 'Exit expanded map' : 'Expand map';
+      expandButton.setAttribute('aria-pressed', String(expanded));
+    }
+    expandButton.addEventListener('click', () => setExpandedMap(!gameLayout.classList.contains('expanded-map')));
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && gameLayout.classList.contains('expanded-map')) setExpandedMap(false);
+    });
+    document.getElementById('resetMapBtn').addEventListener('click', () => {
+      viewport.scale = 1; viewport.x = 0; viewport.y = 0;
+      if (gameState) drawMap();
+    });
+    canvas.addEventListener('click', e => {
+      if (!gameState || !previewFit || dragged) return;
+      const screen = canvasPoint(e);
+      const point = MapViewport.screenToWorld(viewport, screen.x, screen.y);
+      const entries = Object.entries(gameState.provinces || {}).reverse();
+      const projected = MapGeometry.screenToProjected(previewFit, point.x, point.y);
+      const found = entries.find(([id]) => MapGeometry.geometryContains(previewGeometry[id].geometry, projected.x, projected.y));
+      selectedProvinceId = found ? found[0] : null;
+      document.getElementById('actionMenu').classList.toggle('active', !!found);
+      updateUI();
       drawMap();
     });
     
@@ -579,16 +536,16 @@
       try {
         const name = prompt('Enter your player name:', 'My Country');
         if (name) {
-          await fetch('/api/join', {
+          const response = await fetch('/api/join', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, country: 'usa' })
+            body: JSON.stringify({ name, country: document.getElementById('countrySelect').value })
           });
-          
+          if (!response.ok) throw new Error((await response.json()).error || 'Unable to join');
           location.reload();
         }
       } catch (error) {
-        alert('Failed to join game. Try refreshing.');
+        alert(`Failed to join game: ${error.message}`);
       }
     });
     
@@ -687,6 +644,18 @@
       }
     }, 1000);
     
+    function resizeMapCanvas() {
+      if (!canvas.clientWidth || !canvas.clientHeight) return;
+      const size = MapViewport.backingSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+      if (canvas.width === size.width && canvas.height === size.height) return;
+      canvas.width = size.width;
+      canvas.height = size.height;
+      if (gameState) drawMap();
+    }
+    const mapResizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resizeMapCanvas) : null;
+    if (mapResizeObserver) mapResizeObserver.observe(canvas);
+    window.addEventListener('resize', resizeMapCanvas);
+
     // Initial load
     initGame();
   </script>

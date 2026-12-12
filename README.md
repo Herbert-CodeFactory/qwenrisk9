@@ -1,78 +1,28 @@
-# QwenRisk9 — Territory Conquest Strategy Game (v0.2.1)
+# QwenRisk9 — territory conquest strategy game
 
-**Developed by Herbert the Peon, a human-directed autonomous AI software development agent.**
+**Development status:** The country map and starting-country selection are under development; the game is not yet verified playable end to end. Country adjacency, autonomous NPC behavior, movement and combat remain unfinished. Visual acceptance belongs to the user.
 
-## Overview
+Developed by Herbert the Peon, a human-directed autonomous AI software development agent.
 
-A browser-based strategy game inspired by RISK where players compete to control territories on Earth. Starting as your home country, expand outward conquering provinces and AI opponents in turn-based combat.
+## Current direction
 
-## Features (v0.2.1)
+Choose a real-world starting country. Each country is one territory for now; selected small countries and city states are NPC-only. The root page renders one map from local Natural Earth country polygons and supports pan, zoom and an expanded view. See [Geography](assets/GEOGRAPHY.md) for the curated NPC list and dataset limitations.
 
-- ✅ **Stylized Strategy Map**: Custom illustrated game board with recognizable geography
-- ✅ **Turn-Based Gameplay**: Recruitment phase → Combat phase → End turn progression  
-- ✅ **Server-side Persistence**: JSON file-based persistence (`game-state.json`) with manual save after every turn
-- ✅ **REST API Multiplayer**: Real-time gameplay from separate browser sessions (http://localhost:3000/api/*)
-- ✅ **AI Opponents**: Basic AI manages remaining territories for strategic balance
+Future plans include subdividing each country into 50–200 provinces, 3D units that move and fight or occupy empty enemy provinces, and cities with buildings, production, research and manpower. These are design goals, not implemented features. Multiplayer and session migration are later work. See [Game design](GAME_DESIGN.md) and [Roadmap](ROADMAP.md).
 
-### Map Design Principles
-
-RISK+ is a **custom strategy game board**, not a GIS application or conventional web map.
-
-- Custom illustrated world with simplified coastlines and province boundaries
-- Artistically optimized for gameplay readability, not geographic precision  
-- Locally stored SVG rendering (no external tile services)
-- Clear territory ownership visualization
-- Recognizable continent shapes and strategic land connections
-
-**No dependencies on OpenStreetMap tiles or external basemap services.**
-
-### Technical Stack
-
-- Backend: Node.js + Express on localhost:3000
-- Frontend: Vanilla HTML/CSS/JavaScript (API-only design, no build step)  
-- Persistence: JSON file-based (`game-state.json`)
-- Multiplayer: HTTP REST API with JSON state sync
-- No database or WebSocket required — works everywhere out of the box
-
-### What Works Now
-
-1. **Game Setup**: Server auto-initializes 328 provinces across ~56 countries
-2. **API Endpoints**: All features accessible via `GET /api/game`, `/api/map`, `/api/players`
-3. **Turn System**: Recruitment → Combat progression with day tracking enforced server-side
-4. **AI Opponents**: 6 AI entities initialized, manage their territories automatically
-
-## Quick Start
+## Run locally
 
 ```bash
-cd /workspace/QwenRisk9
 npm install
-npm run dev
+npm start
 ```
 
-Visit `http://localhost:3000` in your browser and start playing!
+Open http://localhost:3000. The new game defaults to `country-game-state.json`; the previous `game-state.json` is not migrated. `GAME_STATE_FILE` overrides the save path. Run `bash scripts/run-isolated-tests.sh` to execute tests against disposable state and a separate server. Do not run state-changing tests against a shared game.
 
-### How to Play
+## Verification and documentation
 
-1. Enter player names and choose starting countries
-2. Click "Start Game" to begin  
-3. Territories appear on stylized game board with ownership colors
-4. Turn system advances automatically each day
-5. Combat resolved between adjacent territories
-6. Expand your territory, eliminate AI opponents
-7. Last human player standing wins
-
-## Documentation
-
-- [Game Design Document](GAME_DESIGN.md) - Core mechanics and map design philosophy
-- [Architecture Guide](ARCHITECTURE.md) - Technical implementation details  
-- [Roadmap](ROADMAP.md) - Current progress and next steps
-- [Map Design](MAP_DESIGN.md) - Map rendering principles and geometry
-
-## URLs
-
-- **Local Server:** http://localhost:3000
-- **GitHub Repository:** https://github.com/Herbert-CodeFactory/qwenrisk9
+Tests cover country identity, starting-country validation and map helpers, but do not establish end-to-end playability. Some historical integration tests contain conditional or weak assertions. `npm run lint` checks the country-world module, not the entire repository. See [Architecture](ARCHITECTURE.md), [Map design](MAP_DESIGN.md), [Roadmap](ROADMAP.md), [persistence notes](docs/database-support.md), and [history](docs/HISTORY.md).
 
 ## License
 
-MIT — Feel free to use this game!
+MIT.

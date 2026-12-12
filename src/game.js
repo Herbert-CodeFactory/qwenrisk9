@@ -198,35 +198,16 @@ class GameEngine {
 
   buildAdjacencyGraph(gameState) {
     const provinceList = Object.values(gameState.provinces);
-    const idCount = provinceList.length;
-    
-    for (let i = 0; i < idCount; i++) {
-      const p1 = provinceList[i];
-      if (!p1 || !p1.neighbors) continue;
-      
-      let connections = 0;
-      while (connections < 4) {
-        const randomIdx = Math.floor(Math.random() * idCount);
-        const p2 = provinceList[randomIdx];
-        
-        if (!p2 || p2.provinceId === p1.provinceId) continue;
-        
-        if (!p1.neighbors.includes(p2.provinceId)) {
-          p1.neighbors.push(p2.provinceId);
-        }
-        connections++;
-      }
-    }
-
-    // Ensure adjacency is bidirectional
-    for (const [pid, prov] of Object.entries(gameState.provinces)) {
-      if (!prov.neighbors) continue;
-      
-      for (const neighborId of prov.neighbors) {
-        const neighbor = gameState.provinces[neighborId];
-        if (neighbor && !neighbor.neighbors.includes(pid)) {
-          neighbor.neighbors.push(pid);
-        }
+    for (const p1 of provinceList) {
+      if (!p1 || !Array.isArray(p1.neighbors)) continue;
+      const candidates = provinceList.filter(p2 => p2 && p2 !== p1 &&
+        Array.isArray(p2.neighbors) && p2.neighbors.length < 14 &&
+        !p1.neighbors.includes(p2.provinceId));
+      for (let added = 0; added < 4 && p1.neighbors.length < 14 && candidates.length; added++) {
+        const index = Math.floor(Math.random() * candidates.length);
+        const [p2] = candidates.splice(index, 1);
+        p1.neighbors.push(p2.provinceId);
+        p2.neighbors.push(p1.provinceId);
       }
     }
   }

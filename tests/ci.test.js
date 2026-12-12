@@ -7,7 +7,7 @@
 const http = require('http');
 const fs = require('fs');
 
-const PORT = 3000;
+const PORT = Number(process.env.TEST_PORT || 3000);
 
 describe('QwenRisk9 CI - Server Health', () => {
   // Test 1: /api/game endpoint responds

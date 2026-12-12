@@ -77,15 +77,15 @@ function getGameState() {
 
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
-const mapGeneration = require('./src/map-generation.js'); // Real world geography with GeoJSON support
-const aiController = require('./src/ai-controller.js'); // AI opponent behavior controller
+const { createCountryWorld } = require('./src/map/country-world.js');
+
 
 const app = express();
 
 let aiOpponents = [];
 const PORT = process.env.PORT || 3000;
-const BASE_DIR = '/workspace/QwenRisk9';
-const STATE_FILE = path.join(BASE_DIR, 'game-state.json');
+const BASE_DIR = __dirname;
+const STATE_FILE = process.env.GAME_STATE_FILE || path.join(BASE_DIR, 'country-game-state.json');
 
 // Serve frontend HTML at root and index.html file
 app.use('/', express.static(path.join(BASE_DIR)));
@@ -173,7 +173,7 @@ function loadGameState() {
   try {
     const fs = require('fs');
     const path = require('path');
-    const gameStatePath = path.join(BASE_DIR, 'game-state.json');
+    const gameStatePath = STATE_FILE;
     
     if (fs.existsSync(gameStatePath)) {
       const savedState = JSON.parse(fs.readFileSync(gameStatePath, 'utf8'));
@@ -236,22 +236,10 @@ function initializeNewGame() {
     settings: { spawnRate: 1, maxTroopsPerDay: 5, combatModifier: 0.8 }
   };
   
-  // Use real world geography if GeoJSON is available, otherwise fall back to approximate data
-  const useRealGeography = typeof mapGeneration === 'object' && mapGeneration.generateInitialMapWithRealData;
-  if (mapGeneration && mapGeneration.generateInitialMapWithRealData) {
-    const mapData = mapGeneration.generateInitialMapWithRealData();
-    console.log(`Loaded ${mapData ? Object.keys(mapData || {}).length : 0} provinces from GeoJSON`);
-    gameState.provinces = mapData || {};
-  } else if (mapGeneration && typeof mapGeneration.generateInitialMap === 'function') {
-    const result = mapGeneration.generateInitialMap();
-    console.log(`Loaded ${result ? Object.keys(result || {}).length : 0} provinces from approximate data`);
-    gameState.provinces = result || {};
-  } else {
-    generateInitialMap();
-    console.warn('Using approximate geography - GeoJSON not available');
-  }
-
-  initAI();
+  gameState.provinces = createCountryWorld();
+  gameState.aiOpponents = Object.values(gameState.provinces)
+    .filter(province => !province.playable)
+    .map(province => ({ id: province.ownerId, homeProvince: province.provinceId }));
   
   // Register gameState with game engine
   gameEngine.setGameState(gameState);
@@ -472,6 +460,8 @@ app.get('/api/game', (req, res) => {
     serializedState.provinces[pid] = {
       provinceId: prov.provinceId,
       countryId: prov.countryId,
+      name: prov.name,
+      playable: prov.playable,
       ownerId: prov.ownerId,
       capital: prov.capital,
       terrain: prov.terrain,
@@ -479,7 +469,7 @@ app.get('/api/game', (req, res) => {
       x: Math.round(prov.x * 100) / 100,  // Keep pixel coordinates (round to avoid floating point issues)
       y: Math.round(prov.y * 100) / 100,
       radius: Math.round(prov.radius || 25),
-      vertices: prov.vertices.map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]), // Keep as [x,y] arrays
+      vertices: (prov.vertices || []).map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]),
       troops: prov.troops || 0
     };
   }
@@ -525,7 +515,7 @@ app.get('/api/map', (req, res) => {
     x: Math.round(prov.x * 100) / 100,
     y: Math.round(prov.y * 100) / 100,
     radius: Math.round(prov.radius || 25),
-    vertices: prov.vertices.map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]),
+    vertices: (prov.vertices || []).map(v => [Math.round(v[0] * 100) / 100, Math.round(v[1] * 100) / 100]),
     troops: prov.troops || 0,
     neighbors: [...(prov.neighbors || [])]
   }));
@@ -557,45 +547,20 @@ app.post('/api/join', (req, res) => {
     return res.status(400).json({ error: 'Missing name and country' });
   }
   
-  gameState.players.push({
-    name: player.name,
-    country: player.country,
-    ownerId: `p_${Date.now().toString(36).substr(2,4)}`
-  });
-  
-  const homeProv = Object.values(gameState.provinces).find(p => p.countryId && (p.countryId.toLowerCase() === player.country.toLowerCase()) && p.capital);
-  if (homeProv) {
-    homeProv.ownerId = gameState.players[gameState.players.length - 1].ownerId;
-    homeProv.troops = 2;
-  }
+  const homeProv = gameState.provinces[player.country];
+  if (!homeProv || !homeProv.playable) return res.status(400).json({ error: 'Country is not playable' });
+  if (homeProv.ownerId) return res.status(409).json({ error: 'Country is already taken' });
+  const joined = { name: player.name, country: player.country, ownerId: `p_${require('crypto').randomUUID()}` };
+  gameState.players.push(joined);
+  homeProv.ownerId = joined.ownerId;
+  homeProv.troops = 2;
   
   saveGameState();
-  res.json({ success: true, player });
+  res.json({ success: true, player: joined });
 });
 
 app.post('/api/start-game', (req, res) => {
-  const p1Name = req.body.player1Name || 'Player Red';
-  const p1Country = req.body.player1Country || 'usa';
-  const p2Name = req.body.player2Name || 'Player Blue';
-  const p2Country = req.body.player2Country || 'china';
-  
-  gameState.players = [];
-  gameState.aiOpponents.forEach(ai => {
-    Object.keys(gameState.provinces).forEach(pid => {
-      if (gameState.provinces[pid].ownerId?.startsWith('ai_')) {
-        delete gameState.provinces[pid].ownerId;
-      }
-    });
-  });
-  
-  gameState.players.push({ name: p1Name, country: p1Country, ownerId: `p_${Date.now().toString(36).substr(2,4)}` });
-  gameState.players.push({ name: p2Name, country: p2Country, ownerId: `p_${Date.now().toString(36).substr(2,4)}` });
-  
-  gameState.aiOpponents = aiController.initializeAI();
-  gameState.gameState = 'idle';
-  
-  saveGameState();
-  res.json({ success: true, turn: 0 });
+  res.status(410).json({ error: 'Legacy game setup is unavailable; choose a country via /api/join.' });
 });
 
 app.post('/api/actions/recruit', (req, res) => {
@@ -657,6 +622,7 @@ app.post('/api/actions/recruit', (req, res) => {
   // If found, increment troops and persist to global game state
   if (targetProv && targetProv.troops !== undefined) {
     targetProv.troops = targetProv.troops + 1;
+    saveGameState();
     return res.json({ success: true, provinceId: targetKey, troops: targetProv.troops });
   }
 
@@ -1001,43 +967,6 @@ function getAvailableUnitsString(level) {
 }
 
 app.post('/api/actions/attack', (req, res) => {
-  
-  const province = gameState.provinces[provinceId];
-  if (!province) {
-    return res.status(400).json({ error: 'Province not found' });
-  }
-  
-  // Research increases tech level in this province
-  let techLevelInt = parseInt(techLevel || 1);
-  
-  // Simple research progression: each point costs more
-  const baseResearchCost = 50;
-  const multiplier = 1.3;
-  const cost = Math.floor(baseResearchCost * (multiplier ** (province.techLevel || 0)));
-  
-  if ((province.techLevel || 0) + 1 >= 10) {
-    // Max tech reached
-    return res.json({
-      success: true,
-      message: 'Maximum research level reached',
-      currentLevel: 10
-    });
-  }
-  
-  // Apply research (simplified - in reality would check resources)
-  province.techLevel = (province.techLevel || 0) + 1;
-  
-  saveGameState();
-  
-  res.json({
-    success: true,
-    provinceId,
-    previousLevel: province.techLevel - 1,
-    currentLevel: province.techLevel
-  });
-});
-
-app.post('/api/actions/attack', (req, res) => {
   const { attackerProvinceId, defenderProvinceId } = req.body;
   if (!attackerProvinceId || !defenderProvinceId) {
     return res.status(400).json({ error: 'Missing province IDs' });
@@ -1055,9 +984,7 @@ app.post('/api/actions/attack', (req, res) => {
     });
   }
   const result = gameEngine.processPlayerAttack(attackerProvinceId, defenderProvinceId);
-  if (!result || !result.conquered) {
-    saveGameState();
-  }
+  saveGameState();
   res.json(result);
 });
 
@@ -1065,7 +992,7 @@ app.post('/api/actions/end-turn', (req, res) => {
   // Ensure we use global.gameStateObj for consistency with recruit endpoint
   const gs = global.gameStateObj;
   
-  if (!gs || !gs.turn) {
+  if (!gs || !gs.provinces) {
     console.log('[endTurn] ERROR: gameState not loaded');
     return res.status(500).json({ error: 'No game state available - initialize game first' });
   }
@@ -1074,6 +1001,7 @@ app.post('/api/actions/end-turn', (req, res) => {
   gs.turn++;
   gs.day++;
   gs.gameState = 'combat';
+  saveGameState();
   
   return res.json({
     newTurn: gs.turn,

@@ -1,0 +1,42 @@
+const { spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+
+const port = 39489;
+let child, dir;
+function request(method, route, body) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers: { 'Content-Type': 'application/json' } }, res => {
+      let data = ''; res.on('data', chunk => { data += chunk; });
+      res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(data) }); } catch (e) { reject(e); } });
+    });
+    req.on('error', reject); req.end(body ? JSON.stringify(body) : undefined);
+  });
+}
+beforeAll(async () => {
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR, 'qwenrisk-country-'));
+  child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json') }, stdio: 'ignore' });
+  for (let i = 0; i < 80; i++) { try { await request('GET', '/api/game'); return; } catch (_) { await new Promise(r => setTimeout(r, 100)); } }
+  throw new Error('test server did not start');
+}, 15000);
+afterAll(() => { if (child) child.kill(); if (dir) fs.rmSync(dir, { recursive: true, force: true }); });
+test('new game exposes one country per territory and NPC-only places cannot be selected', async () => {
+  const state = await request('GET', '/api/game');
+  expect(state.status).toBe(200);
+  expect(Object.keys(state.data.provinces).length).toBeGreaterThan(200);
+  expect(state.data.provinces.USA.name).toBe('United States of America');
+  expect(state.data.provinces.MCO.playable).toBe(false);
+  const npc = await request('POST', '/api/join', { name: 'Test', country: 'MCO' });
+  expect(npc.status).toBe(400);
+  const obsoleteStart = await request('POST', '/api/start-game', { player1Country: 'MCO' });
+  expect(obsoleteStart.status).toBe(410);
+  const invalid = await request('POST', '/api/join', { name: 'Test', country: 'XYZ' });
+  expect(invalid.status).toBe(400);
+  const joined = await request('POST', '/api/join', { name: 'Test', country: 'USA' });
+  expect(joined.status).toBe(200);
+  const after = await request('GET', '/api/game');
+  expect(after.data.provinces.USA.ownerId.split('|')[0]).toBe(joined.data.player.ownerId);
+  const taken = await request('POST', '/api/join', { name: 'Other', country: 'USA' });
+  expect(taken.status).toBe(409);
+});

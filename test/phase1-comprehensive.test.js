@@ -15,7 +15,7 @@ function apiCall(method, path, body = null, timeout = 5000) {
   return new Promise((resolve, reject) => {
     const options = {
       hostname: 'localhost',
-      port: 3000,
+      port: Number(process.env.TEST_PORT || 3000),
       path,
       method,
       headers: { 'Content-Type': 'application/json' }
@@ -38,7 +38,7 @@ function apiCall(method, path, body = null, timeout = 5000) {
     req.on('error', reject);
     
     if (body) {
-      req.write(JSON.stringify(body));
+      req.write(typeof body === 'string' ? body : JSON.stringify(body));
       req.end();
     } else {
       req.end();
@@ -107,7 +107,6 @@ describe('Phase 1 HTTP Integration Tests - End-to-End Multiplayer', () => {
         if (mapResponse.length === 0) {
           throw new Error('Empty map - no provinces loaded');
         }
-      });
         
         // Verify map contains required fields
         if (mapResponse.length > 0) {
@@ -445,16 +444,14 @@ describe('Phase 1 HTTP Integration Tests - End-to-End Multiplayer', () => {
       });
 
     });
-
   });
-
 });
 
 describe('Phase 1 Persistence Verification', () => {
   
   it('should verify game state persistence after server restart simulation', async () => {
     // Read the game-state.json file to verify it exists and contains valid structure
-    const gameStatePath = './game-state.json';
+    const gameStatePath = process.env.GAME_STATE_FILE || './country-game-state.json';
     const fs = require('fs');
     
     if (fs.existsSync(gameStatePath)) {
@@ -465,7 +462,7 @@ describe('Phase 1 Persistence Verification', () => {
       expect(savedState).toHaveProperty('turn', expect.any(Number));
       expect(savedState).toHaveProperty('gameState');
       expect(savedState).toHaveProperty('provinces', expect.any(Object));
-      expect(savedState.provinces).toHaveProperty('usa_0'); // USA always present
+      expect(savedState.provinces).toHaveProperty('USA');
       
       console.log(`    Persistence verified: game-state.json has ${Object.keys(savedState.provinces || {}).length} provinces`);
     } else {
@@ -490,5 +487,4 @@ describe('Phase 1 Persistence Verification', () => {
       console.log(`    Game engine has state serialization: setGameState`);
     }
   });
-
 });

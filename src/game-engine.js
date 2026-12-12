@@ -138,10 +138,6 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   
   // Defense bonus: defender gets bonuses for home country and units
   let defenseBonus = 0;
-  if (defender.countryId && typeof defender.ownerId === 'string') {
-    defUnits = parseUnitsFromOwnerId(defender.ownerId);
-  }
-  
   // Unit defense contribution with naval modifiers
   const defUnitPower = Units.calculateUnitPower(defUnits.units) || 0;
   
@@ -179,11 +175,11 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   }
   
   // Combat formula with proper calculations using original variables
-  const combatModifier = getGameState().settings.combatModifier || 0.8;
-  
-  // Apply terrain modifiers to both attack and defense
-  let effectiveAttack = totalDefense * attackMod; // Renamed from totalAttack for clarity
-  let effectiveDefense = baseDefenseStrength + defenseBonus + defUnitPower;
+  const combatModifier = getGameState().settings?.combatModifier ?? 0.8;
+
+  // Compare the attacking force against the terrain-adjusted defense.
+  const effectiveAttack = baseAttackForce * attackMod * combatModifier;
+  let effectiveDefense = totalDefense * defenseMod;
   
   if (effectiveDefense < 1) effectiveDefense = 1; // Avoid division by zero
   

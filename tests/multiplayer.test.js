@@ -80,20 +80,17 @@ describe('QwenRisk9 Multiplayer Tests', () => {
     expect(res).toBeDefined();
   }, 10000);
 
-  test('GET /api/start-game is available', async () => {
-    const res = await new Promise((resolve, reject) => {
+  test('GET /api/start-game is not exposed as a state-changing operation', async () => {
+    const status = await new Promise((resolve, reject) => {
       const url = new URL('/api/start-game', BASE_URL);
       const req = http.request(url, (r) => {
-        let data = '';
-        r.on('data', chunk => data += chunk);
-        r.on('end', () => resolve(JSON.parse(data)));
+        r.resume();
+        r.on('end', () => resolve(r.statusCode));
       });
       req.on('error', reject);
       req.end();
-    }, 10000).catch(() => null);
-    
-    // Endpoint may exist or not - both acceptable
-    return '✅ Start game endpoint checked';
+    }, 10000);
+    expect(status).toBe(404);
   }, 10000);
 
   test('Game state file exists and is valid JSON', async () => {
