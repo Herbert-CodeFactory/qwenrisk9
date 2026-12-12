@@ -232,7 +232,7 @@ function aiTurn() {
   
   const results = [];
   const aiProvinces = Object.values(getGameState().provinces).filter(
-    p => p.ownerId && p.ownerId.startsWith('ai_')
+    p => p && typeof p.ownerId === 'string' && p.ownerId.startsWith('ai_')
   );
   
   // AI decision priority for each province:
@@ -260,9 +260,10 @@ function aiTurn() {
       let bestTarget = null;
       let minNeighborStrength = Infinity;
       
-      for (const neighborId of prov.neighbors || []) {
+      for (const neighborId of Array.isArray(prov.neighbors) ? prov.neighbors : []) {
+        if (!validateAttack(getGameState().provinces, prov.provinceId, neighborId).valid) continue;
         const neighbor = getGameState().provinces[neighborId];
-        if (!neighbor || neighbor.ownerId?.startsWith('ai_')) continue; // Skip friendly AI
+        if (typeof neighbor.ownerId === 'string' && neighbor.ownerId.startsWith('ai_')) continue; // Skip friendly AI
         
         const neighborOwner = neighbor.ownerId || 'neutral';
         const neighborStrength = neighbor.troops || 0;
