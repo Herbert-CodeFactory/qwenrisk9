@@ -365,6 +365,21 @@ npm run lint → passing
 - Paused state detection
 - Empty queue handling
 
+### Task 28 Complete: Replace End Turn only when safe ✓
+
+**Implementation**: Added safety checks to `/api/actions/end-turn` endpoint:
+- Test disk write path with health check before accepting request
+- Return HTTP 503 if disk unavailable (service temporarily unavailable)
+- Log warning when game loop is paused but proceed anyway
+- Validate game state exists before processing
+
+**Tests**: `test/end-turn-safety.test.js` verifies:
+- Disk write health check succeeds when available
+- Proper cleanup on write failure
+- Warning logged when game loop paused
+- Graceful handling of missing game state
+- Turn counter advancement when healthy
+
 ---
 
 ## Progress Update - CI Stability Restored ✓
