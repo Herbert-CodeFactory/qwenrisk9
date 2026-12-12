@@ -35,6 +35,21 @@ test('malformed, negative and unsafe roster counts do not influence combat', () 
   expect(random).not.toHaveBeenCalled();
 });
 
+test('jungle defense bonus depends on the defending province, not the attacker', () => {
+  const random = jest.spyOn(Math, 'random').mockReturnValue(0.9);
+  const attacker = global.gameStateObj.provinces.attacker;
+  const defender = global.gameStateObj.provinces.defender;
+  attacker.troops = 23;
+  defender.troops = 8;
+  attacker.terrain = 'jungle';
+  defender.terrain = 'plains';
+  expect(engine.resolveAttack('attacker', 'defender')).toMatchObject({ winner: 'attacker', conquered: true });
+  attacker.terrain = 'plains';
+  defender.terrain = 'jungle';
+  expect(engine.resolveAttack('attacker', 'defender')).toMatchObject({ winner: 'defender', conquered: false });
+  expect(random).toHaveBeenCalledTimes(1);
+});
+
 test('uppercase roster units contribute to defending power', () => {
   const random = jest.spyOn(Math, 'random').mockImplementation(() => { throw new Error('unexpected random combat'); });
   global.gameStateObj.provinces.attacker.troops = 20;

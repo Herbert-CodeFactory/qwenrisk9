@@ -169,7 +169,7 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   if (attackTerrain === 'mountain') attackMod *= 0.8; // Mountains favor defense
   if (defenseTerrain === 'mountain') defenseMod *= 1.2;
   
-  if (attackTerrain === 'jungle') defenseMod *= 1.1; // Jungle favors defender
+  if (defenseTerrain === 'jungle') defenseMod *= 1.1; // Jungle favors defender
   if (defenseTerrain === 'desert') attackMod *= 0.9; // Desert drains attackers
   
   // Naval combat: ocean vs land has natural advantage for ships
