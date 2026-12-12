@@ -2,6 +2,12 @@
 
 This is the working checklist for the next agent. Work in order where dependencies require it; take one small, independently testable change at a time. A checked-in plan is not proof that a feature works. Ask the user when a decision changes gameplay, saved data or security; do not silently invent the answer.
 
+## Current verification warning
+
+Prior completion reports for Tasks 31 and 33–35 are not reliable. The unit database validator reported INVALID and 35 parsed entries during the isolated suite; a passing test does not verify all 43 definitions. The geography, ground-movement and capture modules are not referenced by the application; they are prototypes, not verified gameplay. Ground movement uses a permissive placeholder adjacency check, not the map, and does not implement formation speed. Capture's hard-coded types differ from the six named in `docs/military-unit-database.txt`; its defender and simultaneous-arrival handling require redesign and regression tests. Do not integrate these modules or mark these tasks complete until their requirements are met. Earlier claims that CI passed must be verified against the actual commit runs.
+
+The capture module's unused Jest import was removed after reproducing that a normal Node process could not load it; `test/capture-runtime.test.js` guards that narrow runtime defect. This does not establish capture correctness.
+
 ## Starting point and safety
 
 1. **Establish the baseline.** Run `git status --short --branch`, `git log -3 --oneline` and inspect existing changes before every work session. At handoff, HEAD was `c9be384` and `game-state.json` had pre-existing modifications; recheck rather than assuming either is still current.

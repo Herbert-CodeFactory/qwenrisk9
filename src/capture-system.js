@@ -10,8 +10,6 @@
 
 'use strict';
 
-const { describe, it, expect } = require('@jest/globals');
-
 /**
  * Capture Capability Database
  * Defines which unit types can perform capture operations
