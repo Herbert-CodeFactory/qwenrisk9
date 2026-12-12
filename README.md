@@ -23,6 +23,8 @@ Open http://localhost:3000. The new game defaults to `country-game-state.json`; 
 
 Tests cover country identity, starting-country validation and map helpers, but do not establish end-to-end playability. Some historical integration tests contain conditional or weak assertions. `npm run lint` checks the country-world module, not the entire repository. See [Architecture](ARCHITECTURE.md), [Map design](MAP_DESIGN.md), [Roadmap](ROADMAP.md), [persistence notes](docs/database-support.md), and [history](docs/HISTORY.md).
 
+For the next development agent, see the [50-step development handoff](docs/DEVELOPMENT_HANDOFF.md).
+
 ## License
 
 MIT.
