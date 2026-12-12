@@ -52,6 +52,8 @@ Naval spawning also needs a gameplay decision before enabling its broken success
 
 Joining now requires string names and country IDs, checks only own province keys, and registers a session only after country availability is confirmed. An isolated API regression checks invalid, inherited, unavailable and occupied countries do not create ghost players or alter the saved game, and that a valid join still works. This does not resolve session persistence or existing-player recovery.
 
+Joining also rejects an existing missing or malformed player list before registering a session. Isolated API tests reproduce the former ghost player on four malformed saves and verify the player list, map and save remain unchanged after rejection. This does not automatically repair the saved list or address failures after registration, such as a failed save.
+
 New joins assign an owner ID with an extra `p_` prefix compared with the session player ID. Recruit and attack ownership checks now compare complete owner identifiers, accepting this current encoding and the single-prefix form rather than an unsafe string prefix match. An isolated join → authenticated recruit → deploy → authenticated attack test exercises the current encoding. Anonymous legacy actions and existing-player reconnection remain unresolved.
 
 The legacy attack endpoint now returns an HTTP 400 for engine-rejected actions instead of reporting HTTP 200 and saving an unchanged game. An isolated API regression covers an attacker with no troops, including unchanged memory, revision and saved bytes; other engine rejection cases need further integration coverage.

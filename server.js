@@ -541,6 +541,10 @@ app.post('/api/join', (req, res) => {
     return res.status(400).json({ error: 'Missing name and country' });
   }
 
+  if (!Array.isArray(gameState.players)) {
+    return res.status(500).json({ error: 'Invalid player list in game state' });
+  }
+
   const homeProv = Object.prototype.hasOwnProperty.call(gameState.provinces, player.country)
     ? gameState.provinces[player.country] : null;
   if (!homeProv || !homeProv.playable) 
