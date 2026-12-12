@@ -154,6 +154,15 @@ app.get('/', (req, res) => {
 });
 
 app.use(express.json());
+app.use((error, _req, res, next) => {
+  if (error.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON body' });
+  }
+  if (error.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'JSON body too large' });
+  }
+  return next(error);
+});
 // Serve only public files and map assets, with paths used by the main page.
 app.use('/public', express.static(path.join(BASE_DIR, 'public')));
 app.use('/assets', express.static(path.join(BASE_DIR, 'assets')));

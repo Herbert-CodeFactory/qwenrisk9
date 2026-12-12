@@ -65,6 +65,23 @@ afterEach(async () => {
   directory = undefined;
 });
 
+test('malformed and oversized JSON receive structured errors without state changes', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const route of ['/api/join', '/api/actions/recruit', '/api/actions/attack', '/api/actions/unit-deploy', '/api/actions/research']) {
+    const result = await request('POST', route, '{"broken":');
+    expect(result.status).toBe(400);
+    expect(result.data).toEqual({ error: 'Invalid JSON body' });
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
+  const oversized = await request('POST', '/api/actions/research', JSON.stringify({ data: 'x'.repeat(110000) }));
+  expect(oversized.status).toBe(413);
+  expect(oversized.data).toEqual({ error: 'JSON body too large' });
+  expect((await request('GET', '/api/game')).data).toEqual(before);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
 test('research rejects inherited and malformed province identifiers without mutation', async () => {
   const before = (await request('GET', '/api/game')).data;
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
