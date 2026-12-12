@@ -231,6 +231,11 @@ const SimulationAdvance = require('./src/simulation-advance');
  */
 function saveGameState() {
   const gameStatePath = STATE_FILE;
+
+  // Every save must invalidate polling clients, including saves from legacy actions.
+  const revision = gameState.revision;
+  gameState.revision = Number.isSafeInteger(revision) && revision >= 0 && revision < Number.MAX_SAFE_INTEGER
+    ? revision + 1 : 1;
   
   // Normalize province owners before saving
   if (gameState.provinces) {

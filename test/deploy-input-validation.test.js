@@ -26,7 +26,7 @@ function request(method, route, rawBody, extraHeaders = {}) {
 beforeEach(async () => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-validation-'));
   stateFile = path.join(directory, 'state.json');
-  fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, gameState: 'combat', players: [],
+  fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, revision: 4, gameState: 'combat', players: [],
     provinces: {
       SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 2, neighbors: ['GBR'] },
       GBR: { provinceId: 'GBR', ownerId: 'p_enemy', troops: 6, neighbors: ['SWE'] },
@@ -96,6 +96,23 @@ test('research rejects inherited and malformed province identifiers without muta
     expect(result.status).toBe(400);
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
+});
+
+test('persisted actions advance the revision observed by another polling client', async () => {
+  let observed = (await request('GET', '/api/game')).data;
+  expect(observed.revision).toBe(4);
+  for (const [route, body] of [
+    ['/api/actions/recruit', { provinceId: 'SWE' }],
+    ['/api/actions/research', { provinceId: 'FIN', targetUnit: 'INFANTRY' }],
+    ['/api/actions/unit-deploy', { provinceId: 'SWE', unitType: 'INFANTRY', count: 2 }]
+  ]) {
+    const result = await request('POST', route, JSON.stringify(body));
+    expect(result.status).toBe(200);
+    const next = (await request('GET', '/api/game')).data;
+    expect(next.revision).toBeGreaterThan(observed.revision);
+    expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).revision).toBe(next.revision);
+    observed = next;
   }
 });
 

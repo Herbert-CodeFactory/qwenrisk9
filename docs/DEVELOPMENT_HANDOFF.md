@@ -24,6 +24,8 @@ Direct engine recruitment now rejects inherited or non-string province keys befo
 
 Recruit and attack now reject malformed, empty, expired or conflicting supplied credentials instead of silently treating them as anonymous. Anonymous requests are still allowed for compatibility; this is not mandatory authentication and does not address unprotected mutation routes. Tests cover rejected credentials, state preservation and valid session tokens reaching ownership checks.
 
+Task 17 remains open for browser verification: `saveGameState()` now advances the persisted revision, so polling clients can notice legacy recruit, research and deployment actions. An isolated API test verifies those actions and revision persistence; periodic saves also advance the revision even without gameplay changes. No two-browser interaction test has been performed, and failed saves can still leave in-memory changes.
+
 The legacy engine's direct, automatic and AI recruitment paths now reject or skip invalid troop counts without changing them, while preserving the existing fractional combat-survivor behavior. Unit tests cover those paths; this does not establish that the disconnected legacy recruitment helpers are used by the active UI.
 
 The legacy combat resolver now passes recognized roster units to the existing unit-power calculation and reads uppercase/lowercase unit names across owner metadata sections. Invalid or unsafe counts do not contribute. Deterministic unit tests and an isolated deploy-to-attack API test cover the narrow defect. This is not the 43-type military combat model: conquest currently copies the attacker's complete encoded roster to the captured province and its casualty handling needs separate review. Attack authorization remains incomplete.
