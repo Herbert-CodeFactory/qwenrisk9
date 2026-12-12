@@ -24,6 +24,32 @@ function extractUnitBlocks(source) {
   return blocks;
 }
 
+// Parse only explicit top-level scalar fields; preserve ground speed separately.
+function parseUnitScalars(block) {
+  const fields = {
+    Class: 'class', HP: 'hp', Speed: 'speed', 'Ground speed': 'groundSpeed',
+    Sight: 'sight', Range: 'range', Radius: 'radius'
+  };
+  const result = {};
+  for (const line of block.text.split(/\r?\n/)) {
+    const match = /^(Class|HP|Speed|Ground speed|Sight|Range|Radius):[ \t]*(.*)$/.exec(line);
+    if (!match) continue;
+    const key = fields[match[1]];
+    if (Object.hasOwn(result, key)) throw new Error(`Duplicate field: ${match[1]}`);
+    const value = match[2].trim();
+    if (key === 'class') {
+      if (!value) throw new Error('Empty class');
+      result[key] = value;
+    } else {
+      if (!/^[+-]?\d+(?:\.\d+)?$/.test(value) || !Number.isFinite(Number(value))) {
+        throw new Error(`Invalid numeric field: ${match[1]}`);
+      }
+      result[key] = Number(value);
+    }
+  }
+  return result;
+}
+
 // Helper: parse single field line
 function parseFieldLine(line, unit) {
   if (line.startsWith('Class:')) {
@@ -214,6 +240,7 @@ if (require.main === module) main();
 // Export functions for testing
 module.exports = {
   extractUnitBlocks,
+  parseUnitScalars,
   parseDatabase,
   validateUnits,
   saveUnitIfActive
