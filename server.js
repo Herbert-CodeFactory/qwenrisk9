@@ -773,11 +773,17 @@ app.post('/api/actions/unit-deploy', (req, res) => {
       error: 'provinceId and unitType must be strings; count must be a positive safe integer'
     });
   }
+
+  const actionSession = optionalActionSession(req);
+  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
   
   const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
     ? gameState.provinces[provinceId] : null;
   if (!province) {
     return res.status(400).json({ error: 'Province not found' });
+  }
+  if (actionSession.playerId && !isOwnedByPlayer(province.ownerId, actionSession.playerId)) {
+    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
   }
   
   // Must be combat phase to deploy units
@@ -864,11 +870,17 @@ app.post('/api/actions/research', (req, res) => {
       error: 'Missing required fields: provinceId, targetUnit' 
     });
   }
+
+  const actionSession = optionalActionSession(req);
+  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
   
   const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
     ? gameState.provinces[provinceId] : null;
   if (!province) {
     return res.status(400).json({ error: 'Province not found' });
+  }
+  if (actionSession.playerId && !isOwnedByPlayer(province.ownerId, actionSession.playerId)) {
+    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
   }
   
   const ownerId = province.ownerId === null || province.ownerId === undefined ? '' : province.ownerId;

@@ -148,7 +148,9 @@ test('supplied invalid credentials cannot fall back to anonymous mutations', asy
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
   for (const [route, body] of [
     ['/api/actions/recruit', { provinceId: 'SWE' }],
-    ['/api/actions/attack', { attackerProvinceId: 'SWE', defenderProvinceId: 'GBR' }]
+    ['/api/actions/attack', { attackerProvinceId: 'SWE', defenderProvinceId: 'GBR' }],
+    ['/api/actions/unit-deploy', { provinceId: 'SWE', unitType: 'INFANTRY', count: 2 }],
+    ['/api/actions/research', { provinceId: 'SWE', targetUnit: 'INFANTRY' }]
   ]) {
     for (const invalid of ['', null, 0, 'not-a-session']) {
       const result = await request('POST', route, JSON.stringify({ ...body, sessionId: invalid }));
@@ -205,6 +207,33 @@ test('supplied credentials authorize attack discovery only for the owning player
   expect(anonymous.data.targets).toEqual(['BGR']);
   expect((await request('GET', '/api/game')).data).toEqual(before);
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+});
+
+test('supplied sessions restrict deployment and research to the owning player', async () => {
+  const first = await request('POST', '/api/join', JSON.stringify({ name: 'One', country: 'JPN' }));
+  const second = await request('POST', '/api/join', JSON.stringify({ name: 'Two', country: 'KOR' }));
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const [route, body] of [
+    ['/api/actions/unit-deploy', { provinceId: 'JPN', unitType: 'INFANTRY', count: 2 }],
+    ['/api/actions/research', { provinceId: 'JPN', targetUnit: 'INFANTRY' }]
+  ]) {
+    const foreign = await request('POST', route, JSON.stringify(body), { Authorization: `Bearer ${second.data.sessionId}` });
+    expect(foreign.status).toBe(403);
+    const conflict = await request('POST', route, JSON.stringify({ ...body, sessionId: first.data.sessionId }), { Authorization: 'Bearer another-token' });
+    expect(conflict.status).toBe(401);
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
+  const deploy = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId: 'JPN', unitType: 'INFANTRY', count: 2 }), { Authorization: `Bearer ${first.data.sessionId}` });
+  expect(deploy.status).toBe(200);
+  const research = await request('POST', '/api/actions/research', JSON.stringify({ provinceId: 'JPN', targetUnit: 'INFANTRY', sessionId: first.data.sessionId }));
+  expect(research.status).toBe(200);
+  const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  expect(saved.provinces.JPN.ownerId).toContain('infantry:2');
+  expect(saved.provinces.JPN.ownerId).toContain('research:2');
 });
 
 test('a newly joined player can recruit and attack from their own province', async () => {
