@@ -30,7 +30,7 @@ beforeAll(async () => {
   });
   child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json'), ENABLE_GAME_LOOP: 'false' },
+    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json'), ENABLE_GAME_LOOP: 'false' },
     stdio: 'ignore'
   });
   for (let i = 0; i < 80; i++) {
@@ -76,4 +76,16 @@ test('map API returns the country catalog with its existing map fields', async (
   expect(usa.neighbors).toContain('CAN');
   expect(usa).toHaveProperty('vertices');
   expect(usa).toHaveProperty('capital');
+});
+
+const external = Object.values(os.networkInterfaces()).flat().find(address => address && address.family === 'IPv4' && !address.internal);
+(external ? test : test.skip)('configured loopback host does not listen on an external IPv4 address', async () => {
+  const connected = await new Promise(resolve => {
+    const socket = net.createConnection({ host: external.address, port });
+    socket.setTimeout(1000);
+    socket.on('connect', () => { socket.destroy(); resolve(true); });
+    socket.on('error', () => resolve(false));
+    socket.on('timeout', () => { socket.destroy(); resolve(false); });
+  });
+  expect(connected).toBe(false);
 });

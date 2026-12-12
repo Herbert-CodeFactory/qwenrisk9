@@ -1230,7 +1230,7 @@ if (shouldEnableGameLoop) {
   console.log('[GameLoop] Disabled by environment variable');
 }
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.HOST || undefined, () => {
   console.log(`QwenRisk9 HTTP server running at http://localhost:${PORT}`);
   console.log('API endpoints available:');
   console.log('  - GET /api/game - Full game state');
