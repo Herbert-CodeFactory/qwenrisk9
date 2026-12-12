@@ -5,6 +5,7 @@
 
 // Import unit system definitions
 const Units = require('./unit-system.js');
+const { validateAttack } = require('./attack-rules.js');
 
 // Import resource generation module
 const ResourceSystem = require('./resource-generation.js');
@@ -460,27 +461,21 @@ function endTurn() {
  * Process player attack action
  */
 function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
-  if (!getGameState().provinces[attackerProvinceId] || 
-      !getGameState().provinces[defenderProvinceId]) {
-    return { success: false, error: 'Invalid provinces' };
+  const validation = validateAttack(getGameState().provinces, attackerProvinceId, defenderProvinceId);
+  if (!validation.valid) {
+    const result = { success: false, error: validation.error };
+    if (validation.error === 'Cannot attack friendly territory') {
+      result.attacker = attackerProvinceId;
+      result.defender = defenderProvinceId;
+    }
+    return result;
   }
   
   const attacker = getGameState().provinces[attackerProvinceId];
-  const defender = getGameState().provinces[defenderProvinceId];
   
   // Check phase - can attack during combat phase
   if (getGameState().gameState !== 'combat') {
     return { success: false, error: 'Cannot attack - not combat phase' };
-  }
-  
-  // Prevent attacking friendly territory
-  if (attacker.ownerId === defender.ownerId && attacker.ownerId) {
-    return { 
-      success: false, 
-      error: 'Cannot attack friendly territory',
-      attacker: attacker.provinceId,
-      defender: defender.provinceId
-    };
   }
   
   // Attacker needs at least 1 troop to attack
