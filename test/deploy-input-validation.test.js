@@ -38,7 +38,10 @@ beforeEach(async () => {
       LVA: { provinceId: 'LVA', ownerId: 0, troops: 10, neighbors: [] },
       LTU: { provinceId: 'LTU', ownerId: 'p_owner|research:2|research:3', troops: 10, neighbors: [] },
       POL: { provinceId: 'POL', ownerId: 'p_owner|research:broken,infantry:2', troops: 10, neighbors: [] },
-      DEU: { provinceId: 'DEU', ownerId: 'p_owner|research:10|infantry:2', troops: 10, neighbors: [] }
+      DEU: { provinceId: 'DEU', ownerId: 'p_owner|research:10|infantry:2', troops: 10, neighbors: [] },
+      FRA: { provinceId: 'FRA', ownerId: 'p_owner', troops: '2', neighbors: [] },
+      ESP: { provinceId: 'ESP', ownerId: 'p_owner', troops: Number.MAX_SAFE_INTEGER, neighbors: [] },
+      ITA: { provinceId: 'ITA', ownerId: 'p_owner', troops: -1, neighbors: [] }
     } }));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
@@ -92,6 +95,21 @@ test('research rejects inherited and malformed province identifiers without muta
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
   }
+});
+
+test('recruitment rejects invalid stored troop counts and preserves state', async () => {
+  const before = (await request('GET', '/api/game')).data;
+  const savedBefore = fs.readFileSync(stateFile, 'utf8');
+  for (const provinceId of ['FRA', 'ESP', 'ITA']) {
+    const result = await request('POST', '/api/actions/recruit', JSON.stringify({ provinceId }));
+    expect(result.status).toBe(400);
+    expect((await request('GET', '/api/game')).data).toEqual(before);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
+  const valid = await request('POST', '/api/actions/recruit', JSON.stringify({ provinceId: 'SWE' }));
+  expect(valid.status).toBe(200);
+  expect(valid.data.troops).toBe(3);
+  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.SWE.troops).toBe(3);
 });
 
 test('rejects malformed deployment counts and identifiers without changing state', async () => {
