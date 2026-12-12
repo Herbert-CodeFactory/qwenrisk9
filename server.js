@@ -1053,6 +1053,7 @@ app.get('/api/actions/attack', (req, res) => {
   if (!Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)) {
     return res.status(404).json({ error: 'Province not found' });
   }
+  if (gameState.gameState !== 'combat') return res.json({ targets: [] });
   return res.json({ targets: getAttackTargets(gameState.provinces, provinceId) });
 });
 
