@@ -413,7 +413,7 @@ const RESEARCH = {
     
     let totalTechValue = 0;
     for (const [type, amount] of Object.entries(resources)) {
-      if (RESOURCES.types[type]) {
+      if (Object.values(RESOURCES.types).includes(type)) {
         const rate = conversionRates[type] || 0.5;
         totalTechValue += amount * rate;
       }
