@@ -318,14 +318,27 @@ function loadGameState() {
   }
 }
 
+// Import simulation advance domain functions (Task 22)
+const SimulationAdvance = require('./src/simulation-advance');
+
+/**
+ * Save game state - wraps domain function for server integration
+ */
 function saveGameState() {
-  normalizeProvinceOwners(gameState.provinces);
+  const gameStatePath = STATE_FILE;
   
-  // Increment revision for polling detection
-  gameState.revision += 1;
+  // Normalize province owners before saving
+  if (gameState.provinces) {
+    for (const provId in gameState.provinces) {
+      SimulationAdvance.normalizeProvinceOwner(
+        gameState.provinces[provId], 
+        gameState.provinces[provId].ownerId || null
+      );
+    }
+  }
   
-  // Save the game state with serialized owner IDs
-  fs.writeFileSync(STATE_FILE, JSON.stringify(gameState, null, 2));
+  // Save to file (not atomic, but acceptable for JSON state)
+  fs.writeFileSync(gameStatePath, JSON.stringify(gameState, null, 2));
 }
 
 function initializeNewGame() {
