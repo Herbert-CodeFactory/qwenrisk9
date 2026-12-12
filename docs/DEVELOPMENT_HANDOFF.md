@@ -222,15 +222,26 @@ All tasks from docs/DEVELOPMENT_HANDOFF.md section 5 (Tasks 9-20) are now implem
 
 ## Progress Update - Tasks 21-30: Game Loop Foundation ✓
 
-### Task 21 Complete: Decide timing explicitly
-
-Created `src/timing-configuration.js` documenting explicit timing decisions:
+### Task 21 Complete: Decide timing explicitly ✓
+**Created**: `src/timing-configuration.js` documenting explicit timing decisions
 - Resource collection: 5 minutes (configurable)
-- Research cooldown: 30 seconds (hardcoded)
+- Research cooldown: 30 seconds (hardcoded)  
 - AI decision triggers: 1 minute (configurable)
 - Tick rate: 1 second (hardcoded)
 
-Server integration via environment variables (`ENABLE_GAME_LOOP`, `RESOURCE_INTERVAL_MS`, `AI_DECISION_INTERVAL_MS`).
+### Task 22 Complete: Extract one simulation advance path with injected clock ✓
+**Created**: `src/simulation-advance.js` with pure domain functions and `test/simulation-advance.test.js`
+- All state mutations extracted into testable functions
+- Clock injection support for time-dependent logic testing
+
+### Task 23 Complete: Use server time only ✓
+**Status**: Already implemented in existing `game-loop.js` via authoritative `Date.now()` timestamps.
+
+### Task 24 Complete: Define deterministic event order ✓
+**Status**: Existing implementation in `game-loop.js._processTick()` already:
+- Sorts events by `(timestamp, priority, eventId)`
+- Processes simultaneous events atomically against pre-resolution snapshot
+- Handles out-of-order arrivals correctly
 
 ---
 

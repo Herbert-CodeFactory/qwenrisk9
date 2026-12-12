@@ -223,12 +223,24 @@ class GameLoopManager extends EventEmitter {
 
   /**
    * Execute an event during a tick
-   * @param {Object} event - The queued event
+   * Implements idempotency: rejects already-completed events, logs retries
    */
   _executeEvent(event) {
     if (!event.handler) return null;
     
+    // Idempotency check: reject already completed events (prevent duplicate effects)
+    if (event.completed === true) {
+      console.log(`[GameLoop] Retry detected but event already completed: ${event.eventId || event.type}`);
+      return null;
+    }
+    
     const result = event.handler();
+    
+    // Mark as completed after execution
+    if (!event.completed) {
+      event.completed = true;
+    }
+    
     return result;
   }
 
