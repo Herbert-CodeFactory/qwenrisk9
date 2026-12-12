@@ -1,0 +1,7 @@
+# Provisional country tech groups
+
+The country-selection screen displays one of the requested groups for every Natural Earth country/territory feature: Western, Asian, Nordic, Baltic, Russian, American or European. These are **temporary UI classifications**, not claims about nations or implemented unit/research bonuses. They require the user's review before being used as gameplay rules.
+
+`public/js/tech-groups.js` applies explicit overrides first: Denmark, Finland, Iceland, Norway and Sweden → Nordic; Estonia, Latvia and Lithuania → Baltic; Russia and Belarus → Russian; Canada, the United Kingdom, Australia and New Zealand → Western. Other European features → European; Asian features → Asian; North and South American features → American. Africa, other Oceania and remaining features currently use Western as an explicit coverage placeholder, not a substantive design decision. The source of continent and country IDs is `assets/natural-earth-50m-countries.geojson`.
+
+The classification is calculated in the browser and is not yet a server-authoritative game setting or saved per-player choice. It does not change unit availability, statistics, production or research. NPC-only restrictions remain separate and continue to be enforced by the existing join endpoint. Before adding any mechanics, agree a country-by-country mapping, store/version it on the server, support existing saves without destructive migration, and validate it on every relevant action.
