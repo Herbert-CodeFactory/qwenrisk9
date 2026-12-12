@@ -1,0 +1,255 @@
+{
+  "MILITARY UNIT DATABASE": {
+    "class": "Unknown",
+    "hp": 0,
+    "speed": 0,
+    "originalHP": 0
+  },
+  "GENERAL DEFINITIONS": {
+    "class": "Unknown",
+    "hp": 0,
+    "speed": 0,
+    "originalHP": 0
+  },
+  "MOTORIZED INFANTRY": {
+    "class": "Soft",
+    "hp": 30,
+    "speed": 1.2,
+    "sight": 48,
+    "originalHP": 30
+  },
+  "MECHANIZED INFANTRY": {
+    "class": "Soft",
+    "hp": 44,
+    "speed": 1.2,
+    "sight": 48,
+    "originalHP": 44
+  },
+  "NAVAL INFANTRY": {
+    "class": "Soft",
+    "hp": 42,
+    "speed": 1.32,
+    "sight": 48,
+    "originalHP": 42
+  },
+  "AIRMOBILE INFANTRY": {
+    "class": "Soft",
+    "hp": 30,
+    "speed": 0.12,
+    "sight": 48,
+    "originalHP": 30
+  },
+  "SPECIAL FORCES": {
+    "class": "Soft",
+    "hp": 30,
+    "speed": 1.56,
+    "sight": 48,
+    "originalHP": 30
+  },
+  "NATIONAL GUARD": {
+    "class": "Soft",
+    "hp": 30,
+    "speed": 1.56,
+    "sight": 30,
+    "originalHP": 30
+  },
+  "MERCENARY": {
+    "class": "Soft",
+    "hp": 30,
+    "speed": 1.2,
+    "sight": 30,
+    "originalHP": 30
+  },
+  "MOUNTAIN INFANTRY": {
+    "class": "Soft",
+    "hp": 30,
+    "speed": 1.2,
+    "sight": 30,
+    "originalHP": 30
+  },
+  "TOWED ARTILLERY": {
+    "class": "Soft",
+    "hp": 20,
+    "speed": 1.2,
+    "sight": 30,
+    "range": 60,
+    "originalHP": 20
+  },
+  "MOBILE ARTILLERY": {
+    "class": "Hard",
+    "hp": 52,
+    "speed": 1.56,
+    "sight": 30,
+    "range": 78,
+    "originalHP": 52
+  },
+  "MOBILE SAM LAUNCHER": {
+    "class": "Hard",
+    "hp": 30,
+    "speed": 1.56,
+    "sight": 30,
+    "originalHP": 30
+  },
+  "MOBILE RADAR": {
+    "class": "Hard",
+    "hp": 30,
+    "speed": 1.56,
+    "sight": 30,
+    "originalHP": 30
+  },
+  "HELICOPTER GUNSHIP": {
+    "class": "Rotary",
+    "hp": 36,
+    "speed": 8.4,
+    "sight": 60,
+    "originalHP": 36
+  },
+  "ATTACK HELICOPTER": {
+    "class": "Rotary",
+    "hp": 40,
+    "speed": 8.4,
+    "sight": 38,
+    "originalHP": 40
+  },
+  "NAVAL AIR SUPERIORITY FIGHTER": {
+    "class": "Fixed",
+    "hp": 40,
+    "speed": 14.4,
+    "sight": 30,
+    "originalHP": 40
+  },
+  "STEALTH AIR SUPERIORITY FIGHTER": {
+    "class": "Fixed",
+    "hp": 56,
+    "speed": 19.2,
+    "sight": 30,
+    "radius": 960,
+    "originalHP": 56
+  },
+  "STRIKE FIGHTER": {
+    "class": "Fixed",
+    "hp": 40,
+    "speed": 14.4,
+    "sight": 30,
+    "originalHP": 40
+  },
+  "NAVAL STRIKE FIGHTER": {
+    "class": "Fixed",
+    "hp": 40,
+    "speed": 14.4,
+    "sight": 30,
+    "originalHP": 40
+  },
+  "STEALTH STRIKE FIGHTER": {
+    "class": "Fixed",
+    "hp": 56,
+    "speed": 14.4,
+    "sight": 30,
+    "radius": 960,
+    "originalHP": 56
+  },
+  "NAVAL PATROL AIRCRAFT": {
+    "class": "Fixed",
+    "hp": 40,
+    "speed": 9,
+    "sight": 30,
+    "originalHP": 40
+  },
+  "HEAVY BOMBER": {
+    "class": "Fixed",
+    "hp": 56,
+    "speed": 13.2,
+    "sight": 30,
+    "originalHP": 56
+  },
+  "STEALTH BOMBER": {
+    "class": "Fixed",
+    "hp": 80,
+    "speed": 13.2,
+    "sight": 30,
+    "radius": 6000,
+    "originalHP": 80
+  },
+  "PATROL BOAT": {
+    "class": "Surface",
+    "hp": 20,
+    "speed": 3.16,
+    "sight": 48,
+    "range": 42,
+    "originalHP": 20
+  },
+  "CORVETTE": {
+    "class": "Surface",
+    "hp": 48,
+    "speed": 3.6,
+    "sight": 48,
+    "range": 60,
+    "originalHP": 48
+  },
+  "FRIGATE": {
+    "class": "Surface",
+    "hp": 56,
+    "speed": 4.2,
+    "sight": 48,
+    "range": 60,
+    "originalHP": 56
+  },
+  "DESTROYER": {
+    "class": "Surface",
+    "hp": 88,
+    "speed": 4.8,
+    "sight": 48,
+    "range": 60,
+    "originalHP": 88
+  },
+  "CRUISER": {
+    "class": "Surface",
+    "hp": 100,
+    "speed": 5.4,
+    "sight": 48,
+    "range": 90,
+    "originalHP": 100
+  },
+  "AIRCRAFT CARRIER": {
+    "class": "Surface",
+    "hp": 200,
+    "speed": 3.6,
+    "sight": 48,
+    "originalHP": 200
+  },
+  "HELICOPTER CARRIER": {
+    "class": "Surface",
+    "hp": 60,
+    "speed": 3.6,
+    "sight": 48,
+    "originalHP": 60
+  },
+  "ATTACK SUBMARINE": {
+    "class": "Sub",
+    "hp": 40,
+    "speed": 4.2,
+    "sight": 30,
+    "range": 60,
+    "originalHP": 40
+  },
+  "BALLISTIC MISSILE SUBMARINE": {
+    "class": "Sub",
+    "hp": 60,
+    "speed": 4.2,
+    "sight": 30,
+    "range": 60,
+    "originalHP": 60
+  },
+  "TARGET CLASSIFICATION": {
+    "class": "Unknown",
+    "hp": 0,
+    "speed": 0,
+    "originalHP": 0
+  },
+  "END OF MILITARY UNIT DATABASE": {
+    "class": "Unknown",
+    "hp": 0,
+    "speed": 0,
+    "originalHP": 0
+  }
+}

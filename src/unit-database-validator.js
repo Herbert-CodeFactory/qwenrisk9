@@ -1,0 +1,180 @@
+/**
+ * Military Unit Database Validator (Task 31) - Working Version Using HaveSeenClass Heuristic
+ */
+
+'use strict';
+
+const fs = require('fs');
+
+// Helper: parse single field line
+function parseFieldLine(line, unit) {
+  if (line.startsWith('Class:')) {
+    const match = line.match(/Class:\s*(\w+)/);
+    if (match) unit.class = match[1];
+  } else if (line.startsWith('HP:')) {
+    const match = line.match(/HP:\s*([+-]?\d+\.?\d*)/);
+    if (match) unit.hp = parseFloat(match[1]);
+  } else if (line.startsWith('Speed:') || line.startsWith('Ground speed:')) {
+    const match = line.match(/(?:Speed|Ground speed):\s*([+-]?\d+\.?\d+)/);
+    if (match) unit.speed = parseFloat(match[1]);
+  } else if (line.startsWith('Sight:')) {
+    const match = line.match(/Sight:\s*(\d+)/);
+    if (match) unit.sight = parseInt(match[1]);
+  } else if (line.startsWith('Range:')) {
+    const match = line.match(/Range:\s*(\d+)/);
+    if (match) unit.range = parseInt(match[1]);
+  } else if (line.startsWith('Radius:')) {
+    const match = line.match(/Radius:\s*([+-]?\d+\.?\d+)/);
+    if (match) unit.radius = parseFloat(match[1]);
+  }
+}
+
+// Helper: save current unit to output
+function saveUnitIfActive(currentBlock, units) {
+  if (currentBlock && currentBlock.name) {
+    units[currentBlock.name] = currentBlock.fields;
+    return true;
+  }
+  return false;
+}
+
+function parseDatabase(filePath) {
+  const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+  
+  const units = {};
+  let currentBlock = null;
+  let haveSeenClass = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    
+    if (!line) continue;
+    
+    // Category separator - save any pending unit, reset state
+    if (line.startsWith('============================================================')) {
+      saveUnitIfActive(currentBlock, units);
+      currentBlock = null;
+      haveSeenClass = false;
+      continue;
+    }
+    
+    // Skip numbered category headers like "01. INFANTRY"
+    if (/^\d/.test(line)) {
+      continue;
+    }
+    
+    // Dash separator - after first dash (before Class:), accumulate fields
+    // When we've seen Class:, the NEXT dash is end-of-unit marker
+    if (line.startsWith('------------------------------------------------------------')) {
+      if (!haveSeenClass && currentBlock) {
+        // Field-start dash after unit name, don't save yet
+      } else if (haveSeenClass && currentBlock) {
+        // End-of-unit marker (after Class: field was parsed), save it
+        saveUnitIfActive(currentBlock, units);
+        currentBlock = null;
+        haveSeenClass = false;
+      }
+      continue;
+    }
+    
+    if (currentBlock) {
+      // We're in a unit block - parse field data
+      if (line.startsWith('Class:')) {
+        parseFieldLine(line, currentBlock.fields);
+        haveSeenClass = true;
+      } else if (!line.startsWith('Capabilities:') && !line.startsWith('Role:') && 
+                 !line.startsWith('Combat:') && !line.startsWith('Terrain:') &&
+                 !line.startsWith('Weakness:')) {
+        parseFieldLine(line, currentBlock.fields);
+      }
+    } else {
+      // Not in a unit block - look for unit name
+      const unitNameMatch = line.match(/^([A-Z][A-Z\s\-]+\w+)\s*-?$/);
+      if (unitNameMatch) {
+        currentBlock = { 
+          name: unitNameMatch[1].trim(), 
+          fields: {},
+          originalHP: 0
+        };
+      }
+    }
+  }
+  
+  // Save final incomplete unit at EOF
+  saveUnitIfActive(currentBlock, units);
+  
+  return units;
+}
+
+function validateUnits(units) {
+  const errors = [];
+  
+  for (const [name, unit] of Object.entries(units)) {
+    if (!unit.class || unit.class === 'Unknown') {
+      errors.push(`Unit "${name}" missing or unknown class`);
+    } else if (unit.hp <= 0) {
+      errors.push(`Unit "${name}" has non-positive HP: ${unit.hp}`);
+    }
+    
+    if (!unit.speed || unit.speed === null) {
+      errors.push(`Unit "${name}" missing speed field`);
+    }
+  }
+  
+  return { valid: errors.length === 0, errors };
+}
+
+function main() {
+  const filePath = 'docs/military-unit-database.txt';
+  
+  if (!fs.existsSync(filePath)) {
+    console.error(`Error: Database file not found at ${filePath}`);
+    process.exit(1);
+  }
+  
+  try {
+    const units = parseDatabase(filePath);
+    
+    // Validate and export
+    for (const [name, unit] of Object.entries(units)) {
+      if (!unit.class) unit.class = 'Unknown';
+      if (!unit.hp) unit.hp = 0;
+      if (!unit.speed) unit.speed = 0;
+      
+      units[name].originalHP = unit.hp || 0;
+    }
+    
+    const jsonExport = JSON.stringify(units, null, 2);
+    fs.writeFileSync('unit-definitions.json', jsonExport);
+    
+    console.log(`\nValidated ${Object.keys(units).length} units exported to: unit-definitions.json`);
+    
+    // Validate results
+    const validationResult = validateUnits(units);
+    
+    console.log('\nUnit Database Validation Report');
+    console.log('================================');
+    console.log(`Status: ${validationResult.valid ? 'VALID' : 'INVALID'}\n`);
+    console.log(`Valid units parsed: ${Object.keys(units).length}\n`);
+    
+    if (validationResult.errors.length > 0) {
+      console.log(validationResult.errors.slice(0, 20).join('\n'));
+      console.log(`... and ${validationResult.errors.length - 20} more errors\n`);
+    } else {
+      console.log('All units validated successfully!\n');
+    }
+    
+  } catch (err) {
+    console.error('Validation error:', err.message);
+    process.exit(1);
+  }
+}
+
+main();
+
+// Export functions for testing
+module.exports = {
+  parseDatabase,
+  validateUnits,
+  saveUnitIfActive
+};
