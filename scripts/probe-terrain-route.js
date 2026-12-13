@@ -49,7 +49,23 @@ function loadWindow(dir) {
     }
   }
   const [west, south, east, north] = metadata.bounds;
-  return { width: metadata.width, height: metadata.height, west, south, east, north, values, land, nodata: metadata.nodata, canCross, territories };
+  const grid = { width: metadata.width, height: metadata.height, west, south, east, north, values, land, nodata: metadata.nodata, canCross, territories };
+  if (metadata.anchorConnectors !== undefined) {
+    if (metadata.anchorProjection !== 'EPSG:8857' || !territories || !metadata.anchorConnectors ||
+        typeof metadata.anchorConnectors !== 'object' || Array.isArray(metadata.anchorConnectors)) throw new Error('Invalid terrain anchors');
+    const anchors = Object.create(null);
+    for (const [code, connector] of Object.entries(metadata.anchorConnectors)) {
+      if (!connector || !Number.isSafeInteger(connector.index) || connector.index < 0 || connector.index >= size ||
+          territories[connector.index] !== code || !Array.isArray(connector.geographic) || connector.geographic.length !== 2 ||
+          !connector.geographic.every(Number.isFinite) || !Array.isArray(connector.projected) || connector.projected.length !== 2 ||
+          !connector.projected.every(Number.isFinite) || indexAt(grid, ...connector.geographic) !== connector.index) {
+        throw new Error('Invalid terrain anchors');
+      }
+      anchors[code] = connector;
+    }
+    grid.anchors = anchors;
+  }
+  return grid;
 }
 
 function indexAt(grid, longitude, latitude) {
