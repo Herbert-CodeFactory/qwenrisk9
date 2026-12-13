@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const { AsyncLocalStorage } = require('async_hooks');
 
 // Import unit system definitions
 const UnitsModule = require('./src/unit-system.js');
@@ -171,6 +172,30 @@ app.use(express.static(path.join(BASE_DIR, 'public')));
 app.use(express.static(path.join(BASE_DIR, 'assets')));
 
 let gameState;
+const saveContext = new AsyncLocalStorage();
+
+function captureSaveRollback() {
+  return {
+    state: structuredClone(gameState),
+    players: structuredClone(playerStore.players),
+    sessions: structuredClone(playerStore.sessions)
+  };
+}
+
+function restoreSaveRollback(rollback) {
+  for (const key of Object.keys(gameState)) delete gameState[key];
+  Object.defineProperties(gameState, Object.getOwnPropertyDescriptors(rollback.state));
+  playerStore.players = rollback.players;
+  playerStore.sessions = rollback.sessions;
+}
+
+app.use('/api', (req, _res, next) => {
+  if (req.method === 'POST' && gameState) {
+    req.saveRollback = captureSaveRollback();
+    return saveContext.run(req.saveRollback, next);
+  }
+  next();
+});
 
 function loadGameState() {
   console.log('QwenRisk9 server starting at http://localhost:3000');
@@ -238,37 +263,35 @@ const SimulationAdvance = require('./src/simulation-advance');
  * Save game state - wraps domain function for server integration
  */
 function saveGameState() {
-  const gameStatePath = STATE_FILE;
-
-  // Every save must invalidate polling clients, including saves from legacy actions.
-  const revision = gameState.revision;
-  gameState.revision = Number.isSafeInteger(revision) && revision >= 0 && revision < Number.MAX_SAFE_INTEGER
-    ? revision + 1 : 1;
-  
-  // Normalize province owners before saving
-  if (gameState.provinces) {
-    for (const provId in gameState.provinces) {
-      SimulationAdvance.normalizeProvinceOwner(
-        gameState.provinces[provId], 
-        gameState.provinces[provId].ownerId || null
-      );
-    }
-  }
-  
-  // This truncates the existing file; fsync alone does not make the write atomic.
-  const stateData = JSON.stringify(gameState, null, 2);
-  const fd = fs.openSync(gameStatePath, 'w');
+  let committed = false;
   try {
-    const bytes = Buffer.from(stateData, 'utf8');
-    let offset = 0;
-    while (offset < bytes.length) {
-      const written = fs.writeSync(fd, bytes, offset, bytes.length - offset, null);
-      if (written <= 0) throw new Error('Save write made no progress');
-      offset += written;
+    const gameStatePath = STATE_FILE;
+
+    // Every save must invalidate polling clients, including saves from legacy actions.
+    const revision = gameState.revision;
+    gameState.revision = Number.isSafeInteger(revision) && revision >= 0 && revision < Number.MAX_SAFE_INTEGER
+      ? revision + 1 : 1;
+
+    // Normalize province owners before saving
+    if (gameState.provinces) {
+      for (const provId in gameState.provinces) {
+        SimulationAdvance.normalizeProvinceOwner(
+          gameState.provinces[provId],
+          gameState.provinces[provId].ownerId || null
+        );
+      }
     }
-    fs.fsyncSync(fd); // Ensure data flushed to disk before close
-  } finally {
-    fs.closeSync(fd);
+
+    // Persist the new snapshot without truncating the previous save.
+    const stateData = JSON.stringify(gameState, null, 2);
+    require('./src/atomic-save').writeAtomicSave(gameStatePath, stateData);
+    committed = true;
+    const rollback = saveContext.getStore();
+    if (rollback) Object.assign(rollback, captureSaveRollback());
+  } catch (error) {
+    error.saveFailure = true;
+    if (committed) error.saveRenamed = true;
+    throw error;
   }
 }
 
@@ -1284,6 +1307,9 @@ if (shouldEnableGameLoop) {
 // Do not return Express's HTML error pages or stack traces to API clients.
 app.use((error, req, res, next) => {
   if (!/^\/api(?:\/|$)/i.test(req.path) || res.headersSent) return next(error);
+  if (error.saveFailure && !error.saveRenamed && req.saveRollback) {
+    restoreSaveRollback(req.saveRollback);
+  }
   console.error('[api] Unhandled request error:', error.name);
   return res.status(500).json({ error: 'Internal server error' });
 });
