@@ -2,6 +2,14 @@
 
 This is the working checklist for the next agent. Work in order where dependencies require it; take one small, independently testable change at a time. A checked-in plan is not proof that a feature works. Ask the user when a decision changes gameplay, saved data or security; do not silently invent the answer.
 
+## Current development policy — supersedes older compatibility requirements
+
+QwenRisk9 is in active development, not production. Historical saves and starting conditions are disposable; backward compatibility and migration for obsolete formats are not required. Justified breaking changes to schemas, APIs and internal architecture are permitted. Initialize new games with sensible resources and units; maintain reliable persistence and recovery for the currently supported format. Do not delete or reset the live game: the user will do that when appropriate. Use disposable states for development and tests. A merge does not authorize deployment or service restart.
+
+Design state, identity, authentication, persistence, movement and simulation for isolation between independent game instances and possible future multi-server operation, without prematurely implementing distributed infrastructure or unnecessary global singletons. Routine technical choices are delegated; request approval for consequential gameplay changes and major architectural commitments.
+
+The user approved this provisional terrain travel-time multiplier: `1 + min(1, 5 × absolute slope) + min(0.5, max(0, mean elevation − 2,000 m) / 4,000 m)`, capped at 2.5×. Apply it only along actual validated ground routes after integrating and testing authoritative movement; no combat bonus is approved. Approval does not establish that terrain movement is implemented or deployed. Earlier compatibility instructions below are historical and are superseded by this policy.
+
 ## Current verification warning
 
 **Temporary CI policy:** The user reports that the organization has exhausted its GitHub Actions allowance. Remote CI is deferred until the allowance resets; do not repeatedly investigate the known quota, trigger workflows for diagnosis, disable required checks, or describe local tests as passing CI. Run equivalent build, lint and safely isolated tests locally against the latest integrated code. Merge and push locally verified work when permissions and branch protections permit; if protection blocks a merge, preserve the branch and report the specific blocker. A merge does not authorize deployment or changes to the live game or its save.
