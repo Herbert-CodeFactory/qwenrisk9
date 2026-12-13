@@ -40,6 +40,7 @@ function createUnitInstance(options = {}) {
   
   // Safely extract optional values with defaults
   const providedHp = options.hp != null ? options.hp : undefined;
+  const hp = Math.floor(providedHp ?? baseDef.maxHp);
   const providedAttackValue = options.attackValue != null ? options.attackValue : 1;
   const providedDefenseValue = options.defenseValue != null ? options.defenseValue : 1;
   const providedAbilities = options.abilities || [];
@@ -59,11 +60,11 @@ function createUnitInstance(options = {}) {
     typeId: unitType,
     
     // HP calculation (already computed above)
-    hp: Math.floor(providedHp || baseDef.maxHp),
+    hp,
     maxHp: baseDef.maxHp,
     
-    // Current state - alive means HP > 0, or HP was not explicitly set to 0
-    isAlive: providedHp != 0 && providedHp > 0 || providedHp == null,
+    // Alive status is derived from the stored hit points.
+    isAlive: hp > 0,
     
     // Combat properties (defaults from definition or overrides)
     attackValue: providedAttackValue,

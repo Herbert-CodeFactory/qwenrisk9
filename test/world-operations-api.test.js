@@ -1,0 +1,125 @@
+'use strict';
+
+const { spawn } = require('child_process');
+const fs = require('fs');
+const http = require('http');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+
+let child, dir, port;
+function request(method, route, payload, token) {
+  return new Promise((resolve, reject) => {
+    const body = payload === undefined ? undefined : JSON.stringify(payload);
+    const headers = body ? { 'Content-Type': 'application/json' } : {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => {
+      let text = '';
+      res.on('data', chunk => { text += chunk; });
+      res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (e) { reject(e); } });
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+async function startServer() {
+  child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: {
+    ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json'),
+    ENABLE_GAME_LOOP: 'false', ECONOMY_DAY_MS: '600000', UNIT_MOVE_MS: '200', INFANTRY_SPEED_KMH: '1000000'
+  }, stdio: 'ignore' });
+  for (let i = 0; i < 80; i++) {
+    if (child.exitCode !== null) throw new Error('test server exited');
+    try { if ((await request('GET', '/api/game')).status === 200) return; } catch (_) { /* wait */ }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error('test server did not start');
+}
+
+beforeAll(async () => {
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-world-'));
+  port = await new Promise((resolve, reject) => {
+    const socket = net.createServer();
+    socket.on('error', reject);
+    socket.listen(0, '127.0.0.1', () => { const p = socket.address().port; socket.close(() => resolve(p)); });
+  });
+  await startServer();
+}, 15000);
+
+afterAll(async () => {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const stopped = new Promise(resolve => child.once('exit', resolve));
+    child.kill();
+    await stopped;
+  }
+  if (dir) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('country receives infantry and can recruit and move only with its session', async () => {
+  const joined = await request('POST', '/api/join', { name: 'Commander', country: 'SWE' });
+  expect(joined.status).toBe(200);
+  const token = joined.data.sessionId;
+  let state = (await request('GET', '/api/game')).data;
+  const player = state.players.find(p => p.country === 'SWE');
+  const unit = state.units.find(u => u.ownerId === player.ownerId);
+  expect(player.cash).toBe(1);
+  expect(unit).toMatchObject({ typeId: 'infantry', provinceId: 'SWE', status: 'idle' });
+  expect((await request('POST', '/api/units/recruit', { provinceId: 'SWE' })).status).toBe(401);
+  const other = await request('POST', '/api/join', { name: 'Other', country: 'CAN' });
+  expect(other.status).toBe(200);
+  const canadian = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === other.data.player.ownerId);
+  const longMove = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'MEX' }, other.data.sessionId);
+  expect(longMove.status).toBe(200);
+  expect(longMove.data.unit.movement).toMatchObject({ from: 'CAN', to: 'USA', remaining: ['MEX'] });
+  expect(longMove.data.unit.movement.durationMs).toBeGreaterThanOrEqual(400);
+  expect(longMove.data.unit.movement.remainingDurationsMs[0]).toBeGreaterThanOrEqual(400);
+  const redirected = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA' }, other.data.sessionId);
+  expect(redirected.status).toBe(200);
+  expect(redirected.data.unit.movement).toMatchObject({ from: 'CAN', to: 'USA', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: [] });
+  const redirectedAgain = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'MEX' }, other.data.sessionId);
+  expect(redirectedAgain.status).toBe(200);
+  expect(redirectedAgain.data.unit.movement).toMatchObject({ from: 'CAN', to: 'USA', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['MEX'] });
+  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === canadian.id).movement.remaining).toEqual(['MEX']);
+  await new Promise(resolve => setTimeout(resolve, 1100));
+  const routed = (await request('GET', '/api/game')).data;
+  expect(routed.units.find(u => u.id === canadian.id)).toMatchObject({ provinceId: 'MEX', status: 'idle' });
+  expect(routed.provinces.USA.ownerId).toBe(other.data.player.ownerId);
+  expect(routed.provinces.MEX.ownerId).toBe(other.data.player.ownerId);
+  const defender = await request('POST', '/api/join', { name: 'Defender', country: 'FIN' });
+  expect(defender.status).toBe(200);
+  const enemy = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === defender.data.player.ownerId);
+  const attack = { unitId: unit.id, targetId: enemy.id };
+  expect((await request('POST', '/api/units/attack', attack)).status).toBe(401);
+  expect((await request('POST', '/api/units/attack', attack, other.data.sessionId)).status).toBe(400);
+  const hit = await request('POST', '/api/units/attack', attack, token);
+  expect(hit.status).toBe(200);
+  expect(hit.data).toMatchObject({ damage: 1, target: { hp: 9 } });
+  expect((await request('POST', '/api/units/attack', attack, token)).status).toBe(400);
+  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === enemy.id).hp).toBe(9);
+  expect((await request('POST', '/api/units/recruit', { provinceId: 'SWE' }, other.data.sessionId)).status).toBe(400);
+  expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'NOR' }, other.data.sessionId)).status).toBe(400);
+  const recruit = await request('POST', '/api/units/recruit', { provinceId: 'SWE' }, token);
+  expect(recruit.status).toBe(200);
+  expect(recruit.data.unit.id).not.toBe(unit.id);
+  expect((await request('POST', '/api/units/recruit', { provinceId: 'SWE' }, token)).status).toBe(400);
+  expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'INVALID' }, token)).status).toBe(400);
+  expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'NOR' })).status).toBe(401);
+  expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'NOR' }, token)).status).toBe(200);
+  await new Promise(resolve => setTimeout(resolve, 650));
+  state = (await request('GET', '/api/game')).data;
+  expect(state.units.find(u => u.id === unit.id)).toMatchObject({ provinceId: 'NOR', status: 'idle' });
+  expect(state.units.find(u => u.id === recruit.data.unit.id)).toMatchObject({ provinceId: 'SWE', status: 'idle' });
+  expect(state.provinces.NOR.ownerId).toBe(player.ownerId);
+  expect((await request('POST', '/api/join', { name: 'Late arrival', country: 'NOR' })).status).toBe(409);
+  expect((await request('GET', '/api/game')).data.provinces.NOR.ownerId).toBe(player.ownerId);
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
+  expect(saved.units.find(u => u.id === unit.id).provinceId).toBe('NOR');
+  expect(saved.provinces.NOR.ownerId).toBe(player.ownerId);
+  expect(JSON.stringify(state)).not.toContain(token);
+  expect(state.players.find(p => p.country === 'SWE')).not.toHaveProperty('sessionHash');
+  const stopped = new Promise(resolve => child.once('exit', resolve));
+  child.kill();
+  await stopped;
+  await startServer();
+  expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'SWE' }, token)).status).toBe(200);
+});

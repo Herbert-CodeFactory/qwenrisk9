@@ -127,6 +127,7 @@ function getGameState() {
 const gameEngine = require('./src/game-engine.js');
 const { createCountryWorld, applyCountryNeighbors } = require('./src/map/country-world.js');
 const { getAttackTargets, validateAttack, validCombatModifier } = require('./src/attack-rules.js');
+const WorldOperations = require('./src/world-operations.js');
 
 
 const app = express();
@@ -135,6 +136,10 @@ let aiOpponents = [];
 const PORT = process.env.PORT || 3000;
 const BASE_DIR = __dirname;
 const STATE_FILE = process.env.GAME_STATE_FILE || path.join(BASE_DIR, 'country-game-state.json');
+const ECONOMY_DAY_MS = Number(process.env.ECONOMY_DAY_MS) > 0 ? Number(process.env.ECONOMY_DAY_MS) : 240000;
+const UNIT_MOVE_MS = Number(process.env.UNIT_MOVE_MS) > 0 ? Number(process.env.UNIT_MOVE_MS) : 8000;
+const INFANTRY_SPEED_KMH = Number.isFinite(Number(process.env.INFANTRY_SPEED_KMH)) && Number(process.env.INFANTRY_SPEED_KMH) > 0 ? Number(process.env.INFANTRY_SPEED_KMH) : 2;
+const MOVEMENT_TIMING = { dayMs: ECONOMY_DAY_MS, speedKmPerGameHour: INFANTRY_SPEED_KMH, minDurationMs: 2 * UNIT_MOVE_MS };
 
 // Serve the main game page before the public directory's alternate index.
 app.get('/', (req, res) => {
@@ -189,6 +194,7 @@ function restoreSaveRollback(rollback) {
   playerStore.sessions = rollback.sessions;
 }
 
+// Request handlers mutate state synchronously; preserve a pre-request rollback point.
 app.use('/api', (req, _res, next) => {
   if (req.method === 'POST' && gameState) {
     req.saveRollback = captureSaveRollback();
@@ -219,7 +225,6 @@ function loadGameState() {
           typeof savedState.provinces !== 'object' || Array.isArray(savedState.provinces)) {
         throw new Error('Saved game has no valid province map');
       }
-      
       if (Object.values(savedState.provinces).some(province =>
         !province || typeof province !== 'object' || Array.isArray(province))) {
         throw new Error('Saved game contains an invalid province');
@@ -227,7 +232,7 @@ function loadGameState() {
       if (Object.prototype.hasOwnProperty.call(savedState, 'players') && !Array.isArray(savedState.players)) {
         throw new Error('Saved game has invalid player list');
       }
-
+      
       // Keep persisted owner and roster strings unchanged until an explicit migration.
       
       gameState = savedState;
@@ -533,7 +538,7 @@ app.get('/api/game', (req, res) => {
   const players = Array.isArray(gameState.players) ? gameState.players.map(player => {
     if (!player || typeof player !== 'object' || Array.isArray(player)) return player;
     const publicPlayer = { ...player };
-    for (const key of ['sessionHash', 'sessionExpiresAt', 'sessionToken', 'sessionId', 'token']) delete publicPlayer[key];
+    for (const key of ['sessionHash', 'sessionExpiresAt', 'sessionToken', 'sessionId', 'token', 'recruitRequests']) delete publicPlayer[key];
     return publicPlayer;
   }) : gameState.players;
   res.json({ ...gameState, players });
@@ -584,6 +589,7 @@ app.post('/api/join', (req, res) => {
     return res.status(500).json({ error: 'Invalid player list in game state' });
   }
 
+  advanceWorld();
   const homeProv = Object.prototype.hasOwnProperty.call(gameState.provinces, player.country)
     ? gameState.provinces[player.country] : null;
   if (!homeProv || !homeProv.playable) 
@@ -603,15 +609,20 @@ app.post('/api/join', (req, res) => {
   };
   
   // Store reference in gameState for compatibility with existing code
-  gameState.players.push({
+  const statePlayer = {
     name: joined.name,
     ownerId: joined.ownerId,
-    country: joined.country
-  });
+    country: joined.country,
+    sessionHash: require('crypto').createHash('sha256').update(sessionToken).digest('hex'),
+    sessionExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+  };
+  gameState.players.push(statePlayer);
+  WorldOperations.initializePlayer(gameState, statePlayer);
 
   // Assign player to home province
   homeProv.ownerId = joined.ownerId;
   homeProv.troops = 2;
+  gameState.revision = (Number.isSafeInteger(gameState.revision) ? gameState.revision : 0) + 1;
 
   saveGameState();
   
@@ -629,11 +640,100 @@ app.post('/api/start-game', (req, res) => {
 });
 
 function isOwnedByPlayer(ownerId, playerId) {
-  if (typeof ownerId !== 'string' || typeof playerId !== 'string') return false;
+  if (typeof ownerId !== 'string' || typeof playerId !== 'string' || !ownerId || !playerId) return false;
   const baseOwner = ownerId.split('|')[0];
-  // Current joins prefix the already-prefixed session ID; older saves may not.
-  return baseOwner === playerId || baseOwner === `p_${playerId}`;
+  return !!baseOwner && baseOwner === playerId.split('|')[0];
 }
+
+function uniqueOwner(players, ownerId) {
+  if (typeof ownerId !== 'string' || !ownerId.split('|')[0]) return false;
+  return players.filter(p => p && typeof p === 'object' && isOwnedByPlayer(p.ownerId, ownerId)).length === 1;
+}
+
+function findWorldPlayer(token) {
+  const tokenHash = token ? require('crypto').createHash('sha256').update(token).digest('hex') : '';
+  const players = Array.isArray(gameState.players) ? gameState.players : [];
+  const matches = tokenHash ? players.filter(p => p && typeof p === 'object' && p.sessionHash === tokenHash) : [];
+  const player = matches.length === 1 ? matches[0] : null;
+  if (!player || typeof player.ownerId !== 'string' || !player.ownerId ||
+      !Number.isSafeInteger(player.sessionExpiresAt) || player.sessionExpiresAt <= Date.now() ||
+      !uniqueOwner(players, player.ownerId)) {
+    return null;
+  }
+  return player;
+}
+
+function requireWorldPlayer(req, res, next) {
+  const authorization = req.headers.authorization || '';
+  const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+  const player = findWorldPlayer(token);
+  if (!player) return res.status(401).json({ error: 'Valid player session required' });
+  req.worldPlayer = player;
+  next();
+}
+
+app.post('/api/session/restore', requireWorldPlayer, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (typeof gameState.id !== 'string' || !gameState.id || typeof req.worldPlayer.country !== 'string' || !req.worldPlayer.country) {
+    return res.status(500).json({ error: 'Invalid saved player identity' });
+  }
+  return res.json({ gameId: gameState.id, country: req.worldPlayer.country, ownerId: req.worldPlayer.ownerId });
+});
+
+app.post('/api/units/recruit', requireWorldPlayer, (req, res) => {
+  const { requestId, provinceId } = req.body;
+  if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(requestId))) {
+    return res.status(400).json({ error: 'Invalid request ID' });
+  }
+  const requests = req.worldPlayer.recruitRequests;
+  if (requests !== undefined && !Array.isArray(requests)) throw new Error('Invalid recruitment request history');
+  if (requests) {
+    const ids = new Set();
+    for (const entry of requests) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+          typeof entry.requestId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(entry.requestId) || ids.has(entry.requestId) ||
+          typeof entry.provinceId !== 'string' || !entry.provinceId ||
+          !entry.unit || typeof entry.unit !== 'object' || Array.isArray(entry.unit) ||
+          typeof entry.unit.id !== 'string' || !entry.unit.id || entry.unit.ownerId !== req.worldPlayer.ownerId ||
+          entry.unit.provinceId !== entry.provinceId || entry.unit.typeId !== 'infantry') {
+        throw new Error('Invalid recruitment request history');
+      }
+      ids.add(entry.requestId);
+    }
+  }
+  if (requestId !== undefined) {
+    const prior = (requests || []).find(entry => entry.requestId === requestId);
+    if (prior) {
+      if (prior.provinceId !== provinceId) return res.status(409).json({ error: 'Request ID already used for a different territory' });
+      return res.json({ unit: prior.unit });
+    }
+  }
+  advanceWorld();
+  const result = WorldOperations.recruitInfantry(gameState, req.worldPlayer.ownerId, provinceId);
+  if (result.error) return res.status(400).json(result);
+  if (requestId !== undefined) {
+    if (!requests) req.worldPlayer.recruitRequests = [];
+    req.worldPlayer.recruitRequests.push({ requestId, provinceId, unit: structuredClone(result.unit) });
+  }
+  saveGameState();
+  res.json(result);
+});
+
+app.post('/api/units/move', requireWorldPlayer, (req, res) => {
+  advanceWorld();
+  const result = WorldOperations.orderMovement(gameState, req.worldPlayer.ownerId, req.body.unitId, req.body.destinationId, Date.now(), MOVEMENT_TIMING);
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  res.json(result);
+});
+
+app.post('/api/units/attack', requireWorldPlayer, (req, res) => {
+  advanceWorld();
+  const result = WorldOperations.attackUnit(gameState, req.worldPlayer.ownerId, req.body.unitId, req.body.targetId, Date.now());
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  res.json(result);
+});
 
 function optionalActionSession(req) {
   const body = req.body || {};
@@ -647,8 +747,8 @@ function optionalActionSession(req) {
       (hasHeader && (typeof header !== 'string' || !header.startsWith('Bearer ') || !header.slice(7))) ||
       (hasBodyToken && hasHeader && bodyToken !== header.slice(7))) return { valid: false };
 
-  const session = playerStore.validateSession(hasBodyToken ? bodyToken : header.slice(7));
-  return session ? { valid: true, playerId: session.playerId } : { valid: false };
+  const player = findWorldPlayer(hasBodyToken ? bodyToken : header.slice(7));
+  return player ? { valid: true, playerId: player.ownerId } : { valid: false };
 }
 
 app.post('/api/actions/recruit', (req, res) => {
@@ -741,13 +841,13 @@ app.post('/api/actions/resource', (req, res) => {
       !Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId) || !gameState.provinces[provinceId]) {
     return res.status(400).json({ error: 'Invalid province' });
   }
-  
+
   const actionSession = optionalActionSession(req);
   if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
   if (actionSession.playerId && !isOwnedByPlayer(gameState.provinces[provinceId].ownerId, actionSession.playerId)) {
     return res.status(403).json({ error: "Cannot perform action on another player's territory" });
   }
-
+  
   // Must be combat phase to collect resources
   if (gameState.gameState !== 'combat') {
     return res.status(400).json({ 
@@ -1192,11 +1292,11 @@ app.post('/api/actions/end-turn', (req, res) => {
     console.log('[endTurn] ERROR: gameState not loaded');
     return res.status(500).json({ error: 'No game state available - initialize game first' });
   }
-  
+
   if (![gs.turn, gs.day].every(value => Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER)) {
     return res.status(400).json({ error: 'Invalid turn or day in game state' });
   }
-
+  
   // Probe the same filesystem as the configured save, without a shared fixed path.
   const health = require('./src/disk-health').checkDiskHealth(path.dirname(STATE_FILE));
   if (!health.healthy) {
@@ -1227,14 +1327,43 @@ app.post('/api/actions/end-turn', (req, res) => {
   });
 });
 
+function validateRecoverySocket(socketPath) {
+  if (!socketPath) return null;
+  if (!path.isAbsolute(socketPath) || typeof process.getuid !== 'function') throw new Error('Recovery socket requires an absolute Unix path');
+  const directory = path.dirname(socketPath);
+  const directoryStat = fs.lstatSync(directory);
+  if (!directoryStat.isDirectory() || directoryStat.uid !== process.getuid() || (directoryStat.mode & 0o077) !== 0 || fs.realpathSync(directory) !== directory) {
+    throw new Error('Recovery socket directory must be private and owned by the server account');
+  }
+  try {
+    fs.lstatSync(socketPath);
+    throw new Error('Recovery socket path already exists');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  return socketPath;
+}
+
+const recoverySocketPath = validateRecoverySocket(process.env.ADMIN_RECOVERY_SOCKET);
+function advanceWorld() {
+  if (WorldOperations.advanceWorld(gameState, Date.now(), ECONOMY_DAY_MS)) saveGameState();
+}
+
+function startGame() {
+console.log(`QwenRisk9 server starting at http://localhost:${PORT}`);
+loadGameState();
 setInterval(() => {
   if (gameState.turn > 0 && gameState.gameState === 'combat') {
     saveGameState();
   }
 }, 30000);
-
-console.log(`QwenRisk9 server starting at http://localhost:${PORT}`);
-loadGameState();
+WorldOperations.initializeWorld(gameState, Date.now());
+const dayLengthChanged = WorldOperations.changeDayLength(gameState, Date.now(), ECONOMY_DAY_MS);
+gameState.economy.moveDurationMs = MOVEMENT_TIMING.minDurationMs;
+gameState.economy.infantrySpeedKmPerGameHour = INFANTRY_SPEED_KMH;
+if (dayLengthChanged) saveGameState();
+advanceWorld();
+setInterval(advanceWorld, Math.min(1000, ECONOMY_DAY_MS, UNIT_MOVE_MS));
 
 // Initialize semi-real-time game loop if not disabled
 const shouldEnableGameLoop = process.env.ENABLE_GAME_LOOP !== 'false';
@@ -1329,5 +1458,47 @@ app.listen(PORT, process.env.HOST || undefined, () => {
   console.log('  - POST /api/start-game - Initialize new game with players');
   console.log('State file:', STATE_FILE);
 });
+module.exports.gameState = gameState;
+}
+
+// Optional local-only administration. Bind before loading or advancing state.
+function startRecoverySocket(socketPath) {
+  const recoveryApp = express();
+  recoveryApp.use(express.json({ limit: '1kb' }));
+  recoveryApp.post('/recover', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const ownerId = req.body?.ownerId;
+    if (typeof ownerId !== 'string' || !ownerId) return res.status(400).json({ error: 'Invalid owner ID' });
+    const players = Array.isArray(gameState.players) ? gameState.players : [];
+    const matches = players.filter(player => player && player.ownerId === ownerId);
+    if (matches.length !== 1 || !uniqueOwner(players, ownerId)) return res.status(404).json({ error: 'Player not found or ambiguous' });
+    const rollback = captureSaveRollback();
+    try {
+      const token = playerStore.generateToken();
+      const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+      const oldHash = matches[0].sessionHash;
+      matches[0].sessionHash = require('crypto').createHash('sha256').update(token).digest('hex');
+      matches[0].sessionExpiresAt = expiresAt;
+      for (const oldToken of playerStore.sessions.keys()) {
+        if (oldHash && require('crypto').createHash('sha256').update(oldToken).digest('hex') === oldHash) playerStore.sessions.delete(oldToken);
+      }
+      playerStore.sessions.set(token, { playerId: ownerId, token, expires: expiresAt, lastActivity: Date.now() });
+      saveContext.run(rollback, saveGameState);
+      return res.json({ sessionId: token, expiresAt });
+    } catch (error) {
+      if (!error.saveRenamed) restoreSaveRollback(rollback);
+      console.error('[recovery] Request failed:', error.name);
+      return res.status(500).json({ error: 'Recovery failed' });
+    }
+  });
+  recoveryApp.use((_error, _req, res, _next) => res.status(400).json({ error: 'Invalid request' }));
+  const recoveryServer = recoveryApp.listen(socketPath, () => {
+    fs.chmodSync(socketPath, 0o600);
+    startGame();
+  });
+  recoveryServer.on('error', error => { console.error('[recovery] Socket failed:', error.message); process.exitCode = 1; process.exit(); });
+}
 
 module.exports = { app, gameState };
+if (recoverySocketPath) startRecoverySocket(recoverySocketPath);
+else startGame();

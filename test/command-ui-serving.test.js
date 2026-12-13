@@ -56,7 +56,7 @@ test('serves the command screen and required country assets', async () => {
   const page = await request('GET', '/');
   expect(page.status).toBe(200);
   expect(page.text).toContain('id="startScreen"');
-  for (const route of ['/public/css/command-ui.css', '/public/js/tech-groups.js', '/assets/natural-earth-50m-countries.geojson', '/assets/world-basemap-8857.json']) {
+  for (const route of ['/public/css/command-ui.css', '/public/js/tech-groups.js', '/public/js/infantry-model.js', '/public/js/unit-markers.js', '/public/js/unit-routing.js', '/assets/natural-earth-50m-countries.geojson', '/assets/world-basemap-8857.json']) {
     expect((await request('GET', route)).status).toBe(200);
   }
 });
