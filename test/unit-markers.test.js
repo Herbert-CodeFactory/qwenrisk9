@@ -69,6 +69,11 @@ test('follows authoritative timed waypoints and draws only the remaining route',
   expect(movementPath(marker, unit, anchor, view, 400, mapPoint)).toEqual([
     { x: 110, y: 100 }, { x: 120, y: 120 }, { x: 200, y: 80 }
   ]);
+  unit.movement.remaining = ['SWE'];
+  unit.movement.remainingWaypoints = [[{ x: 200, y: 80, at: 1000 }, { x: 150, y: 130, at: 1500 }, { x: 100, y: 80, at: 2000 }]];
+  expect(movementPath(marker, unit, anchor, view, 400, mapPoint)).toEqual([
+    { x: 110, y: 100 }, { x: 120, y: 120 }, { x: 200, y: 80 }, { x: 150, y: 130 }, { x: 100, y: 80 }
+  ]);
 });
 
 test('does not draw a fabricated direct route for malformed authoritative waypoints', () => {

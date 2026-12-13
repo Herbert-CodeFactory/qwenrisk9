@@ -92,11 +92,23 @@
     if (!marker || !unit || unit.status !== 'moving' || !unit.movement) return [];
     const path = timedWaypoints(unit.movement, projectWaypoint);
     if (!path && unit.movement.waypoints !== undefined) return [];
-    const destinations = path ? (Array.isArray(unit.movement.remaining) ? unit.movement.remaining : []) :
+    const destinations = path ? [] :
       [unit.movement.to, ...(Array.isArray(unit.movement.remaining) ? unit.movement.remaining : [])];
     const points = [{ x: marker.x, y: marker.y }];
-    if (path) for (const point of path) {
-      if (point.at > now) points.push({ x: viewport.x + point.x * viewport.scale, y: viewport.y + point.y * viewport.scale });
+    if (path) {
+      for (const point of path) {
+        if (point.at > now) points.push({ x: viewport.x + point.x * viewport.scale, y: viewport.y + point.y * viewport.scale });
+      }
+      let previous = path[path.length - 1];
+      const remaining = Array.isArray(unit.movement.remaining) ? unit.movement.remaining : [];
+      const future = unit.movement.remainingWaypoints;
+      if (Array.isArray(future) && future.length === remaining.length) for (const leg of future) {
+        if (!Array.isArray(leg) || !leg.length) break;
+        const projected = timedWaypoints({ waypoints: leg, startedAt: previous.at, arrivesAt: leg[leg.length - 1]?.at }, projectWaypoint);
+        if (!projected || projected[0].x !== previous.x || projected[0].y !== previous.y) break;
+        for (const point of projected.slice(1)) points.push({ x: viewport.x + point.x * viewport.scale, y: viewport.y + point.y * viewport.scale });
+        previous = projected[projected.length - 1];
+      }
     }
     for (const id of destinations) {
       const anchor = getAnchor(id);
