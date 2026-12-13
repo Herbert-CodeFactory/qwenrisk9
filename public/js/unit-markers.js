@@ -6,7 +6,22 @@
 })(typeof window !== 'undefined' ? window : null, function () {
   'use strict';
 
-  function layoutMarkers(units, getAnchor, viewport, now, logicalPerCssPixel) {
+  function timedWaypoints(movement, project) {
+    const source = movement && movement.waypoints;
+    if (!Array.isArray(source) || source.length < 2 || typeof project !== 'function' ||
+        source[0]?.at !== movement.startedAt || source[source.length - 1]?.at !== movement.arrivesAt) return null;
+    const points = [];
+    for (const point of source) {
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isSafeInteger(point.at) ||
+          (points.length && point.at <= points[points.length - 1].at)) return null;
+      const p = project(point);
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+      points.push({ x: p.x, y: p.y, at: point.at });
+    }
+    return points;
+  }
+
+  function layoutMarkers(units, getAnchor, viewport, now, logicalPerCssPixel, projectWaypoint) {
     const groups = new Map();
     const factor = Number.isFinite(logicalPerCssPixel) && logicalPerCssPixel > 0 ? logicalPerCssPixel : 1;
     for (const unit of units || []) {
@@ -17,7 +32,15 @@
       const moving = unit.status === 'moving' && unit.movement;
       if (moving) {
         const end = getAnchor(unit.movement.to);
-        if (end) {
+        const path = timedWaypoints(unit.movement, projectWaypoint);
+        if (path) {
+          let index = 1;
+          while (index < path.length - 1 && now >= path[index].at) index++;
+          const a = path[index - 1], b = path[index];
+          const fraction = Math.max(0, Math.min(1, (now - a.at) / (b.at - a.at)));
+          x = a.x + (b.x - a.x) * fraction;
+          y = a.y + (b.y - a.y) * fraction;
+        } else if (end && unit.movement.waypoints === undefined) {
           const duration = unit.movement.arrivesAt - unit.movement.startedAt;
           const fraction = duration > 0 ? Math.max(0, Math.min(1, (now - unit.movement.startedAt) / duration)) : 1;
           x += (end.x - x) * fraction;
@@ -65,10 +88,16 @@
     return markers.filter(marker => marker.right >= left && marker.left <= right && marker.bottom >= top && marker.top <= bottom);
   }
 
-  function movementPath(marker, unit, getAnchor, viewport) {
+  function movementPath(marker, unit, getAnchor, viewport, now, projectWaypoint) {
     if (!marker || !unit || unit.status !== 'moving' || !unit.movement) return [];
-    const destinations = [unit.movement.to, ...(Array.isArray(unit.movement.remaining) ? unit.movement.remaining : [])];
+    const path = timedWaypoints(unit.movement, projectWaypoint);
+    if (!path && unit.movement.waypoints !== undefined) return [];
+    const destinations = path ? (Array.isArray(unit.movement.remaining) ? unit.movement.remaining : []) :
+      [unit.movement.to, ...(Array.isArray(unit.movement.remaining) ? unit.movement.remaining : [])];
     const points = [{ x: marker.x, y: marker.y }];
+    if (path) for (const point of path) {
+      if (point.at > now) points.push({ x: viewport.x + point.x * viewport.scale, y: viewport.y + point.y * viewport.scale });
+    }
     for (const id of destinations) {
       const anchor = getAnchor(id);
       if (!anchor) break;
