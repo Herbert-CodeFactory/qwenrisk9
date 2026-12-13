@@ -34,7 +34,7 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
 
     '/assets/world-basemap-8857.json': { crs: 'EPSG:8857', features: [{ code: 'USA', geometry }] },
     '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] },
-    '/public/data/country-identity.json': { USA: { color: '#123456' } },
+    '/public/data/country-identity.json': { USA: { color: '#123456', flag: 'us' } },
     '/assets/terrain/metadata.json': terrain,
     '/assets/terrain/tiles/manifest.json': manifest
   };
