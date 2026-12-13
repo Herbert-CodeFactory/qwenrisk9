@@ -1,7 +1,7 @@
 'use strict';
 
 const { routeGrid } = require('./terrain-grid');
-const { segmentGrade } = require('./terrain-sampling');
+const { sample, segmentGrade } = require('./terrain-sampling');
 const { movementMultiplier } = require('./terrain-cost');
 const { canEnter } = require('../public/js/unit-routing');
 
@@ -17,8 +17,10 @@ function createTerrainPlanner({ terrain, territories, anchors, project, costOpti
     const { dayMs, speedKmPerGameHour, minDurationMs } = timing || {};
     if (![dayMs, speedKmPerGameHour, minDurationMs].every(Number.isFinite) ||
         dayMs <= 0 || speedKmPerGameHour <= 0 || minDurationMs <= 0) throw new Error('Invalid movement timing');
-    const start = Object.prototype.hasOwnProperty.call(anchors, origin) ? anchors[origin] : null;
-    const end = Object.prototype.hasOwnProperty.call(anchors, destinationId) ? anchors[destinationId] : null;
+    const startEntry = Object.prototype.hasOwnProperty.call(anchors, origin) ? anchors[origin] : null;
+    const endEntry = Object.prototype.hasOwnProperty.call(anchors, destinationId) ? anchors[destinationId] : null;
+    const start = typeof startEntry === 'number' ? startEntry : startEntry?.index;
+    const end = typeof endEntry === 'number' ? endEntry : endEntry?.index;
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || territories[start] !== origin || territories[end] !== destinationId) {
       throw new Error('Invalid terrain endpoints');
     }
@@ -36,6 +38,28 @@ function createTerrainPlanner({ terrain, territories, anchors, project, costOpti
     if (!result || result.error || result.path.length < 2) throw new Error('No terrain route');
     const legs = [];
     let positions = [result.coordinates[0]], weights = [], target = null;
+    function addConnector(entry, cellIndex, cellPosition, before) {
+      if (typeof entry === 'number') return;
+      const coordinate = entry?.geographic;
+      if (!Array.isArray(coordinate) || coordinate.length !== 2 || !coordinate.every(Number.isFinite) ||
+          coordinate[0] < terrain.west || coordinate[0] >= terrain.east || coordinate[1] <= terrain.south || coordinate[1] > terrain.north) {
+        throw new Error('Invalid terrain connector');
+      }
+      const col = Math.floor((coordinate[0] - terrain.west) * terrain.width / (terrain.east - terrain.west));
+      const row = Math.floor((terrain.north - coordinate[1]) * terrain.height / (terrain.north - terrain.south));
+      if (row * terrain.width + col !== cellIndex) throw new Error('Invalid terrain connector');
+      if (coordinate[0] === cellPosition[0] && coordinate[1] === cellPosition[1]) return;
+      const height = sample(terrain, ...coordinate);
+      if (!Number.isFinite(height)) throw new Error('Missing terrain connector elevation');
+      const a = before ? coordinate : cellPosition, b = before ? cellPosition : coordinate;
+      const fromHeight = before ? height : terrain.values[cellIndex], toHeight = before ? terrain.values[cellIndex] : height;
+      const metrics = segmentGrade([...a, fromHeight], [...b, toHeight]);
+      if (!metrics) throw new Error('Invalid terrain connector');
+      const weight = metrics.distanceKm * movementMultiplier({ ...metrics, fromElevation: fromHeight, toElevation: toHeight }, costOptions);
+      if (before) { positions.unshift(coordinate); weights.unshift(weight); }
+      else { positions.push(coordinate); weights.push(weight); }
+    }
+    addConnector(startEntry, start, result.coordinates[0], true);
     function finish() {
       if (!target || !weights.length) throw new Error('Invalid terrain route');
       const total = weights.reduce((sum, weight) => sum + weight, 0);
@@ -65,6 +89,7 @@ function createTerrainPlanner({ terrain, territories, anchors, project, costOpti
       weights.push(metrics.distanceKm * movementMultiplier({ ...metrics, fromElevation: terrain.values[a], toElevation: terrain.values[b] }, costOptions));
       positions.push(result.coordinates[i]);
     }
+    addConnector(endEntry, end, result.coordinates[result.coordinates.length - 1], false);
     finish();
     return legs;
   };
