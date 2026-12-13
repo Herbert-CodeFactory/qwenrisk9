@@ -199,6 +199,9 @@ function loadGameState() {
         !province || typeof province !== 'object' || Array.isArray(province))) {
         throw new Error('Saved game contains an invalid province');
       }
+      if (Object.prototype.hasOwnProperty.call(savedState, 'players') && !Array.isArray(savedState.players)) {
+        throw new Error('Saved game has invalid player list');
+      }
 
       // Keep persisted owner and roster strings unchanged until an explicit migration.
       
