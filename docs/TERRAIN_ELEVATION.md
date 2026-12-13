@@ -26,6 +26,16 @@ The builder refuses an existing output directory. It computes the projected boun
 
 In an isolated preview using a copy of the live save, the 242 country paths and two relief images loaded, Brazil remained selected after zoom and resize, and changing intensity from 0 to 100 changed rendered pixels. A single five-frame timing sample reported 1.5–1.9 ms per draw call; this is not a GPU-completion benchmark or a performance guarantee. Independently transformed sample coordinates landed in Switzerland, Nepal, Chile, Japan, Fiji, and Russia on both sides of the antimeridian and mapped to nontransparent relief pixels. These point checks do not prove complete coastline, island, seam, or terrain alignment. User visual approval remains pending.
 
+## Higher-resolution visual tile experiment
+
+The 2048-pixel world image is magnified at deep zoom, so it cannot show province-scale detail. `scripts/build-relief-tile.py` can prepare individual 256-pixel EPSG:8857 tiles in a global 8-by-4 grid at level 0, doubling each dimension per level. It samples a one-pixel elevation halo for lighting at tile boundaries and marks pixels without neighbouring data transparent. It accepts multiple source rasters; seams where different sources meet remain unverified. For example, the following creates a single Swiss Alps tile at level 5 (approximately 519 projected metres per pixel), using NOAA's 15-arc-second source whose nominal equatorial sampling is approximately 463 metres:
+
+```sh
+python scripts/build-relief-tile.py /new/alps-tile --source /path/to/ETOPO_2022_v1_15s_N60E000_surface.tif --level 5 --col 132 --row 20
+```
+
+The specific NOAA source covers 0–15°E and 45–60°N and has SHA-256 `d69dbf93dcf2f11fb008a57223da41092921ea2f81ef6eeb1807d50609586557`. This is a local preparation prototype, not a global tile set or an integrated map layer. The renderer does not yet load these tiles; missing tiles must fall back to the existing global relief without loss of coverage. A 15-arc-second input still cannot provide genuine sub-pixel detail at the deepest zoom. Global generation, source-boundary seams, browser interactions, performance and user visual acceptance require verification before deployment.
+
 ## Route-model constraint
 
 `public/js/unit-routing.js` currently searches a country adjacency graph by breadth-first search, and `src/world-operations.js` times straight anchor-to-anchor legs. A single country-to-country edge does not encode distinct border crossings, mountain passes, or paths inside a country; changing the weight of an existing country edge cannot satisfy lower-pass alternatives. A future graph needs actual geographically valid waypoint geometry, multiple candidate crossings, sampled elevation, land/water constraints, and weighted pathfinding. The accepted server route must be persisted and used by client path display and ETAs. Existing in-flight orders retain their persisted durations. No blanket country penalty, combat bonus, or new balance is authorized by this prototype.
