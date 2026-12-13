@@ -1,0 +1,64 @@
+#!/usr/bin/env node
+'use strict';
+
+// Offline research only: this is not a game route or an approved speed rule.
+const fs = require('fs');
+const path = require('path');
+const { routeGrid } = require('../src/terrain-grid');
+const { segmentGrade } = require('../src/terrain-sampling');
+
+function loadWindow(dir) {
+  const metadata = JSON.parse(fs.readFileSync(path.join(dir, 'metadata.json'), 'utf8'));
+  if (metadata.elevationEncoding !== 'float32-le' || metadata.landEncoding !== 'uint8' ||
+      !Number.isSafeInteger(metadata.width) || !Number.isSafeInteger(metadata.height) ||
+      metadata.width < 1 || metadata.height < 1 || !Array.isArray(metadata.bounds) || metadata.bounds.length !== 4) {
+    throw new Error('Invalid terrain window metadata');
+  }
+  const size = metadata.width * metadata.height;
+  if (!Number.isSafeInteger(size) || size > 5000000) throw new Error('Terrain window too large');
+  const data = fs.readFileSync(path.join(dir, 'elevation.f32'));
+  const land = fs.readFileSync(path.join(dir, 'land.u8'));
+  if (data.length !== size * 4 || land.length !== size) throw new Error('Incomplete terrain window');
+  const values = new Float32Array(size);
+  for (let i = 0; i < size; i++) values[i] = data.readFloatLE(i * 4);
+  const [west, south, east, north] = metadata.bounds;
+  return { width: metadata.width, height: metadata.height, west, south, east, north, values, land, nodata: metadata.nodata };
+}
+
+function indexAt(grid, longitude, latitude) {
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude) || longitude < grid.west || longitude >= grid.east || latitude <= grid.south || latitude > grid.north) {
+    throw new Error('Endpoint outside window');
+  }
+  return Math.floor((grid.north - latitude) * grid.height / (grid.north - grid.south)) * grid.width +
+    Math.floor((longitude - grid.west) * grid.width / (grid.east - grid.west));
+}
+
+function probe(grid, start, end, slopeWeight) {
+  if (!Number.isFinite(slopeWeight) || slopeWeight < 0) throw new Error('Invalid diagnostic slope weight');
+  const result = routeGrid(grid, start, end, ({ grade }) => 1 + slopeWeight * Math.abs(grade));
+  if (!result || result.error) return result;
+  let distanceKm = 0, ascentM = 0, highestSampleM = -Infinity;
+  for (let i = 0; i < result.path.length; i++) {
+    const id = result.path[i], elevation = grid.values[id];
+    highestSampleM = Math.max(highestSampleM, elevation);
+    if (i > 0) {
+      const previous = result.path[i - 1], previousElevation = grid.values[previous];
+      const metrics = segmentGrade([...result.coordinates[i - 1], previousElevation], [...result.coordinates[i], elevation]);
+      distanceKm += metrics.distanceKm;
+      ascentM += Math.max(0, elevation - previousElevation);
+    }
+  }
+  return { cells: result.path.length, distanceKm, ascentM, highestSampleM, weightedCostKm: result.costKm };
+}
+
+function main() {
+  const [dir, ...args] = process.argv.slice(2);
+  if (!dir || args.length !== 5) throw new Error('Usage: probe-terrain-route.js WINDOW START_LON START_LAT END_LON END_LAT DIAGNOSTIC_SLOPE_WEIGHT');
+  const [startLon, startLat, endLon, endLat, weight] = args.map(Number);
+  const grid = loadWindow(dir), start = indexAt(grid, startLon, startLat), end = indexAt(grid, endLon, endLat);
+  console.log(JSON.stringify({ disclaimer: 'Diagnostic model only, not a validated route or approved game balance',
+    distanceOnly: probe(grid, start, end, 0), illustrative: probe(grid, start, end, weight) }, null, 2));
+}
+
+if (require.main === module) main();
+module.exports = { loadWindow, indexAt, probe };

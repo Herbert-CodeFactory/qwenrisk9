@@ -41,6 +41,17 @@ In an isolated preview using a copy of the live save, the 242 country paths and 
 
 `public/js/unit-routing.js` currently searches a country adjacency graph by breadth-first search, and `src/world-operations.js` times straight anchor-to-anchor legs. A single country-to-country edge does not encode distinct border crossings, mountain passes, or paths inside a country; changing the weight of an existing country edge cannot satisfy lower-pass alternatives. A future graph needs actual geographically valid waypoint geometry, multiple candidate crossings, sampled elevation, land/water constraints, and weighted pathfinding. The accepted server route must be persisted and used by client path display and ETAs. Existing in-flight orders retain their persisted durations. No blanket country penalty, combat bonus, or new balance is authorized by this prototype.
 
+## Offline route experiment
+
+The following commands extract a bounded native-resolution ETOPO window and rasterize the existing Natural Earth polygons into a coarse land mask. Output paths must not exist already. The route probe requires an explicit **diagnostic** slope weight; this is not an approved game rule and does not change server movement:
+
+```sh
+python scripts/extract-terrain-window.py /path/to/ETOPO_2022_v1_60s_N90W180_surface.tif assets/natural-earth-50m-countries.geojson /new/alps-window --bounds 4 44 10 48
+node scripts/probe-terrain-route.js /new/alps-window 6.1432 46.2044 7.6869 45.0703 5
+```
+
+For Geneva to Turin, one test run found a distance-only grid path of approximately 245 km, with a highest sampled cell of 3,587 m, and an illustrative slope-weighted path of approximately 247 km, with a highest sampled cell of 2,802 m. The calculated cumulative ascent was approximately 16,292 m and 5,496 m respectively; those figures are highly sensitive to raster noise and four-direction grid steps. This experiment uses land-cell centres and a rasterized country outline, not validated roads or passes; it can cross internal borders without checking political access and cannot establish a legal or realistic route. It is not connected to the client or server, does not calculate an ETA, does not preserve orders, and must not be used as a gameplay claim. Single windows cannot span the antimeridian; world-scale tiled routing, elevation validation and a proper land-and-border graph remain unresolved.
+
 ## Required verification before use
 
 Compare independent known peaks and lowlands against the source elevations; inspect projected alignment at the Alps/Himalayas, representative coastlines and islands, and both sides of the antimeridian. Check no-data, dateline interpolation, the pixel-center transform, dimensions and reproducible hashes. Test any displayed overlay in a browser at multiple zoom levels, device pixel ratios and sizes, with terrain off/on and intensity changes. Compare route choices, timing, saved orders and restart behavior in isolated fixtures; request user approval of proposed movement penalties before activation. Do not modify the live save during experiments.
