@@ -8,13 +8,15 @@ const { loadWindow, indexAt, probe } = require('../scripts/probe-terrain-route')
 test('loads a little-endian diagnostic window and measures a route', () => {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'terrain-probe-'));
   try {
-    fs.writeFileSync(path.join(dir, 'metadata.json'), JSON.stringify({ width: 2, height: 1, bounds: [0, 0, 2, 1], elevationEncoding: 'float32-le', landEncoding: 'uint8', edgeEncoding: 'uint8-east-south', nodata: -9999 }));
+    fs.writeFileSync(path.join(dir, 'metadata.json'), JSON.stringify({ width: 2, height: 1, bounds: [0, 0, 2, 1], elevationEncoding: 'float32-le', landEncoding: 'uint8', edgeEncoding: 'uint8-east-south', territoryEncoding: 'uint16-le-one-based', territories: ['SWE', 'NOR'], nodata: -9999 }));
     const values = Buffer.alloc(8); values.writeFloatLE(0, 0); values.writeFloatLE(100, 4);
     fs.writeFileSync(path.join(dir, 'elevation.f32'), values);
     fs.writeFileSync(path.join(dir, 'land.u8'), Buffer.from([1, 1]));
     fs.writeFileSync(path.join(dir, 'east.u8'), Buffer.from([0, 0]));
     fs.writeFileSync(path.join(dir, 'south.u8'), Buffer.from([0, 0]));
+    fs.writeFileSync(path.join(dir, 'territory.u16'), Buffer.from([1, 0, 2, 0]));
     const grid = loadWindow(dir);
+    expect(grid.territories).toEqual(['SWE', 'NOR']);
     expect(probe(grid, 0, 1, 5)).toBeNull();
     fs.writeFileSync(path.join(dir, 'east.u8'), Buffer.from([1, 0]));
     const connectedGrid = loadWindow(dir);
@@ -29,6 +31,11 @@ test('loads a little-endian diagnostic window and measures a route', () => {
     fs.writeFileSync(path.join(dir, 'east.u8'), Buffer.from([1]));
     expect(() => loadWindow(dir)).toThrow('Invalid terrain edges');
     fs.writeFileSync(path.join(dir, 'east.u8'), Buffer.from([1, 0]));
+    fs.writeFileSync(path.join(dir, 'territory.u16'), Buffer.from([1, 0, 3, 0]));
+    expect(() => loadWindow(dir)).toThrow('Invalid terrain territories');
+    fs.writeFileSync(path.join(dir, 'territory.u16'), Buffer.from([1, 0]));
+    expect(() => loadWindow(dir)).toThrow('Invalid terrain territories');
+    fs.writeFileSync(path.join(dir, 'territory.u16'), Buffer.from([1, 0, 2, 0]));
     expect(() => indexAt(grid, 2, 0.5)).toThrow('Endpoint outside window');
     fs.writeFileSync(path.join(dir, 'land.u8'), Buffer.from([1]));
     expect(() => loadWindow(dir)).toThrow('Incomplete terrain window');

@@ -30,10 +30,11 @@ def digest(path):
     return result.hexdigest()
 
 
-def land_edges(mask, transform, geometries):
+def land_edges(mask, transform, geometries, territory_labels=None):
     """Return east/south cell-centre edges covered by the polygon union.
 
-    This checks land continuity only, not territory permissions or roads.
+    If labels are supplied, each edge must be covered by the union of its
+    endpoint territories. This does not check player access or roads.
     Edge bits at the window boundary stay zero; no dateline wrapping is inferred.
     """
     polygons = [shape(geometry) for geometry in geometries]
@@ -42,6 +43,7 @@ def land_edges(mask, transform, geometries):
     land = shapely.union_all(polygons)
     shapely.prepare(land)
     height, width = mask.shape
+    edge_unions = {}
     east = np.zeros_like(mask)
     south = np.zeros_like(mask)
     for dx, dy, output in ((1, 0, east), (0, 1, south)):
@@ -55,7 +57,23 @@ def land_edges(mask, transform, geometries):
             y = transform.f + (rows + 0.5) * transform.e
             points = np.stack((np.stack((x, y), axis=1),
                                np.stack((x + dx * transform.a, y + dy * transform.e), axis=1)), axis=1)
-            output.flat[selected] = shapely.covers(land, shapely.linestrings(points)).astype('uint8')
+            lines = shapely.linestrings(points)
+            if territory_labels is None:
+                output.flat[selected] = shapely.covers(land, lines).astype('uint8')
+            else:
+                first = territory_labels[rows, cols].astype('uint32')
+                second = territory_labels[rows + dy, cols + dx].astype('uint32')
+                pairs = np.minimum(first, second) * 65536 + np.maximum(first, second)
+                for pair in np.unique(pairs):
+                    left, right = divmod(int(pair), 65536)
+                    if not left or not right:
+                        continue
+                    if pair not in edge_unions:
+                        allowed = polygons[left - 1] if left == right else shapely.union_all([polygons[left - 1], polygons[right - 1]])
+                        shapely.prepare(allowed)
+                        edge_unions[pair] = allowed
+                    subset = pairs == pair
+                    output.flat[selected[subset]] = shapely.covers(edge_unions[pair], lines[subset]).astype('uint8')
     return east, south
 
 
@@ -68,9 +86,19 @@ def extract(source, land, output_dir, bounds):
     crs = features.get('crs')
     if crs and crs.get('properties', {}).get('name') not in ('urn:ogc:def:crs:OGC:1.3:CRS84', 'EPSG:4326'):
         raise ValueError('Land geometry must use geographic longitude/latitude')
-    geometries = [item['geometry'] for item in features['features'] if item.get('geometry')]
-    if not geometries:
+    land_features = [item for item in features['features'] if item.get('geometry')]
+    if not land_features:
         raise ValueError('No land geometry')
+    identifiers = [item.get('properties', {}).get('ADM0_A3') for item in land_features]
+    if any(identifier is not None for identifier in identifiers):
+        if (len(identifiers) > 65535 or any(not isinstance(identifier, str) or not identifier for identifier in identifiers)
+                or len(set(identifiers)) != len(identifiers)):
+            raise ValueError('Invalid territory identifiers')
+        land_features.sort(key=lambda item: item['properties']['ADM0_A3'])
+        identifiers = [item['properties']['ADM0_A3'] for item in land_features]
+    else:
+        identifiers = None
+    geometries = [item['geometry'] for item in land_features]
     with rasterio.open(source) as src:
         if src.crs is None or src.crs.to_epsg() not in (4326, 9518) or src.count != 1 or src.transform.b != 0 or src.transform.d != 0 or src.transform.a <= 0 or src.transform.e >= 0:
             raise ValueError('Expected a north-up WGS84 geographic elevation grid')
@@ -86,7 +114,11 @@ def extract(source, land, output_dir, bounds):
         transform = window_transform(window, src.transform)
         mask = rasterize(((geometry, 1) for geometry in geometries), out_shape=values.shape,
                          transform=transform, fill=0, dtype='uint8')
-        east_edges, south_edges = land_edges(mask, transform, geometries)
+        territory_labels = None
+        if identifiers is not None:
+            territory_labels = rasterize(((geometry, index + 1) for index, geometry in enumerate(geometries)),
+                                         out_shape=values.shape, transform=transform, fill=0, dtype='uint16').astype('<u2')
+        east_edges, south_edges = land_edges(mask, transform, geometries, territory_labels)
         nodata = float(src.nodata) if src.nodata is not None and math.isfinite(src.nodata) else None
         actual = tuple(window_bounds(window, src.transform))
         source_crs = str(src.crs)
@@ -95,10 +127,15 @@ def extract(source, land, output_dir, bounds):
     mask.tofile(output_dir / 'land.u8')
     east_edges.tofile(output_dir / 'east.u8')
     south_edges.tofile(output_dir / 'south.u8')
+    if territory_labels is not None:
+        territory_labels.tofile(output_dir / 'territory.u16')
     metadata = {'source': source.name, 'sourceSha256': digest(source), 'landSha256': digest(land),
                 'crs': source_crs, 'bounds': actual, 'width': values.shape[1], 'height': values.shape[0],
                 'elevationEncoding': 'float32-le', 'landEncoding': 'uint8', 'edgeEncoding': 'uint8-east-south', 'nodata': nodata,
                 'note': 'Native-resolution window and land-continuity edges. Territory access, roads and dateline crossings are not validated.'}
+    if identifiers is not None:
+        metadata['territories'] = identifiers
+        metadata['territoryEncoding'] = 'uint16-le-one-based'
     (output_dir / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     print(json.dumps(metadata))
 

@@ -62,6 +62,48 @@ class TerrainWindowTests(unittest.TestCase):
             np.testing.assert_array_equal(np.fromfile(out / 'land.u8', dtype='uint8'), [1, 1])
             np.testing.assert_array_equal(np.fromfile(out / 'east.u8', dtype='uint8'), [0, 0])
 
+    def test_extract_labels_territories_and_rejects_an_unlabelled_intervening_country(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'source.tif'
+            with rasterio.open(source, 'w', driver='GTiff', width=2, height=1, count=1, dtype='float32',
+                               crs='EPSG:4326', transform=from_bounds(0, 0, 2, 1, 2, 1)) as raster:
+                raster.write(np.array([[100, 100]], dtype='float32'), 1)
+            land = root / 'land.json'
+            land.write_text(json.dumps({'type': 'FeatureCollection', 'features': [
+                {'type': 'Feature', 'properties': {'ADM0_A3': 'AAA'}, 'geometry': {'type': 'MultiPolygon', 'coordinates': [
+                    [[[0,0],[0.8,0],[0.8,1],[0,1],[0,0]]],
+                    [[[1.2,0],[2,0],[2,1],[1.2,1],[1.2,0]]]]}},
+                {'type': 'Feature', 'properties': {'ADM0_A3': 'BBB'}, 'geometry': {'type': 'Polygon',
+                    'coordinates': [[[0.8,0],[1.2,0],[1.2,1],[0.8,1],[0.8,0]]]}}
+            ]}))
+            out = root / 'output'
+            MODULE.extract(source, land, out, (0, 0, 2, 1))
+            metadata = json.loads((out / 'metadata.json').read_text())
+            self.assertEqual(metadata['territories'], ['AAA', 'BBB'])
+            np.testing.assert_array_equal(np.fromfile(out / 'territory.u16', dtype='<u2'), [1, 1])
+            np.testing.assert_array_equal(np.fromfile(out / 'east.u8', dtype='uint8'), [0, 0])
+
+    def test_extract_allows_a_real_shared_border_between_two_labelled_cells(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'source.tif'
+            with rasterio.open(source, 'w', driver='GTiff', width=2, height=1, count=1, dtype='float32',
+                               crs='EPSG:4326', transform=from_bounds(0, 0, 2, 1, 2, 1)) as raster:
+                raster.write(np.array([[100, 100]], dtype='float32'), 1)
+            land = root / 'land.json'
+            land.write_text(json.dumps({'type': 'FeatureCollection', 'features': [
+                {'type': 'Feature', 'properties': {'ADM0_A3': 'BBB'}, 'geometry': {'type': 'Polygon',
+                    'coordinates': [[[1,0],[2,0],[2,1],[1,1],[1,0]]]}},
+                {'type': 'Feature', 'properties': {'ADM0_A3': 'AAA'}, 'geometry': {'type': 'Polygon',
+                    'coordinates': [[[0,0],[1,0],[1,1],[0,1],[0,0]]]}}
+            ]}))
+            out = root / 'output'
+            MODULE.extract(source, land, out, (0, 0, 2, 1))
+            self.assertEqual(json.loads((out / 'metadata.json').read_text())['territories'], ['AAA', 'BBB'])
+            np.testing.assert_array_equal(np.fromfile(out / 'territory.u16', dtype='<u2'), [1, 2])
+            np.testing.assert_array_equal(np.fromfile(out / 'east.u8', dtype='uint8'), [1, 0])
+
     def test_rejects_reversed_or_outside_bounds(self):
         with self.assertRaisesRegex(ValueError, 'bounds'):
             MODULE.validate_bounds((2, 0, 1, 1), (-180, -90, 180, 90))
