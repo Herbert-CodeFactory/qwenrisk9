@@ -149,6 +149,7 @@ if (process.env.TERRAIN_WINDOW_DIR) {
   if (!terrain.anchors || Object.keys(terrain.anchors).length === 0) throw new Error('Terrain window has no validated map anchors');
   const projection = '+proj=eqearth +datum=WGS84 +units=m +no_defs';
   const project = coordinate => { const [x, y] = proj4('WGS84', projection, coordinate); return { x, y }; };
+  const unproject = point => proj4(projection, 'WGS84', [point.x, point.y]);
   for (const [id, connector] of Object.entries(terrain.anchors)) {
     const anchor = mapAnchors[id];
     const projected = project(connector.geographic);
@@ -157,7 +158,7 @@ if (process.env.TERRAIN_WINDOW_DIR) {
       throw new Error('Terrain window anchors do not match the map');
     }
   }
-  MOVEMENT_TIMING.routePlanner = createTerrainPlanner({ terrain, territories: terrain.territories, anchors: terrain.anchors, project });
+  MOVEMENT_TIMING.routePlanner = createTerrainPlanner({ terrain, territories: terrain.territories, anchors: terrain.anchors, project, unproject });
 }
 
 // Serve the main game page before the public directory's alternate index.

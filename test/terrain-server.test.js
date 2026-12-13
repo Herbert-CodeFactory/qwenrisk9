@@ -33,5 +33,12 @@ test('isolated server uses configured terrain for authenticated movement and per
     expect(moved.data.unit.movement.waypoints[0].x).toBeCloseTo(anchors.CHE.projected[0], 4);
     expect(moved.data.unit.movement.waypoints.at(-1).x).toBeCloseTo(anchors.LIE.projected[0], 4);
     const saved = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'))); expect(saved.units.find(u => u.id === unit.id).movement.waypoints).toEqual(moved.data.unit.movement.waypoints);
+    const rerouted = await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'CHE' }, joined.data.sessionId);
+    expect(rerouted.status).toBe(200);
+    expect(rerouted.data.unit.movement.waypoints).toEqual(moved.data.unit.movement.waypoints);
+    expect(rerouted.data.unit.movement.remaining).toEqual(['CHE']);
+    expect(rerouted.data.unit.movement.remainingWaypoints[0][0]).toEqual(moved.data.unit.movement.waypoints.at(-1));
+    const savedReroute = JSON.parse(fs.readFileSync(path.join(dir, 'state.json')));
+    expect(savedReroute.units.find(u => u.id === unit.id).movement.remainingWaypoints).toEqual(rerouted.data.unit.movement.remainingWaypoints);
   } finally { if (child.exitCode === null && child.signalCode === null) { const stopped = new Promise(resolve => child.once('exit', resolve)); child.kill(); await stopped; } fs.rmSync(dir, { recursive: true, force: true }); }
 }, 15000);

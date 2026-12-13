@@ -6,9 +6,8 @@ const { movementMultiplier } = require('./terrain-cost');
 const { canEnter } = require('../public/js/unit-routing');
 
 // Grid cells and crossing bits must be prepared from authoritative geometry.
-// This adapter is not installed in the server until coverage and anchor
-// connectors are validated; grid centres alone are not game-map anchors.
-function createTerrainPlanner({ terrain, territories, anchors, project, costOptions = {} }) {
+// Anchor connectors and crossing bits are validated during preparation.
+function createTerrainPlanner({ terrain, territories, anchors, project, unproject, costOptions = {} }) {
   if (!terrain || typeof terrain.canCross !== 'function' || !Array.isArray(territories) ||
       territories.length !== terrain.width * terrain.height || !anchors || typeof project !== 'function') {
     throw new Error('Invalid terrain planner data');
@@ -17,8 +16,31 @@ function createTerrainPlanner({ terrain, territories, anchors, project, costOpti
     const { dayMs, speedKmPerGameHour, minDurationMs } = timing || {};
     if (![dayMs, speedKmPerGameHour, minDurationMs].every(Number.isFinite) ||
         dayMs <= 0 || speedKmPerGameHour <= 0 || minDurationMs <= 0) throw new Error('Invalid movement timing');
-    const startEntry = Object.prototype.hasOwnProperty.call(anchors, origin) ? anchors[origin] : null;
+    let startEntry = Object.prototype.hasOwnProperty.call(anchors, origin) ? anchors[origin] : null;
     const endEntry = Object.prototype.hasOwnProperty.call(anchors, destinationId) ? anchors[destinationId] : null;
+    const unit = state.units.find(candidate => candidate.id === unitId);
+    if (unit?.status === 'moving' && unit.movement?.waypoints !== undefined &&
+        (!Array.isArray(unit.movement.waypoints) || unit.movement.waypoints.length < 2)) throw new Error('Invalid terrain endpoint');
+    const endpoint = unit?.status === 'moving' && Array.isArray(unit.movement?.waypoints) ? unit.movement.waypoints.at(-1) : null;
+    if (endpoint) {
+      if (!Number.isFinite(endpoint.x) || !Number.isFinite(endpoint.y)) throw new Error('Invalid terrain endpoint');
+      const anchorPoint = startEntry && typeof startEntry === 'object' && project(startEntry.geographic);
+      if (!anchorPoint || Math.hypot(anchorPoint.x - endpoint.x, anchorPoint.y - endpoint.y) > 0.01) {
+        if (typeof unproject !== 'function') throw new Error('Terrain endpoint projection unavailable');
+        const coordinate = unproject(endpoint);
+        if (!Array.isArray(coordinate) || coordinate.length !== 2 || !coordinate.every(Number.isFinite) ||
+            coordinate[0] < terrain.west || coordinate[0] >= terrain.east || coordinate[1] <= terrain.south || coordinate[1] > terrain.north) {
+          throw new Error('Invalid terrain endpoint');
+        }
+        const col = Math.floor((coordinate[0] - terrain.west) * terrain.width / (terrain.east - terrain.west));
+        const row = Math.floor((terrain.north - coordinate[1]) * terrain.height / (terrain.north - terrain.south));
+        const center = [terrain.west + (col + 0.5) * (terrain.east - terrain.west) / terrain.width,
+          terrain.north - (row + 0.5) * (terrain.north - terrain.south) / terrain.height];
+        const projected = project(center);
+        if (!projected || Math.hypot(projected.x - endpoint.x, projected.y - endpoint.y) > 0.01) throw new Error('Invalid terrain endpoint');
+        startEntry = row * terrain.width + col;
+      }
+    }
     const start = typeof startEntry === 'number' ? startEntry : startEntry?.index;
     const end = typeof endEntry === 'number' ? endEntry : endEntry?.index;
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || territories[start] !== origin || territories[end] !== destinationId) {
@@ -71,6 +93,7 @@ function createTerrainPlanner({ terrain, territories, anchors, project, costOpti
         const offsetMs = index === weights.length ? durationMs : index + Math.floor((durationMs - weights.length) * cumulative / total);
         const projected = project(point);
         if (!projected || !Number.isFinite(projected.x) || !Number.isFinite(projected.y)) throw new Error('Invalid terrain projection');
+        if (endpoint && legs.length === 0 && index === 0) return { x: endpoint.x, y: endpoint.y, offsetMs };
         return { x: projected.x, y: projected.y, offsetMs };
       });
       legs.push({ to: target, durationMs, waypoints });
