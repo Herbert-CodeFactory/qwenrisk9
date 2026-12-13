@@ -6,14 +6,17 @@
 })(typeof window !== 'undefined' ? window : null, function () {
   'use strict';
 
-  function feather(coarse, detail, width, height, margin) {
+  function feather(coarse, detail, width, height, margin, edges = {}) {
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
         !Number.isFinite(margin) || margin <= 0 || !coarse || !detail || coarse.length !== width * height * 4 || detail.length !== coarse.length) throw new Error('Invalid terrain tile pixels');
     const result = new Uint8ClampedArray(coarse.length);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       if (coarse[i + 3] !== 255 || detail[i + 3] !== 255) throw new Error('Transparent terrain tile');
-      const weight = Math.min(1, Math.min(x, y, width - x - 1, height - y - 1) / margin);
+      const weight = Math.min(1, (edges.left === false ? Infinity : x) / margin,
+        (edges.top === false ? Infinity : y) / margin,
+        (edges.right === false ? Infinity : width - x - 1) / margin,
+        (edges.bottom === false ? Infinity : height - y - 1) / margin);
       for (let channel = 0; channel < 3; channel++) result[i + channel] = coarse[i + channel] * (1 - weight) + detail[i + channel] * weight;
       result[i + 3] = 255;
     }
@@ -31,6 +34,20 @@
         [makeImage, prepareImage, redraw].some(fn => typeof fn !== 'function')) throw new Error('Invalid terrain tile manifest');
     const levels = [...new Set(manifest.levels)].sort((a, b) => a - b), cache = new Map();
     const [west, south, east, north] = bounds, maxCache = 128;
+
+    function refresh(entry, level, x, y) {
+      const ready = (col, row) => cache.get(`${level}/${col}/${row}`)?.status === 'ready';
+      const edges = { left: !ready(x - 1, y), right: !ready(x + 1, y),
+        top: !ready(x, y - 1), bottom: !ready(x, y + 1) };
+      const signature = JSON.stringify(edges);
+      if (entry.status === 'ready' && entry.signature === signature) return;
+      try {
+        const prepared = prepareImage(entry.source, entry.bounds, edges);
+        entry.status = prepared ? 'ready' : 'failed';
+        if (prepared) entry.image = prepared === true ? entry.source : prepared;
+        entry.signature = signature;
+      } catch (_) { entry.status = 'failed'; }
+    }
     function visible(viewport, width, height, pixelRatio) {
       if (!viewport || ![viewport.x, viewport.y, viewport.scale, width, height, pixelRatio].every(Number.isFinite) ||
           viewport.scale <= 0 || width <= 0 || height <= 0 || pixelRatio <= 0) return [];
@@ -57,22 +74,19 @@
         let entry = cache.get(key);
         if (!entry) {
           const image = makeImage();
-          entry = { image, status: 'pending', bounds: [west + x * dx, north - (y + 1) * dy, west + (x + 1) * dx, north - y * dy] };
+          entry = { image, source: image, status: 'pending', bounds: [west + x * dx, north - (y + 1) * dy, west + (x + 1) * dx, north - y * dy] };
           cache.set(key, entry);
           const current = entry;
           image.onload = () => {
             if (cache.get(key) !== current) return;
-            try {
-              const prepared = prepareImage(image, current.bounds);
-              current.status = prepared ? 'ready' : 'failed';
-              if (prepared && prepared !== true) current.image = prepared;
-            } catch (_) { current.status = 'failed'; }
+            refresh(current, level, x, y);
             if (current.status === 'ready') redraw();
           };
           image.onerror = () => { current.status = 'failed'; };
           image.src = url;
         } else { cache.delete(key); cache.set(key, entry); }
         while (cache.size > maxCache) cache.delete(cache.keys().next().value);
+        if (entry.status === 'ready') refresh(entry, level, x, y);
         if (entry.status === 'ready') result.push({ image: entry.image, bounds: entry.bounds, opaque: true });
       }
       return result;

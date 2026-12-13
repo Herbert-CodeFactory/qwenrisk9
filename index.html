@@ -544,7 +544,7 @@
         const response = await fetch('/assets/terrain/tiles/manifest.json');
         if (!response.ok) return;
         const manifest = await response.json();
-        terrainTileLayer = TerrainTiles.create(manifest, metadata, previewFit, () => new Image(), (image, bounds) => {
+        terrainTileLayer = TerrainTiles.create(manifest, metadata, previewFit, () => new Image(), (image, bounds, edges) => {
           if (image.naturalWidth !== 256 || image.naturalHeight !== 256) return false;
           const sample = document.createElement('canvas'); sample.width = 256; sample.height = 256;
           const sampleContext = sample.getContext('2d', { willReadFrequently: true });
@@ -558,7 +558,7 @@
           sampleContext.clearRect(0, 0, 256, 256);
           sampleContext.drawImage(terrainImage, sx, sy, sw, sh, 0, 0, 256, 256);
           const coarse = sampleContext.getImageData(0, 0, 256, 256);
-          coarse.data.set(TerrainTiles.feather(coarse.data, detail.data, 256, 256, 24));
+          coarse.data.set(TerrainTiles.feather(coarse.data, detail.data, 256, 256, 24, edges));
           sampleContext.putImageData(coarse, 0, 0);
           return sample;
         }, () => { if (gameState) drawMap(); });
