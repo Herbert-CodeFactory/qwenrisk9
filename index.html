@@ -252,6 +252,7 @@
   <script src="/public/js/map-viewport.js"></script>
   <script src="/public/js/map-geometry.js"></script>
   <script src="/public/js/terrain-relief.js"></script>
+  <script src="/public/js/terrain-tiles.js"></script>
   <script src="/public/js/tech-groups.js"></script>
   <script src="/public/js/country-identity.js"></script>
   <script src="/public/js/state-version.js"></script>
@@ -271,7 +272,7 @@
     let previewFit = null;
     let previewPaths = null;
     let landMask = null, mapBounds = null;
-    let terrainImage = null, terrainLowImage = null, terrainMetadata = null, terrainIntensity = 0.6, terrainEnabled = true;
+    let terrainImage = null, terrainLowImage = null, terrainMetadata = null, terrainIntensity = 0.6, terrainEnabled = true, terrainTileLayer = null;
     let countryTechGroups = {};
     let countryIdentities = {};
     let commandCountryId = null;
@@ -474,12 +475,42 @@
         if (metadata.crs !== 'EPSG:8857' || !Array.isArray(metadata.bounds) || metadata.bounds.length !== 4 ||
             !metadata.bounds.every((value, i) => Number.isFinite(value) && Math.abs(value - mapBounds[i]) < 0.01)) return;
         terrainMetadata = metadata;
+        prepareTerrainTileLayer(metadata);
         for (const [resolution, setImage] of [[1024, image => { terrainLowImage = image; }], [2048, image => { terrainImage = image; }]]) {
           const image = new Image();
           image.onload = () => { setImage(image); if (gameState) drawMap(); };
           image.src = `/assets/terrain/relief-${resolution}.png`;
         }
       } catch (_) { /* Missing relief must not prevent the existing map from loading. */ }
+    }
+
+    async function prepareTerrainTileLayer(metadata) {
+      try {
+        const response = await fetch('/assets/terrain/tiles/manifest.json');
+        if (!response.ok) return;
+        const manifest = await response.json();
+        terrainTileLayer = TerrainTiles.create(manifest, metadata, previewFit, () => new Image(), (image, bounds, edges, fallback) => {
+          if (image.naturalWidth !== 256 || image.naturalHeight !== 256) return false;
+          const sample = document.createElement('canvas'); sample.width = 256; sample.height = 256;
+          const sampleContext = sample.getContext('2d', { willReadFrequently: true });
+          sampleContext.drawImage(image, 0, 0);
+          const detail = sampleContext.getImageData(0, 0, 256, 256);
+          const coarseImage = fallback?.image || terrainImage;
+          const [west, south, east, north] = fallback?.bounds || metadata.bounds;
+          const width = coarseImage.naturalWidth || coarseImage.width, height = coarseImage.naturalHeight || coarseImage.height;
+          const sx = (bounds[0] - west) / (east - west) * width;
+          const sy = (north - bounds[3]) / (north - south) * height;
+          const sw = (bounds[2] - bounds[0]) / (east - west) * width;
+          const sh = (bounds[3] - bounds[1]) / (north - south) * height;
+          sampleContext.clearRect(0, 0, 256, 256);
+          sampleContext.drawImage(coarseImage, sx, sy, sw, sh, 0, 0, 256, 256);
+          const coarse = sampleContext.getImageData(0, 0, 256, 256);
+          coarse.data.set(TerrainTiles.feather(coarse.data, detail.data, 256, 256, 24, edges));
+          sampleContext.putImageData(coarse, 0, 0);
+          return sample;
+        }, () => { if (gameState) drawMap(); });
+        if (gameState) drawMap();
+      } catch (_) { /* Missing or invalid detail tiles leave the global relief unchanged. */ }
     }
 
     async function prepareCountryIdentities() {
@@ -503,7 +534,9 @@
         ctx.fillStyle = CountryIdentity.colorFor(countryIdentities, id, province.ownerId, owners);
         ctx.fill(previewPaths[id], 'evenodd');
       }
-      TerrainRelief.draw(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), landMask, terrainMetadata, previewFit, terrainEnabled ? terrainIntensity : 0);
+      const tiles = terrainEnabled && terrainIntensity > 0 && terrainTileLayer && terrainImage && viewport.scale > 1.5 ?
+        terrainTileLayer.visible(viewport, MAP_WIDTH, MAP_HEIGHT, canvas.width / MAP_WIDTH) : [];
+      TerrainRelief.draw(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), landMask, terrainMetadata, previewFit, terrainEnabled ? terrainIntensity : 0, tiles);
       for (const id of Object.keys(gameState.provinces)) {
         ctx.strokeStyle = id === selectedProvinceId ? '#ffe485' : '#c9d4c6';
         ctx.lineWidth = (id === selectedProvinceId ? 2 : 0.6) / viewport.scale;
