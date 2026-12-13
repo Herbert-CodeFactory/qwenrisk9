@@ -251,6 +251,7 @@
   <script src="/public/js/map-geometry.js"></script>
   <script src="/public/js/tech-groups.js"></script>
   <script src="/public/js/country-identity.js"></script>
+  <script src="/public/js/state-version.js"></script>
   <script>
     // Game State and UI Management
     const canvas = document.getElementById('gameCanvas');
@@ -641,7 +642,8 @@
         try { localStorage.setItem(identityKey, JSON.stringify({ gameId: gameState.id, countryId: country })); } catch (_) { /* Continue without a saved preference. */ }
         const updated = await fetch('/api/game');
         if (!updated.ok) throw new Error('Country selected, but the game state could not be refreshed');
-        gameState = await updated.json();
+        const joinedState = await updated.json();
+        if (!StateVersion.isStale(gameState, joinedState)) gameState = joinedState;
         setCommandCountry(country);
         document.getElementById('startScreen').hidden = true;
         updateUI();
@@ -683,7 +685,7 @@
           const currentRevision = gameState?.revision;
           const newRevision = newGameState.revision;
           
-          if (newRevision !== currentRevision) {
+          if ((newGameState.id !== gameState.id || newRevision !== currentRevision) && !StateVersion.isStale(gameState, newGameState)) {
             gameState = newGameState;
             gamePhase = gameState.gameState || 'idle';
             
