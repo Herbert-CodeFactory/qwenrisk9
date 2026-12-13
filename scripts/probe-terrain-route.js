@@ -18,7 +18,7 @@ function loadWindow(dir) {
   if (!Number.isSafeInteger(size) || size > 5000000) throw new Error('Terrain window too large');
   const data = fs.readFileSync(path.join(dir, 'elevation.f32'));
   const land = fs.readFileSync(path.join(dir, 'land.u8'));
-  if (data.length !== size * 4 || land.length !== size) throw new Error('Incomplete terrain window');
+  if (data.length !== size * 4 || land.length !== size || land.some(value => value > 1)) throw new Error('Incomplete terrain window');
   const values = new Float32Array(size);
   for (let i = 0; i < size; i++) values[i] = data.readFloatLE(i * 4);
   let canCross;
@@ -33,8 +33,23 @@ function loadWindow(dir) {
       return false;
     };
   }
+  let territories;
+  if (metadata.territoryEncoding !== undefined) {
+    if (metadata.territoryEncoding !== 'uint16-le-one-based' || !Array.isArray(metadata.territories) ||
+        !metadata.territories.length || metadata.territories.length > 65535 ||
+        metadata.territories.some(code => typeof code !== 'string' || !code) ||
+        new Set(metadata.territories).size !== metadata.territories.length) throw new Error('Invalid terrain territories');
+    const labels = fs.readFileSync(path.join(dir, 'territory.u16'));
+    if (labels.length !== size * 2) throw new Error('Invalid terrain territories');
+    territories = new Array(size);
+    for (let i = 0; i < size; i++) {
+      const label = labels.readUInt16LE(i * 2);
+      if (label > metadata.territories.length || (land[i] === 1) !== (label > 0)) throw new Error('Invalid terrain territories');
+      territories[i] = label ? metadata.territories[label - 1] : null;
+    }
+  }
   const [west, south, east, north] = metadata.bounds;
-  return { width: metadata.width, height: metadata.height, west, south, east, north, values, land, nodata: metadata.nodata, canCross };
+  return { width: metadata.width, height: metadata.height, west, south, east, north, values, land, nodata: metadata.nodata, canCross, territories };
 }
 
 function indexAt(grid, longitude, latitude) {
