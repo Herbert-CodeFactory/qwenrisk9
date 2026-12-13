@@ -140,6 +140,25 @@ const ECONOMY_DAY_MS = Number(process.env.ECONOMY_DAY_MS) > 0 ? Number(process.e
 const UNIT_MOVE_MS = Number(process.env.UNIT_MOVE_MS) > 0 ? Number(process.env.UNIT_MOVE_MS) : 8000;
 const INFANTRY_SPEED_KMH = Number.isFinite(Number(process.env.INFANTRY_SPEED_KMH)) && Number(process.env.INFANTRY_SPEED_KMH) > 0 ? Number(process.env.INFANTRY_SPEED_KMH) : 2;
 const MOVEMENT_TIMING = { dayMs: ECONOMY_DAY_MS, speedKmPerGameHour: INFANTRY_SPEED_KMH, minDurationMs: 2 * UNIT_MOVE_MS };
+if (process.env.TERRAIN_WINDOW_DIR) {
+  const proj4 = require('proj4');
+  const { loadWindow } = require('./scripts/probe-terrain-route');
+  const { createTerrainPlanner } = require('./src/terrain-movement');
+  const mapAnchors = require('./assets/country-movement-anchors.json').anchors;
+  const terrain = loadWindow(process.env.TERRAIN_WINDOW_DIR);
+  if (!terrain.anchors || Object.keys(terrain.anchors).length === 0) throw new Error('Terrain window has no validated map anchors');
+  const projection = '+proj=eqearth +datum=WGS84 +units=m +no_defs';
+  const project = coordinate => { const [x, y] = proj4('WGS84', projection, coordinate); return { x, y }; };
+  for (const [id, connector] of Object.entries(terrain.anchors)) {
+    const anchor = mapAnchors[id];
+    const projected = project(connector.geographic);
+    if (!anchor || anchor[0] !== connector.geographic[0] || anchor[1] !== connector.geographic[1] ||
+        Math.hypot(projected.x - connector.projected[0], projected.y - connector.projected[1]) > 0.01) {
+      throw new Error('Terrain window anchors do not match the map');
+    }
+  }
+  MOVEMENT_TIMING.routePlanner = createTerrainPlanner({ terrain, territories: terrain.territories, anchors: terrain.anchors, project });
+}
 
 // Serve the main game page before the public directory's alternate index.
 app.get('/', (req, res) => {
