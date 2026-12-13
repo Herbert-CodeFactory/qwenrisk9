@@ -53,3 +53,56 @@ test('feathers a detailed tile into the coarse relief at its edges', () => {
   detailed[3] = 0;
   expect(() => TerrainTiles.feather(coarse, detailed, 5, 5, 2)).toThrow('Transparent terrain tile');
 });
+
+test('keeps detail along a shared edge when the adjacent tile is ready', () => {
+  const coarse = new Uint8ClampedArray(5 * 5 * 4), detail = new Uint8ClampedArray(5 * 5 * 4);
+  for (let i = 0; i < coarse.length; i += 4) {
+    coarse[i] = coarse[i + 1] = coarse[i + 2] = 100; coarse[i + 3] = 255;
+    detail[i] = detail[i + 1] = detail[i + 2] = 200; detail[i + 3] = 255;
+  }
+  const result = TerrainTiles.feather(coarse, detail, 5, 5, 2, { left: false, right: true, top: true, bottom: true });
+  expect(result[(2 * 5) * 4]).toBe(200);
+  expect(result[(2 * 5 + 4) * 4]).toBe(100);
+  expect(result[0]).toBe(100);
+});
+
+test('rebuilds neighbouring tiles when an adjacent tile finishes loading', () => {
+  const images = [], calls = [], metadata = { bounds: [0, 0, 2048, 1024] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [0], tiles: {
+    '0/0/0': '/assets/terrain/tiles/a.png', '0/1/0': '/assets/terrain/tiles/b.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 },
+    () => { const image = {}; images.push(image); return image; },
+    (image, bounds, edges) => { calls.push({ image, edges }); return true; }, () => {});
+  layer.visible({ x: 0, y: 0, scale: 1 }, 512, 256, 1);
+  expect(images).toHaveLength(2);
+  images[0].onload();
+  expect(calls.at(-1).edges.right).toBe(true);
+  images[1].onload();
+  expect(layer.visible({ x: 0, y: 0, scale: 1 }, 512, 256, 1)).toHaveLength(2);
+  expect(calls.filter(call => call.image === images[0]).at(-1).edges.right).toBe(false);
+  expect(calls.filter(call => call.image === images[1]).at(-1).edges.left).toBe(false);
+});
+
+test('keeps feathering towards a neighbouring tile that fails to load', () => {
+  const images = [], calls = [], metadata = { bounds: [0, 0, 2048, 1024] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [0], tiles: {
+    '0/0/0': '/assets/terrain/tiles/a.png', '0/1/0': '/assets/terrain/tiles/b.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 },
+    () => { const image = {}; images.push(image); return image; },
+    (image, bounds, edges) => { calls.push({ image, edges }); return true; }, () => {});
+  layer.visible({ x: 0, y: 0, scale: 1 }, 512, 256, 1);
+  images[0].onload(); images[1].onerror();
+  expect(layer.visible({ x: 0, y: 0, scale: 1 }, 512, 256, 1)).toHaveLength(1);
+  expect(calls.filter(call => call.image === images[0]).at(-1).edges.right).toBe(true);
+});
+
+test('finds available tiles after many empty visible grid cells', () => {
+  const images = [], metadata = { bounds: [0, 0, 8192, 4096] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [2],
+    tiles: { '2/15/8': '/assets/terrain/tiles/last.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 4096, scale: 1 },
+    () => { const image = {}; images.push(image); return image; }, () => true, () => {});
+  layer.visible({ x: 0, y: 0, scale: 1 }, 4096, 2304, 1);
+  expect(images).toHaveLength(1);
+  expect(images[0].src).toBe('/assets/terrain/tiles/last.png');
+});
