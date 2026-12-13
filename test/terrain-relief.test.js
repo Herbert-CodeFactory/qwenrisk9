@@ -42,6 +42,16 @@ test('rejects invalid detail without cutting a hole in global relief', () => {
   expect(ctx.beginPath).not.toHaveBeenCalled();
 });
 
+test('keeps coarse relief when a detailed tile has missing data', () => {
+  const ctx = { save: jest.fn(), restore: jest.fn(), clip: jest.fn(), drawImage: jest.fn(), beginPath: jest.fn(), rect: jest.fn() };
+  const coarse = {}, tile = {};
+  TerrainRelief.draw(ctx, coarse, {}, { bounds: [0, 0, 100, 50] }, { x: 0, y: 0, scale: 1 }, 1,
+    [{ image: tile, bounds: [0, 0, 50, 50], opaque: false }]);
+  expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+  expect(ctx.drawImage.mock.calls[0][0]).toBe(coarse);
+  expect(ctx.beginPath).not.toHaveBeenCalled();
+});
+
 test('crops a parent tile to the requested area', () => {
   const ctx = { save: jest.fn(), restore: jest.fn(), clip: jest.fn(), beginPath: jest.fn(), rect: jest.fn(), drawImage: jest.fn() };
   const parent = { width: 256, height: 256 };
