@@ -23,3 +23,15 @@ The output directory must not already exist. The packer checks each tile's pyram
 These are **decorative, offline prototypes**: no global tile set or renderer integration is provided by this branch. A separate experimental renderer loaded a generated two-tile pack in an isolated browser. That renderer caps its visible detailed tiles at 128; beyond that limit, additional areas retain only global relief. Missing tiles must fall back to existing global relief without loss of coverage. Global generation, seams, antimeridian and coastline alignment, performance, and visual acceptance remain unverified. This shading is not physical slope or a gameplay movement model.
 
 NOAA citation: NOAA National Centers for Environmental Information (2022), *ETOPO 2022 15 Arc-Second Global Relief Model*, DOI 10.25921/fd45-gt74. NOAA describes the ETOPO data as CC0-1.0; consult its source metadata for attribution and limitations.
+
+## Adjacent destination-tile audit
+
+`scripts/check-relief-seam.py` compares two horizontally adjacent tiles built from the same **single** source against a continuous two-tile reprojection and hillshade. It checks matching basemap and source hashes and reports differences across a strip two pixels wide on each side of the join, as well as over the whole pair. It exits nonzero when the strip's maximum per-channel difference exceeds `--max-diff` (default 0); this default is a strict diagnostic, not a scientifically established visual acceptance threshold. For example:
+
+```sh
+python scripts/check-relief-seam.py --source /path/to/ETOPO_2022_v1_60s_N90W180_surface.tif --left /path/to/1-13-6 --right /path/to/1-14-6
+```
+
+In one offline survey using NOAA's 60-arc-second surface raster (SHA-256 `9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e`), all 128 level-1 tile images were opaque and the packer accepted them. That alone does not establish correct geographic or visual coverage. At the `1/13/6`–`1/14/6` join, 342 of 1,024 strip pixels differed from the continuous reference, with a maximum channel difference of 58; `1/7/3`–`1/8/3` matched exactly in its strip. Fixed GDAL `XSCALE`/`YSCALE` experiments eliminated the measured difference in the first case, but those settings also change resampling and their visual and geographic effects have not been established. Do not treat this experiment as a seam fix or publish the survey as a verified global tile set.
+
+This check does not validate the reference itself, vertical joins, adjacent source mosaics, the antimeridian, coastlines, or visual quality; the earlier source-mosaic comparisons address a different boundary. Investigate destination-dependent resampling and test quality before choosing a correction.
