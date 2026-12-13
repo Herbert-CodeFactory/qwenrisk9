@@ -24,6 +24,14 @@ test('wraps longitude only for an explicitly wrapping global grid', () => {
   expect(findPath(graph(4, 1), 0, 3)).toEqual({ path: [0, 1, 2, 3], cost: 3 });
 });
 
+test('reconstructs long routes in order', () => {
+  const result = findPath(graph(5000, 1), 0, 4999);
+  expect(result.path).toHaveLength(5000);
+  expect(result.path[0]).toBe(0);
+  expect(result.path[4999]).toBe(4999);
+  expect(result.cost).toBe(4999);
+});
+
 test('rejects invalid edge costs and bounded search exhaustions without returning partial routes', () => {
   const grid = { ...graph(3, 1), edgeCost: () => NaN };
   expect(() => findPath(grid, 0, 2)).toThrow('Invalid terrain edge cost');

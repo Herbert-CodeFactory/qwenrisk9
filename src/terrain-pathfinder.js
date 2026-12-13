@@ -51,8 +51,8 @@ function findPath(grid, start, destination) {
     if (++visited > maxVisited) return { error: 'Search limit exceeded' };
     if (current.index === destination) {
       const path = [destination];
-      while (path[0] !== start) path.unshift(previous.get(path[0]));
-      return { path, cost: current.cost };
+      while (path[path.length - 1] !== start) path.push(previous.get(path[path.length - 1]));
+      return { path: path.reverse(), cost: current.cost };
     }
     const x = current.index % width, y = Math.floor(current.index / width);
     const adjacent = [];
