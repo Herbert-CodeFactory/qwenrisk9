@@ -1,0 +1,55 @@
+'use strict';
+
+const TerrainTiles = require('../public/js/terrain-tiles');
+
+test('loads a visible detailed tile only at sufficient zoom and preserves its projected bounds', () => {
+  const images = [];
+  function makeImage() { const image = {}; images.push(image); return image; }
+  let redraws = 0;
+  const metadata = { bounds: [0, 0, 2048, 1024] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [0], tiles: { '0/0/0': '/assets/terrain/tiles/0-0-0.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 }, makeImage, () => true, () => redraws++);
+  expect(layer.visible({ x: 0, y: 0, scale: 0.1 }, 256, 256, 1)).toEqual([]);
+  expect(images).toHaveLength(0);
+  expect(layer.visible({ x: 0, y: 0, scale: 1 }, 256, 256, 1)).toEqual([]);
+  expect(images).toHaveLength(1);
+  expect(images[0].src).toBe('/assets/terrain/tiles/0-0-0.png');
+  images[0].onload();
+  expect(redraws).toBe(1);
+  expect(layer.visible({ x: 0, y: 0, scale: 1 }, 256, 256, 1)).toEqual([{ image: images[0], bounds: [0, 768, 256, 1024], opaque: true }]);
+});
+
+test('does not use a tile that fails opacity verification', () => {
+  let image;
+  const metadata = { bounds: [0, 0, 2048, 1024] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [0], tiles: { '0/0/0': '/assets/terrain/tiles/0-0-0.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 }, () => (image = {}), () => false, () => {});
+  layer.visible({ x: 0, y: 0, scale: 1 }, 256, 256, 1); image.onload();
+  expect(layer.visible({ x: 0, y: 0, scale: 1 }, 256, 256, 1)).toEqual([]);
+});
+
+test('rejects mismatched map bounds and unsafe tile paths', () => {
+  const metadata = { bounds: [0, 0, 2048, 1024] }, fit = { x: 0, y: 1024, scale: 1 };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: [0, 0, 1, 1], levels: [0], tiles: {} };
+  expect(() => TerrainTiles.create(manifest, metadata, fit, () => ({}), () => true, () => {})).toThrow('Invalid terrain tile manifest');
+  manifest.bounds = metadata.bounds; manifest.tiles['0/0/0'] = '/assets/terrain/tiles/../../private.png';
+  const createImage = jest.fn(() => ({}));
+  const layer = TerrainTiles.create(manifest, metadata, fit, createImage, () => true, () => {});
+  expect(layer.visible({ x: 0, y: 0, scale: 1 }, 256, 256, 1)).toEqual([]);
+  expect(createImage).not.toHaveBeenCalled();
+});
+
+test('feathers a detailed tile into the coarse relief at its edges', () => {
+  const coarse = new Uint8ClampedArray(5 * 5 * 4), detailed = new Uint8ClampedArray(5 * 5 * 4);
+  for (let i = 0; i < coarse.length; i += 4) {
+    coarse[i] = coarse[i + 1] = coarse[i + 2] = 100; coarse[i + 3] = 255;
+    detailed[i] = detailed[i + 1] = detailed[i + 2] = 200; detailed[i + 3] = 255;
+  }
+  const result = TerrainTiles.feather(coarse, detailed, 5, 5, 2);
+  expect(result[0]).toBe(100);
+  expect(result[(1 * 5 + 1) * 4]).toBe(150);
+  expect(result[(2 * 5 + 2) * 4]).toBe(200);
+  expect(result.every((n, i) => (i % 4 === 3 ? n === 255 : true))).toBe(true);
+  detailed[3] = 0;
+  expect(() => TerrainTiles.feather(coarse, detailed, 5, 5, 2)).toThrow('Transparent terrain tile');
+});

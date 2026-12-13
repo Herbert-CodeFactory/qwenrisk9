@@ -4,6 +4,7 @@ const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
 const MapDepth = require('../public/js/map-depth');
 const TerrainRelief = require('../public/js/terrain-relief');
+const TerrainTiles = require('../public/js/terrain-tiles');
 const TechGroups = require('../public/js/tech-groups');
 const InfantryModel = require('../public/js/infantry-model');
 const UnitMarkers = require('../public/js/unit-markers');
@@ -40,7 +41,7 @@ async function loadMapPage() {
     window: { devicePixelRatio: 1, addEventListener() {} },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TerrainRelief, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
@@ -61,6 +62,15 @@ test('terrain intensity controls the relief without changing map selection', asy
   elements.terrainIntensity.value = '0';
   listeners['terrainIntensity:input']({ target: elements.terrainIntensity });
   expect(draw.mock.calls.at(-1)[5]).toBe(0);
+  expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
+  draw.mockRestore();
+});
+
+test('passes visible detail tiles to relief while retaining selection', async () => {
+  const { context } = await loadMapPage();
+  const draw = jest.spyOn(TerrainRelief, 'draw');
+  vm.runInNewContext("terrainImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; selectedProvinceId = 'USA'; viewport.scale = 2; terrainTileLayer = { visible: () => [{ image: {}, bounds: [0, 0, 5, 5], opaque: true }] }; drawMap()", context);
+  expect(Array.from(draw.mock.calls.at(-1)[6][0].bounds)).toEqual([0, 0, 5, 5]);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
   draw.mockRestore();
 });
