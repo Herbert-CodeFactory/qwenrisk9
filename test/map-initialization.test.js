@@ -5,13 +5,16 @@ const MapGeometry = require('../public/js/map-geometry');
 const TechGroups = require('../public/js/tech-groups');
 const CountryIdentity = require('../public/js/country-identity');
 
-async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] }) {
+async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] }, manifest = null) {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
   const script = html.match(/<script>\s*\/\/ Game State and UI Management([\s\S]*?)<\/script>/)[1];
   const elements = {};
   const listeners = {};
   const drawTrace = [];
   const terrainDraw = jest.fn(() => drawTrace.push('relief'));
+  const tiles = [{ image: {}, bounds: [0, 0, 5, 5], opaque: true }];
+  const tileVisible = jest.fn(() => tiles);
+  const createTileLayer = jest.fn(() => ({ visible: tileVisible }));
   const images = [];
   const ctx = new Proxy({ fill: () => drawTrace.push('fill'), stroke: () => drawTrace.push('stroke') },
     { get: (obj, key) => obj[key] || (() => {}), set: (obj, key, value) => (obj[key] = value, true) });
@@ -30,21 +33,35 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
     '/assets/world-basemap-8857.json': { crs: 'EPSG:8857', features: [{ code: 'USA', geometry }] },
     '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] },
     '/public/data/country-identity.json': { USA: { color: '#123456' } },
-    '/assets/terrain/metadata.json': terrain
+    '/assets/terrain/metadata.json': terrain,
+    '/assets/terrain/tiles/manifest.json': manifest
   };
-  const fetch = jest.fn(async url => ({ ok: true, json: async () => responses[url] }));
+  const fetch = jest.fn(async url => ({ ok: url !== '/assets/terrain/tiles/manifest.json' || manifest !== null, json: async () => responses[url] }));
   const context = {
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
     window: { devicePixelRatio: 1, addEventListener() {} },
     localStorage: { getItem() { return null; } },
-    MapViewport, MapGeometry, TechGroups, CountryIdentity, TerrainRelief: { draw: terrainDraw }, fetch, console, setInterval() {},
+    MapViewport, MapGeometry, TechGroups, CountryIdentity, TerrainRelief: { draw: terrainDraw },
+    TerrainTiles: { create: createTileLayer }, fetch, console, setInterval() {},
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} },
     Image: class { constructor() { images.push(this); } }
   };
   vm.runInNewContext(script, context);
   await new Promise(resolve => setImmediate(resolve));
-  return { context, elements, listeners, fetch, images, terrainDraw, drawTrace };
+  return { context, elements, listeners, fetch, images, terrainDraw, drawTrace, tileVisible, createTileLayer, tiles };
 }
+
+test('visible detail tiles are used on zoom and switched off with relief', async () => {
+  const { context, listeners, images, terrainDraw, tileVisible, createTileLayer, tiles } = await loadMapPage(undefined, { version: 1 });
+  expect(createTileLayer).toHaveBeenCalledTimes(1);
+  images[1].onload();
+  vm.runInNewContext("viewport.scale = 4; selectedProvinceId = 'USA'; drawMap()", context);
+  expect(tileVisible).toHaveBeenCalled();
+  expect(terrainDraw.mock.calls.at(-1)[6]).toEqual(tiles);
+  listeners['terrainToggle:click']();
+  expect(terrainDraw.mock.calls.at(-1)[6]).toEqual([]);
+  expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
+});
 
 test('relief loads from matching map bounds and remains adjustable without changing selection', async () => {
   const { context, listeners, images, terrainDraw, drawTrace } = await loadMapPage();
