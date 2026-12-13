@@ -552,6 +552,10 @@ app.post('/api/join', (req, res) => {
   if (typeof player?.name !== 'string' || !player.name || typeof player.country !== 'string' || !player.country) {
     return res.status(400).json({ error: 'Missing name and country' });
   }
+  if (Object.prototype.hasOwnProperty.call(player, 'gameId')) {
+    if (typeof player.gameId !== 'string' || !player.gameId) return res.status(400).json({ error: 'Invalid game ID' });
+    if (player.gameId !== gameState.id) return res.status(409).json({ error: 'Game has changed' });
+  }
 
   if (!Array.isArray(gameState.players)) {
     return res.status(500).json({ error: 'Invalid player list in game state' });
@@ -590,6 +594,7 @@ app.post('/api/join', (req, res) => {
   
   res.json({ 
     success: true, 
+    gameId: gameState.id,
     player: joined,
     sessionId: sessionToken,
     expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
