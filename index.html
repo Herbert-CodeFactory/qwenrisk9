@@ -1060,6 +1060,7 @@
       if (route.endsWith('/move')) arrivalNotice = null;
       let accepted = 0;
       let unconfirmed = 0;
+      let notSent = 0;
       const acceptedMoves = [];
       const rerouting = route.endsWith('/move') && bodies.some(body => (gameState.units || []).some(unit => unit.id === body.unitId && unit.status === 'moving'));
       const failures = [];
@@ -1091,7 +1092,11 @@
               accepted++;
               if (route.endsWith('/move') && result.unit) acceptedMoves.push(result.unit);
             }
-          } catch (error) { failures.push(error.message); unconfirmed++; }
+          } catch (error) {
+            failures.push(error.message);
+            if (route === '/api/units/recruit' && error.requestNotSent === true) notSent++;
+            else unconfirmed++;
+          }
         }
         const estimates = acceptedMoves.map(MovementETA.routeTimes).filter(eta => eta && eta.finalAt !== null);
         if (estimates.length) {
@@ -1106,8 +1111,8 @@
         if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
         if (route.endsWith('/move')) targetedUnitId = null;
         const action = route.endsWith('/move') ? 'Move' : route.endsWith('/attack') ? 'Attack' : 'Recruitment';
-        const rejected = failures.length - unconfirmed;
-        message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
+        const rejected = failures.length - unconfirmed - notSent;
+        message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();
       } catch (error) { message.textContent = `${accepted} order(s) accepted. ${error.message}`; }
       finally { orderPending = false; }
