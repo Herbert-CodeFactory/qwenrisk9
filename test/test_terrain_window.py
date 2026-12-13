@@ -104,6 +104,20 @@ class TerrainWindowTests(unittest.TestCase):
             np.testing.assert_array_equal(np.fromfile(out / 'territory.u16', dtype='<u2'), [1, 2])
             np.testing.assert_array_equal(np.fromfile(out / 'east.u8', dtype='uint8'), [1, 0])
 
+    def test_build_anchor_connectors_require_a_land_continuous_path_in_the_same_territory(self):
+        transform = from_bounds(0, 0, 1, 1, 1, 1)
+        labels = np.array([[1]], dtype='uint16')
+        rectangle = {'type': 'Polygon', 'coordinates': [[[0,0],[1,0],[1,1],[0,1],[0,0]]]}
+        allowed = MODULE.build_anchor_connectors(['AAA'], [rectangle], {'AAA': [0.6, 0.5]}, labels, transform)
+        self.assertEqual(allowed['AAA']['index'], 0)
+        self.assertEqual(allowed['AAA']['geographic'], [0.6, 0.5])
+        self.assertEqual(len(allowed['AAA']['projected']), 2)
+        split = {'type': 'MultiPolygon', 'coordinates': [
+            [[[0,0],[0.55,0],[0.55,1],[0,1],[0,0]]],
+            [[[0.58,0],[1,0],[1,1],[0.58,1],[0.58,0]]]]}
+        self.assertEqual(MODULE.build_anchor_connectors(['AAA'], [split], {'AAA': [0.6, 0.5]}, labels, transform), {})
+        self.assertEqual(MODULE.build_anchor_connectors(['AAA'], [rectangle], {'AAA': [1.1, 0.5]}, labels, transform), {})
+
     def test_rejects_reversed_or_outside_bounds(self):
         with self.assertRaisesRegex(ValueError, 'bounds'):
             MODULE.validate_bounds((2, 0, 1, 1), (-180, -90, 180, 90))

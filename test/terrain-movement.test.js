@@ -38,6 +38,37 @@ test('terrain planner submits and persists the lower pass as a timed unit moveme
   expect(saved.units[0]).toMatchObject({ provinceId: 'NOR', status: 'idle' });
 });
 
+test('connects validated map anchors to the grid and includes connector timing', () => {
+  const { state, player, unit } = fixture();
+  const terrain = { width: 2, height: 1, west: 0, east: 0.02, north: 0.01, south: 0,
+    values: [0, 0], land: [1, 1], canCross: () => true };
+  const routePlanner = createTerrainPlanner({ terrain, territories: ['SWE', 'NOR'], anchors: {
+    SWE: { index: 0, geographic: [0.004, 0.005] }, NOR: { index: 1, geographic: [0.016, 0.005] }
+  }, project: ([x, y]) => ({ x, y }) });
+  const result = orderMovement(state, player.ownerId, unit.id, 'NOR', 1000,
+    { dayMs: 48000, speedKmPerGameHour: 2, minDurationMs: 1, routePlanner });
+  expect(result.unit).toBe(unit);
+  expect(unit.movement.waypoints[0]).toMatchObject({ x: 0.004, y: 0.005, at: 1000 });
+  expect(unit.movement.waypoints.at(-1)).toMatchObject({ x: 0.016, y: 0.005, at: unit.movement.arrivesAt });
+  expect(unit.movement.waypoints).toHaveLength(4);
+  expect(unit.movement.waypoints[1].at).toBeGreaterThan(1000);
+  expect(unit.movement.waypoints.at(-1).at).toBeGreaterThan(unit.movement.waypoints.at(-2).at);
+});
+
+test('rejects invalid connector coordinates and missing elevation', () => {
+  const { state, player, unit } = fixture();
+  const terrain = { width: 2, height: 1, west: 0, east: 0.02, north: 0.01, south: 0,
+    values: [0, 0], land: [1, 1], canCross: () => true };
+  const anchors = { SWE: { index: 0, geographic: [0.016, 0.005] }, NOR: 1 };
+  const options = { terrain, territories: ['SWE', 'NOR'], anchors, project: ([x, y]) => ({ x, y }) };
+  const timing = { dayMs: 48000, speedKmPerGameHour: 2, minDurationMs: 1 };
+  expect(orderMovement(state, player.ownerId, unit.id, 'NOR', 1000, { ...timing, routePlanner: createTerrainPlanner(options) })).toHaveProperty('error');
+  anchors.SWE.geographic = [0.009, 0.005];
+  terrain.nodata = -9999;
+  terrain.values[1] = -9999;
+  expect(orderMovement(state, player.ownerId, unit.id, 'NOR', 1000, { ...timing, routePlanner: createTerrainPlanner(options) })).toHaveProperty('error');
+});
+
 test('terrain weights change the duration returned by the real movement domain', () => {
   const run = elevations => {
     const { state, player, unit } = fixture();

@@ -9,7 +9,8 @@ from pathlib import Path
 import numpy as np
 import rasterio
 import shapely
-from shapely.geometry import shape
+from shapely.geometry import LineString, Point, shape
+from pyproj import Transformer
 from rasterio.features import rasterize
 from rasterio.windows import Window, bounds as window_bounds, from_bounds, transform as window_transform
 
@@ -77,7 +78,33 @@ def land_edges(mask, transform, geometries, territory_labels=None):
     return east, south
 
 
-def extract(source, land, output_dir, bounds):
+def build_anchor_connectors(identifiers, geometries, anchors, territory_labels, transform):
+    """Find anchor-to-cell connectors entirely covered by the same territory."""
+    projection = Transformer.from_crs('EPSG:4326', 'EPSG:8857', always_xy=True)
+    height, width = territory_labels.shape
+    result = {}
+    for index, (code, geometry) in enumerate(zip(identifiers, geometries), start=1):
+        coordinate = anchors.get(code)
+        if (not isinstance(coordinate, list) or len(coordinate) != 2 or
+                not all(isinstance(value, (int, float)) and math.isfinite(value) for value in coordinate)):
+            continue
+        x, y = coordinate
+        pixel_x, pixel_y = (~transform) @ (x, y)
+        col, row = math.floor(pixel_x), math.floor(pixel_y)
+        if row < 0 or row >= height or col < 0 or col >= width or territory_labels[row, col] != index:
+            continue
+        center = transform @ (col + 0.5, row + 0.5)
+        connector = Point(x, y) if center == (x, y) else LineString([(x, y), center])
+        if not shape(geometry).covers(connector):
+            continue
+        px, py = projection.transform(x, y)
+        if not all(math.isfinite(value) for value in (px, py)):
+            continue
+        result[code] = {'index': int(row * width + col), 'geographic': [x, y], 'projected': [px, py]}
+    return result
+
+
+def extract(source, land, output_dir, bounds, anchors_path=None):
     if output_dir.exists() or output_dir.is_symlink():
         raise FileExistsError(f'Output directory already exists: {output_dir}')
     features = json.loads(land.read_text())
@@ -122,6 +149,14 @@ def extract(source, land, output_dir, bounds):
         nodata = float(src.nodata) if src.nodata is not None and math.isfinite(src.nodata) else None
         actual = tuple(window_bounds(window, src.transform))
         source_crs = str(src.crs)
+    connectors = None
+    if anchors_path is not None:
+        if identifiers is None:
+            raise ValueError('Territory identifiers required for anchor connectors')
+        anchor_data = json.loads(anchors_path.read_text())
+        if anchor_data.get('crs') != 'EPSG:4326' or not isinstance(anchor_data.get('anchors'), dict):
+            raise ValueError('Invalid geographic anchors')
+        connectors = build_anchor_connectors(identifiers, geometries, anchor_data['anchors'], territory_labels, transform)
     output_dir.mkdir(parents=True)
     values.tofile(output_dir / 'elevation.f32')
     mask.tofile(output_dir / 'land.u8')
@@ -136,6 +171,10 @@ def extract(source, land, output_dir, bounds):
     if identifiers is not None:
         metadata['territories'] = identifiers
         metadata['territoryEncoding'] = 'uint16-le-one-based'
+    if connectors is not None:
+        metadata['anchorConnectors'] = connectors
+        metadata['anchorSourceSha256'] = digest(anchors_path)
+        metadata['anchorProjection'] = 'EPSG:8857'
     (output_dir / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     print(json.dumps(metadata))
 
@@ -146,8 +185,9 @@ def main():
     parser.add_argument('land', type=Path)
     parser.add_argument('output_dir', type=Path)
     parser.add_argument('--bounds', type=float, nargs=4, required=True, metavar=('WEST', 'SOUTH', 'EAST', 'NORTH'))
+    parser.add_argument('--anchors', type=Path, help='optional geographic map anchors for validated connectors')
     args = parser.parse_args()
-    extract(args.source, args.land, args.output_dir, args.bounds)
+    extract(args.source, args.land, args.output_dir, args.bounds, args.anchors)
 
 
 if __name__ == '__main__':
