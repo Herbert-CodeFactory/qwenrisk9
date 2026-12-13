@@ -519,6 +519,44 @@ test('selected moving unit displays waypoint and final ETA and clears it when id
   expect(elements.unitEta.textContent).toBe('');
 });
 
+test('recruitment reports a discarded retry marker as not sent', async () => {
+  const { context, elements, fetch } = await loadMapPage();
+  vm.runInNewContext("gameState.id = 'game'; commandCountryId = 'USA'; gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }]; gameState.units = []; gameState.provinces.USA.ownerId = 'player'; selectedProvinceId = 'USA'", context);
+  const state = vm.runInNewContext('gameState', context);
+  context.RecruitClient = require('../public/js/recruit-client');
+  context.window.fetch = context.fetch;
+  context.crypto = { getRandomValues: value => value };
+  context.sessionStorage.getItem = key => key === 'qwenrisk9.session' ? 'test-token' : null;
+  context.sessionStorage.setItem = () => {};
+  fetch.mockReset();
+  fetch.mockResolvedValue({ ok: true, json: async () => state });
+  await vm.runInNewContext("sendUnitOrders('/api/units/recruit', [{ provinceId: 'USA' }])", context);
+  expect(fetch.mock.calls.some(([url]) => url === '/api/units/recruit')).toBe(false);
+  expect(elements.unitMessage.textContent).toMatch(/1 not sent/i);
+  expect(elements.unitMessage.textContent).not.toMatch(/unconfirmed/i);
+});
+
+test('a recruitment transport failure remains unconfirmed and retains its retry marker', async () => {
+  const { context, elements, fetch } = await loadMapPage();
+  vm.runInNewContext("gameState.id = 'game'; commandCountryId = 'USA'; gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }]; gameState.units = []; gameState.provinces.USA.ownerId = 'player'; selectedProvinceId = 'USA'", context);
+  const state = vm.runInNewContext('gameState', context);
+  context.RecruitClient = require('../public/js/recruit-client');
+  context.window.fetch = context.fetch;
+  context.crypto = { getRandomValues: value => value };
+  const values = new Map([['qwenrisk9.session', 'test-token']]);
+  context.sessionStorage.getItem = key => values.has(key) ? values.get(key) : null;
+  context.sessionStorage.setItem = (key, value) => values.set(key, value);
+  fetch.mockReset();
+  fetch.mockImplementation(async url => {
+    if (url === '/api/units/recruit') throw new Error('connection lost');
+    return { ok: true, json: async () => state };
+  });
+  await vm.runInNewContext("sendUnitOrders('/api/units/recruit', [{ provinceId: 'USA' }])", context);
+  expect(elements.unitMessage.textContent).toMatch(/1 unconfirmed/i);
+  expect(elements.unitMessage.textContent).not.toMatch(/not sent/i);
+  expect(Array.from(values.keys()).some(key => key.startsWith('qwenrisk9.pendingRecruit.'))).toBe(true);
+});
+
 test('accepted move displays a fading destination ETA; rejected moves do not', async () => {
   const { context, fetch } = await loadMapPage();
   vm.runInNewContext(`
