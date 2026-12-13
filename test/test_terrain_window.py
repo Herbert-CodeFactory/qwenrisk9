@@ -1,0 +1,49 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+import rasterio
+from rasterio.transform import from_bounds
+
+SPEC = importlib.util.spec_from_file_location('terrain_window', Path(__file__).resolve().parents[1] / 'scripts' / 'extract-terrain-window.py')
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+class TerrainWindowTests(unittest.TestCase):
+    def test_extract_keeps_elevation_and_distinguishes_land_from_ocean(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'source.tif'
+            values = np.array([[10, 20, 30, 40], [50, 60, 70, 80], [90, 100, -9999, 120], [130, 140, 150, 160]], dtype='float32')
+            with rasterio.open(source, 'w', driver='GTiff', width=4, height=4, count=1, dtype='float32',
+                               crs='EPSG:4326', nodata=-9999, transform=from_bounds(0, 0, 4, 4, 4, 4)) as raster:
+                raster.write(values, 1)
+            land = root / 'land.json'
+            land.write_text(json.dumps({'type': 'FeatureCollection', 'features': [{'type': 'Feature',
+                'properties': {}, 'geometry': {'type': 'Polygon', 'coordinates': [[[0,0],[2,0],[2,4],[0,4],[0,0]]]}}]}))
+            out = root / 'output'
+            MODULE.extract(source, land, out, (0, 0, 4, 4))
+            metadata = json.loads((out / 'metadata.json').read_text())
+            self.assertEqual((metadata['width'], metadata['height']), (4, 4))
+            self.assertEqual(metadata['bounds'], [0, 0, 4, 4])
+            elevations = np.fromfile(out / 'elevation.f32', dtype='<f4').reshape(4, 4)
+            mask = np.fromfile(out / 'land.u8', dtype='uint8').reshape(4, 4)
+            np.testing.assert_array_equal(elevations, values)
+            np.testing.assert_array_equal(mask[:, :2], np.ones((4, 2), dtype='uint8'))
+            np.testing.assert_array_equal(mask[:, 2:], np.zeros((4, 2), dtype='uint8'))
+            with self.assertRaises(FileExistsError):
+                MODULE.extract(source, land, out, (0, 0, 4, 4))
+
+    def test_rejects_reversed_or_outside_bounds(self):
+        with self.assertRaisesRegex(ValueError, 'bounds'):
+            MODULE.validate_bounds((2, 0, 1, 1), (-180, -90, 180, 90))
+        with self.assertRaisesRegex(ValueError, 'bounds'):
+            MODULE.validate_bounds((179, 0, 181, 1), (-180, -90, 180, 90))
+
+
+if __name__ == '__main__':
+    unittest.main()
