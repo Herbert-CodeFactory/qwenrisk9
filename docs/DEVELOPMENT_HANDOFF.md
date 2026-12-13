@@ -78,9 +78,33 @@ Task 17 is partially verified: `saveGameState()` advances the persisted revision
 
 An out-of-order polling response could replace a newer snapshot with an older revision. The client now rejects lower safe-integer revisions for the same game and accepts a different game ID; an isolated browser reproduced the rollback and verified the guard in the uncommitted unit-UI snapshot. Unit tests cover the version predicate. This is not a complete concurrency protocol: cross-game races, missing/invalid revisions, revision resets and failure recovery remain to be designed and tested.
 
-Polling and join refreshes now retain the game ID present when each request starts, so a response from the previous game is discarded after a switch; polling also ignores non-success HTTP responses. The HEAD-based isolated snapshot passed two suites / eight tests, including VM tests for a delayed previous-game response and an HTTP error. A separate uncommitted UI snapshot was tested in Chromium with a synthetic new-game response and an older held response; this was not a browser test of the committed snapshot. Missing/invalid revisions, revision resets, game-ID reuse and cross-game action lifecycle remain open.
+The polling refinement remembers the game ID when a request starts, preventing an old response from switching the client back after a newer game was accepted; non-success HTTP responses no longer replace the game state. VM tests exercise both cases, and an isolated Chromium test delivered a synthetic different-game snapshot before releasing an older held response; the older response was ignored. The base polling and join-refresh fix is committed locally as `2356fd9` and pushed independently as `eb0793b` on `herbert/fix-cross-game-polling`, based on remote main so the unrelated local CI-disable commit was not published. No CI run was found for that branch: its workflow triggers on main pushes and pull requests, and no pull request was created. The uncommitted order-refresh guard and the full cross-game action lifecycle have not been verified on the published commit. Missing/invalid revisions, revision resets, game-ID reuse and failure recovery remain open.
 
 Recruitment review: the separate uncommitted unit/economy prototype uses a $1 cost and new session-bound unit endpoint; its timed economy, migration and unit combat are not the approved 43-type model. In an isolated browser, two new countries recruited through the button, the first client observed the second's update, and units remained visible after refresh and an isolated server restart. A repeat with no funds and an anonymous request were rejected. This did not verify recovery for existing players, duplicate-request idempotency, atomic persistence or the complete system. Its startup currently initializes old players and catches up elapsed income, so do not run it against an existing save without a deliberate migration and downtime-policy decision.
+
+User decisions: existing players should use administrator-assisted credential recovery; refuse writes to hard-linked saves; retain the $1 infantry recruitment cost provisionally. The user also chose to reject saves with ACLs or other extended metadata. None of these decisions by itself establishes a complete recovery or migration implementation. The uncommitted atomic-save prototype rejects hard links but **does not yet reject extended metadata**: a disposable Linux test demonstrated that replacement drops a `user.*` extended attribute. Do not deploy it until metadata detection is implemented fail-closed and tested on supported platforms. An isolated experiment built a native xattr module, but no dependency or production integration has been selected. The prototype's isolated tests cover pre- and post-rename failures and a request with an earlier successful save followed by a failed second save; these do not establish complete concurrency or production safety.
+
+Uncommitted recruitment safety work now rejects inherited/non-string territory IDs and invalid balances, and initialization no longer overwrites an explicitly present invalid balance. Isolated unit/API tests cover invalid balances, ownership, malformed IDs, insufficient funds and unchanged state on rejected requests. This does not yet protect income accrual from invalid balances, automatically migrate old players, make retries idempotent, or roll back a failed save. The prototype and its tests remain uncommitted alongside broader movement, combat and economy work.
+
+The uncommitted recruitment path also rejects non-string stored province owners instead of throwing a server error, and rejects an empty actor owner that could otherwise recruit in territory with an empty owner. Isolated unit cases cover numeric, object, array and boolean owners and the empty actor; an API test verifies HTTP 400 and unchanged state and save for a malformed province owner, alongside valid and unauthorized requests. The focused prototype snapshot passed 3 suites / 46 tests and source ESLint; this does not establish safety of the rest of the prototype.
+
+The uncommitted session-bound unit routes now reject duplicate session hashes, duplicate or empty owner IDs, and expired or non-integer session expirations instead of accepting an ambiguous or malformed player. Isolated API tests exercise recruitment, movement and attack rejection with unchanged game state and save bytes, and a valid join-to-unit-order test remains passing. Three selected suites passed 10 tests. These checks alone do not provide administrator-assisted recovery or change legacy routes that permit anonymous actions; those remain open.
+
+An uncommitted administrator-assisted recovery experiment is disabled unless `ADMIN_RECOVERY_SOCKET` names a Unix socket in a private directory owned by the server account. The separate socket accepts an exact, unambiguous owner ID and issues a new session; the normal TCP listener has no recovery-admin route. Isolated tests cover invalid and ambiguous identities, socket mode, token rotation, a post-commit response failure, hard-link save failure, persisted hashed credentials and unit recruitment after recovery, including authentication after restart. Invalid socket-directory configuration is checked before loading or advancing an existing save. The administrator must independently verify identity and deliver the issued token securely; any process able to access the private socket can act as administrator. A browser token-entry control now validates the session, game identity, ownership ambiguity and stale snapshots before storing it, and refuses insecure contexts; VM/isolated API tests cover this path, but it has not been exercised end to end in a real browser. Legacy actions now resolve supplied sessions against the persisted player identity after restart; anonymous legacy actions remain allowed. Stale socket cleanup is manual, and the atomic-save extended-metadata safeguard remains missing. Do not deploy this experiment or treat it as complete recovery.
+
+Recovery startup now binds and secures the optional socket before loading or advancing a game. An isolated regression showed an oversized socket path previously caused startup to fail only after changing an existing save; tests now cover an oversized path, an injected bind failure and an insecure directory with byte-for-byte unchanged disposable saves. Five selected suites passed 18 tests; the safeguard does not resolve the separate legacy migration or extended-metadata problems.
+
+The recovery experiment now authenticates supplied legacy-action tokens from the same persisted hash and expiry as unit orders, including after a restart. Ownership compares the complete saved base owner ID rather than allowing a `p_` prefix to impersonate another player; empty or duplicated base IDs fail closed. Isolated tests cover recovery and rotation, an owner ID colliding by prefix, legacy recruitment after restart, and duplicate base IDs. Five focused suites passed 18 tests. An earlier broader five-suite run passed 33 tests and failed six: startup's economy initialization changed the expected revision and player fields, caused three injected-save-failure fixtures to exit before their action, and caused a malformed-player fixture to exit at startup. The follow-up below describes the reconciliation and rerun.
+
+Follow-up: an explicitly non-array saved player list now aborts during load with a clear error, before economy initialization or save; isolated object, null and string fixtures verify unchanged bytes and no credential disclosure. A separate join test injects malformed in-memory lists after safe startup and still verifies that no ghost registration occurs. The privacy, revision and atomic-failure fixtures now start with an initialized economy, so their assertions exercise the intended action instead of an unrelated startup save. A subsequent isolated run of nine selected suites passed 57 tests, including the formerly failing cases. This does not resolve automatic migration of older saves, missing-player-list behavior, or establish that the full suite passes.
+
+The saved-player-list guard and its privacy/join tests were committed locally as `b48ecd5` and independently published from remote main as `3341c1b` on `herbert/fix-save-player-list`, without publishing the unrelated local CI-disable commit. Four selected suites passed 19 tests on the exact published snapshot. No Actions run was listed for that commit; the workflow only triggers for main pushes and pull requests, and no pull request was created. The checks API returned HTTP 403, so CI is not verified. The broader recruitment prototype and fixture changes remain uncommitted.
+
+Open deployment decision: unprivileged Linux processes may not see every extended attribute, so an empty visible attribute list does not prove a save has none. The user was asked whether to use a separate privileged checker, fail closed when complete inspection cannot be established, or revisit the metadata policy; no response was received. Do not infer the choice or deploy the atomic-save experiment in the meantime.
+
+An uncommitted API experiment accepts an optional recruitment request ID, persists the original result per player, and replays it without charging again. An isolated server test checks same-ID replay before and after restart, conflicting territory IDs, per-player isolation, malformed IDs and omission of request history from the public game state. The browser now stores an unresolved request ID in session storage before sending, offers a retry even when the first response was lost and the treasury is empty, and retains it across page reloads. In an isolated Chromium test, a response was deliberately lost after the server committed; retry after reload used the same ID and did not add another unit or deduct more cash. Four selected prototype suites passed 50 tests. This is not complete retry safety: requests without IDs remain non-idempotent, session storage can be lost, history grows without a retention policy, and atomic-save metadata safeguards are still missing. Do not deploy the experiment as a complete solution.
+
+The uncommitted replay path now validates persisted retry records before reporting success: missing unit results, duplicate request IDs and results belonging to a different owner fail closed rather than returning a false success. An isolated API regression verified HTTP 500 and unchanged state and save for those corrupt fixtures; three focused suites passed 11 tests. Validation currently scans the player's entire unbounded history, so a safe retention and scaling policy remains necessary.
 
 The legacy engine's direct, automatic and AI recruitment paths now reject or skip invalid troop counts without changing them, while preserving the existing fractional combat-survivor behavior. Unit tests cover those paths; this does not establish that the disconnected legacy recruitment helpers are used by the active UI.
 
@@ -340,51 +364,12 @@ All tasks from docs/DEVELOPMENT_HANDOFF.md section 5 (Tasks 9-20) are now implem
 
 ---
 
-## Progress Update - CI Stability Restored ✓
+## Regression test status
 
-### Test Suite Status
-```bash
-npm test → 15 test suites passed, 56 tests passing
-npm run lint → passing
-```
-
-### Changes Made for CI Stability
-- Stubbed integration tests that spawned servers and used real-time waits:
-  - `test/core-regressions.test.js` → Skipped with stub comment
-  - `test/country-start.test.js` → Skipped with stub comment
-  - `test/serving.test.js` → Skipped with stub comment
-- Converted `test/phase1-acceptance.js` (process.exit script) to Jest-compatible unit tests
-- Modified `test/game-loop.test.js` to use synchronous/mocked tests only
-- Added `globalTimeout: 5000` to package.json jest config
-
-### Game Loop Module Status
-- `src/game-loop.js` exists with full implementation (intervals, event queue, shutdown)
-- Server integration via `/api/game-loop/{status,start,stop}` endpoints
-- Tests available in `test/game-loop.test.js` (stubbed for CI; run manually when needed)
-- Game loop disabled by default (`ENABLE_GAME_LOOP=false`) for backward compatibility
-
-## Progress Update - CI Stability Restored ✓
-
-### Test Suite Status
-```bash
-npm test → 15 test suites passed, 56 tests passing
-npm run lint → passing
-```
-
-### Changes Made for CI Stability
-- Stubbed integration tests that spawned servers and used real-time waits:
-  - `test/core-regressions.test.js` → Skipped with stub comment
-  - `test/country-start.test.js` → Skipped with stub comment
-  - `test/serving.test.js` → Skipped with stub comment
-- Converted `test/phase1-acceptance.js` (process.exit script) to Jest-compatible unit tests
-- Modified `test/game-loop.test.js` to use synchronous/mocked tests only
-- Added `globalTimeout: 5000` to package.json jest config
-
-### Game Loop Module Status
-- `src/game-loop.js` exists with full implementation (intervals, event queue, shutdown)
-- Server integration via `/api/game-loop/{status,start,stop}` endpoints
-- Tests available in `test/game-loop.test.js` (stubbed for CI; run manually when needed)
-- Game loop disabled by default (`ENABLE_GAME_LOOP=false`) for backward compatibility
+- `test/serving.test.js` and `test/country-start.test.js` exercise isolated server processes with disposable saves and dynamically allocated ports.
+- `test/game-loop.test.js` uses fake timers to test due-event scheduling and periodic callbacks. `test/game-loop-idempotency.test.js` checks repeated execution of the same event object, not durable idempotency.
+- The old `test/core-regressions.test.js` contained only an unconditional pass and was removed; it did not provide regression coverage.
+- Run `bash scripts/run-isolated-tests.sh` to exercise the suite against a disposable server. A passing suite is not proof of multiplayer security or complete game-loop recovery.
 
 ### Task 21 Complete: Decide timing explicitly ✓
 

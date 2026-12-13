@@ -3,6 +3,10 @@ const vm = require('vm');
 const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
 const TechGroups = require('../public/js/tech-groups');
+const InfantryModel = require('../public/js/infantry-model');
+const UnitMarkers = require('../public/js/unit-markers');
+const UnitRouting = require('../public/js/unit-routing');
+const MovementETA = require('../public/js/movement-eta');
 const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
 
@@ -16,8 +20,8 @@ async function loadMapPage() {
     const classes = new Set();
     if (!elements[id]) elements[id] = {
       style: {}, value: '', options: [], replaceChildren() { this.options = []; },
-      classList: { remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }, toggle(name, force) { const add = force === undefined ? !classes.has(name) : force; if (add) classes.add(name); else classes.delete(name); return add; } }, addEventListener(event, callback) { listeners[`${id}:${event}`] = callback; }, appendChild(child) { this.options.push(child); },
-      getContext: () => ctx, setAttribute() {}, clientWidth: 800, clientHeight: 700, hidden: true
+      classList: { add(name) { classes.add(name); }, remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }, toggle(name, force) { const add = force === undefined ? !classes.has(name) : force; if (add) classes.add(name); else classes.delete(name); return add; } }, addEventListener(event, callback) { listeners[`${id}:${event}`] = callback; }, appendChild(child) { this.options.push(child); },
+      getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 450 }), setAttribute() {}, setPointerCapture() {}, clientLeft: 0, clientTop: 0, clientWidth: 800, clientHeight: 450, hidden: true
     };
     return elements[id];
   }
@@ -33,7 +37,8 @@ async function loadMapPage() {
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
     window: { devicePixelRatio: 1, addEventListener() {} },
     localStorage: { getItem() { return null; } },
-    MapViewport, MapGeometry, TechGroups, StateVersion, CountryIdentity, fetch, console, setInterval(callback) { listeners.poll = callback; },
+    sessionStorage: { getItem() { return 'test-session'; } },
+    MapViewport, MapGeometry, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} }
   };
   vm.runInNewContext(script, context);
@@ -51,14 +56,99 @@ test('loads the one-country-per-territory map at startup', async () => {
   expect(elements.countrySelect.options.map(option => option.value)).toContain('USA');
 });
 
+test('does not claim a country when session storage cannot be written', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  elements.countrySelect.value = 'USA';
+  context.document.getElementById('startScreen').hidden = false;
+  context.sessionStorage.getItem = jest.fn(() => null);
+  context.sessionStorage.setItem = jest.fn(() => { throw new Error('storage blocked'); });
+  context.sessionStorage.removeItem = jest.fn();
+  fetch.mockClear();
+  await listeners['joinBtn:click']();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(elements.startScreen.hidden).toBe(false);
+  expect(elements.joinError.textContent).toMatch(/session storage/i);
+});
+
+test('storage preflight preserves existing data and still submits a valid join', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  elements.countrySelect.value = 'USA';
+  const values = new Map([['qwenrisk9.session', 'existing-session'], ['qwenrisk9.session.probe', 'existing-data']]);
+  context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
+  context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
+  context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
+  fetch.mockClear();
+  fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Country is already taken' }) });
+  await listeners['joinBtn:click']();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch.mock.calls[0][0]).toBe('/api/join');
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ name: 'Commander', country: 'USA' });
+  expect(Array.from(values.entries())).toEqual([['qwenrisk9.session', 'existing-session'], ['qwenrisk9.session.probe', 'existing-data']]);
+  expect(elements.joinError.textContent).toBe('Country is already taken');
+});
+
+test('a session write failure after joining directs the player to recovery', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  elements.countrySelect.value = 'USA';
+  const values = new Map();
+  context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
+  context.sessionStorage.setItem = jest.fn((key, value) => {
+    if (key === 'qwenrisk9.session') throw new Error('storage became unavailable');
+    values.set(key, value);
+  });
+  context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
+  fetch.mockClear();
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ sessionId: 'disposable-session' }) });
+  await listeners['joinBtn:click']();
+  expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
+  expect(elements.joinError.textContent).toMatch(/country selected.*administrator.*recovery/i);
+});
+
+test('the recovery control verifies the session before selecting its country', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  expect(typeof listeners['restoreSessionBtn:click']).toBe('function');
+  const game = { id: 'existing-game', provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [{ country: 'USA', ownerId: 'owner' }], units: [] };
+  vm.runInNewContext("gameState.id = 'existing-game'", context);
+  context.window.isSecureContext = true;
+  context.window.fetch = context.fetch;
+  context.sessionStorage.setItem = jest.fn();
+  context.localStorage.setItem = jest.fn();
+  context.SessionRecovery = { restoreSession: jest.fn().mockResolvedValue({ identity: { gameId: 'existing-game', country: 'USA', ownerId: 'owner' }, game }) };
+  context.document.getElementById('recoverySession').value = 'disposable-test-token';
+  context.document.getElementById('startScreen').hidden = false;
+  context.document.getElementById('commandFlag').parentElement = { classList: { toggle() {} } };
+  context.document.getElementById('commandFlagImage').removeAttribute = () => {};
+  await listeners['restoreSessionBtn:click']();
+  expect(context.SessionRecovery.restoreSession).toHaveBeenCalledTimes(1);
+  expect(elements.recoverySession.value).toBe('');
+  expect(elements.startScreen.hidden).toBe(true);
+  expect(elements.restoreSessionMessage.textContent).toBe('');
+  expect(vm.runInNewContext('commandCountryId', context)).toBe('USA');
+});
+
+test('a rejected session restore clears its input and does not enter the game', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  context.window.fetch = context.fetch;
+  context.window.isSecureContext = true;
+  context.SessionRecovery = { restoreSession: jest.fn().mockRejectedValue(new Error('Unable to restore session')) };
+  context.document.getElementById('recoverySession').value = 'invalid-disposable-token';
+  context.document.getElementById('startScreen').hidden = false;
+  await listeners['restoreSessionBtn:click']();
+  expect(elements.recoverySession.value).toBe('');
+  expect(elements.restoreSessionMessage.textContent).toBe('Unable to restore session');
+  expect(elements.restoreSessionBtn.disabled).toBe(false);
+  expect(elements.startScreen.hidden).toBe(false);
+});
+
 test('polling discards an old game response arriving after a game switch', async () => {
   const { context, listeners } = await loadMapPage();
-  const oldGame = { id: 'A', revision: 10, provinces: {}, players: [] };
-  const newGame = { id: 'B', revision: 1, provinces: {}, players: [] };
+  const oldGame = { id: 'A', revision: 10, provinces: {}, players: [], units: [] };
+  const newGame = { id: 'B', revision: 1, provinces: {}, players: [], units: [] };
   context.testOldGame = oldGame;
   vm.runInNewContext('gameState = testOldGame', context);
   let release;
-  context.fetch = jest.fn().mockImplementationOnce(() => new Promise(resolve => { release = resolve; }))
+  context.fetch = jest.fn()
+    .mockImplementationOnce(() => new Promise(resolve => { release = resolve; }))
     .mockResolvedValueOnce({ ok: true, json: async () => newGame });
   const older = listeners.poll();
   await listeners.poll();
@@ -70,12 +160,24 @@ test('polling discards an old game response arriving after a game switch', async
 
 test('polling does not replace game state with an HTTP error', async () => {
   const { context, listeners } = await loadMapPage();
-  context.testGame = { id: 'A', revision: 10, provinces: {}, players: [] };
+  context.testGame = { id: 'A', revision: 10, provinces: {}, players: [], units: [] };
   vm.runInNewContext('gameState = testGame', context);
   context.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'Temporary failure' }) });
   await listeners.poll();
   expect(vm.runInNewContext('gameState.id', context)).toBe('A');
   expect(vm.runInNewContext('gameState.revision', context)).toBe(10);
+});
+
+test('starts and resets with a centered 1.3-times map while allowing full zoom out', async () => {
+  const { context, listeners } = await loadMapPage();
+  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(1.3);
+  expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).x', context)).toBeCloseTo(400);
+  expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).y', context)).toBeCloseTo(225);
+  vm.runInNewContext('MapViewport.zoomAt(viewport, 400, 225, 0.1)', context);
+  expect(vm.runInNewContext('viewport.scale', context)).toBe(1);
+  listeners['resetMapBtn:click']();
+  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(1.3);
+  expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).x', context)).toBeCloseTo(400);
 });
 
 test('expanded map keeps game controls available and closes with Escape', async () => {
@@ -95,4 +197,250 @@ test('selecting an available country shows its tech group and enables entry', as
   listeners['countrySelect:change']();
   expect(elements.countryTechGroup.textContent).toBe('american');
   expect(elements.joinBtn.disabled).toBe(false);
+});
+
+test('clicking a unit stack selects and cycles individual units', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [
+      { id: 'unit-a', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' },
+      { id: 'unit-b', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }
+    ];
+    gameState.provinces.USA.neighbors = [];
+    drawMap();
+  `, context);
+  const marker = vm.runInNewContext('currentUnitMarkers()[0]', context);
+  listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
+  expect(vm.runInNewContext('selectedUnitId', context)).toBe('unit-a');
+  expect(elements.unitSelection.textContent).toContain('1/2');
+  listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
+  expect(vm.runInNewContext('selectedUnitId', context)).toBe('unit-b');
+  expect(elements.unitSelection.textContent).toContain('2/2');
+});
+
+test('right-clicking a neighboring country moves only the selected unit', async () => {
+  const { context, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [
+      { id: 'unit-a', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' },
+      { id: 'unit-b', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }
+    ];
+    gameState.provinces.USA.neighbors = ['CAN'];
+    gameState.provinces.CAN = { countryId: 'CAN', name: 'Canada', neighbors: ['USA'], troops: 0 };
+    previewGeometry.CAN = { geometry: { type: 'Polygon', coordinates: [[[10, 0], [20, 0], [20, 10], [10, 0]]] } };
+    previewPaths.CAN = new Path2D();
+    drawMap();
+  `, context);
+  const source = vm.runInNewContext("currentUnitMarkers().find(m => m.ownerId === 'player')", context);
+  listeners['gameCanvas:click']({ clientX: source.x, clientY: source.y - 5 });
+  listeners['gameCanvas:click']({ clientX: source.x, clientY: source.y - 5 });
+  const target = vm.runInNewContext("routePreviewEndpoint(['CAN'], null)", context);
+  listeners['gameCanvas:pointerdown']({ button: 2, pointerId: 1, clientX: target.x, clientY: target.y, preventDefault() {} });
+  listeners['gameCanvas:pointerup']({ button: 2, clientX: target.x, clientY: target.y });
+  const action = fetch.mock.calls.find(([url]) => url === '/api/units/move');
+  expect(JSON.parse(action[1].body)).toEqual({ unitId: 'unit-b', destinationId: 'CAN' });
+});
+
+test('right-drag previews without ordering until release', async () => {
+  const { context, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [{ id: 'unit-a', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }];
+    gameState.provinces.USA.neighbors = ['CAN'];
+    gameState.provinces.CAN = { countryId: 'CAN', name: 'Canada', neighbors: ['USA'], troops: 0 };
+    previewGeometry.CAN = { geometry: { type: 'Polygon', coordinates: [[[10, 0], [20, 0], [20, 10], [10, 0]]] } };
+    previewPaths.CAN = new Path2D();
+  `, context);
+  const source = vm.runInNewContext('currentUnitMarkers()[0]', context);
+  listeners['gameCanvas:click']({ clientX: source.x, clientY: source.y - 5 });
+  const target = vm.runInNewContext("routePreviewEndpoint(['CAN'], null)", context);
+  listeners['gameCanvas:pointerdown']({ button: 2, pointerId: 1, clientX: source.x, clientY: source.y, preventDefault() {} });
+  listeners['gameCanvas:contextmenu']({ clientX: source.x, clientY: source.y, preventDefault() {} });
+  listeners['gameCanvas:pointermove']({ clientX: target.x, clientY: target.y });
+  expect(vm.runInNewContext('drag && drag.mode', context)).toBe('order');
+  expect(fetch.mock.calls.some(([url]) => url === '/api/units/move')).toBe(false);
+  listeners['gameCanvas:pointerup']({ button: 2, clientX: target.x, clientY: target.y });
+  const action = fetch.mock.calls.find(([url]) => url === '/api/units/move');
+  expect(JSON.parse(action[1].body)).toEqual({ unitId: 'unit-a', destinationId: 'CAN' });
+});
+
+test('drag preview computes intermediate territories for a distant destination', async () => {
+  const { context } = await loadMapPage();
+  const route = vm.runInNewContext(`(() => {
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [{ id: 'unit-a', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }];
+    gameState.provinces.USA.neighbors = ['CAN'];
+    gameState.provinces.CAN = { name: 'Canada', neighbors: ['USA', 'MEX'], troops: 0 };
+    gameState.provinces.MEX = { name: 'Mexico', neighbors: ['CAN'], troops: 0 };
+    previewGeometry.CAN = { geometry: { type: 'Polygon', coordinates: [[[10, 0], [20, 0], [20, 10], [10, 0]]] } };
+    previewGeometry.MEX = { geometry: { type: 'Polygon', coordinates: [[[30, 0], [40, 0], [40, 10], [30, 0]]] } };
+    previewPaths.CAN = new Path2D(); previewPaths.MEX = new Path2D();
+    selectedUnitId = 'unit-a'; selectedUnitIds = new Set(['unit-a']);
+    return previewRouteFor(gameState.units[0], routePreviewEndpoint(['MEX'], null));
+  })()`, context);
+  expect(Array.from(route)).toEqual(['CAN', 'MEX']);
+});
+
+test('moving-unit preview follows its current leg before the revised route', async () => {
+  const { context } = await loadMapPage();
+  const route = vm.runInNewContext(`(() => {
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [{ id: 'moving', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'moving', movement: { to: 'CAN', startedAt: 0, arrivesAt: Date.now() + 100000 } }];
+    gameState.provinces.USA.neighbors = ['CAN'];
+    gameState.provinces.CAN = { name: 'Canada', neighbors: ['USA', 'MEX'], troops: 0 };
+    gameState.provinces.MEX = { name: 'Mexico', neighbors: ['CAN'], troops: 0 };
+    previewGeometry.CAN = { geometry: { type: 'Polygon', coordinates: [[[10, 0], [20, 0], [20, 10], [10, 0]]] } };
+    previewGeometry.MEX = { geometry: { type: 'Polygon', coordinates: [[[30, 0], [40, 0], [40, 10], [30, 0]]] } };
+    previewPaths.CAN = new Path2D(); previewPaths.MEX = new Path2D();
+    return previewRouteFor(gameState.units[0], routePreviewEndpoint(['MEX'], null));
+  })()`, context);
+  expect(Array.from(route)).toEqual(['CAN', 'MEX']);
+});
+
+test('a valid route preview snaps its endpoint to the final territory anchor', async () => {
+  const { context } = await loadMapPage();
+  const result = vm.runInNewContext(`(() => {
+    gameState.provinces.CAN = { name: 'Canada', neighbors: ['USA'], troops: 0 };
+    previewGeometry.CAN = { geometry: { type: 'Polygon', coordinates: [[[10, 0], [20, 0], [20, 10], [10, 0]]] } };
+    previewPaths.CAN = new Path2D();
+    viewport.scale = 2; viewport.x = 40; viewport.y = -10;
+    const anchor = unitAnchor('CAN');
+    const snapped = routePreviewEndpoint(['CAN'], { x: 3, y: 7 });
+    const fallback = routePreviewEndpoint(null, { x: 3, y: 7 });
+    return { anchor, snapped, fallback };
+  })()`, context);
+  expect(result.snapped.x).toBeCloseTo(40 + 2 * result.anchor.x);
+  expect(result.snapped.y).toBeCloseTo(-10 + 2 * result.anchor.y);
+  expect(result.fallback.x).toBe(3);
+  expect(result.fallback.y).toBe(7);
+});
+
+test('enemy units can be selected for inspection without issuing an order', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [{ id: 'enemy', ownerId: 'other', provinceId: 'USA', typeId: 'infantry', hp: 7, status: 'idle' }];
+    gameState.provinces.USA.neighbors = [];
+    drawMap();
+  `, context);
+  const marker = vm.runInNewContext('currentUnitMarkers()[0]', context);
+  listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
+  expect(vm.runInNewContext('selectedUnitId', context)).toBe('enemy');
+  expect(elements.unitSelection.textContent).toContain('Other player’s infantry · HP 7');
+  expect(fetch.mock.calls.some(([url]) => url === '/api/units/move')).toBe(false);
+});
+
+test('selected moving unit displays waypoint and final ETA and clears it when idle', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA'; gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.provinces.CAN = { name: 'Canada', neighbors: [], troops: 0 };
+    gameState.provinces.MEX = { name: 'Mexico', neighbors: [], troops: 0 };
+    gameState.units = [{ id: 'moving', ownerId: 'player', provinceId: 'USA', hp: 10, status: 'moving', movement: { to: 'CAN', arrivesAt: Date.now() + 100000, durationMs: 100000, remaining: ['MEX'], remainingDurationsMs: [200000] } }];
+    selectedUnitId = 'moving'; selectedProvinceId = 'USA'; updateUnitControls();
+  `, context);
+  expect(elements.unitEta.textContent).toContain('Next: Canada');
+  expect(elements.unitEta.textContent).toContain('Final: Mexico');
+  vm.runInNewContext("gameState.units[0].status = 'idle'; updateUnitControls()", context);
+  expect(elements.unitEta.textContent).toBe('');
+});
+
+test('accepted move displays a fading destination ETA; rejected moves do not', async () => {
+  const { context, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA'; gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.provinces.CAN = { name: 'Canada', neighbors: [], troops: 0 };
+    gameState.units = [{ id: 'moving', ownerId: 'player', provinceId: 'USA', hp: 10, status: 'moving', movement: { to: 'CAN', arrivesAt: Date.now() + 100000, durationMs: 100000, remaining: [], remainingDurationsMs: [] } }];
+    selectedUnitId = 'moving'; selectedProvinceId = 'USA';
+  `, context);
+  const state = vm.runInNewContext('gameState', context);
+  fetch.mockImplementation(async url => url === '/api/game' ? { ok: true, json: async () => state } : { ok: true, json: async () => ({ unit: state.units[0] }) });
+  await vm.runInNewContext("sendUnitOrders('/api/units/move', [{ unitId: 'moving', destinationId: 'CAN' }])", context);
+  expect(vm.runInNewContext('arrivalNotice.destinationId', context)).toBe('CAN');
+  expect(vm.runInNewContext('arrivalNotice.expiresAt > Date.now()', context)).toBe(true);
+  vm.runInNewContext('arrivalNotice = null', context);
+  fetch.mockImplementation(async url => url === '/api/game' ? { ok: true, json: async () => state } : { ok: false, json: async () => ({ error: 'blocked' }) });
+  await vm.runInNewContext("sendUnitOrders('/api/units/move', [{ unitId: 'moving', destinationId: 'CAN' }])", context);
+  expect(vm.runInNewContext('arrivalNotice', context)).toBeNull();
+});
+
+test('moving friendly units draw their route and schedule animation frames', async () => {
+  const { context } = await loadMapPage();
+  const path = jest.spyOn(UnitMarkers, 'movementPath');
+  const banner = jest.spyOn(UnitMarkers, 'drawBanner');
+  try {
+    vm.runInNewContext(`
+      commandCountryId = 'USA';
+      gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+      gameState.units = [{ id: 'moving', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'moving', movement: { to: 'USA', startedAt: Date.now(), arrivesAt: Date.now() + 10000, remaining: [] } }];
+      drawMap();
+    `, context);
+    expect(path).toHaveBeenCalled();
+    expect(banner).toHaveBeenCalled();
+    expect(context.requestAnimationFrame).toHaveBeenCalled();
+  } finally { path.mockRestore(); banner.mockRestore(); }
+});
+
+test('right-clicking an enemy targets it with the selected friendly unit', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [
+      { id: 'friendly', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' },
+      { id: 'enemy', ownerId: 'other', provinceId: 'CAN', typeId: 'infantry', hp: 7, status: 'idle' }
+    ];
+    gameState.provinces.USA.neighbors = ['CAN'];
+    gameState.provinces.CAN = { countryId: 'CAN', name: 'Canada', neighbors: ['USA'], troops: 0 };
+    previewGeometry.CAN = { geometry: { type: 'Polygon', coordinates: [[[10, 0], [20, 0], [20, 10], [10, 0]]] } };
+    previewPaths.CAN = new Path2D();
+    drawMap();
+  `, context);
+  const source = vm.runInNewContext("currentUnitMarkers().find(m => m.ownerId === 'player')", context);
+  const target = vm.runInNewContext("currentUnitMarkers().find(m => m.ownerId === 'other')", context);
+  listeners['gameCanvas:click']({ clientX: source.x, clientY: source.y - 5 });
+  listeners['gameCanvas:pointerdown']({ button: 2, pointerId: 1, clientX: target.x, clientY: target.y - 5, preventDefault() {} });
+  listeners['gameCanvas:pointerup']({ button: 2, clientX: target.x, clientY: target.y - 5 });
+  expect(vm.runInNewContext('selectedUnitId', context)).toBe('friendly');
+  expect(vm.runInNewContext('targetedUnitId', context)).toBe('enemy');
+  const action = fetch.mock.calls.find(([url]) => url === '/api/units/attack');
+  expect(JSON.parse(action[1].body)).toEqual({ unitId: 'friendly', targetId: 'enemy' });
+});
+
+test('left-drag selects a stack and right-click sends an order for each selected unit', async () => {
+  const { context, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [
+      { id: 'unit-a', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' },
+      { id: 'unit-b', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }
+    ];
+    gameState.provinces.USA.neighbors = ['CAN'];
+    gameState.provinces.CAN = { countryId: 'CAN', name: 'Canada', neighbors: ['USA'], troops: 0 };
+    previewGeometry.CAN = { geometry: { type: 'Polygon', coordinates: [[[10, 0], [20, 0], [20, 10], [10, 0]]] } };
+    previewPaths.CAN = new Path2D();
+    drawMap();
+  `, context);
+  const marker = vm.runInNewContext('currentUnitMarkers()[0]', context);
+  const before = vm.runInNewContext('JSON.stringify({x:viewport.x,y:viewport.y})', context);
+  listeners['gameCanvas:pointerdown']({ button: 0, pointerId: 1, clientX: marker.x - 20, clientY: marker.y - 25 });
+  listeners['gameCanvas:pointermove']({ clientX: marker.x + 20, clientY: marker.y + 10 });
+  listeners['gameCanvas:pointerup']({ clientX: marker.x + 20, clientY: marker.y + 10 });
+  expect(vm.runInNewContext('Array.from(selectedUnitIds).sort().join(",")', context)).toBe('unit-a,unit-b');
+  expect(vm.runInNewContext('JSON.stringify({x:viewport.x,y:viewport.y})', context)).toBe(before);
+  const target = vm.runInNewContext("routePreviewEndpoint(['CAN'], null)", context);
+  listeners['gameCanvas:pointerdown']({ button: 2, pointerId: 1, clientX: target.x, clientY: target.y, preventDefault() {} });
+  listeners['gameCanvas:pointerup']({ button: 2, clientX: target.x, clientY: target.y });
+  await new Promise(resolve => setImmediate(resolve));
+  const orders = fetch.mock.calls.filter(([url]) => url === '/api/units/move').map(([, options]) => JSON.parse(options.body));
+  expect(orders).toEqual([{ unitId: 'unit-a', destinationId: 'CAN' }, { unitId: 'unit-b', destinationId: 'CAN' }]);
 });

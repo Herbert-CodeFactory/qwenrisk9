@@ -6,8 +6,8 @@
  * - Research cooldowns (30 second cooldown)
  * - AI decision triggers (1 minute interval)
  * 
- * Uses an authoritative simulation clock based on Unix timestamp.
- * Processes events in stable order by (timestamp, event priority, eventId).
+ * Uses elapsed time since startup. Due events are processed by timestamp;
+ * priority ordering and durable recovery are not implemented here.
  */
 
 'use strict';
@@ -134,15 +134,21 @@ class GameLoopManager extends EventEmitter {
    * Process one tick - advance pending events
    */
   _processTick() {
-    // Sort events by timestamp (already sorted on arrival, but handle out-of-order)
-    this.eventQueue.sort((a, b) => a.timestamp - b.timestamp);
-    
-    // Group events by timestamp and process each batch atomically
+    const now = this.getSimulationTime();
+    const due = [];
+    const pending = [];
+    for (const event of this.eventQueue) {
+      (event.timestamp <= now ? due : pending).push(event);
+    }
+    this.eventQueue = pending;
+    due.sort((a, b) => a.timestamp - b.timestamp);
+
+    // Group due events by timestamp; handlers within a batch execute serially.
     const batches = [];
     let currentBatch = null;
     let currentTimestamp = null;
     
-    for (const event of this.eventQueue) {
+    for (const event of due) {
       if (event.timestamp === currentTimestamp) {
         if (!currentBatch) {
           currentBatch = [];
@@ -162,8 +168,6 @@ class GameLoopManager extends EventEmitter {
     if (currentBatch && currentBatch.length > 0) {
       batches.push(currentBatch);
     }
-    
-    this.eventQueue = [];
     
     for (const batch of batches) {
       try {

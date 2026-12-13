@@ -30,17 +30,29 @@ button:disabled { opacity: .48; }
 #gameLayout.expanded-map #gameCanvas { width: min(100%, calc((100dvh - var(--bar-height)) * 16 / 9)); }
 #mapPane { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: var(--ocean); }
 #gameCanvas { display: block; width: min(100%, calc((100dvh - var(--bar-height)) * 16 / 9)); max-height: 100%; height: auto; border: 0; border-radius: 0; background: var(--ocean); }
-.map-controls { position: absolute; z-index: 2; right: 20px; bottom: 22px; display: flex; gap: 5px; padding: 5px; background: #122222; border: 1px solid var(--line); }
+.map-controls { position: absolute; z-index: 2; right: 20px; top: 16px; display: flex; gap: 5px; padding: 5px; background: #122222; border: 1px solid var(--line); }
 .map-controls button { padding: 8px 11px; min-width: 38px; }
 .map-controls .hint { padding: 0 8px; color: var(--muted); font-size: .7rem; }
 #mapNotice { position: absolute; bottom: 75px; right: 20px; z-index: 2; }
-.sidebar { position: absolute; z-index: 2; left: 20px; bottom: 22px; width: min(275px, calc(100vw - 40px)); padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 2px; box-shadow: 0 8px 24px #0005; }
-.panel { background: none; border: 0; border-radius: 0; padding: 15px; }
+.sidebar { position: absolute; z-index: 2; left: 20px; right: 20px; bottom: 20px; max-height: 45%; overflow: visible; padding: 0; background: #172625f2; border: 1px solid var(--line); border-radius: 2px; box-shadow: 0 8px 24px #0005; }
+.panel { background: none; border: 0; border-radius: 0; padding: 12px 16px; display: flex; align-items: center; gap: 20px; }
+.unit-summary { flex: 0 1 270px; min-width: 180px; }
+.territory-details { position: relative; font-size: .75rem; }
+.territory-details summary { color: var(--gold); cursor: pointer; width: fit-content; }
+.territory-details[open] #provinceInfo { position: absolute; bottom: calc(100% + 10px); left: 0; min-width: 220px; padding: 12px 15px; background: #172625; border: 1px solid var(--line); box-shadow: 0 8px 24px #0008; }
 .panel h3 { margin: 0 0 10px; color: var(--gold); text-transform: uppercase; font-size: .68rem; letter-spacing: .15em; }
 #provinceInfo { color: #d5dfd9; font-size: .82rem; line-height: 1.65; }
 #provinceInfo strong { color: var(--muted); font-weight: 500; }
-#actionMenu { margin-top: 12px; }
-#actionMenu button { width: 100%; }
+#actionMenu { margin: 0; flex: 1; min-width: 0; align-items: end; gap: 10px; }
+#actionMenu.active { display: flex; flex-direction: row; }
+#actionMenu button { width: auto; min-height: 38px; white-space: nowrap; }
+#actionMenu label { color: var(--muted); font-size: .7rem; display: block; margin-bottom: 5px; }
+#actionMenu .command-field { flex: 1; min-width: 115px; }
+#actionMenu select { width: 100%; padding: 6px; color: var(--ink); background: #101e1e; border: 1px solid var(--line); }
+#infantryModel { width: 70px; height: 70px; align-self: center; }
+#unitSelection { color: #e8d292; font-size: .72rem; line-height: 1.4; margin-bottom: 8px; }
+#unitMessage { min-height: 1em; color: #d3b878; font-size: .72rem; }
+.command-treasury { color: var(--gold); white-space: nowrap; font-size: .8rem; }
 #featurePanel { position: absolute; z-index: 4; top: 80px; right: 20px; width: min(310px, calc(100vw - 40px)); padding: 18px; background: #172625; border: 1px solid var(--line); box-shadow: 0 12px 30px #0008; }
 #featurePanel[hidden], #startScreen[hidden] { display: none; }
 #featurePanel h2 { font-size: .95rem; color: var(--gold); margin-bottom: 12px; }
@@ -69,7 +81,7 @@ button:disabled { opacity: .48; }
 #spectateBtn { width: 100%; margin-top: 9px; padding: 11px; background: transparent; }
 #joinError { color: #ffa8a0; min-height: 1.25em; margin-top: 10px; }
 .loading { padding: 30px; color: var(--ink); }
-@media (max-width: 740px) {
+@media (max-width: 1000px) {
   :root { --bar-height: 104px; }
   .start-screen { grid-template-columns: 1fr; }
   .start-visual { min-height: 230px; padding: 24px; }
@@ -87,7 +99,15 @@ button:disabled { opacity: .48; }
   .command-nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; margin-left: 0; gap: 1px; }
   .command-nav button { min-height: 42px; padding: 8px 6px; font-size: .7rem; }
   .command-user { grid-column: 2; grid-row: 1; padding-left: 8px; font-size: .65rem; }
-  .sidebar { left: 10px; bottom: 68px; width: min(240px, calc(100vw - 20px)); }
-  .map-controls { right: 10px; bottom: 10px; }
+  .command-treasury { grid-column: 2; grid-row: 1; align-self: end; padding-bottom: 3px; font-size: .65rem; }
+  .command-user { align-self: start; }
+  .sidebar { left: 10px; right: 10px; bottom: 10px; max-height: none; }
+  .panel { gap: 8px; padding: 10px; }
+  .unit-summary { flex: 0 0 180px; min-width: 0; }
+  #actionMenu.active { overflow-x: auto; padding-bottom: 4px; }
+  #actionMenu .command-field { flex: 0 0 135px; }
+  #actionMenu button { flex: 0 0 auto; }
+  #infantryModel { width: 45px; height: 45px; }
+  .map-controls { right: 10px; top: 10px; }
   .map-controls .hint { display: none; }
 }

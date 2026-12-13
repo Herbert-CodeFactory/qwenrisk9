@@ -123,6 +123,12 @@ describe('Unit Instances - Separate Identity from Units (Task 32)', () => {
     expect(noHpUnit.isAlive).toBe(true);
   });
 
+  it('keeps hit points and alive status consistent at the zero boundary', () => {
+    expect(unitInstances.createUnitInstance({ hp: 0, typeId: 'infantry' })).toMatchObject({ hp: 0, isAlive: false });
+    expect(unitInstances.createUnitInstance({ hp: 0.5, typeId: 'infantry' })).toMatchObject({ hp: 0, isAlive: false });
+    expect(unitInstances.createUnitInstance({ hp: 1, typeId: 'infantry' })).toMatchObject({ hp: 1, isAlive: true });
+  });
+
   it('should allow overriding HP via options', () => {
     const unit = unitInstances.createUnitInstance({
       ownerId: testOwnerId,
