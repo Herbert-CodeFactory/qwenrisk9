@@ -3,6 +3,7 @@ const vm = require('vm');
 const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
 const MapDepth = require('../public/js/map-depth');
+const TerrainRelief = require('../public/js/terrain-relief');
 const TechGroups = require('../public/js/tech-groups');
 const InfantryModel = require('../public/js/infantry-model');
 const UnitMarkers = require('../public/js/unit-markers');
@@ -39,13 +40,30 @@ async function loadMapPage() {
     window: { devicePixelRatio: 1, addEventListener() {} },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
-    Path2D: class { moveTo() {} lineTo() {} closePath() {} }
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
   await new Promise(resolve => setImmediate(resolve));
   return { context, elements, listeners, fetch };
 }
+
+test('terrain intensity controls the relief without changing map selection', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  const draw = jest.spyOn(TerrainRelief, 'draw');
+  vm.runInNewContext("terrainImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; selectedProvinceId = 'USA'; drawMap()", context);
+  expect(draw.mock.calls.at(-1)[5]).toBe(0.6);
+  listeners['terrainToggle:click']();
+  expect(draw.mock.calls.at(-1)[5]).toBe(0);
+  expect(elements.terrainToggle.textContent).toBe('Terrain off');
+  listeners['terrainToggle:click']();
+  expect(draw.mock.calls.at(-1)[5]).toBe(0.6);
+  elements.terrainIntensity.value = '0';
+  listeners['terrainIntensity:input']({ target: elements.terrainIntensity });
+  expect(draw.mock.calls.at(-1)[5]).toBe(0);
+  expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
+  draw.mockRestore();
+});
 
 test('loads the one-country-per-territory map at startup', async () => {
   const { context, elements, fetch } = await loadMapPage();
