@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { writeAtomicSave } = require('../src/atomic-save');
+const xattr = require('fs-xattr');
 
 let directory;
 beforeEach(() => { directory = fs.mkdtempSync(path.join(os.tmpdir(), 'atomic-save-test-')); });
@@ -21,6 +22,59 @@ test('creates and atomically replaces a regular UTF-8 save while preserving its 
   expect(after.ino).not.toBe(before.ino);
   expect(after.mode & 0o777).toBe(0o640);
   expect([after.uid, after.gid]).toEqual([before.uid, before.gid]);
+  expect(fs.readdirSync(directory)).toEqual(['save.json']);
+});
+
+test('preserves accessible extended attributes on atomic replacement', () => {
+  const save = path.join(directory, 'save.json');
+  fs.writeFileSync(save, 'original');
+  xattr.setSync(save, 'user.qwenrisk-test', Buffer.from([0, 1, 255]));
+  writeAtomicSave(save, 'replacement');
+  expect(fs.readFileSync(save, 'utf8')).toBe('replacement');
+  expect(xattr.getSync(save, 'user.qwenrisk-test')).toEqual(Buffer.from([0, 1, 255]));
+});
+
+test('a metadata copy failure preserves the original contents and attributes', () => {
+  const save = path.join(directory, 'save.json');
+  fs.writeFileSync(save, 'original');
+  xattr.setSync(save, 'user.qwenrisk-test', 'keep');
+  jest.spyOn(xattr, 'setSync').mockImplementation(() => { throw new Error('injected metadata failure'); });
+  expect(() => writeAtomicSave(save, 'replacement')).toThrow('injected metadata failure');
+  expect(fs.readFileSync(save, 'utf8')).toBe('original');
+  expect(xattr.getSync(save, 'user.qwenrisk-test').toString()).toBe('keep');
+  expect(fs.readdirSync(directory)).toEqual(['save.json']);
+});
+
+test('a silently discarded metadata write cannot replace the original save', () => {
+  const save = path.join(directory, 'save.json');
+  fs.writeFileSync(save, 'original');
+  xattr.setSync(save, 'user.qwenrisk-test', 'keep');
+  jest.spyOn(xattr, 'setSync').mockImplementation(() => {});
+  expect(() => writeAtomicSave(save, 'replacement')).toThrow('Extended metadata verification failed');
+  expect(fs.readFileSync(save, 'utf8')).toBe('original');
+  expect(xattr.getSync(save, 'user.qwenrisk-test').toString()).toBe('keep');
+  expect(fs.readdirSync(directory)).toEqual(['save.json']);
+});
+
+test('refuses to replace an existing save when metadata support cannot load', () => {
+  const save = path.join(directory, 'save.json');
+  fs.writeFileSync(save, 'original');
+  const source = `
+    const Module = require('module');
+    const load = Module._load;
+    Module._load = function(name, ...args) {
+      if (name === 'fs-xattr') throw new Error('injected missing metadata support');
+      return load.call(this, name, ...args);
+    };
+    try { require(process.env.MODULE_PATH).writeAtomicSave(process.env.SAVE_PATH, 'replacement'); }
+    catch (error) { if (error.message.includes('metadata support is unavailable')) process.exit(0); }
+    process.exit(1);
+  `;
+  const result = spawnSync(process.execPath, ['-e', source], { env: {
+    ...process.env, MODULE_PATH: path.join(__dirname, '../src/atomic-save.js'), SAVE_PATH: save
+  }, encoding: 'utf8', timeout: 5000 });
+  expect(result.status).toBe(0);
+  expect(fs.readFileSync(save, 'utf8')).toBe('original');
   expect(fs.readdirSync(directory)).toEqual(['save.json']);
 });
 

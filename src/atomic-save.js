@@ -2,6 +2,24 @@
 
 const fs = require('fs');
 const path = require('path');
+let xattr;
+try { xattr = require('fs-xattr'); } catch (_) { xattr = null; }
+
+function preserveExtendedAttributes(source, destination) {
+  if (!xattr) throw new Error('Extended metadata support is unavailable; refusing to replace save');
+  const attributes = xattr.listSync(source);
+  const wanted = new Set(attributes);
+  const values = new Map(attributes.map(name => [name, xattr.getSync(source, name)]));
+  for (const name of xattr.listSync(destination)) {
+    if (!wanted.has(name)) xattr.removeSync(destination, name);
+  }
+  for (const name of attributes) xattr.setSync(destination, name, values.get(name));
+  const copied = xattr.listSync(destination);
+  if (copied.length !== wanted.size || copied.some(name => !wanted.has(name)) ||
+      copied.some(name => !xattr.getSync(destination, name).equals(values.get(name)))) {
+    throw new Error('Extended metadata verification failed');
+  }
+}
 
 // Single-writer atomic replacement. Existing hard links are rejected rather than broken.
 function writeAtomicSave(filename, contents) {
@@ -34,7 +52,6 @@ function writeAtomicSave(filename, contents) {
       if (original) {
         const created = fs.fstatSync(fd);
         if (created.uid !== original.uid || created.gid !== original.gid) fs.fchownSync(fd, original.uid, original.gid);
-        fs.fchmodSync(fd, original.mode & 0o7777);
       }
       const bytes = Buffer.isBuffer(contents) ? contents : Buffer.from(contents, 'utf8');
       let offset = 0;
@@ -42,6 +59,15 @@ function writeAtomicSave(filename, contents) {
         const written = fs.writeSync(fd, bytes, offset, bytes.length - offset, null);
         if (written <= 0) throw new Error('Save write made no progress');
         offset += written;
+      }
+      if (original) {
+        fs.fchmodSync(fd, original.mode & 0o7777);
+        preserveExtendedAttributes(target, temporary);
+        const preserved = fs.fstatSync(fd);
+        if (preserved.uid !== original.uid || preserved.gid !== original.gid ||
+            (preserved.mode & 0o7777) !== (original.mode & 0o7777)) {
+          throw new Error('Cannot preserve save ownership or permissions');
+        }
       }
       fs.fsyncSync(fd);
     } finally {
