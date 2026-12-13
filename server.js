@@ -232,6 +232,11 @@ function loadGameState() {
       if (Object.prototype.hasOwnProperty.call(savedState, 'players') && !Array.isArray(savedState.players)) {
         throw new Error('Saved game has invalid player list');
       }
+      if (Array.isArray(savedState.players) && savedState.players.some(player =>
+        player && typeof player === 'object' && Object.prototype.hasOwnProperty.call(player, 'cash') &&
+        (!Number.isFinite(player.cash) || player.cash < 0 || player.cash > Number.MAX_SAFE_INTEGER))) {
+        throw new Error('Saved game contains an invalid player balance');
+      }
       
       // Keep persisted owner and roster strings unchanged until an explicit migration.
       

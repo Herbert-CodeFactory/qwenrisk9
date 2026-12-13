@@ -2,6 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
+const MapDepth = require('../public/js/map-depth');
 const TechGroups = require('../public/js/tech-groups');
 const InfantryModel = require('../public/js/infantry-model');
 const UnitMarkers = require('../public/js/unit-markers');
@@ -38,7 +39,7 @@ async function loadMapPage() {
     window: { devicePixelRatio: 1, addEventListener() {} },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    MapViewport, MapGeometry, MapDepth, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} }
   };
   vm.runInNewContext(script, context);
@@ -102,6 +103,58 @@ test('a session write failure after joining directs the player to recovery', asy
   await listeners['joinBtn:click']();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
   expect(elements.joinError.textContent).toMatch(/country selected.*administrator.*recovery/i);
+});
+
+test('a join with a silently discarded session directs the player to recovery', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  elements.countrySelect.value = 'USA';
+  const values = new Map();
+  context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
+  context.sessionStorage.setItem = jest.fn((key, value) => { if (key !== 'qwenrisk9.session') values.set(key, value); });
+  context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
+  fetch.mockClear();
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ sessionId: 'disposable-session' }) });
+  await listeners['joinBtn:click']();
+  expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
+  expect(elements.joinError.textContent).toMatch(/country selected.*administrator.*recovery/i);
+});
+
+test('a join response from a previous game does not overwrite the current session', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext("gameState.id = 'game-one'", context);
+  elements.countrySelect.value = 'USA';
+  const values = new Map([['qwenrisk9.session', 'existing-session']]);
+  context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
+  context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
+  context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
+  context.localStorage.setItem = jest.fn();
+  let release;
+  fetch.mockClear();
+  fetch.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+  const pending = listeners['joinBtn:click']();
+  expect(typeof release).toBe('function');
+  vm.runInNewContext("gameState.id = 'game-two'", context);
+  release({ ok: true, json: async () => ({ sessionId: 'old-game-session' }) });
+  await pending;
+  expect(values.get('qwenrisk9.session')).toBe('existing-session');
+  expect(context.localStorage.setItem).not.toHaveBeenCalled();
+  expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
+  expect(elements.joinError.textContent).toMatch(/game changed.*administrator/i);
+});
+
+test('recovery remains reachable from the map without changing the current session', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  const start = context.document.getElementById('startScreen');
+  start.hidden = true;
+  context.sessionStorage.getItem = jest.fn(() => 'existing-session');
+  context.sessionStorage.setItem = jest.fn();
+  fetch.mockClear();
+  expect(typeof listeners['openRecoveryBtn:click']).toBe('function');
+  listeners['openRecoveryBtn:click']();
+  expect(start.hidden).toBe(false);
+  expect(elements.recoveryDetails.open).toBe(true);
+  expect(context.sessionStorage.setItem).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test('the recovery control verifies the session before selecting its country', async () => {

@@ -191,7 +191,7 @@
       <p id="joinError" role="status" aria-live="polite"></p>
       <button id="joinBtn" type="button" disabled>Enter game</button>
       <button id="spectateBtn" type="button" disabled>View map without joining</button>
-      <details>
+      <details id="recoveryDetails">
         <summary>Restore an existing session</summary>
         <p>Enter the session provided securely by an administrator. Use a secure connection.</p>
         <label for="recoverySession">Recovery session</label>
@@ -214,6 +214,7 @@
         <div class="command-identity"><strong id="commandCountry">World map</strong><small id="commandTechGroup">Observer view</small></div>
         <div class="command-nav">
           <button type="button" id="chooseCountryBtn">Choose country</button>
+          <button type="button" id="openRecoveryBtn">Restore session</button>
           <button type="button" id="buildQueueBtn">Build queue</button>
           <button type="button" id="economyBtn">Economy</button>
           <button type="button" id="overviewBtn">Overview</button>
@@ -268,6 +269,7 @@
   
   <script src="/public/js/map-viewport.js"></script>
   <script src="/public/js/map-geometry.js"></script>
+  <script src="/public/js/map-depth.js"></script>
   <script src="/public/js/tech-groups.js"></script>
   <script src="/public/js/country-identity.js"></script>
   <script src="/public/js/state-version.js"></script>
@@ -541,6 +543,7 @@
       ctx.translate(viewport.x, viewport.y);
       ctx.scale(viewport.scale, viewport.scale);
 
+      MapDepth.drawLandShadow(ctx, previewPaths, viewport.scale);
       const owners = CountryIdentity.ownerCountries(gameState.players);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         ctx.fillStyle = CountryIdentity.colorFor(countryIdentities, id, province.ownerId, owners);
@@ -933,6 +936,12 @@
       document.getElementById('spectateBtn').textContent = commandCountryId ? 'Back to map' : 'View map without joining';
       document.getElementById('startScreen').hidden = false;
     });
+    document.getElementById('openRecoveryBtn').addEventListener('click', () => {
+      refreshCountryChoices();
+      document.getElementById('spectateBtn').textContent = commandCountryId ? 'Back to map' : 'View map without joining';
+      document.getElementById('startScreen').hidden = false;
+      document.getElementById('recoveryDetails').open = true;
+    });
     function showFeature(title, text) {
       document.getElementById('featureTitle').textContent = title;
       document.getElementById('featureText').textContent = text;
@@ -970,6 +979,7 @@
         } catch (_) {
           throw new Error('Session storage is required to command units');
         }
+        const joinedRequestGameId = gameState?.id;
         const response = await fetch('/api/join', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -977,9 +987,15 @@
         });
         if (!response.ok) throw new Error((await response.json()).error || 'Unable to join');
         const joined = await response.json();
-        try { sessionStorage.setItem(sessionKey, joined.sessionId); } catch (_) { throw new Error('Session storage is required to command units'); }
+        if (gameState?.id !== joinedRequestGameId) {
+          throw new Error('The game changed while joining. Contact an administrator if the country was claimed.');
+        }
+        try {
+          if (typeof joined.sessionId !== 'string' || !joined.sessionId) throw new Error('Invalid session');
+          sessionStorage.setItem(sessionKey, joined.sessionId);
+          if (sessionStorage.getItem(sessionKey) !== joined.sessionId) throw new Error('Session write failed');
+        } catch (_) { throw new Error('Country selected, but the session could not be stored. Contact an administrator for recovery.'); }
         try { localStorage.setItem(identityKey, JSON.stringify({ gameId: gameState.id, countryId: country })); } catch (_) { /* Continue without a saved preference. */ }
-        const joinedRequestGameId = gameState?.id;
         const updated = await fetch('/api/game');
         if (!updated.ok) throw new Error('Country selected, but the game state could not be refreshed');
         const joinedState = await updated.json();
