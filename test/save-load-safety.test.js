@@ -48,6 +48,19 @@ test.each([null, [], 7, 'invalid'])('a malformed province entry %j aborts withou
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(original);
 });
 
+test.each(['1', null, -1, Number.MAX_SAFE_INTEGER + 1])('invalid saved cash %j aborts before offline income changes the save', cash => {
+  const stateFile = path.join(directory, 'state.json');
+  const original = JSON.stringify({ id: 'test-game', turn: 1, day: 1, revision: 1, gameState: 'idle', units: [],
+    economy: { lastDayAt: Date.now() - 600000, day: 0, dayLengthMs: 240000 },
+    players: [{ name: 'Existing', country: 'SWE', ownerId: 'owner', cash, infantryInitialized: true }],
+    provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] } } });
+  fs.writeFileSync(stateFile, original);
+  const result = start(stateFile);
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(original);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Saved game contains an invalid player balance');
+});
+
 test('an unreadable save path aborts rather than initializing a new game', () => {
   const stateFile = path.join(directory, 'state-directory');
   fs.mkdirSync(stateFile);
