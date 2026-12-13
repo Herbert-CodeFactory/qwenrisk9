@@ -239,6 +239,12 @@ function loadGameState() {
         (!Number.isFinite(player.cash) || player.cash < 0 || player.cash > Number.MAX_SAFE_INTEGER))) {
         throw new Error('Saved game contains an invalid player balance');
       }
+      if (!Object.prototype.hasOwnProperty.call(savedState, 'id')) {
+        // Keep the legacy file unchanged until an explicit save commits its new identity.
+        savedState.id = `GAME_${require('crypto').randomUUID()}`;
+      } else if (typeof savedState.id !== 'string' || !savedState.id) {
+        throw new Error('Saved game has invalid game ID');
+      }
       
       // Keep persisted owner and roster strings unchanged until an explicit migration.
       

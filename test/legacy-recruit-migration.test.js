@@ -34,7 +34,7 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'task16-legacy-'));
   const save = path.join(dir, 'state.json');
   const socketPath = path.join(dir, 'admin.sock');
-  const original = JSON.stringify({ id: 'legacy-game', gameState: 'idle', turn: 1, day: 1, revision: 1,
+  const original = JSON.stringify({ gameState: 'idle', turn: 1, day: 1, revision: 1,
     players: [{ name: 'Existing', country: 'SWE', ownerId: 'legacy-owner', custom: 'preserve' }],
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'legacy-owner|mystery:3,infantry:0|research:1', troops: 2, neighbors: [], custom: 'keep' } } });
   fs.writeFileSync(save, original);
@@ -73,6 +73,8 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
     expect(fs.readFileSync(save, 'utf8')).toBe(original);
     expectMetadata();
     const before = (await request(publicServer, 'GET', '/api/game')).data;
+    expect(typeof before.id).toBe('string');
+    expect(before.id).toBeTruthy();
     expect(before.players[0].cash).toBe(1);
     expect(before.units).toHaveLength(1);
     expect(before.provinces.SWE.ownerId).toBe('legacy-owner|mystery:3,infantry:0|research:1');
@@ -92,6 +94,7 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
     await start();
     expectMetadata();
     const restarted = (await request(publicServer, 'GET', '/api/game')).data;
+    expect(restarted.id).toBe(before.id);
     expect(restarted.units.map(unit => unit.id).sort()).toEqual(persistedIds);
     expect(restarted.players[0]).toMatchObject({ cash: 0, custom: 'preserve' });
     expect(restarted.provinces.SWE.ownerId).toBe('legacy-owner|mystery:3,infantry:0|research:1');
