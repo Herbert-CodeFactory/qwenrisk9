@@ -90,13 +90,24 @@ describe('QwenRisk9 CI - Server Health', () => {
     }
   }, 10000);
 
-  // Test 6: Check game-state.json exists and is valid
-  test('game-state.json exists and is valid JSON', async () => {
+  // Test 6: A join creates a valid disposable save.
+  test('joining persists valid JSON to the configured test save', async () => {
     if (!process.env.GAME_STATE_FILE) throw new Error('GAME_STATE_FILE must point to disposable test state');
+    const status = await new Promise((resolve, reject) => {
+      const request = http.request({ hostname: '127.0.0.1', port: PORT, path: '/api/join', method: 'POST',
+        headers: { 'Content-Type': 'application/json' } }, response => {
+        response.resume();
+        response.on('end', () => resolve(response.statusCode));
+      });
+      request.on('error', reject);
+      request.end(JSON.stringify({ name: 'CI smoke test', country: 'USA' }));
+    });
+    expect(status).toBe(200);
     const content = fs.readFileSync(process.env.GAME_STATE_FILE, 'utf8');
     const state = JSON.parse(content);
     expect(state).toHaveProperty('id');
     expect(state).toHaveProperty('provinces');
+    expect(state.players.some(player => player.country === 'USA')).toBe(true);
     return `✅ Game state: ${state.provinces?.length || 0} provinces`;
   }, 10000);
 
