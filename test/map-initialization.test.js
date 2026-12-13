@@ -3,6 +3,7 @@ const vm = require('vm');
 const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
 const TechGroups = require('../public/js/tech-groups');
+const CountryIdentity = require('../public/js/country-identity');
 
 async function loadMapPage() {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
@@ -23,14 +24,15 @@ async function loadMapPage() {
   const responses = {
     '/api/game': { provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [] },
     '/assets/world-basemap-8857.json': { crs: 'EPSG:8857', features: [{ code: 'USA', geometry }] },
-    '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] }
+    '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] },
+    '/public/data/country-identity.json': { USA: { color: '#123456' } }
   };
   const fetch = jest.fn(async url => ({ ok: true, json: async () => responses[url] }));
   const context = {
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
     window: { devicePixelRatio: 1, addEventListener() {} },
     localStorage: { getItem() { return null; } },
-    MapViewport, MapGeometry, TechGroups, fetch, console, setInterval() {},
+    MapViewport, MapGeometry, TechGroups, CountryIdentity, fetch, console, setInterval() {},
     Path2D: class { moveTo() {} lineTo() {} closePath() {} }
   };
   vm.runInNewContext(script, context);
