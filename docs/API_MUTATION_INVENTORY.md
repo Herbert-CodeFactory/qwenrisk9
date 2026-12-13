@@ -28,9 +28,18 @@ This inventory describes the committed `server.js` and root `index.html` at base
 
 `GET /api/actions/attack?province=...` is read-only discovery, with optional session and ownership validation, phase filtering and server-owned target rules. It does not predict every execution failure. `GET /api/game`, `/api/map` and `/api/players` expose broad public state; player session fields receive only limited filtering, not fog-of-war protection.
 
-## Uncommitted workspace experiment
+## Task-branch additions since baseline
 
-At inspection, separate uncommitted files added `POST /api/units/recruit`, `POST /api/units/move` and `POST /api/units/attack`, with Bearer authentication and world-operation calls. They are **not in baseline `b2f9e6b`**, and their economy, timing, mutation, persistence and recovery behavior has not been independently reviewed here. Re-inventory and test them before committing or relying on them; do not assume these entries describe later changes.
+The following describes the Task 16 development branch, not baseline `b2f9e6b` or a deployed server. The baseline descriptions above are historical; notably, the current root UI uses the unit recruitment route rather than the legacy recruitment route. Atomic replacement, request-scoped rollback and administrator-assisted recovery have since been added, but deployment and complete metadata safety remain unverified.
+
+| Route | Task-branch behavior and limitations |
+| --- | --- |
+| `POST /api/session/restore` | Requires a valid Bearer session and returns its game ID, country and owner ID with `Cache-Control: no-store`; it does not rotate credentials or save state. Invalid or expired sessions return 401; malformed saved player identity returns 500. |
+| `POST /api/units/recruit` | Requires a valid Bearer session and checks territory ownership and the provisional $1 infantry cost. An optional request ID replays a recorded result, while conflicting reuse returns 409. Successful new orders persist; requests without IDs are not idempotent and retry history has no retention policy. The legacy `POST /api/actions/recruit` remains anonymously accessible and is a separate unresolved authorization and economy risk. |
+| `POST /api/units/move` | Requires a valid Bearer session and delegates to world movement rules, including ownership checks; successful orders are saved. It belongs to the existing prototype and does not establish a complete military simulation. |
+| `POST /api/units/attack` | Requires a valid Bearer session and delegates to world unit-attack rules, including ownership checks; successful orders are saved. It does not establish full combat or military simulation correctness. |
+
+When explicitly configured, a separate private Unix-socket application registers `POST /recover`. It rotates an unambiguously identified player's session and saves before returning the new credential; socket access is administrative authority and identity verification and secure credential delivery are operator responsibilities. This is not a public TCP route. It is not covered by the literal `app.post` inventory test below.
 
 ## Coverage limit
 
