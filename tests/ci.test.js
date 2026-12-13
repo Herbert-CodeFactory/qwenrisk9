@@ -7,13 +7,16 @@
 const http = require('http');
 const fs = require('fs');
 
-const PORT = Number(process.env.TEST_PORT || 3000);
+const PORT = Number(process.env.TEST_PORT);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error('TEST_PORT must point to an isolated test server');
+}
 
 describe('QwenRisk9 CI - Server Health', () => {
   // Test 1: /api/game endpoint responds
   test('/api/game returns game state', async () => {
-    return new Promise((resolve) => {
-      http.get(`http://localhost:${PORT}/api/game`, (res) => {
+    return new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${PORT}/api/game`, (res) => {
         if (res.statusCode === 200) {
           let data = '';
           res.on('data', chunk => data += chunk);
@@ -23,18 +26,18 @@ describe('QwenRisk9 CI - Server Health', () => {
             resolve(`Turn: ${parsed.turn}`);
           });
         } else {
-          resolve('❌');
+          reject(new Error(`Unexpected /api/game status ${res.statusCode}`));
         }
       }).on('error', (e) => {
-        resolve('Server not responding');
+        reject(e);
       });
     });
   });
 
   // Test 2: /api/map endpoint  
   test('/api/map returns provinces array', async () => {
-    return new Promise((resolve) => {
-      http.get(`http://localhost:${PORT}/api/map`, (res) => {
+    return new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${PORT}/api/map`, (res) => {
         if (res.statusCode === 200) {
           let data = '';
           res.on('data', chunk => data += chunk);
@@ -44,27 +47,27 @@ describe('QwenRisk9 CI - Server Health', () => {
             resolve(`✅ Valid province data: ${Object.keys(parsed).length} keys`);
           });
         } else {
-          resolve('❌');
+          reject(new Error(`Unexpected /api/map status ${res.statusCode}`));
         }
       }).on('error', (e) => {
-        resolve('Error fetching map data');
+        reject(e);
       });
     });
   });
 
   // Test 3: /api/players endpoint
   test('/api/players returns players array', async () => {
-    return new Promise((resolve) => {
-      http.get(`http://localhost:${PORT}/api/players`, (res) => {
+    return new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${PORT}/api/players`, (res) => {
         if (res.statusCode === 200) {
           let data = '';
           res.on('data', chunk => data += chunk);
           res.on('end', () => resolve('✅ Players endpoint responding'));
         } else {
-          resolve('❌');
+          reject(new Error(`Unexpected /api/players status ${res.statusCode}`));
         }
       }).on('error', (e) => {
-        resolve('Error fetching players data');
+        reject(e);
       });
     });
   });
@@ -87,12 +90,24 @@ describe('QwenRisk9 CI - Server Health', () => {
     }
   }, 10000);
 
-  // Test 6: Check game-state.json exists and is valid
-  test('game-state.json exists and is valid JSON', async () => {
-    const content = fs.readFileSync('./game-state.json', 'utf8');
+  // Test 6: A join creates a valid disposable save.
+  test('joining persists valid JSON to the configured test save', async () => {
+    if (!process.env.GAME_STATE_FILE) throw new Error('GAME_STATE_FILE must point to disposable test state');
+    const status = await new Promise((resolve, reject) => {
+      const request = http.request({ hostname: '127.0.0.1', port: PORT, path: '/api/join', method: 'POST',
+        headers: { 'Content-Type': 'application/json' } }, response => {
+        response.resume();
+        response.on('end', () => resolve(response.statusCode));
+      });
+      request.on('error', reject);
+      request.end(JSON.stringify({ name: 'CI smoke test', country: 'USA' }));
+    });
+    expect(status).toBe(200);
+    const content = fs.readFileSync(process.env.GAME_STATE_FILE, 'utf8');
     const state = JSON.parse(content);
     expect(state).toHaveProperty('id');
     expect(state).toHaveProperty('provinces');
+    expect(state.players.some(player => player.country === 'USA')).toBe(true);
     return `✅ Game state: ${state.provinces?.length || 0} provinces`;
   }, 10000);
 
