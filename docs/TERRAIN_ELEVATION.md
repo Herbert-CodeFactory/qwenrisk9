@@ -1,6 +1,6 @@
 # Terrain elevation research and integration plan
 
-Status: preparation prototype. Terrain rendering and terrain-influenced movement are **not yet active**. The pre-terrain checkpoint is `ab4bdc6`; it includes previously existing work and is not a statement that every feature or test in that checkpoint passes.
+Status: the main-branch map includes optional decorative relief; merging code does not establish that it is deployed or visually approved. Terrain-influenced movement is **not active**. The pre-terrain checkpoint is `ab4bdc6`; it includes previously existing work and is not a statement that every feature or test in that checkpoint passes.
 
 ## Candidate datasets
 
@@ -23,6 +23,17 @@ python scripts/build-terrain.py /path/to/ETOPO_2022_v1_60s_N90W180_surface.tif /
 ```
 
 The builder refuses an existing output directory. It computes the projected bounding box of the existing 242-feature `assets/world-basemap-8857.json`, reprojects the raster with GDAL/Rasterio to EPSG:8857 and makes 2048- and 1024-pixel relief images. Metadata records the source and basemap hashes, projected bounds and dimensions. Two builds in the stated environment produced matching 2048-pixel image and metadata hashes; initial outputs are experimental and build reproducibility across environments has not been established. The visual illumination uses projected-grid derivatives, so it is stylized and must **not** be reused as physical slope for gameplay.
+
+The optional level-1 tile pack is generated from the same 60-arc-second source, with one shared 4096×2048-pixel warp split into 128 tiles. From the project root, choose new, nonexistent output paths and run:
+
+```sh
+python scripts/build-relief-tile.py /new/group --source /path/to/ETOPO_2022_v1_60s_N90W180_surface.tif --level 1 --col 0 --row 0 --span-cols 16 --span-rows 8
+args=()
+for col in {0..15}; do for row in {0..7}; do args+=(--tile "/new/group/1-$col-$row"); done; done
+python scripts/pack-relief-tiles.py /new/pack --world-metadata assets/terrain/metadata.json "${args[@]}"
+```
+
+The packing example uses Bash arrays and brace expansion. It builds a separate directory; do not overwrite installed assets. The committed manifest records each image's source and SHA-256. A repeated global warp using the same GDAL and hillshade routines matched all 128 output tiles component-for-component in the tested environment; shared algorithm errors would not be detected. Point checks for the Alps, Himalaya, Andes, Japan, Fiji, Netherlands and two sides of the antimeridian landed inside the expected country polygons and opaque tiles; these checks do not establish exhaustive coastline, island, seam, visual or geographic accuracy. The 60-second source and this tile level remain too coarse for pass-scale gameplay or the deepest zoom.
 
 In an isolated preview using a copy of the live save, the 242 country paths and two relief images loaded, Brazil remained selected after zoom and resize, and changing intensity from 0 to 100 changed rendered pixels. A single five-frame timing sample reported 1.5–1.9 ms per draw call; this is not a GPU-completion benchmark or a performance guarantee. Independently transformed sample coordinates landed in Switzerland, Nepal, Chile, Japan, Fiji, and Russia on both sides of the antimeridian and mapped to nontransparent relief pixels. These point checks do not prove complete coastline, island, seam, or terrain alignment. User visual approval remains pending.
 
