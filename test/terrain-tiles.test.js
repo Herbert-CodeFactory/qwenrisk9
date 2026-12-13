@@ -95,3 +95,14 @@ test('keeps feathering towards a neighbouring tile that fails to load', () => {
   expect(layer.visible({ x: 0, y: 0, scale: 1 }, 512, 256, 1)).toHaveLength(1);
   expect(calls.filter(call => call.image === images[0]).at(-1).edges.right).toBe(true);
 });
+
+test('finds available tiles after many empty visible grid cells', () => {
+  const images = [], metadata = { bounds: [0, 0, 8192, 4096] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [2],
+    tiles: { '2/15/8': '/assets/terrain/tiles/last.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 4096, scale: 1 },
+    () => { const image = {}; images.push(image); return image; }, () => true, () => {});
+  layer.visible({ x: 0, y: 0, scale: 1 }, 4096, 2304, 1);
+  expect(images).toHaveLength(1);
+  expect(images[0].src).toBe('/assets/terrain/tiles/last.png');
+});

@@ -34,6 +34,16 @@
         [makeImage, prepareImage, redraw].some(fn => typeof fn !== 'function')) throw new Error('Invalid terrain tile manifest');
     const levels = [...new Set(manifest.levels)].sort((a, b) => a - b), cache = new Map();
     const [west, south, east, north] = bounds, maxCache = 128;
+    const tileRows = new Map(levels.map(level => [level, new Map()]));
+    for (const key of Object.keys(manifest.tiles)) {
+      const match = /^(0|[1-9]\d*)\/(0|[1-9]\d*)\/(0|[1-9]\d*)$/.exec(key);
+      if (!match) continue;
+      const [level, x, y] = match.slice(1).map(Number), rows = tileRows.get(level);
+      if (!rows || x >= 8 * 2 ** level || y >= 4 * 2 ** level) continue;
+      if (!rows.has(y)) rows.set(y, []);
+      rows.get(y).push(x);
+    }
+    for (const rows of tileRows.values()) for (const cols of rows.values()) cols.sort((a, b) => a - b);
 
     function refresh(entry, level, x, y) {
       const ready = (col, row) => cache.get(`${level}/${col}/${row}`)?.status === 'ready';
@@ -65,12 +75,13 @@
       const y0 = Math.max(0, Math.floor((north - top) / dy)), y1 = Math.min(rows - 1, Math.ceil((north - bottom) / dy) - 1);
       const result = [];
       let considered = 0;
-      for (let y = y0; y <= y1 && considered < maxCache; y++) for (let x = x0; x <= x1 && considered < maxCache; x++) {
-        considered++;
+      for (let y = y0; y <= y1 && considered < maxCache; y++) for (const x of tileRows.get(level).get(y) || []) {
+        if (x < x0) continue;
+        if (x > x1 || considered >= maxCache) break;
         const key = `${level}/${x}/${y}`;
-        if (!Object.prototype.hasOwnProperty.call(manifest.tiles, key)) continue;
         const url = manifest.tiles[key];
         if (typeof url !== 'string' || !/^\/assets\/terrain\/tiles\/(?:[\w-]+\/)*[\w-]+\.png$/.test(url)) continue;
+        considered++;
         let entry = cache.get(key);
         if (!entry) {
           const image = makeImage();
