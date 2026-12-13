@@ -1,0 +1,15 @@
+{
+  "source": "ETOPO_2022_v1_60s_N90W180_surface.tif",
+  "sourceSha256": "9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e",
+  "basemapSha256": "a0d3a93d48f8d11ad65f1b661c3dfbae884f7b8bcecd275807e424a2488867e5",
+  "crs": "EPSG:8857",
+  "bounds": [
+    -16920565.032316394,
+    -8392927.59625393,
+    17079317.900378883,
+    8315130.339332802
+  ],
+  "width": 2048,
+  "height": 1006,
+  "note": "Decorative projected hillshade, not elevation data for gameplay."
+}
