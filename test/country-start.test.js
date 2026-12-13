@@ -63,8 +63,15 @@ test('only available playable countries may be selected', async () => {
   expect((await request('POST', '/api/join', { name: 'Test', country: 'MCO' })).status).toBe(400);
   expect((await request('POST', '/api/join', { name: 'Test', country: 'DOES_NOT_EXIST' })).status).toBe(400);
   expect((await request('POST', '/api/start-game', {})).status).toBe(410);
-  const joined = await request('POST', '/api/join', { name: 'Test', country: 'USA' });
+  const savedBefore = fs.readFileSync(path.join(dir, 'state.json'), 'utf8');
+  for (const [gameId, status] of [['old-game', 409], ['', 400], [null, 400], [{}, 400]]) {
+    expect((await request('POST', '/api/join', { name: 'Test', country: 'USA', gameId })).status).toBe(status);
+    expect((await request('GET', '/api/game')).data).toEqual(initial.data);
+    expect(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).toBe(savedBefore);
+  }
+  const joined = await request('POST', '/api/join', { name: 'Test', country: 'USA', gameId: initial.data.id });
   expect(joined.status).toBe(200);
+  expect(joined.data.gameId).toBe(initial.data.id);
   expect(joined.data.sessionId).toBeTruthy();
   const state = await request('GET', '/api/game');
   expect(state.data.provinces.USA.ownerId.split('|')[0]).toBe(joined.data.player.ownerId);
