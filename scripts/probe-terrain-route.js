@@ -21,8 +21,20 @@ function loadWindow(dir) {
   if (data.length !== size * 4 || land.length !== size) throw new Error('Incomplete terrain window');
   const values = new Float32Array(size);
   for (let i = 0; i < size; i++) values[i] = data.readFloatLE(i * 4);
+  let canCross;
+  if (metadata.edgeEncoding !== undefined) {
+    if (metadata.edgeEncoding !== 'uint8-east-south') throw new Error('Invalid terrain edge encoding');
+    const east = fs.readFileSync(path.join(dir, 'east.u8'));
+    const south = fs.readFileSync(path.join(dir, 'south.u8'));
+    if (east.length !== size || south.length !== size || east.some(value => value > 1) || south.some(value => value > 1)) throw new Error('Invalid terrain edges');
+    canCross = (a, b) => {
+      if (Math.floor(a / metadata.width) === Math.floor(b / metadata.width) && Math.abs(a - b) === 1) return east[Math.min(a, b)] === 1;
+      if (Math.abs(a - b) === metadata.width) return south[Math.min(a, b)] === 1;
+      return false;
+    };
+  }
   const [west, south, east, north] = metadata.bounds;
-  return { width: metadata.width, height: metadata.height, west, south, east, north, values, land, nodata: metadata.nodata };
+  return { width: metadata.width, height: metadata.height, west, south, east, north, values, land, nodata: metadata.nodata, canCross };
 }
 
 function indexAt(grid, longitude, latitude) {
