@@ -191,7 +191,7 @@
       <p id="joinError" role="status" aria-live="polite"></p>
       <button id="joinBtn" type="button" disabled>Enter game</button>
       <button id="spectateBtn" type="button" disabled>View map without joining</button>
-      <details>
+      <details id="recoveryDetails">
         <summary>Restore an existing session</summary>
         <p>Enter the session provided securely by an administrator. Use a secure connection.</p>
         <label for="recoverySession">Recovery session</label>
@@ -214,6 +214,7 @@
         <div class="command-identity"><strong id="commandCountry">World map</strong><small id="commandTechGroup">Observer view</small></div>
         <div class="command-nav">
           <button type="button" id="chooseCountryBtn">Choose country</button>
+          <button type="button" id="openRecoveryBtn">Restore session</button>
           <button type="button" id="buildQueueBtn">Build queue</button>
           <button type="button" id="economyBtn">Economy</button>
           <button type="button" id="overviewBtn">Overview</button>
@@ -1036,6 +1037,12 @@
       refreshCountryChoices();
       document.getElementById('spectateBtn').textContent = commandCountryId ? 'Back to map' : 'View map without joining';
       document.getElementById('startScreen').hidden = false;
+    });
+    document.getElementById('openRecoveryBtn').addEventListener('click', () => {
+      refreshCountryChoices();
+      document.getElementById('spectateBtn').textContent = commandCountryId ? 'Back to map' : 'View map without joining';
+      document.getElementById('startScreen').hidden = false;
+      document.getElementById('recoveryDetails').open = true;
     });
     function showFeature(title, text) {
       document.getElementById('featureTitle').textContent = title;

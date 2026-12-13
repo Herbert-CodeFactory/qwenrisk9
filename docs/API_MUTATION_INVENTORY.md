@@ -14,6 +14,7 @@ This inventory describes the committed `server.js` and root `index.html` at base
 | Route | Input and access | Mutation, persistence and notable responses |
 | --- | --- | --- |
 | `POST /api/join` | `name`, `country`; no prior session. | Validates strings, saved player-list shape and country availability before registering a session. Adds a player, claims a country and sets its troops, then saves; returns the new token to the joining caller. Invalid input is 400, occupied country 409, malformed saved player list 500. Failure after registration is not transactional. Root UI calls it but only persists a country display preference. |
+| `POST /api/session/restore` | Bearer session credential. | Validates the session and returns its game, owner and country identity for recovery; it does not issue a new credential. |
 | `POST /api/start-game` | No useful input; no session check. | Always 410; no game mutation. Root UI does not call it. |
 | `POST /api/actions/recruit` | `provinceId`; optional session, and ownership check when authenticated. | Resolves exact key or legacy aliases, rejects ambiguous matches and invalid troop counts, increments troops and saves. Invalid target/count is 400, invalid credential 401, foreign owner 403. Root UI calls this route anonymously and reloads without checking the response. |
 | `POST /api/actions/resource` — first registration | `provinceId`; optional session with ownership check when authenticated; combat phase required. | Intended to calculate terrain resources and update research, but the success path references undefined `RESOURCES` and `RESEARCH` and does not establish working collection. It responds or throws without calling `next`, so Express does not reach the later registration. Invalid input/phase is 400, invalid session 401, foreign owner 403; unexpected failures return 500. No call from the inspected root UI. |
@@ -28,9 +29,9 @@ This inventory describes the committed `server.js` and root `index.html` at base
 
 `GET /api/actions/attack?province=...` is read-only discovery, with optional session and ownership validation, phase filtering and server-owned target rules. It does not predict every execution failure. `GET /api/game`, `/api/map` and `/api/players` expose broad public state; player session fields receive only limited filtering, not fog-of-war protection.
 
-## Uncommitted workspace experiment
+## Recruitment integration note
 
-At inspection, separate uncommitted files added `POST /api/units/recruit`, `POST /api/units/move` and `POST /api/units/attack`, with Bearer authentication and world-operation calls. They are **not in baseline `b2f9e6b`**, and their economy, timing, mutation, persistence and recovery behavior has not been independently reviewed here. Re-inventory and test them before committing or relying on them; do not assume these entries describe later changes.
+The recruitment integration adds `POST /api/units/recruit`, `POST /api/units/move` and `POST /api/units/attack`, with Bearer authentication and world-operation calls. These routes were not in baseline `b2f9e6b`; the older descriptions above are historical and must not be used as a current security or persistence assessment.
 
 ## Coverage limit
 
