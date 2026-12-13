@@ -34,7 +34,9 @@ The 2048-pixel world image is magnified at deep zoom, so it cannot show province
 python scripts/build-relief-tile.py /new/alps-tile --source /path/to/ETOPO_2022_v1_15s_N60E000_surface.tif --level 5 --col 132 --row 20
 ```
 
-The specific NOAA source covers 0–15°E and 45–60°N and has SHA-256 `d69dbf93dcf2f11fb008a57223da41092921ea2f81ef6eeb1807d50609586557`. This is a local preparation prototype, not a global tile set or an integrated map layer. The renderer does not yet load these tiles; missing tiles must fall back to the existing global relief without loss of coverage. A 15-arc-second input still cannot provide genuine sub-pixel detail at the deepest zoom. Global generation, source-boundary seams, browser interactions, performance and user visual acceptance require verification before deployment.
+The specific NOAA source covers 0–15°E and 45–60°N and has SHA-256 `d69dbf93dcf2f11fb008a57223da41092921ea2f81ef6eeb1807d50609586557`. This is a local preparation prototype, not a global tile set. Missing tiles must fall back to the existing global relief without loss of coverage. A 15-arc-second input still cannot provide genuine sub-pixel detail at the deepest zoom. Global generation, source-boundary seams, browser interactions, performance and user visual acceptance require verification before deployment.
+
+An isolated client prototype now loads optional tiles through `/assets/terrain/tiles/manifest.json`, whose `version`, `crs`, and `bounds` must match the global relief metadata. Its `levels` array contains pyramid levels and `tiles` maps `level/column/row` to local PNG paths. Only visible tiles at an appropriate zoom are requested; incomplete images and missing assets leave global relief in place. Tile edges are blended into the global image to reduce abrupt transitions. A single tile was tested with an isolated copied save; this does not establish global coverage, consistent multi-tile seams, high-zoom quality in other regions, or user approval. This client prototype is not deployed.
 
 ## Route-model constraint
 
