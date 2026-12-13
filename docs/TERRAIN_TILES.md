@@ -35,3 +35,15 @@ python scripts/check-relief-seam.py --source /path/to/ETOPO_2022_v1_60s_N90W180_
 In one offline survey using NOAA's 60-arc-second surface raster (SHA-256 `9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e`), all 128 level-1 tile images were opaque and the packer accepted them. That alone does not establish correct geographic or visual coverage. At the `1/13/6`–`1/14/6` join, 342 of 1,024 strip pixels differed from the continuous reference, with a maximum channel difference of 58; `1/7/3`–`1/8/3` matched exactly in its strip. Fixed GDAL `XSCALE`/`YSCALE` experiments eliminated the measured difference in the first case, but those settings also change resampling and their visual and geographic effects have not been established. Do not treat this experiment as a seam fix or publish the survey as a verified global tile set.
 
 This check does not validate the reference itself, vertical joins, adjacent source mosaics, the antimeridian, coastlines, or visual quality; the earlier source-mosaic comparisons address a different boundary. Investigate destination-dependent resampling and test quality before choosing a correction.
+
+## Shared-warp tile groups
+
+The tile builder can generate an adjacent rectangular group from one projected elevation warp and one hillshade, then split it into ordinary tile directories. For example, the following places `1-13-6` and `1-14-6` under a new output directory; each child can be passed to the existing packer:
+
+```sh
+python scripts/build-relief-tile.py /new/output/directory --source /path/to/ETOPO_2022_v1_60s_N90W180_surface.tif --level 1 --col 13 --row 6 --span-cols 2 --span-rows 1
+```
+
+Each child's metadata records its warp group and source hashes. The output group is limited to 16 million padded pixels; source-mosaic bounds and memory limits still apply. The original single-tile command and output structure remain unchanged. A group can contain fully or partly transparent tiles where coverage is missing; the existing packer excludes incomplete tiles. If writing fails, an incomplete new output directory may remain and must be inspected before retrying.
+
+For the NOAA `1/13/6`–`1/14/6` case above, a two-tile shared warp matched a continuous two-tile reference with zero differing components. This eliminates the independently warped tile boundary in that example, not seams between separate groups, GDAL's internal warp chunks, unsupported antimeridian mosaics, or all geographic/visual issues. The packer currently records source provenance but does not preserve the optional `warpGroup` field in its manifest; retain the individual tile metadata alongside production experiments.
