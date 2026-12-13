@@ -712,10 +712,11 @@
         if (!response.ok) throw new Error((await response.json()).error || 'Unable to join');
         // This is a display preference only; no session token is stored here.
         try { localStorage.setItem(identityKey, JSON.stringify({ gameId: gameState.id, countryId: country })); } catch (_) { /* Continue without a saved preference. */ }
+        const joinedRequestGameId = gameState?.id;
         const updated = await fetch('/api/game');
         if (!updated.ok) throw new Error('Country selected, but the game state could not be refreshed');
         const joinedState = await updated.json();
-        if (!StateVersion.isStale(gameState, joinedState)) gameState = joinedState;
+        if (!StateVersion.isObsolete(gameState, joinedState, joinedRequestGameId)) gameState = joinedState;
         setCommandCountry(country);
         document.getElementById('startScreen').hidden = true;
         updateUI();
@@ -750,14 +751,16 @@
     setInterval(async () => {
       if (gameState) {
         try {
+          const pollGameId = gameState.id;
           const response = await fetch('/api/game');
+          if (!response.ok) throw new Error('Unable to poll game state');
           const newGameState = await response.json();
           
           // Check if state changed using revision number (more reliable than game ID)
           const currentRevision = gameState?.revision;
           const newRevision = newGameState.revision;
           
-          if ((newGameState.id !== gameState.id || newRevision !== currentRevision) && !StateVersion.isStale(gameState, newGameState)) {
+          if ((newGameState.id !== gameState.id || newRevision !== currentRevision) && !StateVersion.isObsolete(gameState, newGameState, pollGameId)) {
             gameState = newGameState;
             gamePhase = gameState.gameState || 'idle';
             

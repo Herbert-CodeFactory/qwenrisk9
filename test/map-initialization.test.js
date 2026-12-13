@@ -3,6 +3,7 @@ const vm = require('vm');
 const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
 const TechGroups = require('../public/js/tech-groups');
+const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
 
 async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] }, manifest = null) {
@@ -30,6 +31,7 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
   const geometry = { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 0]]] };
   const responses = {
     '/api/game': { provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [] },
+
     '/assets/world-basemap-8857.json': { crs: 'EPSG:8857', features: [{ code: 'USA', geometry }] },
     '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] },
     '/public/data/country-identity.json': { USA: { color: '#123456' } },
@@ -41,8 +43,8 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
     window: { devicePixelRatio: 1, addEventListener() {} },
     localStorage: { getItem() { return null; } },
-    MapViewport, MapGeometry, TechGroups, CountryIdentity, TerrainRelief: { draw: terrainDraw },
-    TerrainTiles: { create: createTileLayer }, fetch, console, setInterval() {},
+    MapViewport, MapGeometry, TechGroups, StateVersion, CountryIdentity, TerrainRelief: { draw: terrainDraw },
+    TerrainTiles: { create: createTileLayer }, fetch, console, setInterval(callback) { listeners.poll = callback; },
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} },
     Image: class { constructor() { images.push(this); } }
   };
@@ -94,6 +96,33 @@ test('loads the one-country-per-territory map at startup', async () => {
   expect(elements.previewMapBtn).toBeUndefined();
   expect(elements.gameContent.style.display).toBe('block');
   expect(elements.countrySelect.options.map(option => option.value)).toContain('USA');
+});
+
+test('polling discards an old game response arriving after a game switch', async () => {
+  const { context, listeners } = await loadMapPage();
+  const oldGame = { id: 'A', revision: 10, provinces: {}, players: [] };
+  const newGame = { id: 'B', revision: 1, provinces: {}, players: [] };
+  context.testOldGame = oldGame;
+  vm.runInNewContext('gameState = testOldGame', context);
+  let release;
+  context.fetch = jest.fn().mockImplementationOnce(() => new Promise(resolve => { release = resolve; }))
+    .mockResolvedValueOnce({ ok: true, json: async () => newGame });
+  const older = listeners.poll();
+  await listeners.poll();
+  expect(vm.runInNewContext('gameState.id', context)).toBe('B');
+  release({ ok: true, json: async () => oldGame });
+  await older;
+  expect(vm.runInNewContext('gameState.id', context)).toBe('B');
+});
+
+test('polling does not replace game state with an HTTP error', async () => {
+  const { context, listeners } = await loadMapPage();
+  context.testGame = { id: 'A', revision: 10, provinces: {}, players: [] };
+  vm.runInNewContext('gameState = testGame', context);
+  context.fetch = jest.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'Temporary failure' }) });
+  await listeners.poll();
+  expect(vm.runInNewContext('gameState.id', context)).toBe('A');
+  expect(vm.runInNewContext('gameState.revision', context)).toBe(10);
 });
 
 test('expanded map keeps game controls available and closes with Escape', async () => {
