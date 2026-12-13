@@ -2,6 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
+const MapDepth = require('../public/js/map-depth');
 const TechGroups = require('../public/js/tech-groups');
 const InfantryModel = require('../public/js/infantry-model');
 const UnitMarkers = require('../public/js/unit-markers');
@@ -49,7 +50,7 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
     window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {} },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, SessionRecovery, TerrainRelief: { draw: terrainDraw },
+    MapViewport, MapGeometry, MapDepth, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, SessionRecovery, TerrainRelief: { draw: terrainDraw },
     TerrainTiles: { create: createTileLayer }, fetch, console, setInterval(callback) { listeners.poll = callback; },
     requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} },
@@ -86,7 +87,7 @@ test('relief loads from matching map bounds and remains adjustable without chang
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
   drawTrace.length = 0;
   vm.runInNewContext('drawMap()', context);
-  expect(drawTrace).toEqual(['fill', 'relief', 'stroke']);
+  expect(drawTrace).toEqual(['fill', 'fill', 'relief', 'stroke']);
 });
 
 test('a mismatched relief asset leaves the existing map available', async () => {

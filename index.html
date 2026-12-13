@@ -271,6 +271,7 @@
   
   <script src="/public/js/map-viewport.js"></script>
   <script src="/public/js/map-geometry.js"></script>
+  <script src="/public/js/map-depth.js"></script>
   <script src="/public/js/terrain-relief.js"></script>
   <script src="/public/js/terrain-tiles.js"></script>
   <script src="/public/js/tech-groups.js"></script>
@@ -630,6 +631,7 @@
       ctx.translate(viewport.x, viewport.y);
       ctx.scale(viewport.scale, viewport.scale);
 
+      MapDepth.drawLandShadow(ctx, previewPaths, viewport.scale);
       const owners = CountryIdentity.ownerCountries(gameState.players);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         ctx.fillStyle = CountryIdentity.colorFor(countryIdentities, id, province.ownerId, owners);
