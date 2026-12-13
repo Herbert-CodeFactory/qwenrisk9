@@ -18,7 +18,7 @@ function routeGrid(terrain, start, destination, policy, maxVisited) {
   const position = index => [west + ((index % width) + 0.5) * (east - west) / width,
     north - (Math.floor(index / width) + 0.5) * (north - south) / height];
   const canTraverse = index => land[index] === 1 && Number.isFinite(values[index]) && values[index] !== nodata;
-  const result = findPath({ width, height, canTraverse, wrapX: Math.abs(east - west - 360) < 1e-9, maxVisited,
+  const result = findPath({ width, height, canTraverse, canCross: terrain.canCross, wrapX: Math.abs(east - west - 360) < 1e-9, maxVisited,
     edgeCost: (a, b) => {
       const from = position(a), to = position(b);
       const metrics = segmentGrade([...from, values[a]], [...to, values[b]]);
