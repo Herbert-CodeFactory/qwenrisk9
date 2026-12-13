@@ -24,7 +24,9 @@
       } else {
         order = { provinceId, requestId: randomId() };
         if (typeof order.requestId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(order.requestId)) throw new Error('Unable to create recruitment request ID');
-        storage.setItem(key, JSON.stringify(order));
+        const serialized = JSON.stringify(order);
+        storage.setItem(key, serialized);
+        if (storage.getItem(key) !== serialized) throw new Error('Unable to store pending recruitment');
       }
       const response = await fetch('/api/units/recruit', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
