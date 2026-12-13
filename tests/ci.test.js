@@ -81,13 +81,9 @@ describe('QwenRisk9 CI - Server Health', () => {
 
   // Test 5: Server logs check
   test('Server logs contain no critical errors', async () => {
-    try {
-      const data = fs.readFileSync('/tmp/server.log', 'utf8');
-      expect(data).not.toMatch(/uncaught exception|memory allocation failed/);
-      return '✅ No critical errors in logs';
-    } catch (e) {
-      return '✅ No errors in startup';
-    }
+    if (!process.env.TEST_SERVER_LOG) throw new Error('TEST_SERVER_LOG must point to the isolated server log');
+    const data = fs.readFileSync(process.env.TEST_SERVER_LOG, 'utf8');
+    expect(data).not.toMatch(/uncaught exception|memory allocation failed/);
   }, 10000);
 
   // Test 6: A join creates a valid disposable save.
