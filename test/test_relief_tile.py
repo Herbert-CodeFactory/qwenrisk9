@@ -16,6 +16,49 @@ SPEC.loader.exec_module(MODULE)
 
 
 class ReliefTileTests(unittest.TestCase):
+    def test_grouped_tiles_are_crops_of_one_continuous_warp(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            base = root / 'map.json'
+            base.write_text(json.dumps({'crs': 'EPSG:8857', 'features': [{'geometry': {'coordinates': [[[0,0],[4096,0],[4096,2048],[0,2048],[0,0]]]}}]}))
+            source = root / 'elev.tif'
+            y, x = np.indices((1024, 2048), dtype='float32')
+            values = np.sin(x / 7) * 500 + np.cos(y / 11) * 800
+            with rasterio.open(source, 'w', driver='GTiff', width=2048, height=1024, count=1,
+                               dtype='float32', crs='EPSG:8857', transform=from_bounds(0,0,4096,2048,2048,1024)) as raster:
+                raster.write(values, 1)
+            MODULE.build([source], base, root / 'group', 0, 3, 1, span_cols=2, span_rows=2)
+            tiles = []
+            for row in (1, 2):
+                row_tiles = []
+                for col in (3, 4):
+                    folder = root / 'group' / f'0-{col}-{row}'
+                    meta = json.loads((folder / 'metadata.json').read_text())
+                    self.assertEqual(meta['bounds'], list(MODULE.tile_bounds((0, 0, 4096, 2048), 0, col, row)))
+                    self.assertEqual(meta['warpGroup'], {'level': 0, 'col': 3, 'row': 1, 'cols': 2, 'rows': 2})
+                    row_tiles.append(np.array(Image.open(folder / 'relief.png')))
+                tiles.append(np.concatenate(row_tiles, axis=1))
+            combined = np.concatenate(tiles, axis=0)
+            expected_elev = np.full((514, 514), np.nan, dtype='float32')
+            with rasterio.open(source) as src:
+                MODULE.reproject(source=rasterio.band(src, 1), destination=expected_elev, src_transform=src.transform,
+                                 src_crs=src.crs, src_nodata=src.nodata,
+                                 dst_transform=from_bounds(1534, 510, 2562, 1538, 514, 514),
+                                 dst_crs='EPSG:8857', dst_nodata=np.nan,
+                                 resampling=MODULE.Resampling.bilinear, num_threads=2)
+            expected = MODULE.BUILDER.hillshade(expected_elev, 2, 2)[1:-1, 1:-1]
+            np.testing.assert_array_equal(combined, expected)
+
+    def test_group_rejects_invalid_size_and_map_edge_without_output(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            base = root / 'map.json'
+            base.write_text(json.dumps({'crs': 'EPSG:8857', 'features': [{'geometry': {'coordinates': [[[0,0],[4096,0],[4096,2048],[0,2048],[0,0]]]}}]}))
+            for level, cols, rows, col, row in ((0, 0, 1, 0, 0), (0, 2, 1, 7, 0), (0, 1, 2, 0, 3), (2, 16, 16, 0, 0)):
+                with self.assertRaises(ValueError):
+                    MODULE.build([root / 'unused.tif'], base, root / 'out', level, col, row, span_cols=cols, span_rows=rows)
+                self.assertFalse((root / 'out').exists())
+
     def test_adjacent_tiles_have_consistent_lighting_and_bounds(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
