@@ -26,9 +26,22 @@ test('panning and zoom clamping preserve usable coordinates', () => {
   panBy(view, 30, -20);
   expect(screenToWorld(view, 30, -20)).toEqual({ x: 0, y: 0 });
   zoomAt(view, 0, 0, 1000);
-  expect(view.scale).toBe(8);
+  expect(view.scale).toBe(128);
   zoomAt(view, 0, 0, 0.000001);
   expect(view.scale).toBe(1);
+});
+
+test('deep zoom keeps the pointer anchored beyond the previous eight-times limit', () => {
+  const view = createViewport(800, 450);
+  panBy(view, 30, -20);
+  const anchor = screenToWorld(view, 320, 220);
+  zoomAt(view, 320, 220, 64);
+  expect(view.scale).toBe(64);
+  expect(screenToWorld(view, 320, 220).x).toBeCloseTo(anchor.x);
+  expect(screenToWorld(view, 320, 220).y).toBeCloseTo(anchor.y);
+  panBy(view, 120, -40);
+  expect(screenToWorld(view, 440, 180).x).toBeCloseTo(anchor.x);
+  expect(screenToWorld(view, 440, 180).y).toBeCloseTo(anchor.y);
 });
 
 test('high-DPI backing resolution does not change logical click positions', () => {
