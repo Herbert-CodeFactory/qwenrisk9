@@ -23,7 +23,12 @@
     if (game?.id !== identity.gameId || game.id !== expectedGameId || !isCurrentGame(identity.gameId, game) || !game.provinces || !Object.prototype.hasOwnProperty.call(game.provinces, identity.country) || matches.length !== 1 || matches[0].ownerId !== identity.ownerId || matches[0].country !== identity.country) {
       throw new Error('Game state changed while restoring session');
     }
-    storage.setItem('qwenrisk9.session', token);
+    try {
+      storage.setItem('qwenrisk9.session', token);
+      if (storage.getItem('qwenrisk9.session') !== token) throw new Error('Session was not retained');
+    } catch (_) {
+      throw new Error('Unable to store recovered session');
+    }
     return { identity, game };
   }
   return { restoreSession };
