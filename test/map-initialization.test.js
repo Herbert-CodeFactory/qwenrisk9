@@ -9,6 +9,7 @@ const UnitRouting = require('../public/js/unit-routing');
 const MovementETA = require('../public/js/movement-eta');
 const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
+const SessionRecovery = require('../public/js/session-recovery');
 
 async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] }, manifest = null) {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
@@ -27,6 +28,7 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
     const classes = new Set();
     if (!elements[id]) elements[id] = {
       style: {}, value: '', options: [], replaceChildren() { this.options = []; },
+      parentElement: { classList: { toggle() {} } }, removeAttribute() {},
       classList: { add(name) { classes.add(name); }, remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }, toggle(name, force) { const add = force === undefined ? !classes.has(name) : force; if (add) classes.add(name); else classes.delete(name); return add; } }, addEventListener(event, callback) { listeners[`${id}:${event}`] = callback; }, appendChild(child) { this.options.push(child); },
       getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 450 }), setAttribute() {}, setPointerCapture() {}, clientLeft: 0, clientTop: 0, clientWidth: 800, clientHeight: 450, hidden: true
     };
@@ -34,8 +36,7 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
   }
   const geometry = { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 0]]] };
   const responses = {
-    '/api/game': { provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [] },
-
+    '/api/game': { id: 'game-one', provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [] },
     '/assets/world-basemap-8857.json': { crs: 'EPSG:8857', features: [{ code: 'USA', geometry }] },
     '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] },
     '/public/data/country-identity.json': { USA: { color: '#123456', flag: 'us' } },
@@ -45,14 +46,15 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
   const fetch = jest.fn(async url => ({ ok: url !== '/assets/terrain/tiles/manifest.json' || manifest !== null, json: async () => responses[url] }));
   const context = {
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
-    window: { devicePixelRatio: 1, addEventListener() {} },
+    window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {} },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, TerrainRelief: { draw: terrainDraw },
+    MapViewport, MapGeometry, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, SessionRecovery, TerrainRelief: { draw: terrainDraw },
     TerrainTiles: { create: createTileLayer }, fetch, console, setInterval(callback) { listeners.poll = callback; },
     requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} },
     Image: class { constructor() { images.push(this); } }
+
   };
   vm.runInNewContext(script, context);
   await new Promise(resolve => setImmediate(resolve));
@@ -130,7 +132,7 @@ test('storage preflight preserves existing data and still submits a valid join',
   await listeners['joinBtn:click']();
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch.mock.calls[0][0]).toBe('/api/join');
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ name: 'Commander', country: 'USA' });
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ name: 'Commander', country: 'USA', gameId: 'game-one' });
   expect(Array.from(values.entries())).toEqual([['qwenrisk9.session', 'existing-session'], ['qwenrisk9.session.probe', 'existing-data']]);
   expect(elements.joinError.textContent).toBe('Country is already taken');
 });
@@ -141,15 +143,15 @@ test('a session write failure after joining directs the player to recovery', asy
   const values = new Map();
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => {
-    if (key === 'qwenrisk9.session') throw new Error('storage became unavailable');
+    if (key === 'qwenrisk9.pendingJoin') throw new Error('storage became unavailable');
     values.set(key, value);
   });
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
   fetch.mockClear();
-  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ sessionId: 'disposable-session' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'owner' }, sessionId: 'disposable-session' }) });
   await listeners['joinBtn:click']();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
-  expect(elements.joinError.textContent).toMatch(/country selected.*administrator.*recovery/i);
+  expect(elements.joinError.textContent).toMatch(/country may have been selected.*administrator.*recovery/i);
 });
 
 test('a join with a silently discarded session directs the player to recovery', async () => {
@@ -157,13 +159,13 @@ test('a join with a silently discarded session directs the player to recovery', 
   elements.countrySelect.value = 'USA';
   const values = new Map();
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
-  context.sessionStorage.setItem = jest.fn((key, value) => { if (key !== 'qwenrisk9.session') values.set(key, value); });
+  context.sessionStorage.setItem = jest.fn((key, value) => { if (key !== 'qwenrisk9.pendingJoin') values.set(key, value); });
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
   fetch.mockClear();
-  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ sessionId: 'disposable-session' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'owner' }, sessionId: 'disposable-session' }) });
   await listeners['joinBtn:click']();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
-  expect(elements.joinError.textContent).toMatch(/country selected.*administrator.*recovery/i);
+  expect(elements.joinError.textContent).toMatch(/country may have been selected.*administrator.*recovery/i);
 });
 
 test('a join bound to a different server game does not replace the current session', async () => {
@@ -182,7 +184,7 @@ test('a join bound to a different server game does not replace the current sessi
   expect(values.get('qwenrisk9.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
-  expect(elements.joinError.textContent).toMatch(/game changed.*administrator/i);
+  expect(elements.joinError.textContent).toMatch(/administrator.*recovery/i);
 });
 
 test('a join response from a previous game does not overwrite the current session', async () => {
@@ -200,12 +202,43 @@ test('a join response from a previous game does not overwrite the current sessio
   const pending = listeners['joinBtn:click']();
   expect(typeof release).toBe('function');
   vm.runInNewContext("gameState.id = 'game-two'", context);
-  release({ ok: true, json: async () => ({ sessionId: 'old-game-session' }) });
+  release({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'old-game-session' }) });
   await pending;
   expect(values.get('qwenrisk9.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
-  expect(elements.joinError.textContent).toMatch(/game changed.*administrator/i);
+  expect(SessionRecovery.readPendingJoin(context.sessionStorage).gameId).toBe('game-one');
+  expect(elements.joinError.textContent).toMatch(/pending join.*matching game/i);
+});
+
+test('a committed join survives failed verification without replacing the active session', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext("gameState.id = 'game-one'", context);
+  elements.countrySelect.value = 'USA';
+  const values = new Map([['qwenrisk9.session', 'existing-test-session']]);
+  context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
+  context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
+  context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
+  context.localStorage.setItem = jest.fn();
+  context.window.isSecureContext = true;
+  context.window.fetch = context.fetch;
+  fetch.mockClear();
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'new-test-session' }) });
+  fetch.mockRejectedValueOnce(new Error('offline'));
+  await listeners['joinBtn:click']();
+  expect(values.get('qwenrisk9.session')).toBe('existing-test-session');
+  expect(SessionRecovery.readPendingJoin(context.sessionStorage)).toEqual({ gameId: 'game-one', country: 'USA', ownerId: 'new-owner', token: 'new-test-session' });
+  expect(context.localStorage.setItem).not.toHaveBeenCalled();
+  const game = { id: 'game-one', revision: 3, provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [{ country: 'USA', ownerId: 'new-owner' }], units: [] };
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => game });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', country: 'USA', ownerId: 'new-owner' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => game });
+  await listeners.poll();
+  await new Promise(resolve => setImmediate(resolve));
+  expect(values.get('qwenrisk9.session')).toBe('new-test-session');
+  expect(SessionRecovery.readPendingJoin(context.sessionStorage)).toBeNull();
+  expect(vm.runInNewContext('commandCountryId', context)).toBe('USA');
+  expect(elements.startScreen.hidden).toBe(true);
 });
 
 test('a game switch while refreshing after join does not enter the wrong game', async () => {
@@ -220,7 +253,8 @@ test('a game switch while refreshing after join does not enter the wrong game', 
   context.localStorage.setItem = jest.fn();
   let release;
   fetch.mockClear();
-  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', sessionId: 'old-game-session' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'old-game-session' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', country: 'USA', ownerId: 'new-owner' }) });
   fetch.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
   const pending = listeners['joinBtn:click']();
   await new Promise(resolve => setImmediate(resolve));
@@ -230,7 +264,8 @@ test('a game switch while refreshing after join does not enter the wrong game', 
   await pending;
   expect(elements.startScreen.hidden).toBe(false);
   expect(vm.runInNewContext('commandCountryId', context)).toBeNull();
-  expect(elements.joinError.textContent).toMatch(/game changed.*administrator/i);
+  expect(SessionRecovery.readPendingJoin(context.sessionStorage).gameId).toBe('game-one');
+  expect(elements.joinError.textContent).toMatch(/pending join.*matching game/i);
 });
 
 test('recovery remains reachable from the map without changing the current session', async () => {
