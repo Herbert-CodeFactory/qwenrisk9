@@ -19,6 +19,7 @@ SPEC = importlib.util.spec_from_file_location('terrain_builder', Path(__file__).
 BUILDER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BUILDER)
 TILE_SIZE = 256
+MAX_GROUP_PIXELS = 16000000
 
 
 def tile_bounds(bounds, level, col, row):
@@ -32,19 +33,25 @@ def tile_bounds(bounds, level, col, row):
     return (west + col * dx, north - (row + 1) * dy, west + (col + 1) * dx, north - row * dy)
 
 
-def build(sources, basemap, output_dir, level, col, row):
+def build(sources, basemap, output_dir, level, col, row, span_cols=1, span_rows=1):
     if output_dir.exists() or output_dir.is_symlink():
         raise FileExistsError(f'Output directory already exists: {output_dir}')
     if not sources:
         raise ValueError('At least one elevation source required')
+    if any(isinstance(n, bool) or not isinstance(n, int) or n < 1 for n in (span_cols, span_rows)):
+        raise ValueError('Invalid tile group dimensions')
+    shape = (span_rows * TILE_SIZE + 2, span_cols * TILE_SIZE + 2)
+    if shape[0] * shape[1] > MAX_GROUP_PIXELS:
+        raise ValueError('Destination tile group exceeds the size limit')
     data = json.loads(basemap.read_text())
     if data.get('crs') != 'EPSG:8857':
         raise ValueError('Expected existing EPSG:8857 basemap')
-    bounds = tile_bounds(BUILDER.projected_bounds(data['features']), level, col, row)
-    west, south, east, north = bounds
-    dx, dy = (east - west) / TILE_SIZE, (north - south) / TILE_SIZE
+    map_bounds = BUILDER.projected_bounds(data['features'])
+    first = tile_bounds(map_bounds, level, col, row)
+    last = tile_bounds(map_bounds, level, col + span_cols - 1, row + span_rows - 1)
+    west, south, east, north = first[0], last[1], last[2], first[3]
+    dx, dy = (east - west) / (TILE_SIZE * span_cols), (north - south) / (TILE_SIZE * span_rows)
     padded = (west - dx, south - dy, east + dx, north + dy)
-    shape = (TILE_SIZE + 2, TILE_SIZE + 2)
     elevations = np.full(shape, np.nan, dtype='float32')
     with ExitStack() as stack:
         datasets = [stack.enter_context(rasterio.open(source)) for source in sources]
@@ -93,13 +100,25 @@ def build(sources, basemap, output_dir, level, col, row):
     rgba = BUILDER.hillshade(elevations, dx, dy)[1:-1, 1:-1].copy()
     rgba[:, :, 3] = np.where(inner, 255, 0).astype('uint8')
     output_dir.mkdir(parents=True)
-    Image.fromarray(rgba).save(output_dir / 'relief.png', optimize=True)
-    metadata = {'crs': 'EPSG:8857', 'level': level, 'col': col, 'row': row,
-                'bounds': bounds, 'size': TILE_SIZE, 'basemapSha256': BUILDER.sha256(basemap),
-                'sources': [{'name': source.name, 'sha256': BUILDER.sha256(source)} for source in sources],
-                'note': 'Decorative relief only; transparent where elevation or gradient neighbours are missing.'}
-    (output_dir / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
-    print(json.dumps(metadata))
+    source_info = [{'name': source.name, 'sha256': BUILDER.sha256(source)} for source in sources]
+    basemap_hash = BUILDER.sha256(basemap)
+    grouped = span_cols != 1 or span_rows != 1
+    for tile_y in range(span_rows):
+        for tile_x in range(span_cols):
+            tile_col, tile_row = col + tile_x, row + tile_y
+            directory = output_dir / f'{level}-{tile_col}-{tile_row}' if grouped else output_dir
+            if grouped:
+                directory.mkdir()
+            pixels = rgba[tile_y*TILE_SIZE:(tile_y+1)*TILE_SIZE, tile_x*TILE_SIZE:(tile_x+1)*TILE_SIZE]
+            Image.fromarray(pixels).save(directory / 'relief.png', optimize=True)
+            metadata = {'crs': 'EPSG:8857', 'level': level, 'col': tile_col, 'row': tile_row,
+                        'bounds': tile_bounds(map_bounds, level, tile_col, tile_row), 'size': TILE_SIZE,
+                        'basemapSha256': basemap_hash, 'sources': source_info,
+                        'note': 'Decorative relief only; transparent where elevation or gradient neighbours are missing.'}
+            if grouped:
+                metadata['warpGroup'] = {'level': level, 'col': col, 'row': row, 'cols': span_cols, 'rows': span_rows}
+            (directory / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
+            print(json.dumps(metadata))
 
 
 def main():
@@ -110,8 +129,10 @@ def main():
     parser.add_argument('--level', type=int, required=True)
     parser.add_argument('--col', type=int, required=True)
     parser.add_argument('--row', type=int, required=True)
+    parser.add_argument('--span-cols', type=int, default=1)
+    parser.add_argument('--span-rows', type=int, default=1)
     args = parser.parse_args()
-    build(args.source, args.basemap, args.output_dir, args.level, args.col, args.row)
+    build(args.source, args.basemap, args.output_dir, args.level, args.col, args.row, args.span_cols, args.span_rows)
 
 
 if __name__ == '__main__':
