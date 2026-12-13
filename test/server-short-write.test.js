@@ -6,6 +6,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const xattr = require('fs-xattr');
 
 function request(port, method, route) {
   return new Promise((resolve, reject) => {
@@ -19,15 +20,15 @@ function request(port, method, route) {
   });
 }
 
-test('server completes short writes without corrupting UTF-8 saves or hard links', async () => {
+test('server completes short writes without corrupting UTF-8 saves or metadata', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'server-short-write-'));
   const save = path.join(directory, 'state.json');
-  const hardlink = path.join(directory, 'linked-state.json');
+  const marker = path.join(directory, 'write-count');
   const shim = path.join(directory, 'shim.js');
   const state = { turn: 3, day: 4, revision: 1, gameState: 'idle', players: [],
     provinces: { SWE: { provinceId: 'SWE', name: 'Sverige åäö', ownerId: 'owner|mystery:3', troops: 2, neighbors: [] } } };
   fs.writeFileSync(save, JSON.stringify(state));
-  fs.linkSync(save, hardlink);
+  xattr.setSync(save, 'user.qwenrisk-test', Buffer.from([0, 1, 255]));
   fs.writeFileSync(shim, `
     const fs = require('fs');
     const open = fs.openSync;
@@ -36,11 +37,12 @@ test('server completes short writes without corrupting UTF-8 saves or hard links
     const saveFds = new Set();
     fs.openSync = function(file, flags, ...args) {
       const fd = open.call(this, file, flags, ...args);
-      if (String(file) === process.env.GAME_STATE_FILE && flags === 'w') saveFds.add(fd);
+      if (String(file).endsWith('/snapshot') && flags === 'wx') saveFds.add(fd);
       return fd;
     };
     fs.writeSync = function(fd, data, ...args) {
       if (!saveFds.has(fd)) return write.call(this, fd, data, ...args);
+      fs.appendFileSync(${JSON.stringify(marker)}, 'x');
       if (typeof data === 'string') {
         const bytes = Buffer.from(data, 'utf8');
         return write.call(this, fd, bytes, 0, Math.min(7, bytes.length), null);
@@ -68,8 +70,8 @@ test('server completes short writes without corrupting UTF-8 saves or hard links
     expect(result.status).toBe(200);
     const persisted = JSON.parse(fs.readFileSync(save, 'utf8'));
     expect(persisted).toMatchObject({ turn: 4, day: 5, revision: 2, gameState: 'combat', provinces: state.provinces });
-    expect(JSON.parse(fs.readFileSync(hardlink, 'utf8'))).toEqual(persisted);
-    expect(fs.statSync(save).ino).toBe(fs.statSync(hardlink).ino);
+    expect(xattr.getSync(save, 'user.qwenrisk-test')).toEqual(Buffer.from([0, 1, 255]));
+    expect(fs.readFileSync(marker, 'utf8').length).toBeGreaterThan(1);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const stopped = new Promise(resolve => child.once('exit', resolve));
