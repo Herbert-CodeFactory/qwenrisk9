@@ -5,6 +5,7 @@ const http = require('http');
 const net = require('net');
 const os = require('os');
 const path = require('path');
+const xattr = require('fs-xattr');
 const { spawn } = require('child_process');
 
 function request(port, method, route, payload, token) {
@@ -24,7 +25,8 @@ function request(port, method, route, payload, token) {
 
 test.each([
   ['partial', 'end-turn'], ['partial', 'join'], ['hardlink', 'end-turn'],
-  ['missing-xattr', 'end-turn'], ['directory-sync', 'end-turn'], ['none', 'join']
+  ['missing-xattr', 'end-turn'], ['metadata-fail', 'end-turn'], ['metadata-discard', 'end-turn'],
+  ['directory-sync', 'end-turn'], ['none', 'join']
 ])('save case %s during %s preserves the correct disk and memory boundary', async (mode, action) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'atomic-replacement-api-'));
   const save = path.join(directory, 'state.json');
@@ -34,6 +36,9 @@ test.each([
     provinces: { SWE: { provinceId: 'SWE', name: 'Sverige', ownerId: 'owner', troops: 2, neighbors: [] },
       NOR: { provinceId: 'NOR', name: 'Norway', playable: true, ownerId: null, troops: 0, neighbors: [] } } });
   fs.writeFileSync(save, original);
+  fs.chmodSync(save, 0o640);
+  xattr.setSync(save, 'user.qwenrisk-api-test', Buffer.from([0, 1, 255]));
+  const originalStat = fs.statSync(save);
   const hardlink = path.join(directory, 'linked.json');
   if (mode === 'hardlink') fs.linkSync(save, hardlink);
   fs.writeFileSync(shim, `
@@ -47,6 +52,11 @@ test.each([
     const Module = require('module'), load = Module._load;
     Module._load = function(name, ...args) {
       if (process.env.INJECT_MODE === 'missing-xattr' && name === 'fs-xattr') throw new Error('injected missing xattr');
+      if (name === 'fs-xattr' && ['metadata-fail', 'metadata-discard'].includes(process.env.INJECT_MODE)) {
+        const xattr = load.call(this, name, ...args);
+        xattr.setSync = () => { if (process.env.INJECT_MODE === 'metadata-fail') throw new Error('injected xattr failure'); };
+        return xattr;
+      }
       return load.call(this, name, ...args);
     };
     const open = fs.openSync, write = fs.writeSync, close = fs.closeSync, sync = fs.fsyncSync;
@@ -113,6 +123,10 @@ test.each([
         expect(fs.statSync(save).ino).toBe(fs.statSync(hardlink).ino);
       }
     }
+    expect(xattr.getSync(save, 'user.qwenrisk-api-test')).toEqual(Buffer.from([0, 1, 255]));
+    const actualStat = fs.statSync(save);
+    expect([actualStat.uid, actualStat.gid, actualStat.mode & 0o7777])
+      .toEqual([originalStat.uid, originalStat.gid, originalStat.mode & 0o7777]);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const stopped = new Promise(resolve => child.once('exit', resolve));
