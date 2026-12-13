@@ -28,22 +28,28 @@ async function availablePort() {
   });
 }
 
-test.each([undefined, null, {}, 'invalid'])('join fails without registering a ghost player when saved players is %j', async players => {
+test.each([undefined, null, {}, 'invalid'])('join fails without registering a ghost player when in-memory players is %j', async players => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'join-invalid-players-'));
   const save = path.join(directory, 'state.json');
   const marker = path.join(directory, 'registrations');
+  const mutationMarker = path.join(directory, 'mutation');
   const shim = path.join(directory, 'observe-registration.js');
   const port = await availablePort();
-  const state = { gameState: 'idle', turn: 1, day: 1, revision: 1, players, provinces: {
+  const state = { gameState: 'idle', turn: 1, day: 1, revision: 1, players: [], units: [],
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 }, provinces: {
     JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] }
   } };
   fs.writeFileSync(save, JSON.stringify(state));
-  fs.writeFileSync(shim, `const crypto = require('crypto'); const original = crypto.randomUUID; crypto.randomUUID = (...args) => { require('fs').appendFileSync(${JSON.stringify(marker)}, 'registration\\n'); return original(...args); };\n`);
+  fs.writeFileSync(shim, `const crypto = require('crypto'); const original = crypto.randomUUID; crypto.randomUUID = (...args) => { require('fs').appendFileSync(${JSON.stringify(marker)}, 'registration\\n'); return original(...args); };\n
+    if (process.env.INJECT_INVALID_PLAYERS === '1') {
+      setImmediate(() => { global.gameStateObj.players = ${JSON.stringify(players)}; require('fs').writeFileSync(${JSON.stringify(mutationMarker)}, 'done'); });
+    }
+  `);
   const probe = spawnSync(process.execPath, ['--require', shim, '-e', "require('crypto').randomUUID()"], { encoding: 'utf8' });
   expect(probe.status).toBe(0);
   expect(fs.readFileSync(marker, 'utf8')).toBe('registration\n');
   const child = spawn(process.execPath, ['--require', shim, 'server.js'], { cwd: path.join(__dirname, '..'),
-    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: save, ENABLE_GAME_LOOP: 'false' }, stdio: 'ignore' });
+    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: save, ENABLE_GAME_LOOP: 'false', INJECT_INVALID_PLAYERS: '1' }, stdio: 'ignore' });
   try {
     let ready = false;
     for (let i = 0; i < 80; i++) {
@@ -52,6 +58,7 @@ test.each([undefined, null, {}, 'invalid'])('join fails without registering a gh
       await new Promise(resolve => setTimeout(resolve, 100));
     }
     if (!ready) throw new Error('test server did not start');
+    expect(fs.readFileSync(mutationMarker, 'utf8')).toBe('done');
     const before = (await request(port, 'GET', '/api/players')).data;
     const mapBefore = (await request(port, 'GET', '/api/map')).data;
     const savedBefore = fs.readFileSync(save, 'utf8');
