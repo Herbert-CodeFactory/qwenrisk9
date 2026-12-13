@@ -35,8 +35,32 @@ class TerrainWindowTests(unittest.TestCase):
             np.testing.assert_array_equal(elevations, values)
             np.testing.assert_array_equal(mask[:, :2], np.ones((4, 2), dtype='uint8'))
             np.testing.assert_array_equal(mask[:, 2:], np.zeros((4, 2), dtype='uint8'))
+            east = np.fromfile(out / 'east.u8', dtype='uint8').reshape(4, 4)
+            south = np.fromfile(out / 'south.u8', dtype='uint8').reshape(4, 4)
+            np.testing.assert_array_equal(east[:, 0], np.ones(4, dtype='uint8'))
+            np.testing.assert_array_equal(east[:, 1:], np.zeros((4, 3), dtype='uint8'))
+            np.testing.assert_array_equal(south[:3, :2], np.ones((3, 2), dtype='uint8'))
+            np.testing.assert_array_equal(south[3, :], np.zeros(4, dtype='uint8'))
+            self.assertEqual(metadata['edgeEncoding'], 'uint8-east-south')
             with self.assertRaises(FileExistsError):
                 MODULE.extract(source, land, out, (0, 0, 4, 4))
+
+    def test_extract_rejects_a_water_gap_between_two_land_cell_centres(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'source.tif'
+            with rasterio.open(source, 'w', driver='GTiff', width=2, height=1, count=1, dtype='float32',
+                               crs='EPSG:4326', transform=from_bounds(0, 0, 2, 1, 2, 1)) as raster:
+                raster.write(np.array([[100, 100]], dtype='float32'), 1)
+            land = root / 'land.json'
+            land.write_text(json.dumps({'type': 'FeatureCollection', 'features': [{'type': 'Feature',
+                'properties': {}, 'geometry': {'type': 'MultiPolygon', 'coordinates': [
+                    [[[0,0],[0.8,0],[0.8,1],[0,1],[0,0]]],
+                    [[[1.2,0],[2,0],[2,1],[1.2,1],[1.2,0]]]]}}]}))
+            out = root / 'output'
+            MODULE.extract(source, land, out, (0, 0, 2, 1))
+            np.testing.assert_array_equal(np.fromfile(out / 'land.u8', dtype='uint8'), [1, 1])
+            np.testing.assert_array_equal(np.fromfile(out / 'east.u8', dtype='uint8'), [0, 0])
 
     def test_rejects_reversed_or_outside_bounds(self):
         with self.assertRaisesRegex(ValueError, 'bounds'):

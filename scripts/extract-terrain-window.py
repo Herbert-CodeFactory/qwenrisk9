@@ -8,6 +8,8 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
+import shapely
+from shapely.geometry import shape
 from rasterio.features import rasterize
 from rasterio.windows import Window, bounds as window_bounds, from_bounds, transform as window_transform
 
@@ -26,6 +28,35 @@ def digest(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b''):
             result.update(chunk)
     return result.hexdigest()
+
+
+def land_edges(mask, transform, geometries):
+    """Return east/south cell-centre edges covered by the polygon union.
+
+    This checks land continuity only, not territory permissions or roads.
+    Edge bits at the window boundary stay zero; no dateline wrapping is inferred.
+    """
+    polygons = [shape(geometry) for geometry in geometries]
+    if any(not polygon.is_valid for polygon in polygons):
+        raise ValueError('Invalid land geometry')
+    land = shapely.union_all(polygons)
+    shapely.prepare(land)
+    height, width = mask.shape
+    east = np.zeros_like(mask)
+    south = np.zeros_like(mask)
+    for dx, dy, output in ((1, 0, east), (0, 1, south)):
+        candidates = np.zeros_like(mask, dtype=bool)
+        candidates[:height-dy, :width-dx] = (mask[:height-dy, :width-dx] == 1) & (mask[dy:, dx:] == 1)
+        indices = np.flatnonzero(candidates)
+        for start in range(0, len(indices), 100000):
+            selected = indices[start:start + 100000]
+            rows, cols = np.divmod(selected, width)
+            x = transform.c + (cols + 0.5) * transform.a
+            y = transform.f + (rows + 0.5) * transform.e
+            points = np.stack((np.stack((x, y), axis=1),
+                               np.stack((x + dx * transform.a, y + dy * transform.e), axis=1)), axis=1)
+            output.flat[selected] = shapely.covers(land, shapely.linestrings(points)).astype('uint8')
+    return east, south
 
 
 def extract(source, land, output_dir, bounds):
@@ -55,16 +86,19 @@ def extract(source, land, output_dir, bounds):
         transform = window_transform(window, src.transform)
         mask = rasterize(((geometry, 1) for geometry in geometries), out_shape=values.shape,
                          transform=transform, fill=0, dtype='uint8')
+        east_edges, south_edges = land_edges(mask, transform, geometries)
         nodata = float(src.nodata) if src.nodata is not None and math.isfinite(src.nodata) else None
         actual = tuple(window_bounds(window, src.transform))
         source_crs = str(src.crs)
     output_dir.mkdir(parents=True)
     values.tofile(output_dir / 'elevation.f32')
     mask.tofile(output_dir / 'land.u8')
+    east_edges.tofile(output_dir / 'east.u8')
+    south_edges.tofile(output_dir / 'south.u8')
     metadata = {'source': source.name, 'sourceSha256': digest(source), 'landSha256': digest(land),
                 'crs': source_crs, 'bounds': actual, 'width': values.shape[1], 'height': values.shape[0],
-                'elevationEncoding': 'float32-le', 'landEncoding': 'uint8', 'nodata': nodata,
-                'note': 'Diagnostic native-resolution window. Rasterized polygons are not a validated navigable route graph.'}
+                'elevationEncoding': 'float32-le', 'landEncoding': 'uint8', 'edgeEncoding': 'uint8-east-south', 'nodata': nodata,
+                'note': 'Native-resolution window and land-continuity edges. Territory access, roads and dateline crossings are not validated.'}
     (output_dir / 'metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     print(json.dumps(metadata))
 
