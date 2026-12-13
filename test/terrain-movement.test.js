@@ -108,6 +108,43 @@ test('terrain route uses multiple adjacent territories and keeps geometry across
   expect(saved.units[0].movement.to).toBe('FIN');
 });
 
+test('rerouting in flight starts at the active terrain leg endpoint, not the next country anchor', () => {
+  const { state, player, unit } = fixture();
+  state.provinces.NOR.neighbors.push('FIN');
+  state.provinces.FIN = { ownerId: null, neighbors: ['NOR'], troops: 0 };
+  const terrain = { width: 3, height: 2, west: 0, east: 0.03, north: 0.02, south: 0,
+    values: [0, 0, 0, 0, 0, 0], land: [1, 1, 1, 1, 1, 1], canCross: () => true };
+  const routePlanner = createTerrainPlanner({ terrain, territories: ['SWE', 'NOR', 'FIN', 'SWE', 'NOR', 'FIN'],
+    anchors: { SWE: 0, NOR: 4, FIN: 2 }, project: ([x, y]) => ({ x, y }), unproject: ({ x, y }) => [x, y] });
+  const timing = { dayMs: 48000, speedKmPerGameHour: 2, minDurationMs: 100, routePlanner };
+  expect(orderMovement(state, player.ownerId, unit.id, 'FIN', 1000, timing).unit).toBe(unit);
+  const active = structuredClone(unit.movement.waypoints);
+  const endpoint = active.at(-1);
+  const result = orderMovement(state, player.ownerId, unit.id, 'SWE', 1001, timing);
+  expect(result.unit).toBe(unit);
+  expect(unit.movement.waypoints).toEqual(active);
+  expect(unit.movement.remaining).toEqual(['SWE']);
+  expect(unit.movement.remainingWaypoints[0][0]).toEqual(endpoint);
+  const saved = JSON.parse(JSON.stringify(state));
+  advanceWorld(saved, unit.movement.arrivesAt, 1000000000);
+  expect(saved.units[0].movement.waypoints[0]).toEqual(endpoint);
+});
+
+test('rerouting rejects a persisted endpoint that is not a validated grid centre or map anchor', () => {
+  const { state, player, unit } = fixture();
+  const terrain = { width: 2, height: 1, west: 0, east: 0.02, north: 0.01, south: 0,
+    values: [0, 0], land: [1, 1], canCross: () => true };
+  const project = ([x, y]) => ({ x: x * 100000, y: y * 100000 });
+  const unproject = ({ x, y }) => [x / 100000, y / 100000];
+  const routePlanner = createTerrainPlanner({ terrain, territories: ['SWE', 'NOR'], anchors: { SWE: 0, NOR: 1 }, project, unproject });
+  const timing = { dayMs: 48000, speedKmPerGameHour: 2, minDurationMs: 100, routePlanner };
+  expect(orderMovement(state, player.ownerId, unit.id, 'NOR', 1000, timing).unit).toBe(unit);
+  unit.movement.waypoints.at(-1).x += 10;
+  const before = structuredClone(state);
+  expect(orderMovement(state, player.ownerId, unit.id, 'SWE', 1001, timing)).toHaveProperty('error');
+  expect(state).toEqual(before);
+});
+
 test('terrain movement fails closed on water edges, defended countries and missing crossings', () => {
   const { state, player, unit } = fixture();
   const terrain = { width: 2, height: 1, west: 0, east: 0.02, north: 0.01, south: 0,
