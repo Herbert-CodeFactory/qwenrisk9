@@ -544,19 +544,21 @@
         const response = await fetch('/assets/terrain/tiles/manifest.json');
         if (!response.ok) return;
         const manifest = await response.json();
-        terrainTileLayer = TerrainTiles.create(manifest, metadata, previewFit, () => new Image(), (image, bounds, edges) => {
+        terrainTileLayer = TerrainTiles.create(manifest, metadata, previewFit, () => new Image(), (image, bounds, edges, fallback) => {
           if (image.naturalWidth !== 256 || image.naturalHeight !== 256) return false;
           const sample = document.createElement('canvas'); sample.width = 256; sample.height = 256;
           const sampleContext = sample.getContext('2d', { willReadFrequently: true });
           sampleContext.drawImage(image, 0, 0);
           const detail = sampleContext.getImageData(0, 0, 256, 256);
-          const [west, south, east, north] = metadata.bounds;
-          const sx = (bounds[0] - west) / (east - west) * terrainImage.naturalWidth;
-          const sy = (north - bounds[3]) / (north - south) * terrainImage.naturalHeight;
-          const sw = (bounds[2] - bounds[0]) / (east - west) * terrainImage.naturalWidth;
-          const sh = (bounds[3] - bounds[1]) / (north - south) * terrainImage.naturalHeight;
+          const coarseImage = fallback?.image || terrainImage;
+          const [west, south, east, north] = fallback?.bounds || metadata.bounds;
+          const width = coarseImage.naturalWidth || coarseImage.width, height = coarseImage.naturalHeight || coarseImage.height;
+          const sx = (bounds[0] - west) / (east - west) * width;
+          const sy = (north - bounds[3]) / (north - south) * height;
+          const sw = (bounds[2] - bounds[0]) / (east - west) * width;
+          const sh = (bounds[3] - bounds[1]) / (north - south) * height;
           sampleContext.clearRect(0, 0, 256, 256);
-          sampleContext.drawImage(terrainImage, sx, sy, sw, sh, 0, 0, 256, 256);
+          sampleContext.drawImage(coarseImage, sx, sy, sw, sh, 0, 0, 256, 256);
           const coarse = sampleContext.getImageData(0, 0, 256, 256);
           coarse.data.set(TerrainTiles.feather(coarse.data, detail.data, 256, 256, 24, edges));
           sampleContext.putImageData(coarse, 0, 0);

@@ -106,3 +106,69 @@ test('finds available tiles after many empty visible grid cells', () => {
   expect(images).toHaveLength(1);
   expect(images[0].src).toBe('/assets/terrain/tiles/last.png');
 });
+
+test('uses the parent tile while detailed coverage is loading, then switches to detail', () => {
+  const images = [], prepares = [], metadata = { bounds: [0, 0, 2048, 1024] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [0, 1], tiles: {
+    '0/0/0': '/assets/terrain/tiles/parent.png', '1/0/0': '/assets/terrain/tiles/detail.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 },
+    () => { const image = { width: 256, height: 256 }; images.push(image); return image; },
+    (image, bounds, edges, fallback) => { prepares.push({ image, fallback }); return true; }, () => {});
+  const view = { x: 0, y: 0, scale: 2 };
+  expect(layer.visible(view, 256, 256, 1)).toEqual([]);
+  const parent = images.find(image => image.src.endsWith('/parent.png'));
+  const detail = images.find(image => image.src.endsWith('/detail.png'));
+  expect(parent).toBeDefined(); expect(detail).toBeDefined();
+  parent.onload();
+  expect(layer.visible(view, 256, 256, 1)).toEqual([{ image: parent, bounds: [0, 896, 128, 1024],
+    sourceBounds: [0, 768, 256, 1024], opaque: true }]);
+  detail.onload();
+  expect(layer.visible(view, 256, 256, 1)).toEqual([{ image: detail, bounds: [0, 896, 128, 1024], opaque: true }]);
+  expect(prepares.filter(item => item.image === detail).at(-1).fallback).toEqual({ image: parent, bounds: [0, 768, 256, 1024] });
+});
+
+test('uses an available parent when the detailed tile is absent from the manifest', () => {
+  const images = [], metadata = { bounds: [0, 0, 2048, 1024] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [0, 1], tiles: {
+    '0/0/0': '/assets/terrain/tiles/parent.png', '1/1/0': '/assets/terrain/tiles/other.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 },
+    () => { const image = { width: 256, height: 256 }; images.push(image); return image; }, () => true, () => {});
+  const view = { x: 0, y: 0, scale: 2 };
+  layer.visible(view, 256, 256, 1);
+  expect(images).toHaveLength(1);
+  images[0].onload();
+  expect(layer.visible(view, 256, 256, 1)[0].sourceBounds).toEqual([0, 768, 256, 1024]);
+});
+
+test('rebuilds detail to blend against a parent that loads later', () => {
+  const images = [], prepares = [], metadata = { bounds: [0, 0, 2048, 1024] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [0, 1], tiles: {
+    '0/0/0': '/assets/terrain/tiles/parent.png', '1/0/0': '/assets/terrain/tiles/detail.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 },
+    () => { const image = { width: 256, height: 256 }; images.push(image); return image; },
+    (image, bounds, edges, fallback) => { prepares.push({ image, fallback }); return true; }, () => {});
+  const view = { x: 0, y: 0, scale: 2 };
+  layer.visible(view, 256, 256, 1);
+  const parent = images.find(image => image.src.endsWith('/parent.png'));
+  const detail = images.find(image => image.src.endsWith('/detail.png'));
+  detail.onload();
+  expect(prepares.filter(item => item.image === detail).at(-1).fallback).toBeNull();
+  parent.onload();
+  layer.visible(view, 256, 256, 1);
+  expect(prepares.filter(item => item.image === detail).at(-1).fallback).toEqual({ image: parent, bounds: [0, 768, 256, 1024] });
+});
+
+test('keeps the parent visible after the detailed tile fails', () => {
+  const images = [], metadata = { bounds: [0, 0, 2048, 1024] };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, levels: [0, 1], tiles: {
+    '0/0/0': '/assets/terrain/tiles/parent.png', '1/0/0': '/assets/terrain/tiles/detail.png' } };
+  const layer = TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 },
+    () => { const image = { width: 256, height: 256 }; images.push(image); return image; }, () => true, () => {});
+  const view = { x: 0, y: 0, scale: 2 };
+  layer.visible(view, 256, 256, 1);
+  images.find(image => image.src.endsWith('/detail.png')).onerror();
+  const parent = images.find(image => image.src.endsWith('/parent.png'));
+  parent.onload();
+  expect(layer.visible(view, 256, 256, 1)[0]).toEqual({ image: parent, bounds: [0, 896, 128, 1024],
+    sourceBounds: [0, 768, 256, 1024], opaque: true });
+});

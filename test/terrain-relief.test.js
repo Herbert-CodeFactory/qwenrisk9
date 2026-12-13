@@ -46,3 +46,22 @@ test('keeps coarse relief when a detailed tile has missing data', () => {
   expect(ctx.drawImage.mock.calls[0][0]).toBe(coarse);
   expect(ctx.beginPath).not.toHaveBeenCalled();
 });
+
+test('crops a parent tile to its requested child area without stretching the whole parent', () => {
+  const calls = [];
+  const ctx = { save: () => {}, restore: () => {}, clip: () => {}, beginPath: () => {}, rect: () => {},
+    drawImage: (...args) => calls.push(args) };
+  const parent = { width: 256, height: 256 };
+  TerrainRelief.draw(ctx, {}, {}, { bounds: [0, 0, 2048, 1024] }, { x: 0, y: 1024, scale: 1 }, 1,
+    [{ image: parent, bounds: [0, 896, 128, 1024], sourceBounds: [0, 768, 256, 1024], opaque: true }]);
+  expect(calls).toContainEqual([parent, 0, 0, 128, 128, 0, 0, 128, 128]);
+});
+
+test('does not cut a hole in global relief for an invalid parent crop', () => {
+  const ctx = { save: jest.fn(), restore: jest.fn(), clip: jest.fn(), beginPath: jest.fn(), rect: jest.fn(), drawImage: jest.fn() };
+  const parent = { width: 256, height: 256 };
+  TerrainRelief.draw(ctx, {}, {}, { bounds: [0, 0, 2048, 1024] }, { x: 0, y: 1024, scale: 1 }, 1,
+    [{ image: parent, bounds: [0, 896, 128, 1024], sourceBounds: [1, 768, 256, 1024], opaque: true }]);
+  expect(ctx.drawImage).toHaveBeenCalledTimes(1);
+  expect(ctx.beginPath).not.toHaveBeenCalled();
+});
