@@ -983,11 +983,12 @@
         const response = await fetch('/api/join', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: 'Commander', country })
+          body: JSON.stringify({ name: 'Commander', country, ...(typeof joinedRequestGameId === 'string' && joinedRequestGameId ? { gameId: joinedRequestGameId } : {}) })
         });
         if (!response.ok) throw new Error((await response.json()).error || 'Unable to join');
         const joined = await response.json();
-        if (gameState?.id !== joinedRequestGameId) {
+        if (gameState?.id !== joinedRequestGameId ||
+            (typeof joinedRequestGameId === 'string' && joinedRequestGameId && joined.gameId !== joinedRequestGameId)) {
           throw new Error('The game changed while joining. Contact an administrator if the country was claimed.');
         }
         try {
@@ -999,6 +1000,9 @@
         const updated = await fetch('/api/game');
         if (!updated.ok) throw new Error('Country selected, but the game state could not be refreshed');
         const joinedState = await updated.json();
+        if (gameState?.id !== joinedRequestGameId || joinedState?.id !== joinedRequestGameId) {
+          throw new Error('The game changed while joining. Contact an administrator if the country was claimed.');
+        }
         if (!StateVersion.isObsolete(gameState, joinedState, joinedRequestGameId)) gameState = joinedState;
         setCommandCountry(country);
         selectedUnitId = null;

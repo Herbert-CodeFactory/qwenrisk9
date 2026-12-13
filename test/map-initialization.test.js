@@ -119,6 +119,25 @@ test('a join with a silently discarded session directs the player to recovery', 
   expect(elements.joinError.textContent).toMatch(/country selected.*administrator.*recovery/i);
 });
 
+test('a join bound to a different server game does not replace the current session', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext("gameState.id = 'game-one'", context);
+  elements.countrySelect.value = 'USA';
+  const values = new Map([['qwenrisk9.session', 'existing-session']]);
+  context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
+  context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
+  context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
+  context.localStorage.setItem = jest.fn();
+  fetch.mockClear();
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-two', sessionId: 'wrong-game-session' }) });
+  await listeners['joinBtn:click']();
+  expect(JSON.parse(fetch.mock.calls[0][1].body).gameId).toBe('game-one');
+  expect(values.get('qwenrisk9.session')).toBe('existing-session');
+  expect(context.localStorage.setItem).not.toHaveBeenCalled();
+  expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
+  expect(elements.joinError.textContent).toMatch(/game changed.*administrator/i);
+});
+
 test('a join response from a previous game does not overwrite the current session', async () => {
   const { context, elements, listeners, fetch } = await loadMapPage();
   vm.runInNewContext("gameState.id = 'game-one'", context);
@@ -139,6 +158,31 @@ test('a join response from a previous game does not overwrite the current sessio
   expect(values.get('qwenrisk9.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
+  expect(elements.joinError.textContent).toMatch(/game changed.*administrator/i);
+});
+
+test('a game switch while refreshing after join does not enter the wrong game', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext("gameState.id = 'game-one'", context);
+  elements.countrySelect.value = 'USA';
+  context.document.getElementById('startScreen').hidden = false;
+  const values = new Map();
+  context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
+  context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
+  context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
+  context.localStorage.setItem = jest.fn();
+  let release;
+  fetch.mockClear();
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', sessionId: 'old-game-session' }) });
+  fetch.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+  const pending = listeners['joinBtn:click']();
+  await new Promise(resolve => setImmediate(resolve));
+  expect(typeof release).toBe('function');
+  vm.runInNewContext("gameState.id = 'game-two'", context);
+  release({ ok: true, json: async () => ({ id: 'game-one', provinces: {}, players: [] }) });
+  await pending;
+  expect(elements.startScreen.hidden).toBe(false);
+  expect(vm.runInNewContext('commandCountryId', context)).toBeNull();
   expect(elements.joinError.textContent).toMatch(/game changed.*administrator/i);
 });
 
