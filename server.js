@@ -205,6 +205,7 @@ app.use('/api', (req, _res, next) => {
 
 function loadGameState() {
   console.log('QwenRisk9 server starting at http://localhost:3000');
+  let loadedExisting = false;
   
   // Check if state file exists and load it
   try {
@@ -220,6 +221,7 @@ function loadGameState() {
       hasSave = false;
     }
     if (hasSave) {
+      loadedExisting = true;
       const savedState = JSON.parse(fs.readFileSync(gameStatePath, 'utf8'));
       if (!savedState || typeof savedState !== 'object' || !savedState.provinces ||
           typeof savedState.provinces !== 'object' || Array.isArray(savedState.provinces)) {
@@ -264,6 +266,7 @@ function loadGameState() {
   if (gameEngine) {
     app.set('gameEngine', gameEngine);
   }
+  return loadedExisting;
 }
 
 // Import simulation advance domain functions (Task 22)
@@ -1355,7 +1358,8 @@ function advanceWorld() {
 
 function startGame() {
 console.log(`QwenRisk9 server starting at http://localhost:${PORT}`);
-loadGameState();
+const loadedExisting = loadGameState();
+const savedDayLength = gameState.economy?.dayLengthMs;
 setInterval(() => {
   if (gameState.turn > 0 && gameState.gameState === 'combat') {
     saveGameState();
@@ -1365,7 +1369,8 @@ WorldOperations.initializeWorld(gameState, Date.now());
 const dayLengthChanged = WorldOperations.changeDayLength(gameState, Date.now(), ECONOMY_DAY_MS);
 gameState.economy.moveDurationMs = MOVEMENT_TIMING.minDurationMs;
 gameState.economy.infantrySpeedKmPerGameHour = INFANTRY_SPEED_KMH;
-if (dayLengthChanged) saveGameState();
+// Creating missing economy fields in memory is not itself a migration write.
+if (dayLengthChanged && (!loadedExisting || (Number.isFinite(savedDayLength) && savedDayLength > 0))) saveGameState();
 advanceWorld();
 setInterval(advanceWorld, Math.min(1000, ECONOMY_DAY_MS, UNIT_MOVE_MS));
 
