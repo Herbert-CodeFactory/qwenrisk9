@@ -201,6 +201,28 @@ test('recovery remains reachable from the map without changing the current sessi
   expect(fetch).not.toHaveBeenCalled();
 });
 
+test('recovery control stays open when storage silently discards a verified session', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  const game = { id: 'existing-game', provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [{ country: 'USA', ownerId: 'owner' }], units: [] };
+  vm.runInNewContext("gameState.id = 'existing-game'", context);
+  context.window.isSecureContext = true;
+  context.window.fetch = context.fetch;
+  context.SessionRecovery = require('../public/js/session-recovery');
+  context.sessionStorage.getItem = jest.fn(() => 'previous-session');
+  context.sessionStorage.setItem = jest.fn();
+  context.localStorage.setItem = jest.fn();
+  fetch.mockReset();
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'existing-game', country: 'USA', ownerId: 'owner' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => game });
+  context.document.getElementById('recoverySession').value = 'disposable-test-token';
+  context.document.getElementById('startScreen').hidden = false;
+  await listeners['restoreSessionBtn:click']();
+  expect(elements.startScreen.hidden).toBe(false);
+  expect(elements.restoreSessionMessage.textContent).toMatch(/unable to store recovered session/i);
+  expect(context.sessionStorage.getItem('qwenrisk9.session')).toBe('previous-session');
+  expect(context.localStorage.setItem).not.toHaveBeenCalled();
+});
+
 test('the recovery control verifies the session before selecting its country', async () => {
   const { context, elements, listeners } = await loadMapPage();
   expect(typeof listeners['restoreSessionBtn:click']).toBe('function');
