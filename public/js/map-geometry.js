@@ -36,10 +36,28 @@
     return polygons.some(polygon => polygon.length > 0 && inRing(x, y, polygon[0]) &&
       !polygon.slice(1).some(ring => inRing(x, y, ring)));
   }
+  function projectedAnchor(geom) {
+    if (!geom || !Array.isArray(geom.coordinates)) return null;
+    const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+    const bounds = polygons.filter(polygon => polygon[0]?.length).map(polygon => {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const [x, y] of polygon[0]) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+      return { minX, minY, maxX, maxY, area: (maxX - minX) * (maxY - minY), fallback: polygon[0][0] };
+    }).sort((a, b) => b.area - a.area)[0];
+    if (!bounds) return null;
+    let point = bounds.fallback, best = Infinity;
+    for (let ix = 0; ix <= 8; ix++) for (let iy = 0; iy <= 8; iy++) {
+      const x = bounds.minX + (bounds.maxX - bounds.minX) * ix / 8;
+      const y = bounds.minY + (bounds.maxY - bounds.minY) * iy / 8;
+      const score = (ix - 4) ** 2 + (iy - 4) ** 2;
+      if (score < best && geometryContains(geom, x, y)) { point = [x, y]; best = score; }
+    }
+    return point;
+  }
   function matchingProvinceIds(gameProvinces, geometryProvinces) {
     if (!gameProvinces || !geometryProvinces) return false;
     const ids = Object.keys(gameProvinces);
     return ids.length > 0 && ids.every(id => Object.prototype.hasOwnProperty.call(geometryProvinces, id));
   }
-  return { fitProjectedBounds, projectedToScreen, screenToProjected, geometryContains, matchingProvinceIds };
+  return { fitProjectedBounds, projectedToScreen, screenToProjected, geometryContains, matchingProvinceIds, projectedAnchor };
 });

@@ -1,4 +1,4 @@
-const { fitProjectedBounds, projectedToScreen, screenToProjected, geometryContains, matchingProvinceIds } = require('../public/js/map-geometry');
+const { fitProjectedBounds, projectedToScreen, screenToProjected, geometryContains, matchingProvinceIds, projectedAnchor } = require('../public/js/map-geometry');
 
 test('fits projected geometry with equal scaling and reversible y-axis', () => {
   const fit = fitProjectedBounds([-20, -10, 20, 10], 800, 700, 40);
@@ -16,6 +16,12 @@ test('selects islands but excludes holes in Polygon and MultiPolygon geometry', 
   expect(geometryContains(geom, 5, 5)).toBe(false);
   expect(geometryContains(geom, 22, 2)).toBe(true);
   expect(geometryContains(geom, 15, 2)).toBe(false);
+});
+
+test('projected anchor chooses the existing interior marker position', () => {
+  const geom = { type: 'Polygon', coordinates: [[[0,0],[10,0],[10,10],[0,10],[0,0]]] };
+  expect(projectedAnchor(geom)).toEqual([5, 5]);
+  expect(projectedAnchor(null)).toBeNull();
 });
 
 test('only enables geographic preview when all game province IDs are represented', () => {
