@@ -62,28 +62,26 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
   return { context, elements, listeners, fetch, images, terrainDraw, drawTrace, tileVisible, createTileLayer, tiles };
 }
 
-test('visible detail tiles are used on zoom and switched off with relief', async () => {
-  const { context, listeners, images, terrainDraw, tileVisible, createTileLayer, tiles } = await loadMapPage(undefined, { version: 1 });
+test('visible detail tiles are used on zoom with fixed relief', async () => {
+  const { context, images, terrainDraw, tileVisible, createTileLayer, tiles } = await loadMapPage(undefined, { version: 1 });
   expect(createTileLayer).toHaveBeenCalledTimes(1);
   images[1].onload();
   vm.runInNewContext("viewport.scale = 4; selectedProvinceId = 'USA'; drawMap()", context);
   expect(tileVisible).toHaveBeenCalled();
   expect(terrainDraw.mock.calls.at(-1)[6]).toEqual(tiles);
-  listeners['terrainToggle:click']();
-  expect(terrainDraw.mock.calls.at(-1)[6]).toEqual([]);
+  expect(terrainDraw.mock.calls.at(-1)[5]).toBe(0.5);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
 });
 
-test('relief loads from matching map bounds and remains adjustable without changing selection', async () => {
-  const { context, listeners, images, terrainDraw, drawTrace } = await loadMapPage();
+test('relief loads at fixed 50 percent without controls or changing selection', async () => {
+  const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
+  expect(html).not.toMatch(/id="terrainToggle"|id="terrainIntensity"/);
+  const { context, images, terrainDraw, drawTrace } = await loadMapPage();
   expect(images).toHaveLength(2);
   images[1].onload();
   vm.runInNewContext("selectedProvinceId = 'USA'", context);
-  listeners['terrainToggle:click']();
-  expect(terrainDraw.mock.calls.at(-1)[5]).toBe(0);
-  listeners['terrainIntensity:input']({ target: { value: '25' } });
-  listeners['terrainToggle:click']();
-  expect(terrainDraw.mock.calls.at(-1)[5]).toBe(0.25);
+  vm.runInNewContext('drawMap()', context);
+  expect(terrainDraw.mock.calls.at(-1)[5]).toBe(0.5);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
   drawTrace.length = 0;
   vm.runInNewContext('drawMap()', context);
