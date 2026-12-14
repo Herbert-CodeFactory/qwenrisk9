@@ -1,5 +1,7 @@
 # QwenRisk9: development handoff
 
+**Feature-branch lifecycle:** Create a dedicated branch and worktree, implement and test the change, integrate and push it to `main`, and verify the remote integration. Then delete the merged feature branch locally and remotely and remove its worktree. Before deletion, verify both branch tips are integrated, the worktree has no unpreserved changes and is not in active use, and no open work depends on the branch. Preserve and report any branch that fails these checks; never force-delete or discard unmerged work.
+
 This is the working checklist for the next agent. Work in order where dependencies require it; take one small, independently testable change at a time. A checked-in plan is not proof that a feature works. Ask the user when a decision changes gameplay, saved data or security; do not silently invent the answer.
 
 ## Current development policy — supersedes older compatibility requirements
