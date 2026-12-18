@@ -48,3 +48,10 @@ test('does not send if pending state cannot be stored', async () => {
   await expect(client.submit({ gameId: 'g', ownerId: 'o', provinceId: 'SWE', token: 't' })).rejects.toThrow('storage unavailable');
   expect(send).not.toHaveBeenCalled();
 });
+
+test('does not send if pending state is silently discarded', async () => {
+  const send = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ unit: { id: 'u' } }) }));
+  const client = createClient({ storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }, randomId: () => 'id', fetch: send });
+  await expect(client.submit({ gameId: 'g', ownerId: 'o', provinceId: 'SWE', token: 't' })).rejects.toMatchObject({ message: 'Unable to store pending recruitment', requestNotSent: true });
+  expect(send).not.toHaveBeenCalled();
+});

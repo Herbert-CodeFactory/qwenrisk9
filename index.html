@@ -308,6 +308,37 @@
     let arrivalNotice = null;
     const identityKey = 'qwenrisk9.commandView';
     const sessionKey = 'qwenrisk9.session';
+    let pendingJoinRecoveryRunning = false;
+
+    async function recoverPendingJoin() {
+      if (pendingJoinRecoveryRunning || !gameState?.id) return false;
+      pendingJoinRecoveryRunning = true;
+      try {
+        const restored = await SessionRecovery.recoverPendingJoin({
+          expectedGameId: gameState.id, secureContext: window.isSecureContext,
+          isCurrentGame: (id, candidate) => gameState?.id === id && !StateVersion.isStale(gameState, candidate),
+          storage: sessionStorage, fetch: (...args) => fetch(...args)
+        });
+        if (!restored) return false;
+        gameState = restored.game;
+        try { localStorage.setItem(identityKey, JSON.stringify({ gameId: gameState.id, countryId: restored.identity.country })); } catch (_) { /* Display preference is optional. */ }
+        setCommandCountry(restored.identity.country);
+        selectedUnitId = null;
+        selectedUnitIds.clear();
+        targetedUnitId = null;
+        selectedProvinceId = restored.identity.country;
+        document.getElementById('actionMenu').classList.add('active');
+        document.getElementById('startScreen').hidden = true;
+        document.getElementById('joinError').textContent = '';
+        updateUI(); resizeMapCanvas(); drawMap();
+        return true;
+      } catch (_) {
+        document.getElementById('joinError').textContent = 'A pending join could not yet be verified. It will be retried when the matching game is reachable.';
+        return false;
+      } finally {
+        pendingJoinRecoveryRunning = false;
+      }
+    }
 
     function currentPlayer() {
       return (gameState?.players || []).find(player => player.country === commandCountryId);
@@ -436,6 +467,7 @@
         updateUI();
         resizeMapCanvas();
         drawMap();
+        void recoverPendingJoin();
         
       } catch (error) {
         console.error('initGame error:', error);
@@ -966,6 +998,9 @@
       button.disabled = true;
       errorText.textContent = '';
       try {
+        if (SessionRecovery.readPendingJoin(sessionStorage)) throw new Error('A pending join must be recovered before joining another country');
+        if (!window.isSecureContext) throw new Error('Joining requires a secure connection');
+        if (typeof gameState?.id !== 'string' || !gameState.id) throw new Error('This game has no verifiable game ID; contact an administrator before joining');
         // Avoid claiming a country when this tab cannot retain its session.
         try {
           let probe = `${sessionKey}.probe`;
@@ -987,33 +1022,11 @@
         });
         if (!response.ok) throw new Error((await response.json()).error || 'Unable to join');
         const joined = await response.json();
-        if (gameState?.id !== joinedRequestGameId ||
-            (typeof joinedRequestGameId === 'string' && joinedRequestGameId && joined.gameId !== joinedRequestGameId)) {
-          throw new Error('The game changed while joining. Contact an administrator if the country was claimed.');
-        }
         try {
-          if (typeof joined.sessionId !== 'string' || !joined.sessionId) throw new Error('Invalid session');
-          sessionStorage.setItem(sessionKey, joined.sessionId);
-          if (sessionStorage.getItem(sessionKey) !== joined.sessionId) throw new Error('Session write failed');
-        } catch (_) { throw new Error('Country selected, but the session could not be stored. Contact an administrator for recovery.'); }
-        try { localStorage.setItem(identityKey, JSON.stringify({ gameId: gameState.id, countryId: country })); } catch (_) { /* Continue without a saved preference. */ }
-        const updated = await fetch('/api/game');
-        if (!updated.ok) throw new Error('Country selected, but the game state could not be refreshed');
-        const joinedState = await updated.json();
-        if (gameState?.id !== joinedRequestGameId || joinedState?.id !== joinedRequestGameId) {
-          throw new Error('The game changed while joining. Contact an administrator if the country was claimed.');
-        }
-        if (!StateVersion.isObsolete(gameState, joinedState, joinedRequestGameId)) gameState = joinedState;
-        setCommandCountry(country);
-        selectedUnitId = null;
-        selectedUnitIds.clear();
-        targetedUnitId = null;
-        selectedProvinceId = country;
-        document.getElementById('actionMenu').classList.add('active');
-        document.getElementById('startScreen').hidden = true;
-        updateUI();
-        resizeMapCanvas();
-        drawMap();
+          if (joined.gameId !== joinedRequestGameId || joined.player?.country !== country) throw new Error('Invalid joined identity');
+          SessionRecovery.stagePendingJoin(sessionStorage, { gameId: joined.gameId, country, ownerId: joined.player?.ownerId, token: joined.sessionId });
+        } catch (_) { throw new Error('Country may have been selected, but the new session could not be retained. Contact an administrator for recovery.'); }
+        await recoverPendingJoin();
       } catch (error) {
         errorText.textContent = error.message;
       } finally {
@@ -1060,6 +1073,7 @@
       if (route.endsWith('/move')) arrivalNotice = null;
       let accepted = 0;
       let unconfirmed = 0;
+      let notSent = 0;
       const acceptedMoves = [];
       const rerouting = route.endsWith('/move') && bodies.some(body => (gameState.units || []).some(unit => unit.id === body.unitId && unit.status === 'moving'));
       const failures = [];
@@ -1091,7 +1105,11 @@
               accepted++;
               if (route.endsWith('/move') && result.unit) acceptedMoves.push(result.unit);
             }
-          } catch (error) { failures.push(error.message); unconfirmed++; }
+          } catch (error) {
+            failures.push(error.message);
+            if (route === '/api/units/recruit' && error.requestNotSent === true) notSent++;
+            else unconfirmed++;
+          }
         }
         const estimates = acceptedMoves.map(MovementETA.routeTimes).filter(eta => eta && eta.finalAt !== null);
         if (estimates.length) {
@@ -1106,8 +1124,8 @@
         if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
         if (route.endsWith('/move')) targetedUnitId = null;
         const action = route.endsWith('/move') ? 'Move' : route.endsWith('/attack') ? 'Attack' : 'Recruitment';
-        const rejected = failures.length - unconfirmed;
-        message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
+        const rejected = failures.length - unconfirmed - notSent;
+        message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();
       } catch (error) { message.textContent = `${accepted} order(s) accepted. ${error.message}`; }
       finally { orderPending = false; }
@@ -1177,6 +1195,7 @@
             updateUI();
           }
           drawMap();
+          void recoverPendingJoin();
         } catch (error) {
           console.log('Poll failed, will retry next cycle');
         }

@@ -39,7 +39,7 @@ Run targeted regression and broader tests in isolated environments. Tests that p
 
 ## Delivery workflow
 
-Develop → test locally → review diffs → commit and push authorized changes → inspect every relevant GitHub Actions run for the exact pushed commit. Read failed logs; fix and retest. If an introduced regression cannot be safely repaired, selectively revert only the offending change when authorized, then test and inspect CI for the recovery commit. Do not force-push, rewrite shared history, weaken acceptance criteria or discard unrelated work. Pending, skipped, missing or inaccessible CI checks are not a pass.
+Develop in a task-specific branch and separate worktree → test locally → review diffs → integrate with the current target branch → test the integrated result → commit, merge and push → verify the remote and inspect every relevant GitHub Actions run for the exact integrated commit. Follow the [concurrent Git workflow](AGENTS.md). Read failed logs; fix and retest. If an introduced regression cannot be safely repaired, selectively revert only the offending change when authorized, then test and inspect CI for the recovery commit. Do not force-push, rewrite shared history, weaken acceptance criteria or discard unrelated work. Pending, skipped, missing or inaccessible CI checks are not a pass; merging does not authorize deployment.
 
 ## Deployment and storage
 
