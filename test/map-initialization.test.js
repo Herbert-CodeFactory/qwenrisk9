@@ -24,7 +24,7 @@ async function loadMapPage() {
   function element(id) {
     const classes = new Set();
     if (!elements[id]) elements[id] = {
-      style: {}, value: '', options: [], replaceChildren() { this.options = []; },
+      style: { setProperty(key, value) { this[key] = value; } }, value: '', options: [], replaceChildren() { this.options = []; },
       parentElement: { classList: { toggle() {} } }, removeAttribute() {},
       classList: { add(name) { classes.add(name); }, remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }, toggle(name, force) { const add = force === undefined ? !classes.has(name) : force; if (add) classes.add(name); else classes.delete(name); return add; } }, addEventListener(event, callback) { listeners[`${id}:${event}`] = callback; }, appendChild(child) { this.options.push(child); },
       getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 450 }), setAttribute() {}, setPointerCapture() {}, clientLeft: 0, clientTop: 0, clientWidth: 800, clientHeight: 450, hidden: true
@@ -54,7 +54,7 @@ async function loadMapPage() {
 
 test('display controls change color mode independently from names and borders', async () => {
   const { context, elements, listeners } = await loadMapPage();
-  expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('terrain');
+  expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('diplomatic');
   elements.mapColorMode.value = 'country';
   listeners['mapColorMode:change']();
   elements.mapNames.checked = false;
@@ -383,15 +383,14 @@ test('starts and resets with a centered 1.3-times map while allowing full zoom o
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).x', context)).toBeCloseTo(400);
 });
 
-test('expanded map keeps game controls available and closes with Escape', async () => {
-  const { elements, listeners } = await loadMapPage();
-  expect(typeof listeners['expandMapBtn:click']).toBe('function');
-  listeners['expandMapBtn:click']();
-  expect(elements.gameLayout.classList.contains('expanded-map')).toBe(true);
-  expect(elements.expandMapBtn.textContent).toBe('Exit expanded map');
-  listeners['document:keydown']({ key: 'Escape' });
-  expect(elements.gameLayout.classList.contains('expanded-map')).toBe(false);
-  expect(elements.expandMapBtn.textContent).toBe('Expand map');
+test('the map is the default viewport and no expansion control is offered', async () => {
+  const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
+  const css = fs.readFileSync(require('path').join(__dirname, '../public/css/command-ui.css'), 'utf8');
+  const { listeners } = await loadMapPage();
+  expect(html).not.toContain('id="expandMapBtn"');
+  expect(css).toMatch(/\.game-layout\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0/s);
+  expect(listeners['expandMapBtn:click']).toBeUndefined();
+  expect(typeof listeners['document:keydown']).toBe('function');
 });
 
 test('selecting an available country shows its tech group and enables entry', async () => {

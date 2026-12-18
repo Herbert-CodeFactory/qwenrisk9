@@ -1,4 +1,4 @@
-/* Geographic crossings shared by the authoritative server and map client. */
+/* Land-crossing registry and blockade rules shared by server and client. */
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -11,9 +11,12 @@
   const passages = Object.freeze({
     oresund: Object.freeze({ id: 'oresund', name: 'Øresundsbron', countries: Object.freeze(['DNK', 'SWE']),
       seaZoneId: 'oresund', projected: Object.freeze([968619.3057, 6526750.6924]),
-      // Copenhagen and Malmö city centres, projected from WGS84 into EPSG:8857.
-      displayEndpoints: Object.freeze([Object.freeze([946507.3369, 6536575.7942]), Object.freeze([979944.8863, 6529958.9508])]),
-      displayPlaceNames: Object.freeze(['Copenhagen', 'Malmö']) })
+      // Approximate city approaches, adjusted inside the coarse country polygons.
+      displayEndpoints: Object.freeze([Object.freeze([946087.2611, 6537040.8283]), Object.freeze([979944.8863, 6529958.9508])]) }),
+    // Provisional game crossing, not a real-world bridge: Tarifa–Moroccan coast.
+    gibraltar: Object.freeze({ id: 'gibraltar', name: 'Strait of Gibraltar crossing', countries: Object.freeze(['ESP', 'MAR']),
+      seaZoneId: 'gibraltar', projected: Object.freeze([-485134.0705, 4461951.0580]),
+      displayEndpoints: Object.freeze([Object.freeze([-487964.1128, 4471151.6809]), Object.freeze([-481021.4907, 4451594.2690])]) })
   });
   const navalTypes = new Set(['corvette', 'destroyer', 'carrier']);
 

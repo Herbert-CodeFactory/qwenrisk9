@@ -71,3 +71,29 @@ test('authenticated hostile ship blockades the crossing, persists and can releas
   await new Promise(resolve => setTimeout(resolve, 650));
   expect((await request('GET', '/api/game')).data.units.find(unit => unit.id === infantry.id)).toMatchObject({ provinceId: 'DNK', status: 'idle' });
 }, 15000);
+
+test('Gibraltar blockade stops a crossing, survives restart and can be released', async () => {
+  const land = (await request('POST', '/api/join', { name: 'Spain', country: 'ESP' })).data;
+  const navy = (await request('POST', '/api/join', { name: 'Fleet', country: 'BRA' })).data;
+  const infantry = (await request('GET', '/api/game')).data.units.find(unit => unit.ownerId === land.player.ownerId);
+  await stop();
+  const file = path.join(dir, 'state.json');
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  saved.units.push({ id: 'gibraltar-ship', typeId: 'destroyer', ownerId: navy.player.ownerId, hp: 5, status: 'idle', seaZoneId: 'gibraltar' });
+  fs.writeFileSync(file, JSON.stringify(saved));
+  await start();
+  const move = { unitId: infantry.id, destinationId: 'MAR' };
+  const block = { unitId: 'gibraltar-ship', passageId: 'gibraltar', active: true };
+  expect((await request('POST', '/api/units/move', move, land.sessionId)).data.unit.movement.to).toBe('MAR');
+  expect((await request('POST', '/api/units/blockade', block, navy.sessionId)).status).toBe(200);
+  expect((await request('GET', '/api/game')).data.units.find(unit => unit.id === infantry.id)).toMatchObject({ provinceId: 'ESP', status: 'idle' });
+  await stop(); await start();
+  const blocked = (await request('GET', '/api/game')).data;
+  expect(blocked.units.find(unit => unit.id === 'gibraltar-ship').blockadePassageId).toBe('gibraltar');
+  const detour = Routing.findRoute(blocked, land.player.ownerId, infantry.id, 'ESP', 'MAR');
+  expect(detour === null || detour[0] !== 'MAR').toBe(true);
+  expect((await request('POST', '/api/units/blockade', { ...block, active: false }, navy.sessionId)).status).toBe(200);
+  expect((await request('POST', '/api/units/move', move, land.sessionId)).data.unit.movement.to).toBe('MAR');
+  await new Promise(resolve => setTimeout(resolve, 650));
+  expect((await request('GET', '/api/game')).data.units.find(unit => unit.id === infantry.id)).toMatchObject({ provinceId: 'MAR', status: 'idle' });
+}, 15000);

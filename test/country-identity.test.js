@@ -30,3 +30,21 @@ test('captured land uses its owner country color without changing stored territo
   expect(styles.colorFor(identities, 'SWE', 'unknown', owners)).toBe(identities.SWE.color);
   expect(styles.flagPath(identities, 'unknown')).toBe('');
 });
+
+test('every mapped country has a two-color palette, including Sweden and Denmark flag colors', () => {
+  for (const country of getCountryCatalog()) {
+    const palette = styles.paletteFor(identities, country.code);
+    expect(palette.primary).toMatch(/^#[0-9a-f]{6}$/);
+    expect(palette.accent).toMatch(/^#[0-9a-f]{6}$/);
+    expect(palette.primary).not.toBe(palette.accent);
+  }
+  expect(styles.paletteFor(identities, 'SWE')).toEqual({ primary: '#005293', accent: '#fecb00' });
+  expect(styles.paletteFor(identities, 'DNK')).toEqual({ primary: '#c8102e', accent: '#ffffff' });
+});
+
+test('owner country resolves captured land for palettes without changing unclaimed country identity', () => {
+  const owners = styles.ownerCountries([{ ownerId: 'player', country: 'SWE' }]);
+  expect(styles.countryFor(identities, 'NOR', 'player|infantry:2', owners)).toBe('SWE');
+  expect(styles.countryFor(identities, 'NOR', null, owners)).toBe('NOR');
+  expect(styles.countryFor(identities, 'SWE', 'ai_DNK', owners)).toBe('DNK');
+});

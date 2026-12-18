@@ -56,8 +56,7 @@
     
     .map-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; color: #b9c9dc; }
     .map-controls button { width: auto; margin: 0; padding: 8px 14px; }
-    #gameLayout.expanded-map { position: fixed; inset: 0; z-index: 1000; background: #16213e; padding: 8px; overflow: auto; }
-    #gameLayout.expanded-map #gameCanvas { width: min(100%, calc((100vh - 160px) * 16 / 9)); }
+
     @media (max-width: 800px) {
       .game-layout { grid-template-columns: 1fr; }
     }
@@ -231,15 +230,15 @@
             <button type="button" id="resetMapBtn">Reset view</button>
 
 
-            <button type="button" id="expandMapBtn" aria-pressed="false">Expand map</button>
+
             <details class="map-display-menu">
               <summary>Map display</summary>
               <div class="map-display-options">
                 <label for="mapColorMode">Map coloring</label>
-                <select id="mapColorMode"><option value="terrain">Terrain</option><option value="country">Country</option><option value="diplomatic">Diplomatic (basic)</option></select>
+                <select id="mapColorMode"><option value="terrain">Terrain</option><option value="country">Country</option><option value="diplomatic" selected>Diplomatic (basic)</option></select>
                 <label><input id="mapNames" type="checkbox" checked> Place and territory names</label>
                 <label><input id="mapBorders" type="checkbox" checked> Country borders</label>
-                <p>Diplomatic: your territories, other owners, and unclaimed. No alliances yet.</p>
+                <p>Diplomatic colors follow territorial ownership. No alliances yet.</p>
               </div>
             </details>
             <span class="hint">Left: select / drag box · Right: move or attack · Middle or Alt-drag: pan · Scroll: zoom</span>
@@ -284,11 +283,12 @@
   
   <script src="/public/js/map-viewport.js"></script>
   <script src="/public/js/map-geometry.js"></script>
-  <script src="/public/js/map-display.js"></script>
+
   <script src="/public/js/map-depth.js"></script>
   <script src="/public/js/terrain-relief.js"></script>
   <script src="/public/js/tech-groups.js"></script>
   <script src="/public/js/country-identity.js"></script>
+  <script src="/public/js/map-display.js"></script>
   <script src="/public/js/state-version.js"></script>
   <script src="/public/js/recruit-client.js"></script>
   <script src="/public/js/session-recovery.js"></script>
@@ -312,13 +312,14 @@
     let gamePhase = 'loading';
     let selectedProvinceId = null;
     let inspectedProvinceId = null;
-    const mapDisplay = { mode: 'terrain', names: true, borders: true };
+    const mapDisplay = { mode: 'diplomatic', names: true, borders: true };
     let selectedUnitId = null;
     let selectedUnitIds = new Set();
     let targetedUnitId = null;
     let previewGeometry = null;
     let previewFit = null;
     let previewPaths = null;
+    let diplomaticBorders = {};
     let landMask = null, mapBounds = null;
     let terrainImage = null, terrainLowImage = null, terrainMetadata = null;
     const TERRAIN_INTENSITY = 0.5;
@@ -409,6 +410,9 @@
       flag.parentElement.classList.toggle('has-country-flag', !!flagPath);
       if (flagPath) flagImage.src = flagPath;
       else flagImage.removeAttribute('src');
+      const palette = country ? CountryIdentity.paletteFor(countryIdentities, countryId) : { primary: '#263b38', accent: '#d3b878' };
+      document.getElementById('gameContent').style.setProperty('--nation-primary', palette.primary);
+      document.getElementById('gameContent').style.setProperty('--nation-accent', palette.accent);
       document.getElementById('commandUser').textContent = 'Username';
     }
 
@@ -566,6 +570,16 @@
       previewGeometry = countries;
       previewPaths = paths;
       previewFit = fit;
+      diplomaticBorders = {};
+      for (const group of MapDisplay.buildBorderGroups(countries)) {
+        const path = new Path2D();
+        for (const [a, b] of group.segments) {
+          const start = MapGeometry.projectedToScreen(fit, ...a), end = MapGeometry.projectedToScreen(fit, ...b);
+          path.moveTo(start.x, start.y); path.lineTo(end.x, end.y);
+        }
+        if (!diplomaticBorders[group.id]) diplomaticBorders[group.id] = [];
+        diplomaticBorders[group.id].push({ neighbor: group.neighbor, path });
+      }
       mapBounds = [minX, minY, maxX, maxY];
       landMask = new Path2D();
       for (const path of Object.values(paths)) landMask.addPath(path);
@@ -624,44 +638,39 @@
       ctx.scale(viewport.scale, viewport.scale);
 
       MapDepth.drawLandShadow(ctx, previewPaths, viewport.scale);
+      const owners = CountryIdentity.ownerCountries(gameState.players);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         ctx.fillStyle = MapDisplay.baseColor(province.terrain);
         ctx.fill(previewPaths[id], 'evenodd');
-        const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, currentPlayer()?.ownerId);
+        const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
-          ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = tint;
+          ctx.save(); ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? 0.82 : 0.58; ctx.fillStyle = tint;
           ctx.fill(previewPaths[id], 'evenodd'); ctx.restore();
         }
       }
       TerrainRelief.draw(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), landMask, terrainMetadata, previewFit, TERRAIN_INTENSITY);
-      for (const id of Object.keys(gameState.provinces)) {
-        if (!mapDisplay.borders && id !== selectedProvinceId) continue;
-        ctx.strokeStyle = id === selectedProvinceId ? '#ffe485' : '#c9d4c6';
-        ctx.lineWidth = (id === selectedProvinceId ? 2 : 0.6) / viewport.scale;
-        ctx.stroke(previewPaths[id]);
+      for (const [id, province] of Object.entries(gameState.provinces)) {
+        if (mapDisplay.mode === 'diplomatic' && mapDisplay.borders) {
+          const country = CountryIdentity.countryFor(countryIdentities, province.countryId, province.ownerId, owners);
+          ctx.save(); ctx.clip(previewPaths[id], 'evenodd');
+          ctx.strokeStyle = CountryIdentity.paletteFor(countryIdentities, country).accent;
+          ctx.lineWidth = 3 * (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
+          for (const edge of diplomaticBorders[id] || []) {
+            if (MapDisplay.isOuterBorder(gameState.provinces, id, edge.neighbor)) ctx.stroke(edge.path);
+          }
+          ctx.restore();
+        } else if (mapDisplay.mode !== 'diplomatic' && (mapDisplay.borders || id === selectedProvinceId)) {
+          ctx.strokeStyle = id === selectedProvinceId ? '#ffe485' : '#c9d4c6';
+          ctx.lineWidth = (id === selectedProvinceId ? 2 : 0.6) / viewport.scale;
+          ctx.stroke(previewPaths[id]);
+        }
       }
       for (const passage of Object.values(SeaPassages.passages)) {
         if (!SeaPassages.exists(gameState, passage)) continue;
         const size = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
         MapDisplay.drawPassage(ctx, passage, previewFit, 1 / size, SeaPassages.activeBlockaders(gameState, passage).length > 0);
       }
-      if (mapDisplay.names) {
-        drawTerritoryNames();
-        if (viewport.scale >= 16) {
-          const size = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
-          ctx.save(); ctx.font = `${10 * size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-          ctx.fillStyle = '#f1f0df'; ctx.strokeStyle = '#172d3a'; ctx.lineWidth = 3 * size;
-          for (const passage of Object.values(SeaPassages.passages)) {
-            if (!SeaPassages.exists(gameState, passage) || !passage.displayPlaceNames) continue;
-            passage.displayEndpoints.forEach((point, index) => {
-              const pos = MapGeometry.projectedToScreen(previewFit, ...point);
-              ctx.strokeText(passage.displayPlaceNames[index], pos.x, pos.y - 3 * size);
-              ctx.fillText(passage.displayPlaceNames[index], pos.x, pos.y - 3 * size);
-            });
-          }
-          ctx.restore();
-        }
-      }
+      if (mapDisplay.names) drawTerritoryNames();
       const markerScale = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
       const markers = currentUnitMarkers();
       const player = currentPlayer();
@@ -986,17 +995,8 @@
       inspectedProvinceId = null;
       document.getElementById('territoryPanel').hidden = true;
     });
-    const gameLayout = document.getElementById('gameLayout');
-    const expandButton = document.getElementById('expandMapBtn');
-    function setExpandedMap(expanded) {
-      gameLayout.classList.toggle('expanded-map', expanded);
-      expandButton.textContent = expanded ? 'Exit expanded map' : 'Expand map';
-      expandButton.setAttribute('aria-pressed', String(expanded));
-    }
-    expandButton.addEventListener('click', () => setExpandedMap(!gameLayout.classList.contains('expanded-map')));
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && drag?.mode === 'order') { drag = null; if (gameState) drawMap(); }
-      if (event.key === 'Escape' && gameLayout.classList.contains('expanded-map')) setExpandedMap(false);
     });
     document.getElementById('resetMapBtn').addEventListener('click', () => {
       viewport.scale = 1; viewport.x = 0; viewport.y = 0;
@@ -1307,6 +1307,8 @@
     
     function resizeMapCanvas() {
       if (!canvas.clientWidth || !canvas.clientHeight) return;
+      viewport.minScale = Math.min(1, (window.innerWidth || canvas.clientWidth) / canvas.clientWidth,
+        (window.innerHeight || canvas.clientHeight) / canvas.clientHeight);
       const size = MapViewport.backingSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
       if (canvas.width === size.width && canvas.height === size.height) return;
       canvas.width = size.width;

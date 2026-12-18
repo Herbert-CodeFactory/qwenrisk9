@@ -62,6 +62,23 @@ test('friendly or departed ships do not block the route', () => {
   expect(Routing.findRoute(game, 'player', 'infantry', 'DNK', 'SWE')).toEqual(['SWE']);
 });
 
+test('Gibraltar provides a bidirectional blockadable special crossing without changing land borders', () => {
+  const game = state();
+  game.provinces.ESP = { countryId: 'ESP', ownerId: 'player', troops: 0, neighbors: [] };
+  game.provinces.MAR = { countryId: 'MAR', ownerId: 'player', troops: 0, neighbors: [] };
+  game.units[0].provinceId = 'ESP';
+  expect(Routing.findRoute(game, 'player', 'infantry', 'ESP', 'MAR')).toEqual(['MAR']);
+  expect(Routing.findRoute(game, 'player', 'infantry', 'MAR', 'ESP')).toEqual(['ESP']);
+  expect(game.provinces.ESP.neighbors).toEqual([]);
+  expect(World.orderMovement(game, 'player', 'infantry', 'MAR', 1000, 1000).unit.movement.to).toBe('MAR');
+  game.units.push({ id: 'ship', typeId: 'destroyer', ownerId: 'enemy', hp: 5, status: 'idle', seaZoneId: 'gibraltar' });
+  expect(World.setPassageBlockade(game, 'enemy', 'ship', 'gibraltar', true)).toEqual({ ok: true });
+  expect(game.units[0]).toMatchObject({ provinceId: 'ESP', status: 'idle' });
+  expect(Routing.findRoute(game, 'player', 'infantry', 'ESP', 'MAR')).toBeNull();
+  expect(World.setPassageBlockade(game, 'enemy', 'ship', 'gibraltar', false)).toEqual({ ok: true });
+  expect(Routing.findRoute(game, 'player', 'infantry', 'ESP', 'MAR')).toEqual(['MAR']);
+});
+
 test('moving markers and their drawn routes pass through the bridge waypoint', () => {
   const game = state();
   World.orderMovement(game, 'player', 'infantry', 'SWE', 1000, 1000);

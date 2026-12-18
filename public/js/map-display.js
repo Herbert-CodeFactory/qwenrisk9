@@ -1,22 +1,56 @@
 /* Presentation-only map layers; no game or diplomatic rules. */
 (function (root, factory) {
   const geometry = typeof module !== 'undefined' && module.exports ? require('./map-geometry') : root.MapGeometry;
-  const api = factory(geometry);
+  const identities = typeof module !== 'undefined' && module.exports ? require('./country-identity') : root.CountryIdentity;
+  const api = factory(geometry, identities);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.MapDisplay = api;
-})(typeof window !== 'undefined' ? window : null, function (MapGeometry) {
+})(typeof window !== 'undefined' ? window : null, function (MapGeometry, CountryIdentity) {
   'use strict';
 
   const terrain = { plains: '#718974', forest: '#53775e', jungle: '#466d52', desert: '#a8956c',
     mountains: '#877e6d', mountain: '#877e6d', hills: '#828a6d', tundra: '#9da99c', snow: '#b7c1bc', urban: '#8b8b7b' };
-  const DIPLOMATIC = Object.freeze({ own: '#7fae80', other: '#a48677', unclaimed: '#a1aaa0' });
   function baseColor(type) { return terrain[String(type || '').toLowerCase()] || terrain.plains; }
-  function overlayColor(mode, province, catalog, ownerId) {
-    if (mode === 'country') return catalog[province.countryId]?.color || null;
-    if (mode !== 'diplomatic') return null;
-    const owner = typeof province.ownerId === 'string' ? province.ownerId.split('|')[0] : '';
-    const me = typeof ownerId === 'string' ? ownerId.split('|')[0] : '';
-    return !owner ? DIPLOMATIC.unclaimed : me && owner === me ? DIPLOMATIC.own : DIPLOMATIC.other;
+  function overlayColor(mode, province, catalog, owners) {
+    if (mode !== 'diplomatic' && mode !== 'country') return null;
+    const id = mode === 'diplomatic'
+      ? CountryIdentity.countryFor(catalog, province.countryId, province.ownerId, owners)
+      : province.countryId;
+    return CountryIdentity.paletteFor(catalog, id).primary;
+  }
+  // Match undirected projected segments to preserve each country's own side.
+  function buildBorderGroups(features) {
+    const edges = new Map();
+    const pointKey = point => `${Math.round(point[0])},${Math.round(point[1])}`;
+    for (const [id, feature] of Object.entries(features)) {
+      const geom = feature.geometry;
+      const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
+      for (const polygon of polygons) for (const ring of polygon) {
+        for (let i = 1; i < ring.length; i++) {
+          const a = ring[i - 1], b = ring[i];
+          const keys = [pointKey(a), pointKey(b)].sort();
+          if (keys[0] === keys[1]) continue;
+          const key = keys.join('|');
+          if (!edges.has(key)) edges.set(key, []);
+          edges.get(key).push({ id, segment: [a, b] });
+        }
+      }
+    }
+    const groups = new Map();
+    for (const refs of edges.values()) for (const ref of refs) {
+      const other = refs.find(item => item.id !== ref.id);
+      const neighbor = other ? other.id : null;
+      const key = JSON.stringify([ref.id, neighbor]);
+      if (!groups.has(key)) groups.set(key, { id: ref.id, neighbor, segments: [] });
+      groups.get(key).segments.push(ref.segment);
+    }
+    return [...groups.values()];
+  }
+  function isOuterBorder(provinces, id, neighbor) {
+    if (!neighbor || !provinces[neighbor]) return true;
+    const owner = typeof provinces[id]?.ownerId === 'string' ? provinces[id].ownerId.split('|')[0] : '';
+    const other = typeof provinces[neighbor].ownerId === 'string' ? provinces[neighbor].ownerId.split('|')[0] : '';
+    return !owner || !other || owner !== other;
   }
   function drawPassage(ctx, passage, fit, scale, blocked) {
     if (!Array.isArray(passage.displayEndpoints)) return;
@@ -31,5 +65,5 @@
     for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
     ctx.stroke(); ctx.restore();
   }
-  return { DIPLOMATIC, baseColor, overlayColor, drawPassage };
+  return { baseColor, overlayColor, buildBorderGroups, isOuterBorder, drawPassage };
 });
