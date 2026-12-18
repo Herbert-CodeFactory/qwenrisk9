@@ -3,9 +3,10 @@ set -euo pipefail
 
 workdir=$(mktemp -d "${TMPDIR:-/tmp}/qwenrisk-ci.XXXXXX")
 export GAME_STATE_FILE="$workdir/state.json"
+export TEST_SERVER_LOG="$workdir/server.log"
 export TEST_PORT="$(node -e "const n=require('net').createServer();n.listen(0,'127.0.0.1',()=>{console.log(n.address().port);n.close()})")"
 export BASE_URL="http://127.0.0.1:$TEST_PORT"
-PORT="$TEST_PORT" node server.js > "$workdir/server.log" 2>&1 &
+HOST=127.0.0.1 PORT="$TEST_PORT" node server.js > "$TEST_SERVER_LOG" 2>&1 &
 server_pid=$!
 cleanup() { kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; rm -rf "$workdir"; }
 trap cleanup EXIT
