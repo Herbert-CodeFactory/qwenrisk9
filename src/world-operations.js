@@ -1,7 +1,8 @@
 'use strict';
 
 const { createUnitInstance } = require('./unit-instances');
-const { canEnter, findRoute } = require('../public/js/unit-routing');
+const { canEnter, canTraverse, findRoute } = require('../public/js/unit-routing');
+const SeaPassages = require('../public/js/sea-passages');
 const { legDurationMs } = require('./movement-distance');
 const movementAnchors = require('../assets/country-movement-anchors.json').anchors;
 
@@ -46,7 +47,7 @@ function advanceWorld(state, now, dayMs) {
     if (!unit) break;
     const movement = unit.movement;
     payDaysThrough(movement.arrivesAt);
-    if (unit.hp > 0 && canEnter(state, unit.ownerId, movement.to, unit.id)) {
+    if (unit.hp > 0 && canTraverse(state, unit.ownerId, movement.from, movement.to) && canEnter(state, unit.ownerId, movement.to, unit.id)) {
       const target = state.provinces[movement.to];
       const ownerParts = typeof target.ownerId === 'string' ? target.ownerId.split('|') : [];
       if (ownerParts[0] !== unit.ownerId) target.ownerId = [unit.ownerId, ...ownerParts.slice(1)].join('|');
@@ -54,7 +55,7 @@ function advanceWorld(state, now, dayMs) {
       const remaining = Array.isArray(movement.remaining) ? movement.remaining : [];
       const next = remaining[0];
       const nextDuration = Array.isArray(movement.remainingDurationsMs) ? movement.remainingDurationsMs[0] : movement.durationMs;
-      if (next && Number.isFinite(nextDuration) && nextDuration > 0 && state.provinces[unit.provinceId].neighbors?.includes(next) && canEnter(state, unit.ownerId, unit.provinceId, unit.id) && canEnter(state, unit.ownerId, next, unit.id)) {
+      if (next && Number.isFinite(nextDuration) && nextDuration > 0 && canTraverse(state, unit.ownerId, unit.provinceId, next) && canEnter(state, unit.ownerId, unit.provinceId, unit.id) && canEnter(state, unit.ownerId, next, unit.id)) {
         unit.movement = { from: unit.provinceId, to: next, startedAt: movement.arrivesAt, arrivesAt: movement.arrivesAt + nextDuration, remaining: remaining.slice(1), durationMs: nextDuration };
         if (Array.isArray(movement.remainingDurationsMs)) unit.movement.remainingDurationsMs = movement.remainingDurationsMs.slice(1);
         changed = true;
@@ -133,6 +134,29 @@ function orderMovement(state, ownerId, unitId, destinationId, now, timing) {
   return { unit };
 }
 
+function setPassageBlockade(state, ownerId, unitId, passageId, active) {
+  const passage = typeof passageId === 'string' && Object.prototype.hasOwnProperty.call(SeaPassages.passages, passageId)
+    ? SeaPassages.passages[passageId] : null;
+  const unit = state.units.find(item => item.id === unitId);
+  if (typeof active !== 'boolean' || !SeaPassages.exists(state, passage)) return { error: 'Invalid passage or blockade order' };
+  if (!unit || typeof ownerId !== 'string' || !ownerId || unit.ownerId !== ownerId) return { error: 'Unit is not owned by player' };
+  if (!SeaPassages.navalTypes.has(unit.typeId) || !Number.isFinite(unit.hp) || unit.hp <= 0 || unit.status !== 'idle') return { error: 'Naval unit is unavailable' };
+  if (active && unit.seaZoneId !== passage.seaZoneId) return { error: 'Naval unit is not in this sea passage' };
+  if (!active && unit.blockadePassageId !== passage.id) return { error: 'Unit is not blockading this passage' };
+  if (active && unit.blockadePassageId === passage.id) return { ok: true };
+  if (active) {
+    unit.blockadePassageId = passage.id;
+    for (const crossing of state.units) {
+      if (!crossing || crossing.ownerId === ownerId || crossing.status !== 'moving' || !crossing.movement) continue;
+      if (SeaPassages.between(crossing.movement.from, crossing.movement.to) !== passage) continue;
+      crossing.status = 'idle';
+      delete crossing.movement;
+    }
+  } else delete unit.blockadePassageId;
+  bump(state);
+  return { ok: true };
+}
+
 // Provisional direct fire: one attack per infantry unit every five seconds.
 function attackUnit(state, ownerId, unitId, targetId, now) {
   if (typeof unitId !== 'string' || typeof targetId !== 'string' || !Number.isFinite(now)) return { error: 'Invalid unit or target' };
@@ -156,4 +180,4 @@ function attackUnit(state, ownerId, unitId, targetId, now) {
   return { damage, target };
 }
 
-module.exports = { initializeWorld, initializePlayer, advanceWorld, changeDayLength, recruitInfantry, orderMovement, attackUnit };
+module.exports = { initializeWorld, initializePlayer, advanceWorld, changeDayLength, recruitInfantry, orderMovement, setPassageBlockade, attackUnit };

@@ -6,7 +6,7 @@
 })(typeof window !== 'undefined' ? window : null, function () {
   'use strict';
 
-  function layoutMarkers(units, getAnchor, viewport, now, logicalPerCssPixel) {
+  function layoutMarkers(units, getAnchor, viewport, now, logicalPerCssPixel, getWaypoint) {
     const groups = new Map();
     const factor = Number.isFinite(logicalPerCssPixel) && logicalPerCssPixel > 0 ? logicalPerCssPixel : 1;
     for (const unit of units || []) {
@@ -20,8 +20,20 @@
         if (end) {
           const duration = unit.movement.arrivesAt - unit.movement.startedAt;
           const fraction = duration > 0 ? Math.max(0, Math.min(1, (now - unit.movement.startedAt) / duration)) : 1;
-          x += (end.x - x) * fraction;
-          y += (end.y - y) * fraction;
+          const waypoint = getWaypoint && getWaypoint(unit.movement.from, unit.movement.to);
+          if (waypoint) {
+            const first = Math.hypot(waypoint.x - start.x, waypoint.y - start.y);
+            const second = Math.hypot(end.x - waypoint.x, end.y - waypoint.y);
+            const split = first + second > 0 ? first / (first + second) : 0;
+            const from = fraction < split ? start : waypoint;
+            const to = fraction < split ? waypoint : end;
+            const progress = fraction < split ? fraction / split : (fraction - split) / (1 - split || 1);
+            x = from.x + (to.x - from.x) * progress;
+            y = from.y + (to.y - from.y) * progress;
+          } else {
+            x += (end.x - x) * fraction;
+            y += (end.y - y) * fraction;
+          }
         }
       }
       const key = JSON.stringify([unit.provinceId, unit.ownerId, moving ? unit.id : null]);
@@ -65,14 +77,20 @@
     return markers.filter(marker => marker.right >= left && marker.left <= right && marker.bottom >= top && marker.top <= bottom);
   }
 
-  function movementPath(marker, unit, getAnchor, viewport) {
+  function movementPath(marker, unit, getAnchor, viewport, getWaypoint) {
     if (!marker || !unit || unit.status !== 'moving' || !unit.movement) return [];
     const destinations = [unit.movement.to, ...(Array.isArray(unit.movement.remaining) ? unit.movement.remaining : [])];
     const points = [{ x: marker.x, y: marker.y }];
+    let from = unit.movement.from;
     for (const id of destinations) {
       const anchor = getAnchor(id);
       if (!anchor) break;
+      const waypoint = getWaypoint && getWaypoint(from, id);
+      if (waypoint && (from !== unit.movement.from || Math.hypot(marker.x - (viewport.x + anchor.x * viewport.scale), marker.y - (viewport.y + anchor.y * viewport.scale)) > Math.hypot(waypoint.x - anchor.x, waypoint.y - anchor.y) * viewport.scale)) {
+        points.push({ x: viewport.x + waypoint.x * viewport.scale, y: viewport.y + waypoint.y * viewport.scale });
+      }
       points.push({ x: viewport.x + anchor.x * viewport.scale, y: viewport.y + anchor.y * viewport.scale });
+      from = id;
     }
     return points.length > 1 ? points : [];
   }

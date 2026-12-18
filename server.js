@@ -693,6 +693,18 @@ app.post('/api/session/restore', requireWorldPlayer, (req, res) => {
   return res.json({ gameId: gameState.id, country: req.worldPlayer.country, ownerId: req.worldPlayer.ownerId });
 });
 
+app.post('/api/units/blockade', requireWorldPlayer, (req, res) => {
+  const { unitId, passageId, active } = req.body || {};
+  if (typeof unitId !== 'string' || typeof passageId !== 'string' || typeof active !== 'boolean') {
+    return res.status(400).json({ error: 'Invalid blockade order' });
+  }
+  advanceWorld();
+  const result = WorldOperations.setPassageBlockade(gameState, req.worldPlayer.ownerId, unitId, passageId, active);
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  return res.json(result);
+});
+
 app.post('/api/units/recruit', requireWorldPlayer, (req, res) => {
   const { requestId, provinceId } = req.body;
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(requestId))) {

@@ -279,6 +279,7 @@
   <script src="/public/js/session-recovery.js"></script>
   <script src="/public/js/infantry-model.js"></script>
   <script src="/public/js/unit-markers.js"></script>
+  <script src="/public/js/sea-passages.js"></script>
   <script src="/public/js/unit-routing.js"></script>
   <script src="/public/js/movement-eta.js"></script>
   <script>
@@ -579,9 +580,14 @@
       return unitAnchors[id];
     }
 
+    function crossingWaypoint(from, to) {
+      const passage = SeaPassages.between(from, to);
+      return SeaPassages.exists(gameState, passage) ? MapGeometry.projectedToScreen(previewFit, ...passage.projected) : null;
+    }
+
     function currentUnitMarkers() {
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);
-      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now(), factor);
+      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now(), factor, crossingWaypoint);
     }
 
     async function prepareCountryIdentities() {
@@ -612,13 +618,25 @@
         ctx.lineWidth = (id === selectedProvinceId ? 2 : 0.6) / viewport.scale;
         ctx.stroke(previewPaths[id]);
       }
+      for (const passage of Object.values(SeaPassages.passages)) {
+        if (!SeaPassages.exists(gameState, passage)) continue;
+        const point = MapGeometry.projectedToScreen(previewFit, ...passage.projected);
+        const size = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
+        ctx.save();
+        ctx.strokeStyle = SeaPassages.activeBlockaders(gameState, passage).length ? '#ff8178' : '#f8e6ab';
+        ctx.lineWidth = 2 * size;
+        ctx.beginPath(); ctx.moveTo(point.x - 6 * size, point.y + 3 * size); ctx.lineTo(point.x + 6 * size, point.y - 3 * size); ctx.stroke();
+        ctx.fillStyle = ctx.strokeStyle; ctx.font = `${10 * size}px sans-serif`;
+        ctx.fillText(passage.name, point.x + 8 * size, point.y - 4 * size);
+        ctx.restore();
+      }
       const markerScale = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
       const markers = currentUnitMarkers();
       const player = currentPlayer();
       for (const marker of markers) {
         if (!marker.moving || !player || marker.ownerId !== player.ownerId) continue;
         const unit = (gameState.units || []).find(item => item.id === marker.unitIds[0]);
-        const path = UnitMarkers.movementPath(marker, unit, unitAnchor, viewport).map(point => ({
+        const path = UnitMarkers.movementPath(marker, unit, unitAnchor, viewport, crossingWaypoint).map(point => ({
           x: (point.x - viewport.x) / viewport.scale, y: (point.y - viewport.y) / viewport.scale
         }));
         if (path.length < 2) continue;
@@ -769,7 +787,7 @@
       const destinations = document.getElementById('destinationSelect');
       const previousDestination = destinations.value;
       destinations.replaceChildren();
-      (province?.neighbors || []).forEach(id => {
+      (province ? UnitRouting.neighbors(gameState, selectedProvinceId) : []).forEach(id => {
         const target = gameState.provinces[id];
         if (!target) return;
         const option = document.createElement('option');
