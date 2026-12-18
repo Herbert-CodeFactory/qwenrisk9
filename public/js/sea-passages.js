@@ -10,7 +10,10 @@
   // The marker is the bridge midpoint, projected from 55°34′14″N 12°50′58″E to EPSG:8857.
   const passages = Object.freeze({
     oresund: Object.freeze({ id: 'oresund', name: 'Øresundsbron', countries: Object.freeze(['DNK', 'SWE']),
-      seaZoneId: 'oresund', projected: Object.freeze([968619.3057, 6526750.6924]) })
+      seaZoneId: 'oresund', projected: Object.freeze([968619.3057, 6526750.6924]),
+      // Copenhagen and Malmö city centres, projected from WGS84 into EPSG:8857.
+      displayEndpoints: Object.freeze([Object.freeze([946507.3369, 6536575.7942]), Object.freeze([979944.8863, 6529958.9508])]),
+      displayPlaceNames: Object.freeze(['Copenhagen', 'Malmö']) })
   });
   const navalTypes = new Set(['corvette', 'destroyer', 'carrier']);
 

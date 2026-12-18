@@ -9,6 +9,7 @@ const InfantryModel = require('../public/js/infantry-model');
 const UnitMarkers = require('../public/js/unit-markers');
 const UnitRouting = require('../public/js/unit-routing');
 const SeaPassages = require('../public/js/sea-passages');
+const MapDisplay = require('../public/js/map-display');
 const MovementETA = require('../public/js/movement-eta');
 const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
@@ -43,13 +44,48 @@ async function loadMapPage() {
     window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {} },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TerrainRelief, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MovementETA, StateVersion, CountryIdentity, SessionRecovery, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
   await new Promise(resolve => setImmediate(resolve));
   return { context, elements, listeners, fetch };
 }
+
+test('display controls change color mode independently from names and borders', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('terrain');
+  elements.mapColorMode.value = 'country';
+  listeners['mapColorMode:change']();
+  elements.mapNames.checked = false;
+  listeners['mapNames:change']();
+  expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('country');
+  expect(vm.runInNewContext('mapDisplay.names', context)).toBe(false);
+  expect(vm.runInNewContext('mapDisplay.borders', context)).toBe(true);
+  elements.mapBorders.checked = false;
+  listeners['mapBorders:change']();
+  elements.mapColorMode.value = 'diplomatic';
+  listeners['mapColorMode:change']();
+  expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('diplomatic');
+  expect(vm.runInNewContext('mapDisplay.borders', context)).toBe(false);
+});
+
+test('closing territory inspection preserves unit selection and stays closed during refresh', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  vm.runInNewContext("gameState.provinces.USA.terrain = 'plains'; gameState.units = [{ id: 'u', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }]; drawMap()", context);
+  const marker = vm.runInNewContext('currentUnitMarkers()[0]', context);
+  listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
+  expect(elements.territoryPanel.hidden).toBe(false);
+  expect(elements.provinceInfo.textContent).toContain('United States');
+  expect(elements.provinceInfo.textContent).toContain('plains');
+  listeners['closeTerritory:click']();
+  expect(elements.territoryPanel.hidden).toBe(true);
+  expect(vm.runInNewContext('selectedUnitId', context)).toBe('u');
+  vm.runInNewContext('updateUI()', context);
+  expect(elements.territoryPanel.hidden).toBe(true);
+  listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
+  expect(elements.territoryPanel.hidden).toBe(false);
+});
 
 test('terrain relief is fixed at 50 percent without controls or changing selection', async () => {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
