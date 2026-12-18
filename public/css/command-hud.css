@@ -1,0 +1,117 @@
+/* Map-first command HUD, adapted from the supplied visual reference. */
+#gameContent {
+  --hud-bg: #10191e;
+  --hud-edge: #657079;
+  --hud-line: #34434c;
+  --hud-gold: #d3bd85;
+  --bar-height: 54px;
+}
+.command-bar {
+  display: flex; gap: 0; height: var(--bar-height); padding: 0 8px;
+  background: color-mix(in srgb, var(--nation-primary) 12%, #0b141a);
+  border-bottom: 1px solid #6d7268; box-shadow: 0 3px 12px #000b;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.command-menu { position: relative; flex: none; }
+.command-menu summary {
+  display: grid; place-items: center; width: 40px; height: 38px;
+  border: 1px solid #55636a; background: #101a20; color: #d7d9d3;
+  font: 20px/1 'Segoe UI', sans-serif; cursor: pointer; list-style: none;
+}
+.command-menu summary::-webkit-details-marker { display: none; }
+.command-menu summary:focus-visible { outline: 2px solid var(--hud-gold); outline-offset: 2px; }
+.command-nav {
+  position: absolute; top: calc(100% + 7px); left: 0; min-width: 190px;
+  display: flex; flex-direction: column; gap: 0; padding: 5px;
+  background: #111d23; border: 1px solid #68757a; box-shadow: 0 8px 20px #000b;
+}
+.command-nav button { display: block; width: 100%; padding: 10px 12px; text-align: left; font: 12px 'Segoe UI', sans-serif; }
+.command-nation { display: flex; align-items: center; gap: 9px; min-width: 205px; padding: 0 16px 0 12px; border-right: 1px solid var(--hud-line); }
+.command-flag { position: static; flex: none; width: 42px; height: 29px; border: 1px solid #697272; box-shadow: 0 1px 5px #0008; }
+.command-flag img { position: static; width: 100%; height: 100%; object-fit: cover; box-shadow: none; }
+.command-identity, .has-country-flag .command-identity { min-width: 0; padding: 0; border: 0; }
+.command-identity strong { max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #edece0; text-transform: uppercase; font: 700 16px Georgia, serif; letter-spacing: .05em; }
+.command-identity small { max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a7b3b0; font: 9px 'Segoe UI', sans-serif; letter-spacing: .06em; }
+.command-day { display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 38px; border-right: 1px solid var(--hud-line); white-space: nowrap; }
+.command-day > span { color: var(--hud-gold); font: 18px Georgia, serif; }
+.command-day strong { font: 700 13px Georgia, serif; color: #e8e7dc; }
+.command-day small { color: #899a9c; font: 10px 'Segoe UI', sans-serif; }
+.command-resources { display: flex; align-items: stretch; margin-left: auto; min-width: 0; height: 42px; overflow-x: auto; scrollbar-width: thin; }
+.resource-stat { display: flex; align-items: center; gap: 7px; min-width: 117px; padding: 0 12px; border-left: 1px solid var(--hud-line); white-space: nowrap; }
+.resource-stat > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.resource-stat small { color: #aeb8b7; font: 10px 'Segoe UI', sans-serif; }
+.resource-stat strong { color: #edece1; font: 700 13px Georgia, serif; }
+.resource-stat:nth-child(2) strong { color: #a3c98b; }
+.resource-icon { color: #b6c1bd; font: 22px/1 Georgia, serif; }
+.resource-icon.gold { color: var(--hud-gold); }
+.resource-icon.green { color: #95bb7d; }
+.map-controls {
+  top: auto; right: 16px; bottom: 18px; z-index: 3;
+  display: grid; grid-template-columns: auto auto; grid-template-rows: 36px 36px 39px;
+  gap: 4px; padding: 0; margin: 0; border: 0; background: transparent;
+}
+.map-controls button { min-width: 38px; height: 36px; padding: 4px 10px; background: #101d24ed; border: 1px solid #6a787d; font: 16px Georgia, serif; box-shadow: 0 2px 6px #0007; }
+#zoomInBtn { grid-column: 2; grid-row: 1; justify-self: end; width: 38px; }
+#zoomOutBtn { grid-column: 2; grid-row: 2; justify-self: end; width: 38px; }
+#resetMapBtn { grid-column: 1; grid-row: 3; font: 11px 'Segoe UI', sans-serif; }
+.map-display-menu { grid-column: 2; grid-row: 3; }
+.map-display-menu summary { height: 36px; padding: 10px 12px; border-color: #6a787d; background: #101d24ed; color: var(--hud-gold); font: 11px 'Segoe UI', sans-serif; box-shadow: 0 2px 6px #0007; }
+.map-display-options { top: auto; bottom: calc(100% + 5px); background: #111e25; border-color: #69767b; }
+.map-controls .hint { display: none; }
+.territory-panel {
+  top: calc(var(--bar-height) + 32px); left: 12px; width: min(390px, calc(100vw - 24px));
+  max-height: 52vh; overflow: auto; padding: 6px; border: 1px solid #849095;
+  border-radius: 2px; background: #101a21f5; box-shadow: 0 4px 15px #000b;
+}
+.territory-heading { display: flex; align-items: center; gap: 8px; min-height: 33px; padding: 0 4px; border-bottom: 1px solid #3c4a51; }
+.territory-emblem { color: var(--hud-gold); font-size: 19px; }
+.territory-panel h2 { flex: 1; margin: 0; color: #f0eee3; font: 700 16px Georgia, serif; letter-spacing: .06em; text-transform: uppercase; }
+#closeTerritory { float: none; width: 26px; height: 26px; padding: 0; border: 1px solid #7d8582; background: #121b20; color: #dedfd6; font: 20px/1 Georgia, serif; }
+.territory-subtitle { padding: 8px 5px; color: #a6b4b1; font: 10px 'Segoe UI', sans-serif; letter-spacing: .1em; }
+.territory-tab { width: fit-content; margin: 0 4px; padding: 6px 15px; border: 1px solid #758083; border-bottom-color: #bba872; background: #303a3e; color: #eee9dc; font: 11px Georgia, serif; }
+#provinceInfo { margin: 0 4px 4px; padding: 11px 12px; border: 1px solid #52616a; color: #d5dedb; font: 12px/1.8 'Segoe UI', sans-serif; white-space: pre-line; }
+.sidebar {
+  left: 12px; right: auto; bottom: 18px; width: min(390px, calc(100vw - 24px));
+  max-height: 35vh; overflow: auto; padding: 0; background: #101a21f5;
+  border: 1px solid #6c7b80; border-radius: 2px; box-shadow: 0 4px 15px #000b;
+}
+.panel { display: block; padding: 10px; }
+.panel h3 { margin: 0 0 7px; color: var(--hud-gold); font: 700 11px Georgia, serif; letter-spacing: .1em; }
+.unit-summary { min-width: 0; }
+#unitSelection, #unitEta, #unitMessage { font: 11px/1.45 'Segoe UI', sans-serif; }
+#unitMessage { color: var(--hud-gold); }
+#actionMenu.active { display: flex; flex-wrap: wrap; align-items: end; overflow: visible; gap: 7px; border-top: 1px solid var(--hud-line); padding-top: 8px; }
+#actionMenu .command-field { flex: 1 1 135px; }
+#actionMenu button { flex: 1 1 125px; min-height: 34px; padding: 6px 8px; border-color: #a38e5c; background: #252a26; color: #e7d4a0; font: 11px 'Segoe UI', sans-serif; }
+#infantryModel { width: 42px; height: 42px; }
+#featurePanel { top: calc(var(--bar-height) + 14px); background: #111d23; border-color: #69767b; }
+@media (max-width: 1000px) {
+  #gameContent { --bar-height: 88px; }
+  .command-bar { display: flex; flex-wrap: wrap; align-content: center; padding: 3px 6px; }
+  .command-menu summary { width: 34px; height: 32px; font-size: 17px; }
+  .command-nation { min-width: 0; flex: 1; padding: 0 8px; }
+  .command-flag { width: 34px; height: 24px; }
+  .command-flag img { height: 100%; }
+  .command-identity strong { font-size: 13px; }
+  .command-identity small { display: none; }
+  .command-day { height: 30px; padding: 0 8px; border-right: 0; }
+  .command-day small { display: none; }
+  .command-resources { flex: 0 0 100%; height: 41px; margin: 0; }
+  .resource-stat { flex: 1 0 auto; min-width: 100px; padding: 0 7px; }
+  .resource-stat small { font-size: 9px; }
+  .resource-stat strong { font-size: 12px; }
+  .resource-icon { font-size: 18px; }
+  .territory-panel { top: calc(var(--bar-height) + 16px); left: 10px; max-height: 34vh; }
+  .sidebar { left: 10px; bottom: 10px; max-height: 30vh; }
+  .map-controls { top: auto; right: 10px; bottom: 10px; }
+}
+@media (max-width: 500px) {
+  .sidebar { width: min(260px, calc(100vw - 110px)); }
+  .territory-panel { width: min(300px, calc(100vw - 20px)); }
+  .command-identity strong { max-width: 115px; }
+  #actionMenu.active { max-height: 22vh; overflow: auto; }
+  #resetMapBtn { width: 38px; font-size: 0; }
+  #resetMapBtn::after { content: '⌂'; font: 18px Georgia, serif; }
+  .map-display-menu summary { display: grid; place-items: center; width: 38px; padding: 0; font-size: 0; }
+  .map-display-menu summary::after { content: '◫'; font: 18px Georgia, serif; }
+}

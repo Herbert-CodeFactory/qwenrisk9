@@ -52,6 +52,25 @@ async function loadMapPage() {
   return { context, elements, listeners, fetch };
 }
 
+test('resource bar displays live dollars and game day without inventing future balances', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext("gameState.players = [{ ownerId: 'player', country: 'USA', cash: 17 }]; gameState.provinces.USA.ownerId = 'player'; gameState.economy = { day: 4 }; setCommandCountry('USA'); updateUI()", context);
+  expect(elements.treasury.textContent).toBe('$17');
+  expect(elements.gameDay.textContent).toBe('Day 4');
+  expect(elements.income.textContent).toBe('+$1 / day');
+  expect(elements.manpowerBudget.textContent).toBe('—');
+  expect(elements.suppliesBudget.textContent).toBe('—');
+  expect(elements.energyBudget.textContent).toBe('—');
+});
+
+test('choosing a country focuses the map on that country', async () => {
+  const { context } = await loadMapPage();
+  vm.runInNewContext("setCommandCountry('USA')", context);
+  expect(vm.runInNewContext('viewport.scale', context)).toBe(7.5);
+  expect(vm.runInNewContext("viewport.x + unitAnchor('USA').x * viewport.scale", context)).toBeCloseTo(480);
+  expect(vm.runInNewContext("viewport.y + unitAnchor('USA').y * viewport.scale", context)).toBeCloseTo(225);
+});
+
 test('display controls change color mode independently from names and borders', async () => {
   const { context, elements, listeners } = await loadMapPage();
   expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('diplomatic');
@@ -76,7 +95,7 @@ test('closing territory inspection preserves unit selection and stays closed dur
   const marker = vm.runInNewContext('currentUnitMarkers()[0]', context);
   listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
   expect(elements.territoryPanel.hidden).toBe(false);
-  expect(elements.provinceInfo.textContent).toContain('United States');
+  expect(elements.territoryTitle.textContent).toBe('United States');
   expect(elements.provinceInfo.textContent).toContain('plains');
   listeners['closeTerritory:click']();
   expect(elements.territoryPanel.hidden).toBe(true);

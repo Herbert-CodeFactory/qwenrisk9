@@ -165,6 +165,7 @@
     }
   </style>
   <link rel="stylesheet" href="/public/css/command-ui.css">
+  <link rel="stylesheet" href="/public/css/command-hud.css">
 </head>
 <body>
   <section id="startScreen" class="start-screen" aria-labelledby="startHeading">
@@ -208,18 +209,29 @@
     
     <div id="gameContent" style="display:none;">
       <nav class="command-bar" aria-label="Game navigation">
-        <div id="commandFlag" class="command-flag" hidden><img id="commandFlagImage" alt=""></div>
-        <div class="brand">QWENRISK / 09</div>
-        <div class="command-identity"><strong id="commandCountry">World map</strong><small id="commandTechGroup">Observer view</small></div>
-        <div class="command-nav">
-          <button type="button" id="chooseCountryBtn">Choose country</button>
-          <button type="button" id="openRecoveryBtn">Restore session</button>
-          <button type="button" id="buildQueueBtn">Build queue</button>
-          <button type="button" id="economyBtn">Economy</button>
-          <button type="button" id="overviewBtn">Overview</button>
+        <details class="command-menu">
+          <summary aria-label="Open game menu" title="Game menu"><span aria-hidden="true">☰</span></summary>
+          <div class="command-nav">
+            <button type="button" id="chooseCountryBtn">Choose country</button>
+            <button type="button" id="openRecoveryBtn">Restore session</button>
+            <button type="button" id="buildQueueBtn">Build queue</button>
+            <button type="button" id="economyBtn">Economy</button>
+            <button type="button" id="overviewBtn">Overview</button>
+          </div>
+        </details>
+        <div class="command-nation">
+          <div id="commandFlag" class="command-flag" hidden><img id="commandFlagImage" alt=""></div>
+          <div class="command-identity"><strong id="commandCountry">World map</strong><small id="commandTechGroup">Observer view</small></div>
         </div>
-        <div class="command-treasury" id="treasury">Treasury: —</div>
-        <div class="command-user">COMMANDER<strong id="commandUser">Username</strong></div>
+        <div class="command-day"><span aria-hidden="true">▦</span><strong id="gameDay">Day —</strong><small>Game time</small></div>
+        <div class="command-resources" aria-label="Game resources">
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">◈</span><span><small>Dollars</small><strong id="treasury">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon green" aria-hidden="true">▥</span><span><small>Income</small><strong id="income">—</strong></span></div>
+          <div class="resource-stat" title="Manpower budget is not implemented yet"><span class="resource-icon" aria-hidden="true">♟</span><span><small>Manpower</small><strong id="manpowerBudget">—</strong></span></div>
+          <div class="resource-stat" title="Supplies budget is not implemented yet"><span class="resource-icon gold" aria-hidden="true">▦</span><span><small>Supplies</small><strong id="suppliesBudget">—</strong></span></div>
+          <div class="resource-stat" title="Energy budget is not implemented yet"><span class="resource-icon gold" aria-hidden="true">ϟ</span><span><small>Energy</small><strong id="energyBudget">—</strong></span></div>
+        </div>
+        <span id="commandUser" hidden></span>
       </nav>
       <div class="game-layout" id="gameLayout">
         <div id="mapPane">
@@ -245,8 +257,9 @@
           </div>
           <canvas id="gameCanvas" width="800" height="450" aria-label="World map. Left click selects a unit, left drag selects multiple, right click moves or attacks, middle or Alt-drag pans, and the mouse wheel zooms."></canvas>
           <aside id="territoryPanel" class="territory-panel" hidden aria-label="Territory information">
-            <button type="button" id="closeTerritory" aria-label="Close territory information">×</button>
-            <h2>Territory</h2><div id="provinceInfo"></div>
+            <div class="territory-heading"><span class="territory-emblem" aria-hidden="true">▥</span><h2 id="territoryTitle">Territory</h2><button type="button" id="closeTerritory" aria-label="Close territory information">×</button></div>
+            <div class="territory-subtitle">TERRITORY OVERVIEW</div>
+            <div class="territory-tab">Overview</div><div id="provinceInfo"></div>
           </aside>
         </div>
         
@@ -413,6 +426,15 @@
       const palette = country ? CountryIdentity.paletteFor(countryIdentities, countryId) : { primary: '#263b38', accent: '#d3b878' };
       document.getElementById('gameContent').style.setProperty('--nation-primary', palette.primary);
       document.getElementById('gameContent').style.setProperty('--nation-accent', palette.accent);
+      const anchor = country && previewFit ? unitAnchor(countryId) : null;
+      if (anchor && canvas.getBoundingClientRect().width > 0) {
+        const rect = canvas.getBoundingClientRect();
+        const visibleLeft = Math.max(0, -rect.left);
+        const visibleWidth = Math.min(rect.width - visibleLeft, window.innerWidth || rect.width);
+        viewport.scale = 7.5;
+        viewport.x = (visibleLeft + visibleWidth * 0.6) * MAP_WIDTH / rect.width - anchor.x * viewport.scale;
+        viewport.y = MAP_HEIGHT / 2 - anchor.y * viewport.scale;
+      }
       document.getElementById('commandUser').textContent = 'Username';
     }
 
@@ -528,7 +550,11 @@
       
       updateProvinceInfo();
       const player = currentPlayer();
-      document.getElementById('treasury').textContent = player ? `Treasury: $${player.cash ?? 0}` : 'Treasury: —';
+      document.getElementById('treasury').textContent = player && Number.isFinite(player.cash) ? `$${player.cash.toLocaleString()}` : '—';
+      const count = player ? Object.values(gameState.provinces).filter(province => String(province.ownerId || '').split('|')[0] === player.ownerId).length : null;
+      document.getElementById('income').textContent = count === null ? '—' : `+$${count.toLocaleString()} / day`;
+      document.getElementById('gameDay').textContent = Number.isFinite(gameState.economy?.day) ? `Day ${gameState.economy.day}` : 'Day —';
+      for (const id of ['manpowerBudget', 'suppliesBudget', 'energyBudget']) document.getElementById(id).textContent = '—';
     }
     
     // The map uses the same country IDs as the game state.
@@ -811,7 +837,8 @@
         const owner = typeof p.ownerId === 'string' ? p.ownerId.split('|')[0] : '';
         const player = (gameState.players || []).find(item => String(item.ownerId || '').split('|')[0] === owner);
         const ownerName = !owner ? 'Unclaimed' : player?.name || (owner.startsWith('ai_') ? 'NPC' : 'Player');
-        const rows = [p.name || inspectedProvinceId, `Owner: ${ownerName}`];
+        document.getElementById('territoryTitle').textContent = p.name || inspectedProvinceId;
+        const rows = [`Owner: ${ownerName}`];
         if (typeof p.terrain === 'string' && p.terrain) rows.push(`Terrain: ${p.terrain}`);
         if (Number.isFinite(p.troops)) rows.push(`Troops: ${p.troops}`);
         if (countryTechGroups[inspectedProvinceId]) rows.push(`Tech group: ${countryTechGroups[inspectedProvinceId]} (provisional)`);
