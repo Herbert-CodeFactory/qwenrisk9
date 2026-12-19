@@ -53,7 +53,7 @@
     c.save(); c.lineJoin = c.lineCap = 'round';
     if (exclusion) c.globalCompositeOperation = 'destination-out';
     // Complete each bank pass before the channels so tributaries join cleanly.
-    const passes = exclusion ? [[3,'#000']] : [[1.4,'#163d4b'],[0,'#3985a1'],[-1.6,'#125274']];
+    const passes = exclusion ? [[3,'#000']] : [[1,'#213e46a8'],[0,'#42788b'],[-1.6,'#215369']];
     for (const [extra,color] of passes) {
       c.strokeStyle = color;
       for (const {path,lake,width} of features) {
@@ -63,8 +63,8 @@
     }
     for (const {path,lake} of features) {
       if (!lake) continue;
-      c.fillStyle = '#0c4464'; c.fill(path,'evenodd');
-      c.strokeStyle = '#357795'; c.lineWidth = exclusion ? 2*pixel : pixel; c.stroke(path);
+      c.fillStyle = '#19465e'; c.fill(path,'evenodd');
+      c.strokeStyle = exclusion ? '#000' : '#61949e9c'; c.lineWidth = exclusion ? 2*pixel : .7*pixel; c.stroke(path);
     }
     c.restore();
   }

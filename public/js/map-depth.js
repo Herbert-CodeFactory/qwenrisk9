@@ -9,7 +9,7 @@
   function drawLandShadow(ctx, paths, scale) {
     ctx.save();
     ctx.translate(0, 3 / scale);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.fillStyle = 'rgba(1, 21, 33, 0.16)';
     for (const path of Object.values(paths)) ctx.fill(path, 'evenodd');
     ctx.restore();
   }

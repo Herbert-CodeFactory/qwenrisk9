@@ -18,6 +18,13 @@
       : province.countryId;
     return CountryIdentity.paletteFor(catalog, id).primary;
   }
+  // Match perceived brightness without changing flag and unit palettes.
+  function landTint(hex) {
+    const rgb = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
+    const light = .3*rgb[0] + .59*rgb[1] + .11*rgb[2];
+    const balanced = rgb.map(c => Math.round(Math.max(0,Math.min(255,104 + c-light))));
+    return `rgb(${balanced.join(',')})`;
+  }
   // Match undirected projected segments to preserve each country's own side.
   function buildBorderGroups(features) {
     const edges = new Map();
@@ -66,5 +73,5 @@
     for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
     ctx.stroke(); ctx.restore();
   }
-  return { baseColor, overlayColor, buildBorderGroups, isOuterBorder, drawPassage };
+  return { baseColor, overlayColor, landTint, buildBorderGroups, isOuterBorder, drawPassage };
 });

@@ -29,7 +29,7 @@ test('surface detail fades between fixed world scales through city zoom', () => 
     const bands = detailBands(zoom);
     expect(bands.length).toBeLessThanOrEqual(2);
     expect(bands.some(({ density }) => 44*zoom/density <= 1.5)).toBe(true);
-    expect(bands.reduce((sum,b) => sum+b.opacity,0)).toBeLessThanOrEqual(.8);
+    expect(bands.reduce((sum,b) => sum+b.opacity,0)).toBeLessThanOrEqual(.21);
     // At a crossover a new band can appear, but only from zero opacity.
     const next = detailBands(zoom+.001);
     for (const {density,opacity} of [...bands,...next]) {
@@ -54,7 +54,7 @@ test('local sharpening preserves flat colour and alpha and limits edge halos', (
   pixels.set([200,200,200,255],48);
   sharpen(pixels,5);
   expect(pixels[48]).toBeGreaterThan(200);
-  expect(pixels[48]).toBeLessThanOrEqual(212);
+  expect(pixels[48]).toBeLessThanOrEqual(203);
   expect(pixels[51]).toBe(255);
   expect(pixels[24]).toBe(60);
   expect(pixels[44]).toBeLessThan(60);
@@ -89,6 +89,15 @@ test('each population tier expands the footprint while retaining the existing li
   }
   expect(plan('SWE', 0)).toEqual([]);
   expect(plan('SWE', 5)).not.toEqual(plan('NOR', 5));
+});
+
+test('population six adds streets outside the existing population five neighborhood', () => {
+  const five = [], six = [];
+  plan('SWE',5,five); plan('SWE',6,six);
+  expect(six.slice(0,five.length)).toEqual(five);
+  const extent = roads => Math.max(...roads.flat().map(([x,y]) => Math.hypot(x,y)));
+  expect(extent(six)).toBeGreaterThan(extent(five));
+  expect(labelGap(6,50)).toBeGreaterThan(labelGap(5,50));
 });
 
 test('detail requests stay inside the world and stop outside it', () => {

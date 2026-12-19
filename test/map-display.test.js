@@ -4,6 +4,17 @@ const MapDisplay = require('../public/js/map-display');
 const SeaPassages = require('../public/js/sea-passages');
 const MapGeometry = require('../public/js/map-geometry');
 
+test('land tints balance dark and light flags without flattening hue differences', () => {
+  const sweden = MapDisplay.landTint('#005293');
+  const finland = MapDisplay.landTint('#79a8c9');
+  expect(sweden).not.toEqual(finland);
+  for (const tint of [sweden,finland]) {
+    const [r,g,b] = tint.match(/\d+/g).map(Number);
+    expect(b).toBeGreaterThan(r);
+    expect(Math.abs(.3*r + .59*g + .11*b - 104)).toBeLessThan(1);
+  }
+});
+
 test('terrain, country and basic diplomatic styles use existing game data', () => {
   const catalog = { SWE: { color: '#789abc' }, DNK: { color: '#abcdef' } };
   const territory = { countryId: 'SWE', terrain: 'plains', ownerId: 'other' };

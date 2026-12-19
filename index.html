@@ -356,7 +356,8 @@
     let diplomaticBorders = {};
     let landMask = null, mapBounds = null;
     let terrainImage = null, terrainLowImage = null, terrainBaseImage = null, terrainMetadata = null, terrainTileLayer = null;
-    const TERRAIN_INTENSITY = 0.45;
+    let oceanImage = null;
+    const TERRAIN_INTENSITY = 0.22;
     let unitAnchors = {};
     let countryTechGroups = {};
     let countryIdentities = {};
@@ -662,6 +663,9 @@
         const base = new Image();
         base.onload = () => { terrainBaseImage = base; invalidateTerrain(); };
         base.src = '/assets/terrain/natural-earth-4096.jpg';
+        const ocean = new Image();
+        ocean.onload = () => { oceanImage = ocean; invalidateTerrain(); };
+        ocean.src = '/assets/terrain/ocean.webp';
         for (const [resolution, setImage] of [[1024, image => { terrainLowImage = image; }], [2048, image => { terrainImage = image; }]]) {
           const image = new Image();
           image.onload = () => { setImage(image); invalidateTerrain(); };
@@ -748,7 +752,7 @@
     function drawTerrain() {
       const sx = canvas.width / MAP_WIDTH, sy = canvas.height / MAP_HEIGHT;
       const key = JSON.stringify([canvas.width, canvas.height, canvas.clientWidth, viewport.scale,
-        mapDisplay.mode, mapDisplay.borders, commandCountryId, mapDisplay.mode === 'diplomatic' ? null : selectedProvinceId,
+        mapDisplay.mode, mapDisplay.borders, commandCountryId,
         [...CountryIdentity.ownerCountries(gameState.players)],
         Object.values(gameState.provinces).map(p => [p.countryId,p.terrain,p.ownerId,p.population])]);
       const cache = terrainCache;
@@ -788,14 +792,27 @@
         paths[id] = previewPaths[id];
         landMask.addPath(paths[id]);
       }
-      ctx.fillStyle = '#172d3a';
+      ctx.fillStyle = '#091f33';
       ctx.fillRect(0, 0, width, height);
       ctx.save();
       ctx.translate(viewport.x, viewport.y);
       ctx.scale(viewport.scale, viewport.scale);
 
+      const pixel = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH) / viewport.scale;
       if (!quick) {
-        TerrainRelief.drawOcean(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), terrainMetadata, previewFit);
+        TerrainRelief.drawOcean(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), terrainMetadata, previewFit, oceanImage);
+        // A faint water-side transition, not measured depth contours. Land
+        // fills below cover the inland half and all shared district edges.
+        if (viewport.scale >= 4) {
+          ctx.save(); ctx.lineJoin = 'round';
+          for (const [width,alpha] of [[32,.035],[15,.05],[6,.075]]) {
+            ctx.lineWidth = width*pixel; ctx.strokeStyle = `rgba(94,177,177,${alpha})`;
+            for (const [id] of visible) for (const edge of diplomaticBorders[id] || []) {
+              if (!edge.neighbor) ctx.stroke(edge.path);
+            }
+          }
+          ctx.restore();
+        }
         MapDepth.drawLandShadow(ctx, paths, viewport.scale);
       }
       const owners = CountryIdentity.ownerCountries(gameState.players);
@@ -804,14 +821,13 @@
         ctx.fill(previewPaths[id], 'evenodd');
       }
       if (!quick) TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
-      const pixel = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH) / viewport.scale;
       const dryLand = window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, quick);
       for (const [id, province] of visible) {
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
           ctx.save();
-          ctx.globalAlpha = terrainBaseImage ? (mapDisplay.mode === 'diplomatic' ? .32 : .43) : .65;
-          ctx.fillStyle = tint;
+          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? .19 : .26;
+          ctx.fillStyle = MapDisplay.landTint(tint);
           ctx.fill(previewPaths[id], 'evenodd'); ctx.restore();
         }
       }
@@ -822,32 +838,25 @@
         window.NightAtlas?.ground(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, dryLand);
       }
       const waterways = !quick && window.Waterways?.draw(ctx, previewFit, viewport, pixel, landMask, invalidateTerrain);
-      for (const [id, province] of visible) {
-        if (mapDisplay.mode === 'diplomatic' && mapDisplay.borders) {
-          const country = CountryIdentity.countryFor(countryIdentities, province.countryId, province.ownerId, owners);
-          const active = country === commandCountryId;
-          ctx.save(); ctx.lineJoin = 'round';
-          ctx.strokeStyle = active ? '#74ebff' : '#badce4ad';
-          ctx.lineWidth = (active ? 1.25 : .76) * pixel;
-          for (const edge of diplomaticBorders[id] || []) {
-            if (MapDisplay.isOuterBorder(gameState.provinces, id, edge.neighbor)) {
-              if (active && viewport.scale > 4) {
-                ctx.save(); ctx.strokeStyle = '#00aaff47'; ctx.lineWidth = 5 * pixel;
-                ctx.stroke(edge.path); ctx.restore();
-              }
-              ctx.stroke(edge.path);
-            } else if (viewport.scale >= 5) {
-              ctx.save(); ctx.strokeStyle = '#d1d9bf47'; ctx.lineWidth = .55 * pixel;
-              ctx.setLineDash([2*pixel, 3*pixel]); ctx.stroke(edge.path); ctx.restore();
-            }
-          }
-          ctx.restore();
-        } else if (mapDisplay.mode !== 'diplomatic' && (mapDisplay.borders || id === selectedProvinceId)) {
-          ctx.strokeStyle = id === selectedProvinceId ? '#ffe485' : '#c9d4c6';
-          ctx.lineWidth = (id === selectedProvinceId ? 2 : 0.6) / viewport.scale;
-          ctx.stroke(previewPaths[id]);
+      if (mapDisplay.borders) {
+        const diplomatic = mapDisplay.mode === 'diplomatic';
+        const active = p => diplomatic && commandCountryId &&
+          CountryIdentity.countryFor(countryIdentities,p.countryId,p.ownerId,owners) === commandCountryId;
+        ctx.save(); ctx.lineJoin = 'round';
+        for (const [id, province] of visible) for (const {neighbor, path} of diplomaticBorders[id] || []) {
+          // A shared land edge belongs to two paths. Ink it only once.
+          if (neighbor && id > neighbor && paths[neighbor]) continue;
+          const other = gameState.provinces[neighbor];
+          const national = other && (diplomatic ? MapDisplay.isOuterBorder(gameState.provinces,id,neighbor)
+            : province.countryId !== other.countryId);
+          if (other && !national && viewport.scale < 6) continue;
+          const focus = national && (active(province) || active(other));
+          ctx.setLineDash(other && !national ? [2*pixel,4*pixel] : []);
+          ctx.strokeStyle = !other ? '#b7d2c75c' : focus ? '#f0d398dd' : national ? '#ede4c9b8' : '#dad7b95e';
+          ctx.lineWidth = pixel * (!other ? .65 : focus ? 1.12 : national ? .9 : .55);
+          ctx.stroke(path);
         }
-
+        ctx.restore();
       }
       if (!quick) window.NightAtlas?.lights(ctx, viewport, Object.fromEntries(visible), paths, unitAnchor, pixel, dryLand, waterways);
       ctx.restore();
@@ -865,8 +874,8 @@
         MapDisplay.drawPassage(ctx, passage, previewFit, 1 / size, SeaPassages.activeBlockaders(gameState, passage).length > 0);
       }
       if (previewPaths[inspectedProvinceId]) {
-        ctx.save(); ctx.strokeStyle = '#ffdb8455'; ctx.fillStyle = '#ffc24a08';
-        ctx.lineWidth = pixel;
+        ctx.save(); ctx.strokeStyle = '#ffdb84cc'; ctx.fillStyle = '#ffc24a0b';
+        ctx.lineWidth = 1.25*pixel;
         ctx.fill(previewPaths[inspectedProvinceId], 'evenodd'); ctx.stroke(previewPaths[inspectedProvinceId]); ctx.restore();
       }
 
@@ -1029,9 +1038,10 @@
         const x = viewport.x + anchor.x * viewport.scale, y = viewport.y + anchor.y * viewport.scale;
         if (x < 0 || y < 0 || x > MAP_WIDTH || y > MAP_HEIGHT) continue;
         const local = province.city && viewport.scale >= 5;
+        if (viewport.scale < 3 && id !== inspectedProvinceId && province.playable === false) continue;
         if (!local && province.capital === false) continue;
         const label = local ? province.city : province.name.toUpperCase();
-        ctx.font = `${(local && !province.capital ? 13 : 15) * size}px Georgia, serif`;
+        ctx.font = `${(viewport.scale < 3 ? 12 : local && !province.capital ? 13 : 15) * size}px Georgia, serif`;
         const measured = ctx.measureText(label);
         const width = Number.isFinite(measured?.width) ? measured.width * viewport.scale : label.length * 7 * factor;
         const selected = id === inspectedProvinceId;

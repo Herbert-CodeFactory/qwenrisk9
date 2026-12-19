@@ -2,7 +2,7 @@
 
 In a new province game each of the 157 playable countries starts with 26 population: five in the capital, four in regional seats 1–3 and three in seats 4–6. These are game points, not census estimates. The server persists `population` alongside the city, not the owner. Older city saves with no count get the same initial values on load; cityless territories are unchanged. No automatic growth or economy effect is implied.
 
-At regional zoom, deterministic light clusters replace map symbols. Each level through six keeps the previous lights and extends the street pattern. Beyond six the same pattern scales up, capped at double the radius. The art is illustrative and clipped to the province, not surveyed urban extent. The city panel uses six original, generic waterfront skyline illustrations. The map display's names switch controls text independently of lighting.
+At 3× zoom, capitals appear as population-sized lights. Other cities appear at 5× and street clusters at 6×. Each level through six keeps the previous lights and extends the street pattern. Beyond six the same pattern scales up, capped at 1.45 times the radius. The art is illustrative and clipped to the province, not surveyed urban extent. The city panel uses six original, generic waterfront skyline illustrations. The map display's names switch controls text independently of lighting.
 
 Each population tier from 1 to 6 adds three fixed building lots in `public/js/night-atlas.js`. Buildings fade in above zoom 8 and share the street lights' province clip. At zero, neither lights nor buildings are drawn. Changing `population` in the game state is sufficient to restore the corresponding layout on redraw, including after a decrease. No building history or damage simulation is needed.
 
@@ -15,6 +15,10 @@ At building zoom, each city uses its own land mask: the province polygon minus v
 To rebuild `assets/terrain/waterways.json`, download `ne_10m_lakes.geojson` and `ne_10m_rivers_lake_centerlines.geojson` from https://github.com/nvkelso/natural-earth-vector/tree/master/geojson (Natural Earth, public domain). Remove the `ne_10m_` prefix from the two input filenames. Run `python scripts/build-waterways.py INPUT_DIRECTORY OUTPUT.json` with Shapely 2.1+ and pyproj. Input hashes are pinned. Lake holes preserve islands; river widths are illustrative. This layer does not change the game's coast geometry.
 
 ## Rebuild terrain
+
+`python scripts/build-ocean.py NEW_FILE.webp` derives a soft 2048 × 1024 ocean underlay from the existing atlas, using NumPy, Pillow and pyproj. Compare with `assets/terrain/ocean.webp`. This is a colour reduction of ETOPO-derived imagery, not measured depths. The shoreline transition is decorative. If absent, the map uses the original shaded ocean fallback.
+
+Natural Earth supplies the broad land colours. Detailed atlas opacity rises from zero at 4× to 42% at 8×; close tiles compress snow highlights and warm dry terrain. Relief is 22%, and fine texture peaks at 20%. Diplomatic ownership and country of origin use brightness-balanced 19% and 26% tints respectively; terrain mode omits the tint. Province dashes appear at 6×. Selection is drawn independently of border visibility.
 
 For `assets/terrain/surface.webp`, run `python scripts/build-surface.py ETOPO_2022_v1_60s_N90W180_surface.tif surface.webp` with the dependencies below. The seamless texture uses high-frequency slopes from two ETOPO samples as illustrative shading, not new local elevation data. Three projected scales crossfade over the country tint, before borders and cities. At zoom 12 and above the atlas's blue water pixels are excluded as well as ocean outside the land polygons. If the texture is unavailable the base map still renders.
 

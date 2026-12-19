@@ -18,7 +18,7 @@
       for (let i = row+4; i < row+stride-4; i += 4) {
         const g = i+1;
         const average = (source[g-4]+source[g+4]+source[g-stride]+source[g+stride]) / 4;
-        const delta = Math.max(-12, Math.min(12, (source[g]-average)*.52));
+        const delta = Math.max(-3, Math.min(3, (source[g]-average)*.12));
         data[i] += delta; data[g] += delta; data[i+2] += delta;
       }
     }
@@ -53,6 +53,16 @@
     const water = new Path2D();
     waterRuns(pixels.data,tile.width,water.rect.bind(water));
     sharpen(pixels.data,tile.width);
+    // Compress baked snow highlights and deep rock shadows, keeping hues.
+    const data = pixels.data;
+    for (let i=0; i<data.length; i+=4) {
+      const lift = .36*Math.max(0,55-data[i+1]) - .57*Math.max(0,data[i+1]-138);
+      // The baked palette encodes dry ground with red above green. Leave
+      // neutral snow, blue water and green vegetation out of the warm grade.
+      const ochre = Math.min(1,Math.max(0,(data[i]-data[i+1])/12)) *
+        Math.min(1,Math.max(0,(data[i+1]-data[i+2])/22));
+      data[i] += lift + 42*ochre; data[i+1] += lift + 12*ochre; data[i+2] += lift;
+    }
     c.putImageData(pixels,0,0);
     const entry = {tile,water};
     crisp.set(key,entry);
@@ -63,7 +73,7 @@
   // Crossfade fixed world-space scales rather than stretching one grain layer.
   function detailBands(zoom) {
     const level = Math.max(0, Math.min(2, Math.log2(zoom/15)));
-    const strength = .52 * Math.max(0, Math.min(1, (zoom-5)/10));
+    const strength = .20 * Math.max(0, Math.min(1, (zoom-6)/18));
     return [1024, 2464, 5824].map((density,i) => ({
       density, opacity: strength * Math.max(0, 1-Math.abs(level-i))
     })).filter(band => band.opacity > 0);
@@ -104,14 +114,10 @@
       waterTiles.set(dry, []);
     }
     ctx.save();
-    if (land && dry) {
-      // The atlas coast is coarser than the province. Don't magnify stray
-      // land texels out into bays; keep the ocean relief beneath the shoreline.
-      ctx.save(); ctx.globalAlpha = .65; ctx.fillStyle = '#033650';
-      const sea = new Path2D(land); sea.rect(x,y,w*32,h*16);
-      ctx.fill(sea,'evenodd'); ctx.restore();
-      ctx.clip(land,'evenodd');
-    }
+    // Let Natural Earth supply broad land colours. The atlas already has
+    // high-contrast baked relief, so introduce it gradually above world zoom.
+    if (land) ctx.clip(land,'evenodd');
+    ctx.globalAlpha = quick ? .78 : .42 * Math.min(1, (view.scale-4)/4);
     for (const [col, row] of tilesFor(u, v, u + view.width / view.scale / w, v + view.height / view.scale / h)) {
       const key = `${col}-${row}`;
       let image = tiles.get(key);
@@ -141,7 +147,7 @@
 
   // Each tier adds irregular neighborhoods along curved arterial streets. Keeping
   // the existing lights fixed prevents the settlement jumping as it grows.
-  function plan(id, population) {
+  function plan(id, population, streets) {
     let seed = 7;
     for (const ch of id) seed = Math.imul(seed, 31) + ch.charCodeAt(0);
     function rand() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
@@ -149,16 +155,19 @@
     arms[0][1] = 1;
     const lights = [];
     for (let n = 1; n <= Math.min(population, 12); n++) {
-      const radius = 2 + n * n * 1.25;
-      const inner = n === 1 ? 0 : 2 + (n-1) ** 2 * 1.25;
+      const radius = 1 + n*3 + n*n*.77;
+      const inner = n === 1 ? 0 : 1 + (n-1)*3 + (n-1)**2*.77;
       for (const [angle, length, bend] of arms) {
+        const street = [];
+        if (streets) streets.push(street);
         for (let step = 0; step < 3*n; step++) {
           const r = (inner + (radius-inner) * step / (3*n)) * length;
           const a = angle + bend * Math.sin(r*.14) + .13 * (rand()-rand());
           const x = Math.cos(a)*r, y = Math.sin(a)*r;
+          if (streets && step%3 === 0) street.push([x,y]);
           lights.push([x, y, .22 + rand()*.49]);
           for (let k = 0; k < n; k++) {
-            const spread = 1 + .52*r;
+            const spread = 1 + .38*r;
             lights.push([x+(rand()-rand())*spread, y+(rand()-rand())*spread, .15 + rand()*.65]);
           }
         }
@@ -179,14 +188,23 @@
     const c = image.getContext('2d');
     c.translate(128,128); c.scale(2,2);
     const n = Math.min(population, 6);
-    glow(c, 6+n*n*1.35, [[0,'#ffb54dbc'], [.36,'#ffad392e'], [1,'#ff9b2400']]);
-    for (const [x,y,b] of plan(id,n)) {
-      c.fillStyle = b > .66 ? '#ffda82' : '#f28f30';
-      c.globalAlpha = b;
-      c.fillRect(x,y,b+.26,b+.18);
+    const streets = [];
+    const lights = plan(id,n,streets);
+    glow(c, 6+n*n*1.35, [[0,'#ffb54d66'], [.36,'#ffad3926'], [1,'#ff9b2400']]);
+    c.beginPath();
+    for (const road of streets) {
+      c.moveTo(...road[0]);
+      for (let i=1; i<road.length; i++) c.lineTo(...road[i]);
+    }
+    c.lineWidth = 1.6; c.strokeStyle = '#b58e606b'; c.stroke();
+    c.lineWidth = .46; c.strokeStyle = '#ffe39dbb'; c.stroke();
+    for (const [x,y,b] of lights) {
+      c.fillStyle = b > .66 ? '#ffe4aa' : '#db9856';
+      c.globalAlpha = b*.78;
+      c.fillRect(x,y,b+.59,b+.22);
     }
     c.globalAlpha = 1;
-    glow(c, 2+n, [[0,'#fffdec'], [.3,'#ffde82'], [.58,'#ffad3444'], [1,'#ffa52400']]);
+    glow(c, 2+n*.65, [[0,'#fff5cf'], [.3,'#ffde82c2'], [.58,'#ffad3433'], [1,'#ffa52400']]);
     sprites.set(key, image);
     if (sprites.size > 180) sprites.delete(sprites.keys().next().value);
     return image;
@@ -356,11 +374,11 @@
     return result;
   }
   function cityScale(count, zoom) {
-    const scale = zoom <= 46.2 ? zoom / 21 : 2.2 + (zoom-46.2)*.029;
-    return scale * (count > 6 ? Math.min(2, Math.sqrt(count / 6)) : 1);
+    const scale = zoom <= 18 ? zoom/17 : 18/17 + Math.min(32,zoom-18)*.04 + Math.max(0,zoom-50)*.019;
+    return scale * (count > 6 ? Math.min(1.45, Math.sqrt(count / 6)) : 1);
   }
   function labelGap(count, zoom) {
-    const reach = [0,5,8,11,14,17,21][Math.min(6,count)];
+    const reach = [0,5,9,13,18,24,32][Math.min(6,count)];
     return 6 + reach * cityScale(count, zoom);
   }
   function lights(ctx, view, provinces, paths, anchor, size, dryLand, waterways = []) {
@@ -377,6 +395,11 @@
       if (!count) continue;
       const radius = 64 * size * cityScale(count,view.scale);
       ctx.save(); ctx.clip(paths[id], 'evenodd');
+      if (view.scale < 6) {
+        ctx.beginPath(); ctx.arc(a.x,a.y,(.65 + Math.min(count,6)*.33)*size,0,Math.PI*2);
+        ctx.fillStyle = '#ffdb91da'; ctx.fill(); ctx.restore();
+        continue;
+      }
       ctx.globalCompositeOperation = 'screen';
       const tier = Math.min(count, lots.length);
       const town = view.scale > 8 && neighborhood(id,tier,a,radius,paths[id],size,dryLand,waterways);

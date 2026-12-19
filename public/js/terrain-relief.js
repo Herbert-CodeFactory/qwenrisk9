@@ -6,12 +6,14 @@
 })(typeof window !== 'undefined' ? window : null, function () {
   'use strict';
 
-  function drawOcean(ctx, image, metadata, fit) {
+  function drawOcean(ctx, image, metadata, fit, ocean) {
     if (!image || !metadata || !fit) return;
     const [minX, minY, maxX, maxY] = metadata.bounds;
     ctx.save();
+    if (ocean) ctx.drawImage(ocean, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
+      (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
     ctx.globalCompositeOperation = 'overlay';
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = ocean ? .18 : .35;
     ctx.drawImage(image, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
       (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
     ctx.restore();
@@ -22,7 +24,7 @@
     const [minX, minY, maxX, maxY] = metadata.bounds;
     ctx.save();
     ctx.clip(landMask, 'evenodd');
-    ctx.filter = 'brightness(0.52) contrast(1.38) saturate(1.7)';
+    ctx.filter = 'brightness(.60) contrast(1.24) saturate(1.65)';
     ctx.drawImage(image, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
       (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
     ctx.restore();
