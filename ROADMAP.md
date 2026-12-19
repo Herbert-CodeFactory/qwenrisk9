@@ -1,6 +1,10 @@
 # Roadmap
 
-## Current milestone: country-level world
+## Active direction
+
+Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. Check `dev` for current implementation status.
+
+## Historical milestone: country-level world
 
 - Use one locally projected real-world country or territory polygon per game territory; remove the legacy map from the served page.
 - Let players choose an available playable country. Keep a documented, curated list of small countries and city states NPC-only; review the list with the user.
