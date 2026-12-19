@@ -738,7 +738,7 @@
       }
       TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
       const pixel = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH) / viewport.scale;
-      window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, drawMap);
+      window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, drawMap, landMask);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {

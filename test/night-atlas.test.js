@@ -1,4 +1,24 @@
-const { plan, tilesFor, buildings, labelGap } = require('../public/js/night-atlas');
+const { plan, tilesFor, buildings, labelGap, projectLot, sharpen } = require('../public/js/night-atlas');
+
+test('roof ridges rise above the eaves and taller houses cast longer ground shadows', () => {
+  const house = projectLot([-3,1,1.5,2]);
+  const tower = projectLot([-3,1,1.5,7]);
+  expect(house.ridge[0][1]).toBeLessThan(house.eaves[0][1]);
+  expect(house.base).toEqual(tower.base);
+  expect(tower.shadow[0][0]).toBeGreaterThan(house.shadow[0][0]);
+  expect(house.shadow[0][1]).toBeGreaterThan(house.base[0][1]);
+});
+
+test('local sharpening preserves flat colour and alpha and limits edge halos', () => {
+  const pixels = new Uint8ClampedArray(5*5*4).fill(60);
+  pixels.set([200,200,200,255],48);
+  sharpen(pixels,5);
+  expect(pixels[48]).toBeGreaterThan(200);
+  expect(pixels[48]).toBeLessThanOrEqual(212);
+  expect(pixels[51]).toBe(255);
+  expect(pixels[24]).toBe(60);
+  expect(pixels[44]).toBeLessThan(60);
+});
 
 test('zoomed city names leave room for the roofs and selection frame', () => {
   for (let n = 1; n <= 6; n++) {

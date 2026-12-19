@@ -10,7 +10,74 @@
     }
     return result;
   }
-  function detail(ctx, bounds, fit, view, redraw) {
+  // Use green as a luminance proxy; leave alpha and the outer texel ring intact.
+  function sharpen(data, width) {
+    const stride = 4*width;
+    const source = data.slice();
+    for (let row = stride; row < data.length-stride; row += stride) {
+      for (let i = row+4; i < row+stride-4; i += 4) {
+        const g = i+1;
+        const average = (source[g-4]+source[g+4]+source[g-stride]+source[g+stride]) / 4;
+        const delta = Math.max(-12, Math.min(12, (source[g]-average)*.52));
+        data[i] += delta; data[g] += delta; data[i+2] += delta;
+      }
+    }
+  }
+  const crisp = new Map();
+  function sharpened(key, image) {
+    if (crisp.has(key)) return crisp.get(key);
+    const tile = document.createElement('canvas');
+    tile.width = image.naturalWidth; tile.height = image.naturalHeight;
+    const c = tile.getContext('2d');
+    c.drawImage(image,0,0);
+    const pixels = c.getImageData(0,0,tile.width,tile.height);
+    sharpen(pixels.data,tile.width);
+    c.putImageData(pixels,0,0);
+    crisp.set(key,tile);
+    if (crisp.size > 12) crisp.delete(crisp.keys().next().value);
+    return tile;
+  }
+  // Periodic height noise, lit from the same northwest direction as the houses.
+  // Generate once, then sample in projected coordinates rather than screen space.
+  let grain;
+  function microRelief(ctx, mask, x, y, w, zoom) {
+    if (!mask || zoom <= 12) return;
+    if (!grain) {
+      const size = 512;
+      const texture = document.createElement('canvas');
+      texture.width = texture.height = size;
+      const c = texture.getContext('2d');
+      const pixels = c.createImageData(size,size);
+      let seed = 1349;
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+        pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = seed >>> 24;
+        pixels.data[i+3] = 255;
+      }
+      c.fillStyle = '#808080'; c.fillRect(0,0,size,size);
+      for (const scale of [1,2,4,8]) {
+        const layer = document.createElement('canvas');
+        layer.width = layer.height = size/scale;
+        layer.getContext('2d').putImageData(pixels,0,0);
+        c.save(); c.scale(scale,scale); c.fillStyle = c.createPattern(layer,'repeat');
+        c.globalAlpha = .45; c.fillRect(0,0,layer.width,layer.height); c.restore();
+      }
+      const field = c.getImageData(0,0,size,size).data;
+      for (let i = 0; i < size*size; i++) {
+        const row = Math.floor(i/size), col = i%size;
+        const prev = ((row+size-1)%size)*size + (col+size-1)%size;
+        const shade = 128 + (field[i*4]-field[prev*4])*1.9;
+        pixels.data[i*4] = pixels.data[i*4+1] = pixels.data[i*4+2] = shade;
+      }
+      c.putImageData(pixels,0,0);
+      grain = ctx.createPattern(texture,'repeat');
+    }
+    ctx.save(); ctx.clip(mask,'evenodd');
+    ctx.translate(x,y); ctx.scale(w/3072,w/3072);
+    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = Math.min(.56,(zoom-12)*.022);
+    ctx.fillStyle = grain; ctx.fillRect(0,0,32*3072,16*3072); ctx.restore();
+  }
+  function detail(ctx, bounds, fit, view, redraw, mask) {
     if (!bounds || view.scale < 4) return;
     const [west, south, east, north] = bounds;
     const x = fit.x + west * fit.scale, y = fit.y - north * fit.scale;
@@ -28,8 +95,11 @@
       }
       tiles.delete(key); tiles.set(key, image);
       if (tiles.size > 96) tiles.delete(tiles.keys().next().value);
-      if (image.naturalWidth) ctx.drawImage(image, x + col*w, y + row*h, w + 0.6/view.scale, h + 0.6/view.scale);
+      if (!image.complete || !image.naturalWidth) continue;
+      const tile = view.scale >= 12 ? sharpened(key,image) : image;
+      ctx.drawImage(tile, x + col*w, y + row*h, w + 0.6/view.scale, h + 0.6/view.scale);
     }
+    microRelief(ctx,mask,x,y,w,view.scale);
   }
 
   // Each tier adds irregular neighborhoods along curved arterial streets. Keeping
@@ -98,32 +168,88 @@
   function buildings(population) {
     return lots.slice(0, Math.max(0, population)).flat();
   }
+  // Orthographic projection: two street axes on the ground, z straight up.
+  function projectLot([x,y,w,h]) {
+    const angle = .62 + .18*Math.sin(x*5+y);
+    const a = Math.cos(angle), b = Math.sin(angle);
+    const point = (u,v,z) => [x+a*u-b*v, y+.62*(b*u+a*v)-z];
+    const r = w*.82, d = w*.62;
+    const corners = z => [[-r,-d],[r,-d],[r,d],[-r,d]].map(([u,v]) => point(u,v,z));
+    const base = corners(0), eaves = corners(h);
+    const peak = h + (h <= 4 ? .68*w : 0);
+    return { base, eaves, ridge: [point(-r,0,peak),point(r,0,peak)],
+      shadow: base.map(([u,v]) => [u+h*.83,v+h*.52]), h, w, x, y, point };
+  }
+  function face(c, color, ...vertices) {
+    c.beginPath(); c.moveTo(...vertices[0]);
+    for (const p of vertices.slice(1)) c.lineTo(...p);
+    c.closePath(); c.fillStyle = color; c.fill();
+  }
+  function drawHouse(c, { base, eaves, ridge, point, h, w, x, y }) {
+    const [back,right,front,left] = eaves;
+    const wall = c.createLinearGradient(x,y-h,x,y);
+    wall.addColorStop(0,'#69584a'); wall.addColorStop(.24,'#c39d78'); wall.addColorStop(1,'#59493a');
+    face(c,wall,base[3],base[2],front,left);
+    face(c,'#253038',base[2],base[1],right,ridge[1],front);
+    // Alternate lit and dark windows along both wall planes.
+    for (let floor = .5; floor < h-.4; floor += 1.15) {
+      for (let i = -1; i <= 1; i++) {
+        const u = i*w*.46, v = i*w*.35;
+        const lit = Math.sin(x+floor*7+i*2+y) > -.28;
+        const color = lit ? '#ffd486' : '#26343d';
+        const pane = (s,t) => point(s,w*.62,t);
+        face(c,color,pane(u-.2,floor),pane(u+.2,floor),pane(u+.2,floor+.56),pane(u-.2,floor+.56));
+        if (i !== 0) {
+          const side = (s,t) => point(w*.82,s,t);
+          face(c,lit ? '#ffb858' : '#121e28',side(v-.2,floor),side(v+.2,floor),side(v+.2,floor+.55),side(v-.2,floor+.55));
+        }
+      }
+    }
+    if (h <= 4) {
+      face(c,'#e1b284',back,right,ridge[1],ridge[0]);
+      face(c,x%3 ? '#864632' : '#485567',ridge[0],ridge[1],front,left);
+      c.strokeStyle = '#ffe1a3'; c.lineWidth = .16;
+      c.beginPath(); c.moveTo(...ridge[0]); c.lineTo(...ridge[1]); c.stroke();
+    } else {
+      face(c,'#b4ac96',...eaves);
+      face(c,'#58636a',...eaves.map(([u,v]) => [x+(u-x)*.76,y-h+(v-y+h)*.76]));
+      face(c,'#c6c3b0',point(-.8,-.4,h+.4),point(.35,-.4,h+.4),point(.35,.5,h+.4),point(-.8,.5,h+.4));
+    }
+  }
   function skyline(tier) {
     if (skylines.has(tier)) return skylines.get(tier);
     const image = document.createElement('canvas');
-    image.width = image.height = 192;
+    image.width = image.height = 512;
     const c = image.getContext('2d');
-    c.translate(96, 96); c.scale(4, 4);
-    for (const [x,y,w,h] of buildings(tier).sort((a,b) => a[1]-b[1])) {
-      c.save(); c.translate(x,y);
-      c.fillStyle = '#09141da6'; c.fillRect(-w, -.5, 2*w+1, 1);
-      c.transform(1, .38, 0, 1, 0, 0);
-      c.fillStyle = '#624335'; c.fillRect(-w,-h,w,h);
-      c.transform(1, -.76, 0, 1, 0, 0);
-      c.fillStyle = '#1f2831'; c.fillRect(0,-h,w,h);
-      c.fillStyle = '#ffd482';
-      for (let floor = 1; floor < h; floor += 1.5) c.fillRect(.4,-floor,w-.85,.55);
-      c.transform(1, .38, 0, 1, 0, -h);
-      c.beginPath(); c.moveTo(-w,-.38*w); c.lineTo(0,-.76*w);
-      c.lineTo(w,-.38*w); c.lineTo(0,0); c.closePath();
-      c.fillStyle = h > 3 ? '#c1ab89' : '#c58358'; c.fill();
+    c.translate(256,256); c.scale(8,8);
+    const models = buildings(tier).map(projectLot);
+    // Connect each new lot to its nearest older neighbor. Keep streets and
+    // contact shadows below the entire block, not painted over other roofs.
+    for (const [i,lot] of models.entries()) {
+      const {x,y,w} = lot;
+      const distance = p => Math.hypot(p.x-x,p.y-y);
+      const near = models.slice(0,i).sort((a,b) => distance(a)-distance(b))[0];
+      if (near) {
+        c.beginPath(); c.moveTo(x,y); c.lineTo(near.x,near.y);
+        c.strokeStyle = '#3a3028a8'; c.lineWidth = .86; c.stroke();
+        c.strokeStyle = '#ffd68b90'; c.lineWidth = .22; c.stroke();
+      }
+      c.save(); c.translate(x,y); c.scale(1,.66);
+      glow(c,w*2.7,[[0,'#130f0be6'],[.46,'#392c21b0'],[.7,'#f195332a'],[1,'#ffc36100']]);
       c.restore();
     }
+    c.save(); c.shadowColor = '#07131eb0'; c.shadowBlur = 10;
+    for (const {base,shadow} of models) {
+      face(c,'#08152363',base[0],base[1],shadow[1],shadow[2],shadow[3],base[3]);
+    }
+    c.restore();
+    for (const model of models.sort((a,b) => a.y-b.y)) drawHouse(c,model);
     skylines.set(tier,image);
     return image;
   }
   function cityScale(count, zoom) {
-    return Math.min(2.2, zoom / 21) * (count > 6 ? Math.min(2, Math.sqrt(count / 6)) : 1);
+    const scale = zoom <= 46.2 ? zoom / 21 : 2.2 + (zoom-46.2)*.029;
+    return scale * (count > 6 ? Math.min(2, Math.sqrt(count / 6)) : 1);
   }
   function labelGap(count, zoom) {
     const reach = [0,5,8,11,14,17,21][Math.min(6,count)];
@@ -148,9 +274,10 @@
       ctx.drawImage(sprite(id,tier), a.x-radius, a.y-radius, radius*2, radius*2);
       if (view.scale > 8) {
         // Fade in at regional zoom without dimming the surrounding street lights.
-        const extent = radius * 24/64;
+        const extent = radius / 2;
         ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = Math.min(.9, (view.scale-8)/18);
+        ctx.globalAlpha = Math.min(1, (view.scale-8)/18);
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(skyline(tier), a.x-extent, a.y-extent, extent*2, extent*2);
       }
       ctx.restore();
@@ -186,7 +313,7 @@
     ctx.restore();
     return boxes;
   }
-  const api = { detail, plan, buildings, labelGap, lights, tilesFor, waterNames };
+  const api = { detail, plan, buildings, projectLot, sharpen, labelGap, lights, tilesFor, waterNames };
   if (root) root.NightAtlas = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : null);
