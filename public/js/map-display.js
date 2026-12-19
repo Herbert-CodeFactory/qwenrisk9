@@ -50,6 +50,7 @@
     if (!neighbor || !provinces[neighbor]) return true;
     const owner = typeof provinces[id]?.ownerId === 'string' ? provinces[id].ownerId.split('|')[0] : '';
     const other = typeof provinces[neighbor].ownerId === 'string' ? provinces[neighbor].ownerId.split('|')[0] : '';
+    if (!owner && !other && provinces[id]?.countryId && provinces[id].countryId === provinces[neighbor].countryId) return false;
     return !owner || !other || owner !== other;
   }
   function drawPassage(ctx, passage, fit, scale, blocked) {

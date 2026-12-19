@@ -1,4 +1,19 @@
 /* Map-first command HUD, adapted from the supplied visual reference. */
+.start-screen .start-visual {
+  background: linear-gradient(90deg, #041320eb, #06223655), linear-gradient(0deg,#061721ac,transparent 65%), url('/assets/terrain/natural-earth-4096.jpg') 56% 22% / 235% auto, #092337;
+}
+.start-screen .start-form { background: linear-gradient(155deg,#1c3038,#09151c); border-color: #9e906d; }
+.start-screen .start-form :is(input, select) { background: #0c1920; border-color: #536871; }
+.start-screen #joinBtn { background: linear-gradient(#ebd8a4,#b99b62); color: #141d20; border: 1px solid #ffe4a1; font: bold 15px Georgia, serif; }
+.start-screen #joinBtn:disabled { opacity: .48; }
+#cityBanner { margin: 0 4px 9px; padding: 32px 10px 8px; border: 1px solid #6c746f; color: #ffebbf; background: linear-gradient(transparent,#08151bf7),url('/assets/terrain/natural-earth-4096.jpg') 51% 25% / 190%; font: 12px Georgia, serif; }
+.command-bar .command-resources { flex: 1; justify-content: flex-end; }
+.command-resources .resource-stat[hidden] { display: none; }
+.command-resources .resource-stat { flex: 1 0 auto; justify-content: center; max-width: 190px; }
+@media (max-width: 1000px) { .command-bar .command-resources { flex: 0 0 100%; justify-content: flex-start; } }
+#districtLinks:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 4px; }
+#districtLinks button { padding: 4px 7px; color: #d3e2e2; background: #192b36; border: 1px solid #475960; font: 12px Georgia, serif; }
+#districtLinks button:is(:hover,[aria-pressed=true]) { color: #ffe4a8; background: #413c2e; border-color: #b6985b; }
 #gameContent {
   --hud-bg: #10191e;
   --hud-edge: #657079;
@@ -70,7 +85,7 @@
 #closeTerritory { float: none; width: 26px; height: 26px; padding: 0; border: 1px solid #7d8582; background: #121b20; color: #dedfd6; font: 20px/1 Georgia, serif; }
 .territory-subtitle { padding: 8px 5px; color: #a6b4b1; font: 10px 'Segoe UI', sans-serif; letter-spacing: .1em; }
 .territory-tab { width: fit-content; margin: 0 4px; padding: 6px 15px; border: 1px solid #758083; border-bottom-color: #bba872; background: #303a3e; color: #eee9dc; font: 11px Georgia, serif; }
-#provinceInfo { margin: 0 4px 4px; padding: 3px 10px; border: 1px solid #52616a; color: #d5dedb; font: 12px/1.5 'Segoe UI', sans-serif; }
+#provinceInfo { white-space: normal; margin: 0 4px 4px; padding: 3px 10px; border: 1px solid #52616a; color: #d5dedb; font: 12px/1.5 'Segoe UI', sans-serif; }
 .territory-facts > div:not([hidden]) { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #34434c; }
 .territory-facts > div:last-child { border-bottom: 0; }
 .territory-facts dt { color: #a6b4b1; }

@@ -22,7 +22,7 @@
     const [minX, minY, maxX, maxY] = metadata.bounds;
     ctx.save();
     ctx.clip(landMask, 'evenodd');
-    ctx.filter = 'brightness(0.7) saturate(1.25)';
+    ctx.filter = 'brightness(0.52) contrast(1.38) saturate(1.7)';
     ctx.drawImage(image, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
       (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
     ctx.restore();
