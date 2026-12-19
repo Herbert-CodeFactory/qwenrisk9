@@ -354,7 +354,7 @@
     let diplomaticBorders = {};
     let landMask = null, mapBounds = null;
     let terrainImage = null, terrainLowImage = null, terrainBaseImage = null, terrainMetadata = null, terrainTileLayer = null;
-    const TERRAIN_INTENSITY = 0.5;
+    const TERRAIN_INTENSITY = 0.45;
     let unitAnchors = {};
     let countryTechGroups = {};
     let countryIdentities = {};
@@ -743,7 +743,7 @@
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
           ctx.save();
-          ctx.globalAlpha = terrainBaseImage ? (mapDisplay.mode === 'diplomatic' ? .29 : .4) : .65;
+          ctx.globalAlpha = terrainBaseImage ? (mapDisplay.mode === 'diplomatic' ? .32 : .43) : .65;
           ctx.fillStyle = tint;
           ctx.fill(previewPaths[id], 'evenodd'); ctx.restore();
         }
@@ -952,8 +952,9 @@
         const measured = ctx.measureText(label);
         const width = Number.isFinite(measured?.width) ? measured.width * viewport.scale : label.length * 7 * factor;
         const selected = id === inspectedProvinceId;
-        const side = width/2 + factor * (province.capital ? 20 : 13);
-        const positions = local ? [[side,0],[-side,0],[0,20*factor],[side,16*factor]] : [[0,0]];
+        const clearance = local ? window.NightAtlas?.labelGap(window.cityPopulation(id,province), viewport.scale) : 0;
+        const side = width/2 + factor * Math.max(province.capital ? 20 : 13, clearance || 0);
+        const positions = local ? [[side,0],[-side,0],[0,Math.max(20, clearance || 0)*factor],[side,16*factor]] : [[0,0]];
         for (const [dx,dy] of positions) {
           const rect = { left: x+dx-width/2-3*factor, right: x+dx+width/2+3*factor, top: y+dy-8*factor, bottom: y+dy+8*factor };
           if (rect.left < 0 || rect.right > MAP_WIDTH || rect.top < 0 || rect.bottom > MAP_HEIGHT ||
@@ -996,7 +997,8 @@
           document.getElementById('populationBars').style.setProperty('--level', Math.min(6, population));
           document.getElementById('cityUnits').textContent = `${stationed} ${stationed === 1 ? 'unit' : 'units'}`;
           document.getElementById('cityBorders').textContent = `${p.neighbors.length} land borders`;
-          banner.style.backgroundImage = `linear-gradient(transparent 65%,#07121ba6),url('/public/city-${Math.min(6,Math.max(1,population))}.webp')`;
+          banner.hidden = population === 0;
+          if (population) banner.style.backgroundImage = `linear-gradient(transparent 65%,#07121ba6),url('/public/city-${Math.min(6,population)}.webp')`;
         }
         const links = document.getElementById('districtLinks');
         links.hidden = !p.city;
@@ -1007,7 +1009,7 @@
             const button = document.createElement('button');
             button.type = 'button'; button.value = district.provinceId;
             button.textContent = district.city;
-            button.title = `${district.capital ? 'Capital · ' : ''}Population ${window.cityPopulation(district.provinceId, district)}`;
+
             button.addEventListener('click', () => {
               const anchor = unitAnchor(district.provinceId);
               const rect = canvas.getBoundingClientRect();
@@ -1021,7 +1023,11 @@
             links.appendChild(button);
           }
         }
-        if (p.city) for (const button of links.children) button.setAttribute('aria-pressed', String(button.value === inspectedProvinceId));
+        if (p.city) for (const button of links.children) {
+          const district = gameState.provinces[button.value];
+          button.title = `${district.capital ? 'Capital · ' : ''}Population ${window.cityPopulation(button.value, district)}`;
+          button.setAttribute('aria-pressed', String(button.value === inspectedProvinceId));
+        }
         document.getElementById('territoryOwner').textContent = ownerName;
         const facts = [
           ['territoryTerrain', 'territoryTerrainRow', typeof p.terrain === 'string' && p.terrain ? p.terrain : null],

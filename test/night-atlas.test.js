@@ -1,4 +1,21 @@
-const { plan, tilesFor } = require('../public/js/night-atlas');
+const { plan, tilesFor, buildings, labelGap } = require('../public/js/night-atlas');
+
+test('zoomed city names leave room for the roofs and selection frame', () => {
+  for (let n = 1; n <= 6; n++) {
+    for (const [x,,w] of buildings(n)) expect(labelGap(n,42)).toBeGreaterThan(2*(Math.abs(x)+w)+4);
+  }
+});
+
+test('building tiers grow in place and reverse without randomizing the town', () => {
+  expect(buildings(0)).toEqual([]);
+  const stages = Array.from({ length: 7 }, (_, n) => buildings(n));
+  for (let n = 6; n > 0; n--) {
+    expect(buildings(n)).toEqual(stages[n]);
+    expect(stages[n].slice(0, -3)).toEqual(stages[n-1]);
+    expect(stages[n]).toHaveLength(n * 3);
+  }
+  expect(buildings(10)).toEqual(stages[6]);
+});
 
 test('each population tier expands the footprint while retaining the existing lights', () => {
   let previous = [];

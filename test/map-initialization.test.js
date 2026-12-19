@@ -139,13 +139,13 @@ test('natural terrain is rendered beneath diplomatic color and supports a missin
   expect(() => vm.runInNewContext('terrainBaseImage = null; drawMap()', context)).not.toThrow();
 });
 
-test('terrain relief is fixed at 50 percent without controls or changing selection', async () => {
+test('terrain relief is fixed at 45 percent without controls or changing selection', async () => {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
   expect(html).not.toMatch(/id="terrainToggle"|id="terrainIntensity"/);
   const { context } = await loadMapPage();
   const draw = jest.spyOn(TerrainRelief, 'draw');
   vm.runInNewContext("terrainImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; selectedProvinceId = 'USA'; drawMap()", context);
-  expect(draw.mock.calls.at(-1)[5]).toBe(0.5);
+  expect(draw.mock.calls.at(-1)[5]).toBe(0.45);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
   draw.mockRestore();
 });
