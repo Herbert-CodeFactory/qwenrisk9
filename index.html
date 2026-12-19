@@ -226,8 +226,9 @@
         </div>
         <div class="command-day"><span aria-hidden="true">▦</span><strong id="gameDay">Day —</strong><small>Game time</small></div>
         <div class="command-resources" aria-label="Game resources">
-          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">◈</span><span><small>Dollars</small><strong id="treasury">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">◈</span><span><small>Treasury</small><strong id="treasury">—</strong></span></div>
           <div class="resource-stat"><span class="resource-icon green" aria-hidden="true">▥</span><span><small>Income</small><strong id="income">—</strong></span></div>
+          <div class="resource-stat" id="populationStat" hidden><span class="resource-icon gold" aria-hidden="true">♙</span><span><small>Population</small><strong id="populationTotal">—</strong></span></div>
           <div class="resource-stat" id="provinceStat" hidden><span class="resource-icon gold" aria-hidden="true">⚑</span><span><small>Provinces</small><strong id="provinceCount">—</strong></span></div>
           <div class="resource-stat" id="forceStat" hidden><span class="resource-icon" aria-hidden="true">♟</span><span><small>Active units</small><strong id="forceCount">—</strong></span></div>
           <div class="resource-stat" title="Manpower budget is not implemented yet"><span class="resource-icon" aria-hidden="true">♟</span><span><small>Manpower</small><strong id="manpowerBudget">—</strong></span></div>
@@ -264,6 +265,10 @@
             <div class="territory-subtitle" id="provinceRegion">COUNTRY / TERRITORY</div>
             <div id="cityBanner" hidden></div>
             <div class="territory-tab">Overview</div>
+            <div id="cityStats" hidden>
+              <div><small>Population</small><strong id="cityPopulation"></strong><span id="populationBars" aria-hidden="true"></span></div>
+              <div><small>Garrison</small><strong id="cityUnits"></strong><span id="cityBorders"></span></div>
+            </div>
             <div id="districtLinks" hidden></div>
             <dl id="provinceInfo" class="territory-facts">
               <div><dt>Owner</dt><dd id="territoryOwner"></dd></div>
@@ -314,6 +319,8 @@
   <script src="/public/js/tech-groups.js"></script>
   <script src="/public/js/country-identity.js"></script>
   <script src="/public/js/map-display.js"></script>
+  <script src="/public/js/city-population.js"></script>
+  <script src="/public/js/night-atlas.js"></script>
   <script src="/public/js/state-version.js"></script>
   <script src="/public/js/recruit-client.js"></script>
   <script src="/public/js/session-recovery.js"></script>
@@ -444,7 +451,7 @@
         const visibleLeft = Math.max(0, -rect.left);
         const visibleWidth = Math.min(rect.width - visibleLeft, window.innerWidth || rect.width);
         if (country.city && window.innerWidth > 900) inspectedProvinceId = countryId;
-        viewport.scale = country.city ? 18 : 7.5;
+        viewport.scale = country.city ? 15 : 7.5;
         viewport.x = (visibleLeft + visibleWidth * 0.6) * MAP_WIDTH / rect.width - anchor.x * viewport.scale;
         viewport.y = MAP_HEIGHT / 2 - anchor.y * viewport.scale;
       }
@@ -568,6 +575,9 @@
       document.getElementById('income').textContent = count === null ? '—' : `+$${count.toLocaleString()} / day`;
       document.getElementById('gameDay').textContent = Number.isFinite(gameState.economy?.day) ? `Day ${gameState.economy.day}` : 'Day —';
       const districts = !!gameState.provinces[commandCountryId]?.city;
+      document.getElementById('populationStat').hidden = !districts;
+      document.getElementById('populationTotal').textContent = player ? Object.entries(gameState.provinces).reduce((sum, [id,p]) =>
+        sum + (p.city && String(p.ownerId || '').split('|')[0] === player.ownerId ? window.cityPopulation(id,p) : 0), 0) : '—';
       document.getElementById('provinceStat').hidden = !districts;
       document.getElementById('forceStat').hidden = !districts;
       document.getElementById('provinceCount').textContent = count ?? '—';
@@ -727,10 +737,14 @@
         ctx.fill(previewPaths[id], 'evenodd');
       }
       TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
+      const pixel = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH) / viewport.scale;
+      window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, drawMap);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
-          ctx.save(); ctx.globalAlpha = terrainBaseImage ? (mapDisplay.mode === 'diplomatic' ? 0.46 : 0.38) : (mapDisplay.mode === 'diplomatic' ? 0.82 : 0.58); ctx.fillStyle = tint;
+          ctx.save();
+          ctx.globalAlpha = terrainBaseImage ? (mapDisplay.mode === 'diplomatic' ? .29 : .4) : .65;
+          ctx.fillStyle = tint;
           ctx.fill(previewPaths[id], 'evenodd'); ctx.restore();
         }
       }
@@ -740,14 +754,20 @@
       for (const [id, province] of Object.entries(gameState.provinces)) {
         if (mapDisplay.mode === 'diplomatic' && mapDisplay.borders) {
           const country = CountryIdentity.countryFor(countryIdentities, province.countryId, province.ownerId, owners);
-          ctx.save(); ctx.clip(previewPaths[id], 'evenodd');
-          ctx.strokeStyle = CountryIdentity.paletteFor(countryIdentities, country).accent;
-          ctx.lineWidth = 3 * (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
+          const active = country === commandCountryId;
+          ctx.save(); ctx.lineJoin = 'round';
+          ctx.strokeStyle = active ? '#74ebff' : '#badce4ad';
+          ctx.lineWidth = (active ? 1.25 : .76) * pixel;
           for (const edge of diplomaticBorders[id] || []) {
-            if (MapDisplay.isOuterBorder(gameState.provinces, id, edge.neighbor)) ctx.stroke(edge.path);
-            else if (viewport.scale >= 3) {
-              ctx.save(); ctx.strokeStyle = '#e5d9ae99'; ctx.lineWidth *= 0.32;
-              ctx.stroke(edge.path); ctx.restore();
+            if (MapDisplay.isOuterBorder(gameState.provinces, id, edge.neighbor)) {
+              if (active && viewport.scale > 4) {
+                ctx.save(); ctx.strokeStyle = '#00aaff47'; ctx.lineWidth = 5 * pixel;
+                ctx.stroke(edge.path); ctx.restore();
+              }
+              ctx.stroke(edge.path);
+            } else if (viewport.scale >= 5) {
+              ctx.save(); ctx.strokeStyle = '#d1d9bf47'; ctx.lineWidth = .55 * pixel;
+              ctx.setLineDash([2*pixel, 3*pixel]); ctx.stroke(edge.path); ctx.restore();
             }
           }
           ctx.restore();
@@ -764,10 +784,12 @@
         MapDisplay.drawPassage(ctx, passage, previewFit, 1 / size, SeaPassages.activeBlockaders(gameState, passage).length > 0);
       }
       if (previewPaths[inspectedProvinceId]) {
-        ctx.save(); ctx.strokeStyle = '#ffdb84'; ctx.fillStyle = '#ffc24a27';
-        ctx.lineWidth = 2 * MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH) / viewport.scale;
+        ctx.save(); ctx.strokeStyle = '#ffdb8455'; ctx.fillStyle = '#ffc24a08';
+        ctx.lineWidth = pixel;
         ctx.fill(previewPaths[inspectedProvinceId], 'evenodd'); ctx.stroke(previewPaths[inspectedProvinceId]); ctx.restore();
       }
+      window.NightAtlas?.lights(ctx, viewport, gameState.provinces, previewPaths, unitAnchor, pixel);
+      cityLabelBoxes.length = 0;
       if (mapDisplay.names) drawTerritoryNames();
       const markerScale = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
       const markers = currentUnitMarkers();
@@ -879,10 +901,11 @@
       else movingAnimationFrame = requestAnimationFrame(animateMovingUnits);
     }
     
+    const cityLabelBoxes = [];
     function drawTerritoryNames() {
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);
       const size = factor / viewport.scale;
-      const placed = [];
+      const placed = window.NightAtlas?.waterNames(ctx, previewFit, viewport, size, landMask) || [];
       // Center the nation name over its visible mainland cities, away from city pins.
       if (viewport.scale >= 5 && viewport.scale <= 32) {
         const groups = new Map();
@@ -895,7 +918,7 @@
           groups.get(p.countryId).push({ ...a, id });
         }
         ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = `${16 * size}px Georgia, serif`; ctx.fillStyle = '#fff6dbda';
+        ctx.font = `${19 * size}px Georgia, serif`; ctx.fillStyle = '#fff6dbda';
         ctx.strokeStyle = '#0a1b29aa'; ctx.lineWidth = 3 * size;
         for (const [countryId, points] of groups) {
           if (points.length < 3) continue;
@@ -924,27 +947,30 @@
         if (x < 0 || y < 0 || x > MAP_WIDTH || y > MAP_HEIGHT) continue;
         const local = province.city && viewport.scale >= 5;
         if (!local && province.capital === false) continue;
-        if (local) {
-          const capital = province.capital;
-          ctx.save();
-          ctx.shadowColor = '#ffc65a'; ctx.shadowBlur = capital ? 12 : 5;
-          ctx.fillStyle = capital ? '#ffda80' : '#fff3ce';
-          ctx.font = `${(capital ? 18 : 12) * size}px Georgia, serif`;
-          const symbol = capital ? '★' : '•';
-          ctx.strokeText(symbol, anchor.x, anchor.y); ctx.fillText(symbol, anchor.x, anchor.y);
-          ctx.restore();
-        }
         const label = local ? province.city : province.name.toUpperCase();
-        const offset = local ? (province.capital ? 19 : 12) * size : 0;
-        ctx.font = `${(local && !province.capital ? 12 : 14) * size}px Georgia, serif`;
+        ctx.font = `${(local && !province.capital ? 13 : 15) * size}px Georgia, serif`;
         const measured = ctx.measureText(label);
         const width = Number.isFinite(measured?.width) ? measured.width * viewport.scale : label.length * 7 * factor;
-        const labelY = y + offset * viewport.scale;
-        const rect = { left: x - width / 2 - 3 * factor, right: x + width / 2 + 3 * factor, top: labelY - 7 * factor, bottom: labelY + 7 * factor };
-        if (rect.left < 0 || rect.right > MAP_WIDTH || rect.top < 0 || rect.bottom > MAP_HEIGHT ||
-            placed.some(other => rect.left < other.right && rect.right > other.left && rect.top < other.bottom && rect.bottom > other.top)) continue;
-        placed.push(rect);
-        ctx.strokeText(label, anchor.x, anchor.y + offset); ctx.fillText(label, anchor.x, anchor.y + offset);
+        const selected = id === inspectedProvinceId;
+        const side = width/2 + factor * (province.capital ? 20 : 13);
+        const positions = local ? [[side,0],[-side,0],[0,20*factor],[side,16*factor]] : [[0,0]];
+        for (const [dx,dy] of positions) {
+          const rect = { left: x+dx-width/2-3*factor, right: x+dx+width/2+3*factor, top: y+dy-8*factor, bottom: y+dy+8*factor };
+          if (rect.left < 0 || rect.right > MAP_WIDTH || rect.top < 0 || rect.bottom > MAP_HEIGHT ||
+              placed.some(other => rect.left < other.right && rect.right > other.left && rect.top < other.bottom && rect.bottom > other.top)) continue;
+          placed.push(rect);
+          if (local) cityLabelBoxes.push({ ...rect, id });
+          const tx = anchor.x + dx/viewport.scale, ty = anchor.y + dy/viewport.scale;
+          ctx.save();
+          if (selected) {
+            ctx.fillStyle = '#09141ce8'; ctx.strokeStyle = '#d4ae69'; ctx.lineWidth = size;
+            const box = [tx-width/(2*viewport.scale)-4*size,ty-10*size,width/viewport.scale+8*size,20*size];
+            ctx.fillRect(...box); ctx.strokeRect(...box);
+          }
+          ctx.fillStyle = selected ? '#ffe4a0' : '#fff7df'; ctx.strokeStyle = '#04111ada'; ctx.lineWidth = 3*size;
+          ctx.strokeText(label,tx,ty); ctx.fillText(label,tx,ty); ctx.restore();
+          break;
+        }
       }
       ctx.restore();
     }
@@ -959,17 +985,18 @@
         const ownerName = !owner ? 'Unclaimed' : player?.name || (owner.startsWith('ai_') ? 'NPC' : 'Player');
         document.getElementById('territoryTitle').textContent = p.city || p.name || inspectedProvinceId;
         const nation = gameState.provinces[p.countryId];
-        document.getElementById('provinceRegion').textContent = `${nation?.name || p.name}  /  ${p.city ? (p.capital ? '★ NATIONAL CAPITAL' : 'CITY PROVINCE') : 'NPC TERRITORY'}`;
+        document.getElementById('provinceRegion').textContent = `${nation?.name || p.name}  /  ${p.city ? (p.capital ? 'NATIONAL CAPITAL' : 'CITY PROVINCE') : 'NPC TERRITORY'}`;
         const banner = document.getElementById('cityBanner');
         banner.hidden = !p.city;
+        document.getElementById('cityStats').hidden = !p.city;
         if (p.city) {
           const stationed = gameState.units.filter(unit => unit.provinceId === inspectedProvinceId && unit.hp > 0).length;
-          banner.textContent = `${p.neighbors.length} land borders  ·  ${stationed} ${stationed === 1 ? 'unit' : 'units'} stationed`;
-          const center = previewGeometry[inspectedProvinceId]?.center;
-          if (center && mapBounds) {
-            const [west, south, east, north] = mapBounds;
-            banner.style.backgroundPosition = `center, ${(center[0] - west) * 100 / (east - west)}% ${(north - center[1]) * 100 / (north - south)}%`;
-          }
+          const population = window.cityPopulation(inspectedProvinceId, p);
+          document.getElementById('cityPopulation').textContent = population;
+          document.getElementById('populationBars').style.setProperty('--level', Math.min(6, population));
+          document.getElementById('cityUnits').textContent = `${stationed} ${stationed === 1 ? 'unit' : 'units'}`;
+          document.getElementById('cityBorders').textContent = `${p.neighbors.length} land borders`;
+          banner.style.backgroundImage = `linear-gradient(transparent 65%,#07121ba6),url('/public/city-${Math.min(6,Math.max(1,population))}.webp')`;
         }
         const links = document.getElementById('districtLinks');
         links.hidden = !p.city;
@@ -979,7 +1006,8 @@
           for (const district of Object.values(gameState.provinces).filter(item => item.countryId === p.countryId)) {
             const button = document.createElement('button');
             button.type = 'button'; button.value = district.provinceId;
-            button.textContent = `${district.capital ? '★ ' : ''}${district.city}`;
+            button.textContent = district.city;
+            button.title = `${district.capital ? 'Capital · ' : ''}Population ${window.cityPopulation(district.provinceId, district)}`;
             button.addEventListener('click', () => {
               const anchor = unitAnchor(district.provinceId);
               const rect = canvas.getBoundingClientRect();
@@ -1091,6 +1119,8 @@
     function territoryAtScreen(screen) {
       const marker = UnitMarkers.hitMarker(currentUnitMarkers(), screen.x, screen.y);
       if (marker) return marker.provinceId;
+      const label = cityLabelBoxes.find(box => screen.x >= box.left && screen.x <= box.right && screen.y >= box.top && screen.y <= box.bottom);
+      if (label) return label.id;
       const point = MapViewport.screenToWorld(viewport, screen.x, screen.y);
       const projected = MapGeometry.screenToProjected(previewFit, point.x, point.y);
       const entries = Object.entries(gameState.provinces || {}).reverse();
