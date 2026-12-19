@@ -1,5 +1,7 @@
 # Terrain elevation research and integration plan
 
+Current routing: default movement follows district anchors and special passages. On an isolated server only, set `TERRAIN_WINDOW_DIR` to a window prepared by `scripts/extract-terrain-window.py` with `--anchors` (EPSG:4326, `anchors` keyed by district ID using `assets/city-districts.json` anchor values). Use matching geographic district polygons with `ADM0_A3` set to the district ID, not the historical country anchors below. The server validates connectors and persists timed waypoints. Uncovered routes fail closed. No global movement window ships with the game. See [visual tile preparation](TERRAIN_TILES.md) for the independent rendering pipeline.
+
 ## Natural-color map underlay
 
 The map uses Natural Earth I with Shaded Relief, 1:50m, version 3.2.0, as a natural-color land-cover underlay. Natural Earth describes the raster as satellite-derived land cover and states that its raster and vector data are in the public domain: [source description](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/) and [terms](https://www.naturalearthdata.com/about/terms-of-use/). The 39 MB [source archive](https://naciscdn.org/naturalearth/50m/raster/NE1_50M_SR.zip) used here has SHA-256 `ae930744c0cf3d10e73c292726b74c81a40490a75829f8299dec9069e5d0e934`.
