@@ -738,7 +738,7 @@
       }
       TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
       const pixel = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH) / viewport.scale;
-      window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, drawMap, landMask);
+      const dryLand = window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, drawMap);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
@@ -751,6 +751,7 @@
       const tiles = terrainTileLayer && terrainImage && viewport.scale > 1.5 ?
         terrainTileLayer.visible(viewport, MAP_WIDTH, MAP_HEIGHT, canvas.width / MAP_WIDTH) : [];
       TerrainRelief.draw(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), landMask, terrainMetadata, previewFit, TERRAIN_INTENSITY, tiles);
+      window.NightAtlas?.ground(ctx, mapBounds, previewFit, viewport, drawMap, landMask, dryLand);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         if (mapDisplay.mode === 'diplomatic' && mapDisplay.borders) {
           const country = CountryIdentity.countryFor(countryIdentities, province.countryId, province.ownerId, owners);

@@ -24,6 +24,21 @@
     }
   }
   const crisp = new Map();
+  // Inland water is baked into the atlas but is not cut out of every province.
+  function waterRuns(data,width,rect) {
+    for (let row = 0; row < data.length; row += width*4) {
+      let start = -1;
+      for (let x = 0; x <= width; x++) {
+        const i = row + x*4;
+        if (x < width && data[i+2] > data[i+1]+10 && data[i+2] > data[i]+28) {
+          if (start < 0) start = x;
+        } else if (start >= 0) {
+          rect(start,row/(width*4),x-start,1);
+          start = -1;
+        }
+      }
+    }
+  }
   function sharpened(key, image) {
     if (crisp.has(key)) return crisp.get(key);
     const tile = document.createElement('canvas');
@@ -31,58 +46,54 @@
     const c = tile.getContext('2d');
     c.drawImage(image,0,0);
     const pixels = c.getImageData(0,0,tile.width,tile.height);
+    const water = new Path2D();
+    waterRuns(pixels.data,tile.width,water.rect.bind(water));
     sharpen(pixels.data,tile.width);
     c.putImageData(pixels,0,0);
-    crisp.set(key,tile);
+    const entry = {tile,water};
+    crisp.set(key,entry);
     if (crisp.size > 12) crisp.delete(crisp.keys().next().value);
-    return tile;
+    return entry;
   }
-  // Periodic height noise, lit from the same northwest direction as the houses.
-  // Generate once, then sample in projected coordinates rather than screen space.
-  let grain;
-  function microRelief(ctx, mask, x, y, w, zoom) {
-    if (!mask || zoom <= 12) return;
-    if (!grain) {
-      const size = 512;
-      const texture = document.createElement('canvas');
-      texture.width = texture.height = size;
-      const c = texture.getContext('2d');
-      const pixels = c.createImageData(size,size);
-      let seed = 1349;
-      for (let i = 0; i < pixels.data.length; i += 4) {
-        seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
-        pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = seed >>> 24;
-        pixels.data[i+3] = 255;
-      }
-      c.fillStyle = '#808080'; c.fillRect(0,0,size,size);
-      for (const scale of [1,2,4,8]) {
-        const layer = document.createElement('canvas');
-        layer.width = layer.height = size/scale;
-        layer.getContext('2d').putImageData(pixels,0,0);
-        c.save(); c.scale(scale,scale); c.fillStyle = c.createPattern(layer,'repeat');
-        c.globalAlpha = .45; c.fillRect(0,0,layer.width,layer.height); c.restore();
-      }
-      const field = c.getImageData(0,0,size,size).data;
-      for (let i = 0; i < size*size; i++) {
-        const row = Math.floor(i/size), col = i%size;
-        const prev = ((row+size-1)%size)*size + (col+size-1)%size;
-        const shade = 128 + (field[i*4]-field[prev*4])*1.9;
-        pixels.data[i*4] = pixels.data[i*4+1] = pixels.data[i*4+2] = shade;
-      }
-      c.putImageData(pixels,0,0);
-      grain = ctx.createPattern(texture,'repeat');
+  // Crossfade fixed world-space scales rather than stretching one grain layer.
+  function detailBands(zoom) {
+    const level = Math.max(0, Math.min(2, Math.log2(zoom/15)));
+    const strength = .52 * Math.max(0, Math.min(1, (zoom-5)/10));
+    return [1024, 2464, 5824].map((density,i) => ({
+      density, opacity: strength * Math.max(0, 1-Math.abs(level-i))
+    })).filter(band => band.opacity > 0);
+  }
+  let surface, pattern;
+  function ground(ctx, bounds, fit, view, redraw, mask, water) {
+    if (!mask || !bounds || view.scale <= 5) return;
+    if (!surface) {
+      surface = new Image();
+      surface.onload = () => requestAnimationFrame(redraw);
+      surface.src = '/assets/terrain/surface.webp';
     }
+    if (!surface.complete || !surface.naturalWidth) return;
+    pattern ||= ctx.createPattern(surface,'repeat');
+    const [west,south,east,north] = bounds;
+    const w = (east-west)*fit.scale, h = (north-south)*fit.scale;
     ctx.save(); ctx.clip(mask,'evenodd');
-    ctx.translate(x,y); ctx.scale(w/3072,w/3072);
-    ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = Math.min(.56,(zoom-12)*.022);
-    ctx.fillStyle = grain; ctx.fillRect(0,0,32*3072,16*3072); ctx.restore();
+    if (water) ctx.clip(water,'evenodd');
+    ctx.translate(fit.x+west*fit.scale,fit.y-north*fit.scale);
+    ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = pattern;
+    for (const { density,opacity } of detailBands(view.scale)) {
+      const step = w/(32*density);
+      ctx.save(); ctx.scale(step,step); ctx.globalAlpha = opacity;
+      ctx.fillRect(0,0,w/step,h/step); ctx.restore();
+    }
+    ctx.restore();
   }
-  function detail(ctx, bounds, fit, view, redraw, mask) {
+  function detail(ctx, bounds, fit, view, redraw) {
     if (!bounds || view.scale < 4) return;
     const [west, south, east, north] = bounds;
     const x = fit.x + west * fit.scale, y = fit.y - north * fit.scale;
     const w = (east - west) * fit.scale / 32, h = (north - south) * fit.scale / 16;
     const u = (-view.x / view.scale - x) / w, v = (-view.y / view.scale - y) / h;
+    const dry = view.scale >= 12 ? new Path2D() : null;
+    if (dry) dry.rect(x,y,w*32,h*16);
     for (const [col, row] of tilesFor(u, v, u + view.width / view.scale / w, v + view.height / view.scale / h)) {
       const key = `${col}-${row}`;
       let image = tiles.get(key);
@@ -96,10 +107,12 @@
       tiles.delete(key); tiles.set(key, image);
       if (tiles.size > 96) tiles.delete(tiles.keys().next().value);
       if (!image.complete || !image.naturalWidth) continue;
-      const tile = view.scale >= 12 ? sharpened(key,image) : image;
-      ctx.drawImage(tile, x + col*w, y + row*h, w + 0.6/view.scale, h + 0.6/view.scale);
+      const entry = dry && sharpened(key,image);
+      const left = x+col*w, top = y+row*h;
+      if (dry) dry.addPath(entry.water,{a:w/image.naturalWidth,d:h/image.naturalHeight,e:left,f:top});
+      ctx.drawImage(entry ? entry.tile : image, left, top, w + 0.6/view.scale, h + 0.6/view.scale);
     }
-    microRelief(ctx,mask,x,y,w,view.scale);
+    return dry;
   }
 
   // Each tier adds irregular neighborhoods along curved arterial streets. Keeping
@@ -313,7 +326,7 @@
     ctx.restore();
     return boxes;
   }
-  const api = { detail, plan, buildings, projectLot, sharpen, labelGap, lights, tilesFor, waterNames };
+  const api = { detail, ground, detailBands, waterRuns, plan, buildings, projectLot, sharpen, labelGap, lights, tilesFor, waterNames };
   if (root) root.NightAtlas = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : null);

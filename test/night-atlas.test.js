@@ -1,4 +1,29 @@
-const { plan, tilesFor, buildings, labelGap, projectLot, sharpen } = require('../public/js/night-atlas');
+const { plan, tilesFor, buildings, labelGap, projectLot, sharpen, detailBands, waterRuns } = require('../public/js/night-atlas');
+
+test('water exclusion merges adjacent lake pixels without crossing tile rows', () => {
+  const lake = [12,73,102,255], land = [23,65,41,255], snow = [202,210,217,255];
+  const pixels = [land,lake,lake,lake,snow,lake].flat();
+  const runs = [];
+  waterRuns(pixels,3,(...args) => runs.push(args));
+  expect(runs).toEqual([[1,0,2,1],[0,1,1,1],[2,1,1,1]]);
+});
+
+test('surface detail fades between fixed world scales through city zoom', () => {
+  expect(detailBands(4)).toEqual([]);
+  for (const zoom of [12,15,28,44,85,128]) {
+    const bands = detailBands(zoom);
+    expect(bands.length).toBeLessThanOrEqual(2);
+    expect(bands.some(({ density }) => 44*zoom/density <= 1.5)).toBe(true);
+    expect(bands.reduce((sum,b) => sum+b.opacity,0)).toBeLessThanOrEqual(.8);
+    // At a crossover a new band can appear, but only from zero opacity.
+    const next = detailBands(zoom+.001);
+    for (const {density,opacity} of [...bands,...next]) {
+      const weight = list => list.find(b => b.density === density)?.opacity ?? 0;
+      expect(Math.abs(weight(bands)-weight(next))).toBeLessThan(.001);
+      expect(opacity).toBeGreaterThan(0);
+    }
+  }
+});
 
 test('roof ridges rise above the eaves and taller houses cast longer ground shadows', () => {
   const house = projectLot([-3,1,1.5,2]);
