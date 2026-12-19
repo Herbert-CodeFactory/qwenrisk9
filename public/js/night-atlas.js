@@ -40,7 +40,11 @@
     }
   }
   function sharpened(key, image) {
-    if (crisp.has(key)) return crisp.get(key);
+    if (crisp.has(key)) {
+      const cached = crisp.get(key);
+      crisp.delete(key); crisp.set(key, cached);
+      return cached;
+    }
     const tile = document.createElement('canvas');
     tile.width = image.naturalWidth; tile.height = image.naturalHeight;
     const c = tile.getContext('2d');
@@ -52,7 +56,8 @@
     c.putImageData(pixels,0,0);
     const entry = {tile,water};
     crisp.set(key,entry);
-    if (crisp.size > 12) crisp.delete(crisp.keys().next().value);
+    // At 12x the padded viewport can span five columns and four rows.
+    if (crisp.size > 24) crisp.delete(crisp.keys().next().value);
     return entry;
   }
   // Crossfade fixed world-space scales rather than stretching one grain layer.
@@ -86,15 +91,18 @@
     }
     ctx.restore();
   }
-  let tileRevision = 0;
-  function detail(ctx, bounds, fit, view, redraw, land) {
+  const waterTiles = new WeakMap();
+  function detail(ctx, bounds, fit, view, redraw, land, quick = false) {
     if (!bounds || view.scale < 4) return;
     const [west, south, east, north] = bounds;
     const x = fit.x + west * fit.scale, y = fit.y - north * fit.scale;
     const w = (east - west) * fit.scale / 32, h = (north - south) * fit.scale / 16;
     const u = (-view.x / view.scale - x) / w, v = (-view.y / view.scale - y) / h;
-    const dry = view.scale >= 12 ? new Path2D() : null;
-    if (dry) dry.rect(x,y,w*32,h*16);
+    const dry = !quick && view.scale >= 12 ? new Path2D() : null;
+    if (dry) {
+      dry.rect(x,y,w*32,h*16);
+      waterTiles.set(dry, []);
+    }
     ctx.save();
     if (land && dry) {
       // The atlas coast is coarser than the province. Don't magnify stray
@@ -110,17 +118,21 @@
       if (!image) {
         image = new Image();
         image.onload = () => {
-          tileRevision++;
           if (!frame) frame = requestAnimationFrame(() => { frame = null; redraw(); });
         };
         image.src = `/assets/terrain/atlas/${key}.webp`;
       }
       tiles.delete(key); tiles.set(key, image);
-      if (tiles.size > 96) tiles.delete(tiles.keys().next().value);
+      // Keep the entire padded 4x window resident, including partial edge tiles.
+      if (tiles.size > 128) tiles.delete(tiles.keys().next().value);
       if (!image.complete || !image.naturalWidth) continue;
       const entry = dry && sharpened(key,image);
       const left = x+col*w, top = y+row*h;
-      if (dry) dry.addPath(entry.water,{a:w/image.naturalWidth,d:h/image.naturalHeight,e:left,f:top});
+      if (dry) {
+        const transform = {a:w/image.naturalWidth,d:h/image.naturalHeight,e:left,f:top};
+        dry.addPath(entry.water,transform);
+        waterTiles.get(dry).push({key,left,top,right:left+w,bottom:top+h,water:entry.water,transform});
+      }
       ctx.drawImage(entry ? entry.tile : image, left, top, w + 0.6/view.scale, h + 0.6/view.scale);
     }
     ctx.restore();
@@ -301,7 +313,10 @@
   function neighborhood(id,tier,a,radius,path,pixel,dryLand,waterways) {
     const nearby = waterways.filter(f => f.right >= a.x-radius && f.left <= a.x+radius &&
       f.bottom >= a.y-radius && f.top <= a.y+radius);
-    const key = [tier,radius,pixel,tileRevision,nearby.length].join(':');
+    // Only the water tiles touching this neighborhood can affect its lots.
+    const local = waterTiles.get(dryLand)?.filter(t => t.right >= a.x-radius && t.left <= a.x+radius &&
+      t.bottom >= a.y-radius && t.top <= a.y+radius);
+    const key = [tier,radius,pixel,local?.map(t => t.key),nearby.length].join(':');
     const cached = districts.get(id);
     if (cached?.key === key && cached.path === path) return cached;
     // Sample in city-local coordinates, independent of camera translation and DPR.
@@ -310,7 +325,12 @@
     const c = mask.getContext('2d');
     c.save(); c.translate(128,128); c.scale(128/radius,128/radius); c.translate(-a.x,-a.y);
     c.save();
-    if (dryLand) c.clip(dryLand,'evenodd');
+    if (local?.length) {
+      const maskPath = new Path2D();
+      maskPath.rect(a.x-radius,a.y-radius,2*radius,2*radius);
+      for (const tile of local) maskPath.addPath(tile.water,tile.transform);
+      c.clip(maskPath,'evenodd');
+    }
     c.fill(path,'evenodd');
     c.restore();
     if (nearby.length) root.Waterways.paint(c,nearby,pixel,true);

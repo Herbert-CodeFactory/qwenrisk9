@@ -727,6 +727,39 @@ test('right-clicking an enemy targets it with the selected friendly unit', async
   expect(JSON.parse(action[1].body)).toEqual({ unitId: 'friendly', targetId: 'enemy' });
 });
 
+test('hold then drag pans once per frame without changing selection; early drag stays a box', async () => {
+  const { context, listeners } = await loadMapPage();
+  const run = code => vm.runInNewContext(code, context);
+  const send = (name, x, timeStamp, pointerId = 1) => listeners[`gameCanvas:pointer${name}`]({button:0, pointerId, clientX:x, clientY:100, timeStamp});
+  const start = run("selectedProvinceId='USA'; viewport.x");
+  context.requestAnimationFrame.mockClear();
+  send('down', 100, 0); send('move', 102, 50); send('move', 120, 250); send('move', 150, 260);
+  expect(run('drag.mode')).toBe('pan');
+  expect(context.requestAnimationFrame).toHaveBeenCalledTimes(1);
+  send('up', 155, 280);
+  listeners['gameCanvas:click']({clientX:155,clientY:100});
+  expect(run('viewport.x')).toBeCloseTo(start + 55);
+  expect(run('selectedProvinceId')).toBe('USA');
+  send('down', 100, 400); send('move', 120, 430); send('move', 180, 850);
+  expect(run('drag.mode')).toBe('select');
+  send('cancel', 180, 860);
+  expect(run('drag')).toBeNull();
+  expect(run('viewport.x')).toBeCloseTo(start + 55);
+});
+
+test('camera reuses terrain until a layer, ownership, population or scale changes', async () => {
+  const { context, elements } = await loadMapPage();
+  context.document.createElement = () => ({ getContext: () => elements.gameCanvas.getContext() });
+  const base = jest.spyOn(TerrainRelief, 'drawBase');
+  try {
+    vm.runInNewContext('viewport.scale=15; drawMap(); viewport.x+=10; drawMap();',context);
+    expect(base).toHaveBeenCalledTimes(1);
+    vm.runInNewContext(`mapDisplay.borders=false; drawMap(); gameState.provinces.USA.ownerId='abc'; drawMap();
+      gameState.provinces.USA.population=4; drawMap(); viewport.scale=20; drawMap()`,context);
+    expect(base).toHaveBeenCalledTimes(5);
+  } finally { base.mockRestore(); }
+});
+
 test('left-drag selects a stack and right-click sends an order for each selected unit', async () => {
   const { context, listeners, fetch } = await loadMapPage();
   vm.runInNewContext(`
