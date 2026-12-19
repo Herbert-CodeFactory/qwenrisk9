@@ -125,7 +125,7 @@ function getGameState() {
 
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
-const { createProvinceWorld, getCountryCatalog, applyCountryNeighbors } = require('./src/map/country-world.js');
+const { createProvinceWorld, getCountryCatalog, applyCountryNeighbors, initializePopulations } = require('./src/map/country-world.js');
 const humanCountries = new Set(getCountryCatalog().filter(c => c.playable).map(c => c.code));
 const { getAttackTargets, validateAttack, validCombatModifier } = require('./src/attack-rules.js');
 const WorldOperations = require('./src/world-operations.js');
@@ -251,6 +251,7 @@ function loadGameState() {
       
       gameState = savedState;
       applyCountryNeighbors(gameState.provinces);
+      initializePopulations(gameState.provinces);
       
       // Export to global for game-engine module to access (race-condition fix)
       if (typeof global !== 'undefined') {
@@ -566,6 +567,7 @@ app.get('/api/map', (req, res) => {
     ownerId: prov.ownerId,
     capital: prov.capital,
     city: prov.city,
+    population: prov.population,
     playable: prov.playable,
     terrain: prov.terrain,
     x: Math.round(prov.x * 100) / 100,

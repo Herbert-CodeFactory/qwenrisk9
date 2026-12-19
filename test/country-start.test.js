@@ -90,6 +90,10 @@ test('only available playable countries may be selected', async () => {
   expect(recruit.data.troops).toBe(before + 1);
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
   expect(saved.provinces.USA.troops).toBe(before + 1);
+  expect(saved.provinces.USA.population).toBe(5);
+  const map = (await request('GET', '/api/map')).data;
+  expect(map.find(p => p.provinceId === 'USA_1').population).toBe(4);
+  expect(initial.data.provinces.USA_6.population).toBe(3);
   const other = await request('POST', '/api/join', { name: 'Other', country: 'CAN' });
   expect(other.status).toBe(200);
   expect((await request('POST', '/api/actions/recruit', { provinceId: 'USA' }, other.data.sessionId)).status).toBe(403);

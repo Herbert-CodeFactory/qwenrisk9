@@ -47,10 +47,21 @@ function applyCountryNeighbors(provinces) {
   return true;
 }
 
+const cityPopulation = require('../../public/js/city-population');
+
+function initializePopulations(provinces) {
+  for (const [id, province] of Object.entries(provinces)) {
+    if (!province?.city) continue;
+    if (province.population === undefined) province.population = cityPopulation(id, province);
+    if (!Number.isSafeInteger(province.population) || province.population < 0) throw new Error(`Invalid city population: ${id}`);
+  }
+  return provinces;
+}
+
 function createProvinceWorld() {
   const countries = createCountryWorld();
   const districts = require('../../assets/city-districts.json');
-  return Object.fromEntries(Object.entries(districts).map(([provinceId, district]) => {
+  const provinces = Object.fromEntries(Object.entries(districts).map(([provinceId, district]) => {
     const { countryId, city, neighbors } = district;
     const country = countries[countryId];
     const capital = provinceId === countryId;
@@ -59,6 +70,7 @@ function createProvinceWorld() {
       name: capital ? country.name : city, playable: capital && country.playable
     }];
   }));
+  return initializePopulations(provinces);
 }
 
-module.exports = { createCountryWorld, createProvinceWorld, getCountryCatalog, applyCountryNeighbors };
+module.exports = { createCountryWorld, createProvinceWorld, getCountryCatalog, applyCountryNeighbors, initializePopulations };

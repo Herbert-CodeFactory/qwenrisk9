@@ -1,5 +1,14 @@
 const { getCountryCatalog, createProvinceWorld } = require('../src/map/country-world');
 
+test('population initialization fills missing city counts without resetting advanced cities or NPCs', () => {
+  const { initializePopulations } = require('../src/map/country-world');
+  const cities = { SWE: { city: 'Stockholm', capital: true }, SWE_1: { city: 'Malmö', population: 6 }, VAT: { city: null } };
+  initializePopulations(cities);
+  expect(cities.SWE.population).toBe(5);
+  expect(cities.SWE_1.population).toBe(6);
+  expect(cities.VAT).not.toHaveProperty('population');
+});
+
 test('NPC small states reinforce only their own home, up to two troops', () => {
   const { advanceWorld } = require('../src/world-operations');
   const provinces = createProvinceWorld();
@@ -38,6 +47,8 @@ test('every playable country has a capital and six distinct city provinces with 
       continue;
     }
     expect(group).toHaveLength(7);
+    expect(group.find(p => p.capital).population).toBe(5);
+    expect(group.filter(p => !p.capital).map(p => p.population).sort()).toEqual([3,3,3,4,4,4]);
     expect(new Set(group.map(p => p.city)).size).toBe(7);
     expect(group.filter(p => p.capital).map(p => p.provinceId)).toEqual([country.code]);
     for (const p of group) {
