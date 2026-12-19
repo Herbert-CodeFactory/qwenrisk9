@@ -4,7 +4,8 @@ const { createUnitInstance } = require('./unit-instances');
 const { canEnter, canTraverse, findRoute } = require('../public/js/unit-routing');
 const SeaPassages = require('../public/js/sea-passages');
 const { legDurationMs } = require('./movement-distance');
-const movementAnchors = require('../assets/country-movement-anchors.json').anchors;
+const movementAnchors = Object.fromEntries(Object.entries(require('../assets/city-districts.json'))
+  .map(([id, district]) => [id, district.anchor]));
 
 function bump(state) {
   state.revision = (Number.isSafeInteger(state.revision) ? state.revision : 0) + 1;
@@ -31,6 +32,14 @@ function advanceWorld(state, now, dayMs) {
   function payDaysThrough(time) {
     const elapsedDays = Math.max(0, Math.floor((time - state.economy.lastDayAt) / dayMs));
     if (!elapsedDays) return;
+    // Defensive NPCs rebuild their home garrison, never a captured province.
+    for (const npc of Array.isArray(state.aiOpponents) ? state.aiOpponents : []) {
+      const home = state.provinces[npc?.homeProvince];
+      if (home && npc.id === `ai_${home.countryId}` && home.ownerId === npc.id &&
+          Number.isFinite(home.troops) && home.troops >= 0 && home.troops < 2) {
+        home.troops = Math.min(2, home.troops + elapsedDays);
+      }
+    }
     const counts = new Map();
     for (const province of Object.values(state.provinces)) {
       const owner = typeof province.ownerId === 'string' ? province.ownerId.split('|')[0] : null;

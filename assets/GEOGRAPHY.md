@@ -1,5 +1,15 @@
 # World geography
 
+## Active city-province map
+
+The server starts with 1,184 districts: 157 human nations with one capital and six additional cities apiece, plus 85 single-territory NPC features (including dependencies). The explicit exclusion list in `src/map/country-world.js` also covers Cyprus, Northern Cyprus, Bahamas, Brunei, Cape Verde, Luxembourg, Qatar, Tonga, Trinidad and Tobago, Samoa, Vanuatu, Fiji and Solomon Islands. NPCs reinforce their own home by one troop per game day up to two, without recapturing conquered territory. Joining is restricted by the server, not just the picker.
+
+`provinces-8857.json` supplies polygons and city points; `city-districts.json` supplies names, adjacency and inverse-projected movement anchors. These are **game districts, not administrative boundaries**. The builder clips nearest-city cells to each country, checks coverage and area, and preserves the country land-neighbor graph. Islands can have no land route. Listed straits are separate crossings. City choices balance population with separation; one capital is chosen for gameplay where multiple seats exist. Coastal points may be shifted inland to fit the generalized coastline. National boundaries and names are dataset conventions, not political claims.
+
+From the repository root, run `python scripts/build-city-provinces.py /path/to/ne_10m_populated_places_simple.geojson /new/empty/directory` using Shapely 2.2.0, pyproj 3.8.0, geonamescache 3.0.2 and Node. Compare both files before replacing assets. Natural Earth populated places (public domain) source: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson (SHA-256 pinned in script). Supplemental cities: GeoNames via geonamescache, https://www.geonames.org/ under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; selected, reprojected and adapted for gameplay. Relief tiles: NOAA NCEI ETOPO 2022, DOI 10.25921/fd45-gt74, level 1 shared-warp pack from commit 8afc14e.
+
+## Historical country-only baseline
+
 The current country-level game uses `natural-earth-50m-countries.geojson`, Natural Earth 1:50m Admin 0 Countries from the Natural Earth vector repository at commit `ca96624a56bd078437bca8184e78163e5039ad19`. Source: https://github.com/nvkelso/natural-earth-vector. Natural Earth data is public domain: https://www.naturalearthdata.com/about/terms-of-use/. SHA-256: `3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb`.
 
 `scripts/build-world-basemap.py` projects that source with PROJ Equal Earth (`EPSG:8857`) into `world-basemap-8857.json`; it refuses to overwrite an existing output. The root renderer uses that file as its one game map, with one territory per feature. Polygon and MultiPolygon geometry, islands and holes are retained. The data includes dependencies and disputed or indeterminate features, so it is not a claim that every feature is a sovereign country. The map is based on this particular dataset and is not guaranteed to reflect current or universally accepted boundaries.

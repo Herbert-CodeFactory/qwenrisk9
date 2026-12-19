@@ -125,7 +125,8 @@ function getGameState() {
 
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
-const { createCountryWorld, applyCountryNeighbors } = require('./src/map/country-world.js');
+const { createProvinceWorld, getCountryCatalog, applyCountryNeighbors } = require('./src/map/country-world.js');
+const humanCountries = new Set(getCountryCatalog().filter(c => c.playable).map(c => c.code));
 const { getAttackTargets, validateAttack, validCombatModifier } = require('./src/attack-rules.js');
 const WorldOperations = require('./src/world-operations.js');
 
@@ -327,9 +328,9 @@ function initializeNewGame() {
     settings: { spawnRate: 1, maxTroopsPerDay: 5, combatModifier: 0.8 }
   };
   
-  gameState.provinces = createCountryWorld();
+  gameState.provinces = createProvinceWorld();
   gameState.aiOpponents = Object.values(gameState.provinces)
-    .filter(province => !province.playable)
+    .filter(province => province.capital && !province.playable)
     .map(province => ({ id: province.ownerId, homeProvince: province.provinceId }));
   
   // Register gameState with game engine
@@ -564,6 +565,8 @@ app.get('/api/map', (req, res) => {
     countryId: prov.countryId,
     ownerId: prov.ownerId,
     capital: prov.capital,
+    city: prov.city,
+    playable: prov.playable,
     terrain: prov.terrain,
     x: Math.round(prov.x * 100) / 100,
     y: Math.round(prov.y * 100) / 100,
@@ -605,7 +608,7 @@ app.post('/api/join', (req, res) => {
   advanceWorld();
   const homeProv = Object.prototype.hasOwnProperty.call(gameState.provinces, player.country)
     ? gameState.provinces[player.country] : null;
-  if (!homeProv || !homeProv.playable) 
+  if (!humanCountries.has(player.country) || !homeProv?.playable)
     return res.status(400).json({ error: 'Country is not playable' });
   if (homeProv.ownerId) 
     return res.status(409).json({ error: 'Country is already taken' });
@@ -632,7 +635,10 @@ app.post('/api/join', (req, res) => {
   gameState.players.push(statePlayer);
   WorldOperations.initializePlayer(gameState, statePlayer);
 
-  // Assign player to home province
+  // A late join must not reclaim a district already conquered by someone else.
+  for (const province of Object.values(gameState.provinces)) {
+    if (province.countryId === player.country && !province.ownerId) province.ownerId = joined.ownerId;
+  }
   homeProv.ownerId = joined.ownerId;
   homeProv.troops = 2;
   gameState.revision = (Number.isSafeInteger(gameState.revision) ? gameState.revision : 0) + 1;

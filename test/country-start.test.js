@@ -60,6 +60,13 @@ test('only available playable countries may be selected', async () => {
   const initial = await request('GET', '/api/game');
   expect(initial.data.provinces.USA.playable).toBe(true);
   expect(initial.data.provinces.MCO.playable).toBe(false);
+  for (const country of ['CYP', 'MLT', 'VAT', 'SWE_1']) {
+    expect((await request('POST', '/api/join', { name: 'Test', country })).status).toBe(400);
+  }
+  for (const code of ['CYP', 'MLT', 'VAT']) {
+    expect(initial.data.provinces[code].ownerId).toBe(`ai_${code}`);
+    expect(initial.data.aiOpponents).toContainEqual({ id: `ai_${code}`, homeProvince: code });
+  }
   expect((await request('POST', '/api/join', { name: 'Test', country: 'MCO' })).status).toBe(400);
   expect((await request('POST', '/api/join', { name: 'Test', country: 'DOES_NOT_EXIST' })).status).toBe(400);
   expect((await request('POST', '/api/start-game', {})).status).toBe(410);

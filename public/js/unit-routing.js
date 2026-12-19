@@ -28,8 +28,10 @@
   function neighbors(state, from) {
     const result = Array.isArray(state.provinces[from]?.neighbors) ? [...state.provinces[from].neighbors] : [];
     for (const passage of Object.values(SeaPassages.passages)) {
-      if (!SeaPassages.exists(state, passage) || !passage.countries.includes(from)) continue;
-      const other = passage.countries.find(id => id !== from);
+      if (!SeaPassages.exists(state, passage)) continue;
+      const shores = SeaPassages.endpoints(state, passage);
+      if (!shores.includes(from)) continue;
+      const other = shores.find(id => id !== from);
       if (!result.includes(other)) result.push(other);
     }
     return result;

@@ -20,8 +20,13 @@
   });
   const navalTypes = new Set(['corvette', 'destroyer', 'carrier']);
 
+  const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'] };
+  function endpoints(state, passage) {
+    const ids = shores[passage.id];
+    return ids.every((id, i) => state.provinces[id]?.countryId === passage.countries[i]) ? ids : passage.countries;
+  }
   function between(a, b) {
-    return Object.values(passages).find(p => p.countries.includes(a) && p.countries.includes(b) && a !== b) || null;
+    return Object.values(passages).find(p => a !== b && [p.countries, shores[p.id]].some(pair => pair.includes(a) && pair.includes(b))) || null;
   }
   function exists(state, passage) {
     return !!passage && passage.countries.every(id => state.provinces?.[id]?.countryId === id);
@@ -34,5 +39,5 @@
   function isBlocked(state, passage, ownerId) {
     return activeBlockaders(state, passage).some(unit => unit.ownerId !== ownerId);
   }
-  return { passages, navalTypes, between, exists, activeBlockaders, isBlocked };
+  return { passages, navalTypes, between, endpoints, exists, activeBlockaders, isBlocked };
 });
