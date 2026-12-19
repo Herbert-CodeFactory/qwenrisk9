@@ -1093,7 +1093,20 @@
       if (marker) return marker.provinceId;
       const point = MapViewport.screenToWorld(viewport, screen.x, screen.y);
       const projected = MapGeometry.screenToProjected(previewFit, point.x, point.y);
-      return Object.entries(gameState.provinces || {}).reverse().find(([id]) => previewGeometry[id] && MapGeometry.geometryContains(previewGeometry[id].geometry, projected.x, projected.y))?.[0] || null;
+      const entries = Object.entries(gameState.provinces || {}).reverse();
+      const land = entries.find(([id]) => previewGeometry[id] && MapGeometry.geometryContains(previewGeometry[id].geometry, projected.x, projected.y));
+      if (land || viewport.scale < 5) return land?.[0] || null;
+      // A coastal point can round into water when the browser reports whole CSS pixels.
+      let radius = (mapDisplay.names ? 6 : 2) * MAP_WIDTH / canvas.clientWidth / viewport.scale;
+      let nearest = null;
+      for (const [id, province] of entries) {
+        if (!province.city) continue;
+        const anchor = unitAnchor(id);
+        if (!anchor) continue;
+        const distance = Math.hypot(anchor.x - point.x, anchor.y - point.y);
+        if (distance < radius) { nearest = id; radius = distance; }
+      }
+      return nearest;
     }
     function previewRouteFor(unit, screen) {
       const destination = territoryAtScreen(screen);
@@ -1207,14 +1220,11 @@
         updateUI(); drawMap();
         return;
       }
-      const point = MapViewport.screenToWorld(viewport, screen.x, screen.y);
-      const entries = Object.entries(gameState.provinces || {}).reverse();
-      const projected = MapGeometry.screenToProjected(previewFit, point.x, point.y);
-      const found = entries.find(([id]) => MapGeometry.geometryContains(previewGeometry[id].geometry, projected.x, projected.y));
+      const found = territoryAtScreen(screen);
       selectedUnitId = null;
       selectedUnitIds.clear();
       targetedUnitId = null;
-      selectedProvinceId = found?.[0] || null;
+      selectedProvinceId = found;
       inspectedProvinceId = selectedProvinceId;
       document.getElementById('actionMenu').classList.toggle('active', !!found);
       updateUI();

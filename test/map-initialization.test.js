@@ -159,6 +159,17 @@ test('passes visible detail tiles to relief while retaining selection', async ()
   draw.mockRestore();
 });
 
+test('a rounded click just offshore still selects a coastal city, but not distant water', async () => {
+  const { context } = await loadMapPage();
+  const hits = vm.runInNewContext(`
+    gameState.provinces.USA.city = 'Test port';
+    viewport.scale = 18; viewport.x = viewport.y = 0;
+    unitAnchors.USA = { x: 2, y: 2 };
+    [territoryAtScreen({x:35,y:35}), territoryAtScreen({x:16,y:16})]
+  `, context);
+  expect(hits).toEqual(['USA', null]);
+});
+
 test('loads the one-country-per-territory map at startup', async () => {
   const { context, elements, fetch } = await loadMapPage();
   expect(vm.runInNewContext('MAP_WIDTH / MAP_HEIGHT', context)).toBeCloseTo(16 / 9);
