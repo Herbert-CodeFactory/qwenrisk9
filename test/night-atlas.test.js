@@ -1,5 +1,20 @@
 const { plan, tilesFor, buildings, labelGap, projectLot, sharpen, detailBands, waterRuns } = require('../public/js/night-atlas');
 
+test('waterfront lots keep whole silhouettes on land, even with a narrow river through a roof', () => {
+  const { settleLots } = require('../public/js/night-atlas');
+  const shore = (left,top,right,bottom) => top >= 1 && (left > 4 || right < 3);
+  const town = settleLots(buildings(6),shore);
+  expect(town).toHaveLength(18);
+  expect(town.slice(0,9)).toEqual(settleLots(buildings(3),shore));
+  for (const lot of town) {
+    const {base,eaves,ridge} = projectLot(lot);
+    const points = [...base,...eaves,...ridge];
+    expect(shore(Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])))).toBe(true);
+  }
+  expect(settleLots(buildings(6),()=>false)).toEqual([]);
+  expect(settleLots(buildings(6),()=>true)).toEqual(buildings(6));
+});
+
 test('water exclusion merges adjacent lake pixels without crossing tile rows', () => {
   const lake = [12,73,102,255], land = [23,65,41,255], snow = [202,210,217,255];
   const pixels = [land,lake,lake,lake,snow,lake].flat();

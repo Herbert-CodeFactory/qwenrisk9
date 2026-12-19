@@ -320,6 +320,7 @@
   <script src="/public/js/country-identity.js"></script>
   <script src="/public/js/map-display.js"></script>
   <script src="/public/js/city-population.js"></script>
+  <script src="/public/js/waterways.js"></script>
   <script src="/public/js/night-atlas.js"></script>
   <script src="/public/js/state-version.js"></script>
   <script src="/public/js/recruit-client.js"></script>
@@ -738,7 +739,7 @@
       }
       TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
       const pixel = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH) / viewport.scale;
-      const dryLand = window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, drawMap);
+      const dryLand = window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, drawMap, landMask);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
@@ -752,6 +753,7 @@
         terrainTileLayer.visible(viewport, MAP_WIDTH, MAP_HEIGHT, canvas.width / MAP_WIDTH) : [];
       TerrainRelief.draw(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), landMask, terrainMetadata, previewFit, TERRAIN_INTENSITY, tiles);
       window.NightAtlas?.ground(ctx, mapBounds, previewFit, viewport, drawMap, landMask, dryLand);
+      const waterways = window.Waterways?.draw(ctx, previewFit, viewport, pixel, landMask, drawMap);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         if (mapDisplay.mode === 'diplomatic' && mapDisplay.borders) {
           const country = CountryIdentity.countryFor(countryIdentities, province.countryId, province.ownerId, owners);
@@ -789,7 +791,7 @@
         ctx.lineWidth = pixel;
         ctx.fill(previewPaths[inspectedProvinceId], 'evenodd'); ctx.stroke(previewPaths[inspectedProvinceId]); ctx.restore();
       }
-      window.NightAtlas?.lights(ctx, viewport, gameState.provinces, previewPaths, unitAnchor, pixel);
+      window.NightAtlas?.lights(ctx, viewport, gameState.provinces, previewPaths, unitAnchor, pixel, dryLand, waterways);
       cityLabelBoxes.length = 0;
       if (mapDisplay.names) drawTerritoryNames();
       const markerScale = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;

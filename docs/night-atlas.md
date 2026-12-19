@@ -8,6 +8,12 @@ Each population tier from 1 to 6 adds three fixed building lots in `public/js/ni
 
 The canvas projects each lot's walls, roof and shadow into a cached neighborhood at a fixed viewing angle. Roads link new lots to older ones. At close zoom, the browser sharpens local contrasts and layers a repeating, map-anchored synthetic relief texture over land. This adds visual detail, not geographic measurements. Neither layer participates in picking, movement or income.
 
+## Waterfront placement
+
+At building zoom, each city uses its own land mask: the province polygon minus vector waterways and, at zoom 12+, blue atlas pixels. A lot must fit its entire projected silhouette. Blocked lots search outward in a fixed order; lots without room are omitted rather than sliced. Streets, shadows and lights use the same mask. Population, ownership, selection and movement continue to use the original game state and anchors.
+
+To rebuild `assets/terrain/waterways.json`, download `ne_10m_lakes.geojson` and `ne_10m_rivers_lake_centerlines.geojson` from https://github.com/nvkelso/natural-earth-vector/tree/master/geojson (Natural Earth, public domain). Remove the `ne_10m_` prefix from the two input filenames. Run `python scripts/build-waterways.py INPUT_DIRECTORY OUTPUT.json` with Shapely 2.1+ and pyproj. Input hashes are pinned. Lake holes preserve islands; river widths are illustrative. This layer does not change the game's coast geometry.
+
 ## Rebuild terrain
 
 For `assets/terrain/surface.webp`, run `python scripts/build-surface.py ETOPO_2022_v1_60s_N90W180_surface.tif surface.webp` with the dependencies below. The seamless texture uses high-frequency slopes from two ETOPO samples as illustrative shading, not new local elevation data. Three projected scales crossfade over the country tint, before borders and cities. At zoom 12 and above the atlas's blue water pixels are excluded as well as ocean outside the land polygons. If the texture is unavailable the base map still renders.

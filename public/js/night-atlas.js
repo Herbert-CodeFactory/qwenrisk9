@@ -86,7 +86,8 @@
     }
     ctx.restore();
   }
-  function detail(ctx, bounds, fit, view, redraw) {
+  let tileRevision = 0;
+  function detail(ctx, bounds, fit, view, redraw, land) {
     if (!bounds || view.scale < 4) return;
     const [west, south, east, north] = bounds;
     const x = fit.x + west * fit.scale, y = fit.y - north * fit.scale;
@@ -94,12 +95,22 @@
     const u = (-view.x / view.scale - x) / w, v = (-view.y / view.scale - y) / h;
     const dry = view.scale >= 12 ? new Path2D() : null;
     if (dry) dry.rect(x,y,w*32,h*16);
+    ctx.save();
+    if (land && dry) {
+      // The atlas coast is coarser than the province. Don't magnify stray
+      // land texels out into bays; keep the ocean relief beneath the shoreline.
+      ctx.save(); ctx.globalAlpha = .65; ctx.fillStyle = '#033650';
+      const sea = new Path2D(land); sea.rect(x,y,w*32,h*16);
+      ctx.fill(sea,'evenodd'); ctx.restore();
+      ctx.clip(land,'evenodd');
+    }
     for (const [col, row] of tilesFor(u, v, u + view.width / view.scale / w, v + view.height / view.scale / h)) {
       const key = `${col}-${row}`;
       let image = tiles.get(key);
       if (!image) {
         image = new Image();
         image.onload = () => {
+          tileRevision++;
           if (!frame) frame = requestAnimationFrame(() => { frame = null; redraw(); });
         };
         image.src = `/assets/terrain/atlas/${key}.webp`;
@@ -112,6 +123,7 @@
       if (dry) dry.addPath(entry.water,{a:w/image.naturalWidth,d:h/image.naturalHeight,e:left,f:top});
       ctx.drawImage(entry ? entry.tile : image, left, top, w + 0.6/view.scale, h + 0.6/view.scale);
     }
+    ctx.restore();
     return dry;
   }
 
@@ -229,13 +241,37 @@
       face(c,'#c6c3b0',point(-.8,-.4,h+.4),point(.35,-.4,h+.4),point(.35,.5,h+.4),point(-.8,.5,h+.4));
     }
   }
-  function skyline(tier) {
-    if (skylines.has(tier)) return skylines.get(tier);
+  // Test the entire projected silhouette, not just the building's ground point.
+  // Place older lots first so a population decrease never reshuffles the town.
+  function settleLots(lots, dry) {
+    const placed = [];
+    for (const [x,y,w,h] of lots) {
+      const fits = (u,v) => {
+        const span = w*1.04;
+        // The ridge rises .68w above an eave whose far corner also recedes.
+        const left = u-span, top = v-h-w*1.1, right = u+span, bottom = v+w*.65;
+        if (left < -30 || right > 30 || top < -30 || bottom > 30 || !dry(left,top,right,bottom)) return false;
+        return !placed.some(([a,b,r]) => Math.hypot(u-a,(v-b)*1.25) < (w+r)*.96);
+      };
+      search: for (let radius=0; radius<=36; radius+=2) {
+        const steps = Math.max(1,3*radius);
+        for (let i=0; i<steps; i++) {
+          const angle = 2*Math.PI*i/steps;
+          const u = x+Math.round(radius*Math.cos(angle)), v = y+Math.round(radius*Math.sin(angle));
+          if (fits(u,v)) { placed.push([u,v,w,h]); break search; }
+        }
+      }
+    }
+    return placed;
+  }
+  function skyline(layout) {
+    const key = JSON.stringify(layout);
+    if (skylines.has(key)) return skylines.get(key);
     const image = document.createElement('canvas');
     image.width = image.height = 512;
     const c = image.getContext('2d');
     c.translate(256,256); c.scale(8,8);
-    const models = buildings(tier).map(projectLot);
+    const models = layout.map(projectLot);
     // Connect each new lot to its nearest older neighbor. Keep streets and
     // contact shadows below the entire block, not painted over other roofs.
     for (const [i,lot] of models.entries()) {
@@ -257,8 +293,47 @@
     }
     c.restore();
     for (const model of models.sort((a,b) => a.y-b.y)) drawHouse(c,model);
-    skylines.set(tier,image);
+    skylines.set(key,image);
+    if (skylines.size > 24) skylines.delete(skylines.keys().next().value);
     return image;
+  }
+  const districts = new Map();
+  function neighborhood(id,tier,a,radius,path,pixel,dryLand,waterways) {
+    const nearby = waterways.filter(f => f.right >= a.x-radius && f.left <= a.x+radius &&
+      f.bottom >= a.y-radius && f.top <= a.y+radius);
+    const key = [tier,radius,pixel,tileRevision,nearby.length].join(':');
+    const cached = districts.get(id);
+    if (cached?.key === key && cached.path === path) return cached;
+    // Sample in city-local coordinates, independent of camera translation and DPR.
+    const mask = document.createElement('canvas');
+    mask.width = mask.height = 256;
+    const c = mask.getContext('2d');
+    c.save(); c.translate(128,128); c.scale(128/radius,128/radius); c.translate(-a.x,-a.y);
+    c.save();
+    if (dryLand) c.clip(dryLand,'evenodd');
+    c.fill(path,'evenodd');
+    c.restore();
+    if (nearby.length) root.Waterways.paint(c,nearby,pixel,true);
+    c.restore();
+    const alpha = c.getImageData(0,0,256,256).data;
+    const dry = (left,top,right,bottom) => {
+      const endX = Math.ceil(129+right*2), endY = Math.ceil(129+bottom*2);
+      for (let y=Math.floor(127+top*2); y<endY; y++) {
+        for (let x=Math.floor(127+left*2); x<endX; x++) {
+          if (alpha[(y*256+x)*4+3] !== 255) return false;
+        }
+      }
+      return true;
+    };
+    const layout = settleLots(buildings(tier),dry);
+    const lights = document.createElement('canvas');
+    lights.width = lights.height = 256;
+    const l = lights.getContext('2d');
+    l.drawImage(sprite(id,tier),0,0); l.globalCompositeOperation = 'destination-in'; l.drawImage(mask,0,0);
+    const result = {key,path,lights,layout,mask};
+    districts.set(id,result);
+    if (districts.size > 64) districts.delete(districts.keys().next().value);
+    return result;
   }
   function cityScale(count, zoom) {
     const scale = zoom <= 46.2 ? zoom / 21 : 2.2 + (zoom-46.2)*.029;
@@ -268,7 +343,7 @@
     const reach = [0,5,8,11,14,17,21][Math.min(6,count)];
     return 6 + reach * cityScale(count, zoom);
   }
-  function lights(ctx, view, provinces, paths, anchor, size) {
+  function lights(ctx, view, provinces, paths, anchor, size, dryLand, waterways = []) {
     if (view.scale < 3) return;
     const half = 64 * size * cityScale(6,view.scale);
     for (const [id,p] of Object.entries(provinces)) {
@@ -284,14 +359,26 @@
       ctx.save(); ctx.clip(paths[id], 'evenodd');
       ctx.globalCompositeOperation = 'screen';
       const tier = Math.min(count, lots.length);
-      ctx.drawImage(sprite(id,tier), a.x-radius, a.y-radius, radius*2, radius*2);
+      const town = view.scale > 8 && neighborhood(id,tier,a,radius,paths[id],size,dryLand,waterways);
+      ctx.drawImage(town ? town.lights : sprite(id,tier), a.x-radius, a.y-radius, radius*2, radius*2);
       if (view.scale > 8) {
         // Fade in at regional zoom without dimming the surrounding street lights.
         const extent = radius / 2;
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = Math.min(1, (view.scale-8)/18);
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(skyline(tier), a.x-extent, a.y-extent, extent*2, extent*2);
+        if (!town.block) {
+          town.block = document.createElement('canvas');
+          const resolution = extent/size > 64 ? 512 : 160;
+          town.block.width = town.block.height = resolution;
+          const block = town.block.getContext('2d');
+          block.imageSmoothingQuality = 'high';
+          block.drawImage(skyline(town.layout),0,0,resolution,resolution);
+          block.globalCompositeOperation = 'destination-in';
+          block.drawImage(town.mask,64,64,128,128,0,0,resolution,resolution);
+          town.mask = null;
+        }
+        ctx.drawImage(town.block, a.x-extent, a.y-extent, extent*2, extent*2);
       }
       ctx.restore();
     }
@@ -326,7 +413,7 @@
     ctx.restore();
     return boxes;
   }
-  const api = { detail, ground, detailBands, waterRuns, plan, buildings, projectLot, sharpen, labelGap, lights, tilesFor, waterNames };
+  const api = { detail, ground, detailBands, waterRuns, plan, buildings, settleLots, projectLot, sharpen, labelGap, lights, tilesFor, waterNames };
   if (root) root.NightAtlas = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : null);
