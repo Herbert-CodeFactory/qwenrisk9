@@ -1,0 +1,107 @@
+const { plan, tilesFor, buildings, labelGap, projectLot, sharpen, detailBands, waterRuns } = require('../public/js/night-atlas');
+
+test('waterfront lots keep whole silhouettes on land, even with a narrow river through a roof', () => {
+  const { settleLots } = require('../public/js/night-atlas');
+  const shore = (left,top,right,bottom) => top >= 1 && (left > 4 || right < 3);
+  const town = settleLots(buildings(6),shore);
+  expect(town).toHaveLength(18);
+  expect(town.slice(0,9)).toEqual(settleLots(buildings(3),shore));
+  for (const lot of town) {
+    const {base,eaves,ridge} = projectLot(lot);
+    const points = [...base,...eaves,...ridge];
+    expect(shore(Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])))).toBe(true);
+  }
+  expect(settleLots(buildings(6),()=>false)).toEqual([]);
+  expect(settleLots(buildings(6),()=>true)).toEqual(buildings(6));
+});
+
+test('water exclusion merges adjacent lake pixels without crossing tile rows', () => {
+  const lake = [12,73,102,255], land = [23,65,41,255], snow = [202,210,217,255];
+  const pixels = [land,lake,lake,lake,snow,lake].flat();
+  const runs = [];
+  waterRuns(pixels,3,(...args) => runs.push(args));
+  expect(runs).toEqual([[1,0,2,1],[0,1,1,1],[2,1,1,1]]);
+});
+
+test('surface detail fades between fixed world scales through city zoom', () => {
+  expect(detailBands(4)).toEqual([]);
+  for (const zoom of [12,15,28,44,85,128]) {
+    const bands = detailBands(zoom);
+    expect(bands.length).toBeLessThanOrEqual(2);
+    expect(bands.some(({ density }) => 44*zoom/density <= 1.5)).toBe(true);
+    expect(bands.reduce((sum,b) => sum+b.opacity,0)).toBeLessThanOrEqual(.21);
+    // At a crossover a new band can appear, but only from zero opacity.
+    const next = detailBands(zoom+.001);
+    for (const {density,opacity} of [...bands,...next]) {
+      const weight = list => list.find(b => b.density === density)?.opacity ?? 0;
+      expect(Math.abs(weight(bands)-weight(next))).toBeLessThan(.001);
+      expect(opacity).toBeGreaterThan(0);
+    }
+  }
+});
+
+test('roof ridges rise above the eaves and taller houses cast longer ground shadows', () => {
+  const house = projectLot([-3,1,1.5,2]);
+  const tower = projectLot([-3,1,1.5,7]);
+  expect(house.ridge[0][1]).toBeLessThan(house.eaves[0][1]);
+  expect(house.base).toEqual(tower.base);
+  expect(tower.shadow[0][0]).toBeGreaterThan(house.shadow[0][0]);
+  expect(house.shadow[0][1]).toBeGreaterThan(house.base[0][1]);
+});
+
+test('local sharpening preserves flat colour and alpha and limits edge halos', () => {
+  const pixels = new Uint8ClampedArray(5*5*4).fill(60);
+  pixels.set([200,200,200,255],48);
+  sharpen(pixels,5);
+  expect(pixels[48]).toBeGreaterThan(200);
+  expect(pixels[48]).toBeLessThanOrEqual(203);
+  expect(pixels[51]).toBe(255);
+  expect(pixels[24]).toBe(60);
+  expect(pixels[44]).toBeLessThan(60);
+});
+
+test('zoomed city names leave room for the roofs and selection frame', () => {
+  for (let n = 1; n <= 6; n++) {
+    for (const [x,,w] of buildings(n)) expect(labelGap(n,42)).toBeGreaterThan(2*(Math.abs(x)+w)+4);
+  }
+});
+
+test('building tiers grow in place and reverse without randomizing the town', () => {
+  expect(buildings(0)).toEqual([]);
+  const stages = Array.from({ length: 7 }, (_, n) => buildings(n));
+  for (let n = 6; n > 0; n--) {
+    expect(buildings(n)).toEqual(stages[n]);
+    expect(stages[n].slice(0, -3)).toEqual(stages[n-1]);
+    expect(stages[n]).toHaveLength(n * 3);
+  }
+  expect(buildings(10)).toEqual(stages[6]);
+});
+
+test('each population tier expands the footprint while retaining the existing lights', () => {
+  let previous = [];
+  for (let population = 1; population <= 6; population++) {
+    const lights = plan('SWE', population);
+    expect(lights.length).toBeGreaterThan(previous.length);
+    expect(lights.slice(0, previous.length)).toEqual(previous);
+    const reach = points => Math.max(0, ...points.map(([x, y]) => Math.hypot(x, y)));
+    expect(reach(lights)).toBeGreaterThan(reach(previous));
+    previous = lights;
+  }
+  expect(plan('SWE', 0)).toEqual([]);
+  expect(plan('SWE', 5)).not.toEqual(plan('NOR', 5));
+});
+
+test('population six adds streets outside the existing population five neighborhood', () => {
+  const five = [], six = [];
+  plan('SWE',5,five); plan('SWE',6,six);
+  expect(six.slice(0,five.length)).toEqual(five);
+  const extent = roads => Math.max(...roads.flat().map(([x,y]) => Math.hypot(x,y)));
+  expect(extent(six)).toBeGreaterThan(extent(five));
+  expect(labelGap(6,50)).toBeGreaterThan(labelGap(5,50));
+});
+
+test('detail requests stay inside the world and stop outside it', () => {
+  expect(tilesFor(-4, -2, 1, 1)).toEqual([[0, 0]]);
+  expect(tilesFor(31.5, 15.5, 35, 18)).toEqual([[31, 15]]);
+  expect(tilesFor(35, 18, 38, 20)).toEqual([]);
+});

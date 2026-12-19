@@ -44,6 +44,16 @@ test('deep zoom keeps the pointer anchored beyond the previous eight-times limit
   expect(screenToWorld(view, 440, 180).y).toBeCloseTo(anchor.y);
 });
 
+test('a cropped full-viewport canvas can zoom out to its visible-width limit', () => {
+  const view = createViewport(800, 450);
+  view.minScale = 0.26;
+  const anchor = screenToWorld(view, 400, 225);
+  zoomAt(view, 400, 225, 0.01);
+  expect(view.scale).toBe(0.26);
+  expect(screenToWorld(view, 400, 225).x).toBeCloseTo(anchor.x);
+  expect(screenToWorld(view, 400, 225).y).toBeCloseTo(anchor.y);
+});
+
 test('high-DPI backing resolution does not change logical click positions', () => {
   expect(backingSize(1200, 1050, 2)).toEqual({ width: 2400, height: 2100 });
   expect(backingSize(1200, 1050, 4)).toEqual({ width: 2400, height: 2100 });

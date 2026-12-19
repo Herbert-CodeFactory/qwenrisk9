@@ -3,11 +3,10 @@
 // Four-neighbour weighted grid routing. Traversability and positive edge cost
 // are provided by the caller; this module does not set gameplay balance.
 function findPath(grid, start, destination) {
-  const { width, height, canTraverse, canCross, edgeCost, wrapX = false, maxVisited = 1000000 } = grid || {};
+  const { width, height, canTraverse, edgeCost, wrapX = false, maxVisited = 1000000 } = grid || {};
   if (!Number.isSafeInteger(width) || width < 1 || !Number.isSafeInteger(height) || height < 1 ||
       !Number.isSafeInteger(width * height) || !Number.isSafeInteger(maxVisited) || maxVisited < 1 ||
-      typeof canTraverse !== 'function' || (canCross !== undefined && typeof canCross !== 'function') ||
-      typeof edgeCost !== 'function' || typeof wrapX !== 'boolean') {
+      typeof canTraverse !== 'function' || typeof edgeCost !== 'function' || typeof wrapX !== 'boolean') {
     throw new Error('Invalid terrain graph');
   }
   const size = width * height;
@@ -65,11 +64,6 @@ function findPath(grid, start, destination) {
     else if (wrapX && width > 1) adjacent.push(current.index - width + 1);
     for (const next of adjacent) {
       if (!canTraverse(next)) continue;
-      if (canCross) {
-        const allowed = canCross(current.index, next);
-        if (typeof allowed !== 'boolean') throw new Error('Invalid terrain crossing');
-        if (!allowed) continue;
-      }
       const cost = edgeCost(current.index, next);
       if (!Number.isFinite(cost) || cost <= 0) throw new Error('Invalid terrain edge cost');
       const total = current.cost + cost;

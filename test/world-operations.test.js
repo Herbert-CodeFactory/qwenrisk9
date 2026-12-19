@@ -156,60 +156,6 @@ test('geographic movement persists different per-leg timings through restart', (
   expect(restored.units[0]).toMatchObject({ provinceId: 'USA', status: 'idle' });
 });
 
-test('persists server-planned waypoint geometry and advances to the next timed leg', () => {
-  const { state, player } = fixture();
-  const unit = state.units[0];
-  state.provinces.NOR.neighbors.push('USA');
-  state.provinces.USA.neighbors.push('NOR');
-  const timing = { routePlanner: () => [
-    { to: 'NOR', durationMs: 2000, waypoints: [{ x: 1, y: 1, offsetMs: 0 }, { x: 2, y: 3, offsetMs: 1400 }, { x: 3, y: 1, offsetMs: 2000 }] },
-    { to: 'USA', durationMs: 3000, waypoints: [{ x: 3, y: 1, offsetMs: 0 }, { x: 8, y: 3, offsetMs: 3000 }] }
-  ] };
-  expect(orderMovement(state, player.ownerId, unit.id, 'USA', 1000, timing).unit).toBe(unit);
-  expect(unit.movement.waypoints).toEqual([{ x: 1, y: 1, at: 1000 }, { x: 2, y: 3, at: 2400 }, { x: 3, y: 1, at: 3000 }]);
-  const restored = JSON.parse(JSON.stringify(state));
-  advanceWorld(restored, 3000, 100000);
-  expect(restored.units[0].movement).toMatchObject({ to: 'USA', startedAt: 3000, arrivesAt: 6000,
-    waypoints: [{ x: 3, y: 1, at: 3000 }, { x: 8, y: 3, at: 6000 }] });
-});
-
-test('rejects invalid planned routes without altering the current game state', () => {
-  const { state, player } = fixture();
-  const unit = state.units[0];
-  const before = structuredClone(state);
-  const waypoints = [{ x: 1, y: 1, offsetMs: 0 }, { x: 2, y: 2, offsetMs: 100 }];
-  const plans = [
-    [{ to: 'USA', durationMs: 100, waypoints }],
-    [{ to: 'FIN', durationMs: 100, waypoints }],
-    [{ to: 'NOR', durationMs: 100, waypoints: [{ x: 1, y: 1, offsetMs: 1 }, { x: 2, y: 2, offsetMs: 100 }] }],
-    [{ to: 'NOR', durationMs: 100, waypoints: [{ x: 1, y: 1, offsetMs: 0 }, { x: 2, y: NaN, offsetMs: 100 }] }]
-  ];
-  for (const legs of plans) {
-    expect(orderMovement(state, player.ownerId, unit.id, legs[0].to, 1000, { routePlanner: () => legs })).toHaveProperty('error');
-    expect(state).toEqual(before);
-  }
-});
-
-test('rerouting keeps the active planned leg and replaces later waypoints', () => {
-  const { state, player } = fixture();
-  const unit = state.units[0];
-  state.provinces.NOR.neighbors.push('USA');
-  state.provinces.USA.neighbors.push('NOR');
-  const leg = (to, a, b) => ({ to, durationMs: 2000, waypoints: [
-    { x: a, y: 1, offsetMs: 0 }, { x: b, y: 1, offsetMs: 2000 }
-  ] });
-  orderMovement(state, player.ownerId, unit.id, 'NOR', 1000, { routePlanner: () => [leg('NOR', 1, 2)] });
-  const active = structuredClone(unit.movement.waypoints);
-  expect(orderMovement(state, player.ownerId, unit.id, 'USA', 1500, { routePlanner: () => [leg('USA', 2, 3)] }).unit).toBe(unit);
-  expect(unit.movement.waypoints).toEqual(active);
-  expect(unit.movement.remainingWaypoints).toEqual([[{ x: 2, y: 1, at: 3000 }, { x: 3, y: 1, at: 5000 }]]);
-  const before = structuredClone(state);
-  expect(orderMovement(state, player.ownerId, unit.id, 'USA', 1500, 1000)).toHaveProperty('error');
-  expect(state).toEqual(before);
-  expect(orderMovement(state, player.ownerId, unit.id, 'USA', 1500, { routePlanner: () => [leg('USA', 99, 3)] })).toHaveProperty('error');
-  expect(state).toEqual(before);
-});
-
 test('rerouting a moving unit preserves its current leg and changes its later route', () => {
   const { state, player } = fixture();
   const unit = state.units[0];

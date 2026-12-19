@@ -6,6 +6,30 @@
 })(typeof window !== 'undefined' ? window : null, function () {
   'use strict';
 
+  function drawOcean(ctx, image, metadata, fit, ocean) {
+    if (!image || !metadata || !fit) return;
+    const [minX, minY, maxX, maxY] = metadata.bounds;
+    ctx.save();
+    if (ocean) ctx.drawImage(ocean, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
+      (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.globalAlpha = ocean ? .18 : .35;
+    ctx.drawImage(image, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
+      (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
+    ctx.restore();
+  }
+
+  function drawBase(ctx, image, landMask, metadata, fit) {
+    if (!image || !landMask || !metadata || !fit) return;
+    const [minX, minY, maxX, maxY] = metadata.bounds;
+    ctx.save();
+    ctx.clip(landMask, 'evenodd');
+    ctx.filter = 'brightness(.60) contrast(1.24) saturate(1.65)';
+    ctx.drawImage(image, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
+      (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
+    ctx.restore();
+  }
+
   function draw(ctx, image, landMask, metadata, fit, intensity, tiles = []) {
     if (!image || !landMask || !metadata || !fit || !Number.isFinite(intensity) || intensity <= 0) return;
     const [minX, minY, maxX, maxY] = metadata.bounds;
@@ -53,5 +77,5 @@
     ctx.restore();
   }
 
-  return { draw };
+  return { draw, drawBase, drawOcean };
 });

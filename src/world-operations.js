@@ -1,9 +1,11 @@
 'use strict';
 
 const { createUnitInstance } = require('./unit-instances');
-const { canEnter, findRoute } = require('../public/js/unit-routing');
+const { canEnter, canTraverse, findRoute } = require('../public/js/unit-routing');
+const SeaPassages = require('../public/js/sea-passages');
 const { legDurationMs } = require('./movement-distance');
-const movementAnchors = require('../assets/country-movement-anchors.json').anchors;
+const movementAnchors = Object.fromEntries(Object.entries(require('../assets/city-districts.json'))
+  .map(([id, district]) => [id, district.anchor]));
 
 function bump(state) {
   state.revision = (Number.isSafeInteger(state.revision) ? state.revision : 0) + 1;
@@ -30,6 +32,14 @@ function advanceWorld(state, now, dayMs) {
   function payDaysThrough(time) {
     const elapsedDays = Math.max(0, Math.floor((time - state.economy.lastDayAt) / dayMs));
     if (!elapsedDays) return;
+    // Defensive NPCs rebuild their home garrison, never a captured province.
+    for (const npc of Array.isArray(state.aiOpponents) ? state.aiOpponents : []) {
+      const home = state.provinces[npc?.homeProvince];
+      if (home && npc.id === `ai_${home.countryId}` && home.ownerId === npc.id &&
+          Number.isFinite(home.troops) && home.troops >= 0 && home.troops < 2) {
+        home.troops = Math.min(2, home.troops + elapsedDays);
+      }
+    }
     const counts = new Map();
     for (const province of Object.values(state.provinces)) {
       const owner = typeof province.ownerId === 'string' ? province.ownerId.split('|')[0] : null;
@@ -46,7 +56,7 @@ function advanceWorld(state, now, dayMs) {
     if (!unit) break;
     const movement = unit.movement;
     payDaysThrough(movement.arrivesAt);
-    if (unit.hp > 0 && canEnter(state, unit.ownerId, movement.to, unit.id)) {
+    if (unit.hp > 0 && canTraverse(state, unit.ownerId, movement.from, movement.to) && canEnter(state, unit.ownerId, movement.to, unit.id)) {
       const target = state.provinces[movement.to];
       const ownerParts = typeof target.ownerId === 'string' ? target.ownerId.split('|') : [];
       if (ownerParts[0] !== unit.ownerId) target.ownerId = [unit.ownerId, ...ownerParts.slice(1)].join('|');
@@ -54,13 +64,9 @@ function advanceWorld(state, now, dayMs) {
       const remaining = Array.isArray(movement.remaining) ? movement.remaining : [];
       const next = remaining[0];
       const nextDuration = Array.isArray(movement.remainingDurationsMs) ? movement.remainingDurationsMs[0] : movement.durationMs;
-      if (next && Number.isFinite(nextDuration) && nextDuration > 0 && state.provinces[unit.provinceId].neighbors?.includes(next) && canEnter(state, unit.ownerId, unit.provinceId, unit.id) && canEnter(state, unit.ownerId, next, unit.id)) {
+      if (next && Number.isFinite(nextDuration) && nextDuration > 0 && canTraverse(state, unit.ownerId, unit.provinceId, next) && canEnter(state, unit.ownerId, unit.provinceId, unit.id) && canEnter(state, unit.ownerId, next, unit.id)) {
         unit.movement = { from: unit.provinceId, to: next, startedAt: movement.arrivesAt, arrivesAt: movement.arrivesAt + nextDuration, remaining: remaining.slice(1), durationMs: nextDuration };
         if (Array.isArray(movement.remainingDurationsMs)) unit.movement.remainingDurationsMs = movement.remainingDurationsMs.slice(1);
-        if (Array.isArray(movement.remainingWaypoints)) {
-          unit.movement.waypoints = movement.remainingWaypoints[0];
-          unit.movement.remainingWaypoints = movement.remainingWaypoints.slice(1);
-        }
         changed = true;
         continue;
       }
@@ -111,69 +117,53 @@ function orderMovement(state, ownerId, unitId, destinationId, now, timing) {
   const origin = moving ? unit.movement.to : unit.provinceId;
   if (moving && (!Number.isFinite(unit.movement.arrivesAt) || !Number.isFinite(unit.movement.startedAt))) return { error: 'Invalid current movement' };
   if (!canEnter(state, ownerId, origin, unit.id)) return { error: 'Origin is hostile or defended' };
-  const hasPlanner = timing && typeof timing === 'object' && Object.prototype.hasOwnProperty.call(timing, 'routePlanner');
-  const planner = hasPlanner ? timing.routePlanner : null;
-  if (moving && unit.movement.waypoints !== undefined && !hasPlanner && origin !== destinationId) {
-    return { error: 'Route planner unavailable for moving unit' };
-  }
-  let route, durations, waypoints;
+  const route = moving && origin === destinationId ? [] : findRoute(state, ownerId, unit.id, origin, destinationId);
+  if (!route) return { error: 'Destination is not a reachable neighbor or is hostile or defended' };
+  let durations;
   try {
+    let from = origin;
+    durations = route.map(to => {
+      const duration = typeof timing === 'number' ? timing : legDurationMs(movementAnchors[from], movementAnchors[to], timing);
+      if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('Invalid movement timing');
+      from = to;
+      return duration;
+    });
     const start = moving ? unit.movement.arrivesAt : now;
-    if (!Number.isSafeInteger(start)) throw new Error('Invalid movement timing');
-    if (hasPlanner && typeof planner !== 'function') throw new Error('Invalid route planner');
-    if (hasPlanner && !(moving && origin === destinationId)) {
-      const legs = planner({ state, ownerId, unitId: unit.id, origin, destinationId, timing });
-      if (!Array.isArray(legs) || !legs.length || legs[legs.length - 1]?.to !== destinationId) throw new Error('Invalid route plan');
-      route = []; durations = []; waypoints = [];
-      let from = origin, at = start;
-      let endpoint = moving && Array.isArray(unit.movement.waypoints) ? unit.movement.waypoints.at(-1) : null;
-      for (const leg of legs) {
-        if (!leg || typeof leg.to !== 'string' || !Array.isArray(state.provinces[from]?.neighbors) ||
-            !state.provinces[from].neighbors.includes(leg.to) || !canEnter(state, ownerId, leg.to, unit.id) ||
-            !Number.isSafeInteger(leg.durationMs) || leg.durationMs <= 0 || !Number.isSafeInteger(at + leg.durationMs) ||
-            !Array.isArray(leg.waypoints) || leg.waypoints.length < 2) throw new Error('Invalid route plan');
-        let last = -1;
-        const path = leg.waypoints.map(point => {
-          if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isSafeInteger(point.offsetMs) ||
-              point.offsetMs <= last || point.offsetMs > leg.durationMs) throw new Error('Invalid route plan');
-          last = point.offsetMs;
-          return { x: point.x, y: point.y, at: at + point.offsetMs };
-        });
-        if (leg.waypoints[0].offsetMs !== 0 || last !== leg.durationMs ||
-            (endpoint && (endpoint.x !== path[0].x || endpoint.y !== path[0].y))) throw new Error('Invalid route plan');
-        endpoint = path[path.length - 1];
-        route.push(leg.to); durations.push(leg.durationMs); waypoints.push(path);
-        from = leg.to; at += leg.durationMs;
-      }
-    } else {
-      route = moving && origin === destinationId ? [] : findRoute(state, ownerId, unit.id, origin, destinationId);
-      if (!route) return { error: 'Destination is not a reachable neighbor or is hostile or defended' };
-      let from = origin;
-      durations = route.map(to => {
-        const duration = typeof timing === 'number' ? timing : legDurationMs(movementAnchors[from], movementAnchors[to], timing);
-        if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('Invalid movement timing');
-        from = to;
-        return duration;
-      });
-      if (!Number.isSafeInteger(start + durations.reduce((sum, duration) => sum + duration, 0))) throw new Error('Invalid movement timing');
-    }
+    if (!Number.isSafeInteger(start + durations.reduce((sum, duration) => sum + duration, 0))) throw new Error('Invalid movement timing');
   } catch (_) { return { error: 'Invalid movement timing or missing geography' }; }
   if (moving) {
     unit.movement = { ...unit.movement, remaining: route, remainingDurationsMs: durations };
-    if (waypoints) unit.movement.remainingWaypoints = waypoints;
-    else delete unit.movement.remainingWaypoints;
     bump(state);
     return { unit };
   }
   const durationMs = durations[0];
   unit.movement = { from: unit.provinceId, to: route[0], startedAt: now, arrivesAt: now + durationMs, remaining: route.slice(1), durationMs, remainingDurationsMs: durations.slice(1) };
-  if (waypoints) {
-    unit.movement.waypoints = waypoints[0];
-    unit.movement.remainingWaypoints = waypoints.slice(1);
-  }
   unit.status = 'moving';
   bump(state);
   return { unit };
+}
+
+function setPassageBlockade(state, ownerId, unitId, passageId, active) {
+  const passage = typeof passageId === 'string' && Object.prototype.hasOwnProperty.call(SeaPassages.passages, passageId)
+    ? SeaPassages.passages[passageId] : null;
+  const unit = state.units.find(item => item.id === unitId);
+  if (typeof active !== 'boolean' || !SeaPassages.exists(state, passage)) return { error: 'Invalid passage or blockade order' };
+  if (!unit || typeof ownerId !== 'string' || !ownerId || unit.ownerId !== ownerId) return { error: 'Unit is not owned by player' };
+  if (!SeaPassages.navalTypes.has(unit.typeId) || !Number.isFinite(unit.hp) || unit.hp <= 0 || unit.status !== 'idle') return { error: 'Naval unit is unavailable' };
+  if (active && unit.seaZoneId !== passage.seaZoneId) return { error: 'Naval unit is not in this sea passage' };
+  if (!active && unit.blockadePassageId !== passage.id) return { error: 'Unit is not blockading this passage' };
+  if (active && unit.blockadePassageId === passage.id) return { ok: true };
+  if (active) {
+    unit.blockadePassageId = passage.id;
+    for (const crossing of state.units) {
+      if (!crossing || crossing.ownerId === ownerId || crossing.status !== 'moving' || !crossing.movement) continue;
+      if (SeaPassages.between(crossing.movement.from, crossing.movement.to) !== passage) continue;
+      crossing.status = 'idle';
+      delete crossing.movement;
+    }
+  } else delete unit.blockadePassageId;
+  bump(state);
+  return { ok: true };
 }
 
 // Provisional direct fire: one attack per infantry unit every five seconds.
@@ -199,4 +189,4 @@ function attackUnit(state, ownerId, unitId, targetId, now) {
   return { damage, target };
 }
 
-module.exports = { initializeWorld, initializePlayer, advanceWorld, changeDayLength, recruitInfantry, orderMovement, attackUnit };
+module.exports = { initializeWorld, initializePlayer, advanceWorld, changeDayLength, recruitInfantry, orderMovement, setPassageBlockade, attackUnit };

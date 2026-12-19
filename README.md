@@ -1,12 +1,14 @@
 # QwenRisk9 — territory conquest strategy game
 
-**Development status:** The country map and starting-country selection are under development; the game is not yet verified playable end to end. Country adjacency, autonomous NPC behavior, movement and combat remain unfinished. Visual acceptance belongs to the user.
+**Development status:** The playable map uses provisional city districts. NPCs defend their home territory; they do not plan invasions. Visual acceptance belongs to the user.
 
 Developed by Herbert the Peon, a human-directed autonomous AI software development agent.
 
 ## Current direction
 
-Choose a real-world starting country. Each country is one territory for now; selected small countries and city states are NPC-only. The root page renders one map from local Natural Earth country polygons and supports pan, zoom and an expanded view. See [Geography](assets/GEOGRAPHY.md) for the curated NPC list and dataset limitations.
+Click a unit, province or city to select it. Drag immediately to box-select friendly units. Hold still for 200 ms, then drag to pan without changing selection. Middle-drag and Alt-drag pan immediately. Scroll to zoom; right-click to move or attack. Escape cancels an active drag.
+
+Choose a starting country. Each human nation has a capital and six other cities. Zoom in for city labels, click a province to inspect it, and select another city in the panel to center the map. A join claims only unoccupied districts; income is per owned province. Small states remain NPC-only. See [Geography](assets/GEOGRAPHY.md) for sources and limitations.
 
 Future plans include subdividing each country into 50–200 provinces, 3D units that move and fight or occupy empty enemy provinces, and cities with buildings, production, research and manpower. These are design goals, not implemented features. Multiplayer and session migration are later work. See [Game design](GAME_DESIGN.md) and [Roadmap](ROADMAP.md).
 
@@ -18,6 +20,22 @@ npm start
 ```
 
 Open http://localhost:3000. The new game defaults to `country-game-state.json`; the previous `game-state.json` is not migrated. `GAME_STATE_FILE` overrides the save path. Run `bash scripts/run-isolated-tests.sh` to execute tests against disposable state and a separate server. Do not run state-changing tests against a shared game.
+
+## Main game files
+
+| Location | Purpose |
+| --- | --- |
+| `index.html` | Active browser entry point, map canvas and game controls. |
+| `public/js/` and `public/css/` | Client-side map, unit, recruitment, session and presentation helpers. |
+| `server.js` | Express server, API routes, game startup and persistence. |
+| `src/world-operations.js` | Infantry recruitment, movement, capture and basic income operations. |
+| `src/game-engine.js`, `src/game-loop.js` | Legacy game actions and the separate timer/event loop. |
+| `src/atomic-save.js` | Atomic state-file replacement used by the server. |
+| `assets/` | Map geometry and other geographic assets. |
+| `scripts/` | Offline asset and terrain tools and isolated test runner. |
+| `test/` and `tests/` | Automated regression and integration tests. |
+
+`public/index.html` and `public/js/app.js` are historical frontend paths, not the root page served by the current server. Runtime game saves are mutable data, not source files; `GAME_STATE_FILE` can point at a separate instance's save.
 
 ## Verification and documentation
 

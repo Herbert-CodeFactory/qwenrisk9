@@ -19,13 +19,6 @@ test('never crosses unavailable cells and returns null for an unreachable target
   expect(findPath(grid, 4, 5)).toBeNull();
 });
 
-test('never crosses a blocked directed edge even when both endpoint cells are traversable', () => {
-  const grid = { ...graph(3, 2), canCross: (a, b) => !(a === 0 && b === 1) };
-  expect(findPath(grid, 0, 2)).toEqual({ path: [0, 3, 4, 1, 2], cost: 4 });
-  expect(findPath(grid, 2, 0)).toEqual({ path: [2, 1, 0], cost: 2 });
-  expect(() => findPath({ ...grid, canCross: () => undefined }, 0, 2)).toThrow('Invalid terrain crossing');
-});
-
 test('wraps longitude only for an explicitly wrapping global grid', () => {
   expect(findPath({ ...graph(4, 1), wrapX: true }, 0, 3)).toEqual({ path: [0, 3], cost: 1 });
   expect(findPath(graph(4, 1), 0, 3)).toEqual({ path: [0, 1, 2, 3], cost: 3 });

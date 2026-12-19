@@ -60,11 +60,25 @@ test('only available playable countries may be selected', async () => {
   const initial = await request('GET', '/api/game');
   expect(initial.data.provinces.USA.playable).toBe(true);
   expect(initial.data.provinces.MCO.playable).toBe(false);
+  for (const country of ['CYP', 'MLT', 'VAT', 'SWE_1']) {
+    expect((await request('POST', '/api/join', { name: 'Test', country })).status).toBe(400);
+  }
+  for (const code of ['CYP', 'MLT', 'VAT']) {
+    expect(initial.data.provinces[code].ownerId).toBe(`ai_${code}`);
+    expect(initial.data.aiOpponents).toContainEqual({ id: `ai_${code}`, homeProvince: code });
+  }
   expect((await request('POST', '/api/join', { name: 'Test', country: 'MCO' })).status).toBe(400);
   expect((await request('POST', '/api/join', { name: 'Test', country: 'DOES_NOT_EXIST' })).status).toBe(400);
   expect((await request('POST', '/api/start-game', {})).status).toBe(410);
-  const joined = await request('POST', '/api/join', { name: 'Test', country: 'USA' });
+  const savedBefore = fs.readFileSync(path.join(dir, 'state.json'), 'utf8');
+  for (const [gameId, status] of [['old-game', 409], ['', 400], [null, 400], [{}, 400]]) {
+    expect((await request('POST', '/api/join', { name: 'Test', country: 'USA', gameId })).status).toBe(status);
+    expect((await request('GET', '/api/game')).data).toEqual(initial.data);
+    expect(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).toBe(savedBefore);
+  }
+  const joined = await request('POST', '/api/join', { name: 'Test', country: 'USA', gameId: initial.data.id });
   expect(joined.status).toBe(200);
+  expect(joined.data.gameId).toBe(initial.data.id);
   expect(joined.data.sessionId).toBeTruthy();
   const state = await request('GET', '/api/game');
   expect(state.data.provinces.USA.ownerId.split('|')[0]).toBe(joined.data.player.ownerId);
@@ -76,6 +90,10 @@ test('only available playable countries may be selected', async () => {
   expect(recruit.data.troops).toBe(before + 1);
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
   expect(saved.provinces.USA.troops).toBe(before + 1);
+  expect(saved.provinces.USA.population).toBe(5);
+  const map = (await request('GET', '/api/map')).data;
+  expect(map.find(p => p.provinceId === 'USA_1').population).toBe(4);
+  expect(initial.data.provinces.USA_6.population).toBe(3);
   const other = await request('POST', '/api/join', { name: 'Other', country: 'CAN' });
   expect(other.status).toBe(200);
   expect((await request('POST', '/api/actions/recruit', { provinceId: 'USA' }, other.data.sessionId)).status).toBe(403);

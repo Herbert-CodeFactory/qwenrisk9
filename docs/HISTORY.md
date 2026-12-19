@@ -9,6 +9,18 @@ This is a consolidated index of earlier QwenRisk9 reports. It is not an acceptan
 - Earlier Phase 1 goals included geographic territory coverage, two human players, AI opponents, turn-based recruitment and combat, server persistence, multiplayer and automated tests. Later goals include additional units, resources, research, naval mechanics, performance and accessibility. These remain goals; do not lower or delete acceptance criteria because implementation is difficult.
 - Earlier database and Docker documents described possible deployment paths. See [Persistence and deployment notes](database-support.md); switching backends, migration, containers and production readiness remain unverified.
 
+## Security and game-loop handbacks
+
+Three overlapping handbacks described work on static-file restrictions, player sessions, action authorization, recruitment, revision polling, API errors, resource collection and potential fog-of-war support. They also recorded outstanding AI behavior, resource production, test isolation and privacy work. Their claims conflict: one reported complete fog-of-war filtering and adversarial tests, while another said those files had been removed; test totals and cited final commits also differed. Claims of complete security or production readiness in those reports are historical assertions, not current verification. Use [the current development handoff](DEVELOPMENT_HANDOFF.md) and [mutation-route inventory](API_MUTATION_INVENTORY.md) for present investigation.
+
+The original reports remain available in Git at commit `d18026a`:
+
+```bash
+git show d18026a:docs/HANDBACK.md
+git show d18026a:docs/HANDBACK_COMPLETE.md
+git show d18026a:docs/PROGRESS_UPDATE_SECURITY.md
+```
+
 ## Original documents
 
 To reduce duplication, the following historical Markdown files were consolidated here: `IMPLEMENTATION_STATUS.md`, `RESTORATION-SUMMARY.md`, `STATUS-REPORT.md`, and in `docs/`: `CHANGELOG.md`, `GEOPHYSICAL_IMPROVEMENTS.md`, `GITHUB_STATUS.md`, `IMPROVEMENTS_SUMMARY.md`, `PHASE1_ACCEPTANCE_REPORT.md`, `PHASE_1_COMPLETE.md`, `PHASE_1_COMPLETION.md`, `PHASE_1_REPORT.md`, `PHASE_2_STATUS.md`, `RELEASE_NOTES.md`, and `docker-support.md`.

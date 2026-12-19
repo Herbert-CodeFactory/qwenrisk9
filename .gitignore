@@ -18,3 +18,5 @@ build/
 .github/test-results
 tests/test-results.json
 country-game-state.json
+/INTERFACE_UI_DESIGN.png
+/game-state.json

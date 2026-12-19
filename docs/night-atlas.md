@@ -1,0 +1,27 @@
+# City populations and the night atlas
+
+In a new province game each of the 157 playable countries starts with 26 population: five in the capital, four in regional seats 1–3 and three in seats 4–6. These are game points, not census estimates. The server persists `population` alongside the city, not the owner. Older city saves with no count get the same initial values on load; cityless territories are unchanged. No automatic growth or economy effect is implied.
+
+At 3× zoom, capitals appear as population-sized lights. Other cities appear at 5× and street clusters at 6×. Each level through six keeps the previous lights and extends the street pattern. Beyond six the same pattern scales up, capped at 1.45 times the radius. The art is illustrative and clipped to the province, not surveyed urban extent. The city panel uses six original, generic waterfront skyline illustrations. The map display's names switch controls text independently of lighting.
+
+Each population tier from 1 to 6 adds three fixed building lots in `public/js/night-atlas.js`. Buildings fade in above zoom 8 and share the street lights' province clip. At zero, neither lights nor buildings are drawn. Changing `population` in the game state is sufficient to restore the corresponding layout on redraw, including after a decrease. No building history or damage simulation is needed.
+
+The canvas projects each lot's walls, roof and shadow into a cached neighborhood at a fixed viewing angle. Roads link new lots to older ones. At close zoom, the browser sharpens local contrasts and layers a repeating, map-anchored synthetic relief texture over land. This adds visual detail, not geographic measurements. Neither layer participates in picking, movement or income.
+
+## Waterfront placement
+
+At building zoom, each city uses its own land mask: the province polygon minus vector waterways and, at zoom 12+, blue atlas pixels. A lot must fit its entire projected silhouette. Blocked lots search outward in a fixed order; lots without room are omitted rather than sliced. Streets, shadows and lights use the same mask. Population, ownership, selection and movement continue to use the original game state and anchors.
+
+To rebuild `assets/terrain/waterways.json`, download `ne_10m_lakes.geojson` and `ne_10m_rivers_lake_centerlines.geojson` from https://github.com/nvkelso/natural-earth-vector/tree/master/geojson (Natural Earth, public domain). Remove the `ne_10m_` prefix from the two input filenames. Run `python scripts/build-waterways.py INPUT_DIRECTORY OUTPUT.json` with Shapely 2.1+ and pyproj. Input hashes are pinned. Lake holes preserve islands; river widths are illustrative. This layer does not change the game's coast geometry.
+
+## Rebuild terrain
+
+`python scripts/build-ocean.py NEW_FILE.webp` derives a soft 2048 × 1024 ocean underlay from the existing atlas, using NumPy, Pillow and pyproj. Compare with `assets/terrain/ocean.webp`. This is a colour reduction of ETOPO-derived imagery, not measured depths. The shoreline transition is decorative. If absent, the map uses the original shaded ocean fallback.
+
+Natural Earth supplies the broad land colours. Detailed atlas opacity rises from zero at 4× to 42% at 8×; close tiles compress snow highlights and warm dry terrain. Relief is 22%, and fine texture peaks at 20%. Diplomatic ownership and country of origin use brightness-balanced 19% and 26% tints respectively; terrain mode omits the tint. Province dashes appear at 6×. Selection is drawn independently of border visibility.
+
+For `assets/terrain/surface.webp`, run `python scripts/build-surface.py ETOPO_2022_v1_60s_N90W180_surface.tif surface.webp` with the dependencies below. The seamless texture uses high-frequency slopes from two ETOPO samples as illustrative shading, not new local elevation data. Three projected scales crossfade over the country tint, before borders and cities. At zoom 12 and above the atlas's blue water pixels are excluded as well as ocean outside the land polygons. If the texture is unavailable the base map still renders.
+
+The checked-in WebP tiles are required runtime assets. Use Python 3.11+ with NumPy, Pillow (WebP), pyproj and rasterio. Extract `NE1_HR_LC_SR_W_DR.tif` from Natural Earth I with Shaded Relief and Water (public domain, https://naturalearth.s3.amazonaws.com/10m_raster/NE1_HR_LC_SR_W_DR.zip) and download NOAA NCEI ETOPO 2022 60 arc-second surface elevation (https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif, DOI 10.25921/fd45-gt74). Run `python scripts/build-night-atlas.py NE1_HR_LC_SR_W_DR.tif ETOPO_2022_v1_60s_N90W180_surface.tif NEW_DIRECTORY`. The builder verifies the input digests before reprojection. Review and replace the contents of `assets/terrain/atlas` together. The original base maps remain the fallback while details load or are unavailable. Physical detail is decorative; selection and movement use province geometry.
+
+Run `bash scripts/run-isolated-tests.sh` to test with a disposable server, port, log and save file. For a visual check, join Sweden in a disposable game, select Stockholm, compare the city count against Malmö, and zoom in to inspect the shore clipping.

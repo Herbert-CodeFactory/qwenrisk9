@@ -12,7 +12,8 @@
   }
   function zoomAt(view, x, y, factor) {
     const point = screenToWorld(view, x, y);
-    view.scale = Math.max(1, Math.min(128, view.scale * factor));
+    const minScale = Number.isFinite(view.minScale) && view.minScale > 0 ? Math.min(1, view.minScale) : 1;
+    view.scale = Math.max(minScale, Math.min(128, view.scale * factor));
     view.x = x - point.x * view.scale;
     view.y = y - point.y * view.scale;
   }

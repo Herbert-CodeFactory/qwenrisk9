@@ -20,21 +20,6 @@ test('rejects missing data and land-mask gaps instead of routing across them', (
   expect(routeGrid(terrain, 0, 2, () => 1)).toBeNull();
 });
 
-test('grid routes honor a directed geographic crossing restriction', () => {
-  const terrain = { width: 3, height: 1, west: 0, east: 3, north: 1, south: 0,
-    values: [0, 0, 0], land: [1, 1, 1], nodata: -9999, canCross: (a, b) => !(a === 0 && b === 1) };
-  expect(routeGrid(terrain, 0, 2, () => 1)).toBeNull();
-  expect(routeGrid(terrain, 2, 0, () => 1).path).toEqual([2, 1, 0]);
-});
-
-test('grid can reject cells based on territory ownership before pathfinding', () => {
-  const terrain = { width: 3, height: 1, west: 0, east: 3, north: 1, south: 0,
-    values: [0, 0, 0], land: [1, 1, 1], nodata: -9999, canEnterCell: index => index !== 1 };
-  expect(routeGrid(terrain, 0, 2, () => 1)).toBeNull();
-  terrain.canEnterCell = () => true;
-  expect(routeGrid(terrain, 0, 2, () => 1).path).toEqual([0, 1, 2]);
-});
-
 test('requires a valid explicit cost policy', () => {
   const terrain = { width: 2, height: 1, west: 0, east: 2, north: 1, south: 0,
     values: [0, 0], land: [1, 1], nodata: -9999 };

@@ -8,6 +8,7 @@ const landNeighbors = require('../../assets/country-neighbors.json').neighbors;
 // Explicit, reviewable first-pass list; no hidden population or area cutoff.
 const NPC_ONLY_COUNTRIES = new Set([
   'AND', 'ATG', 'BHR', 'BRB', 'COM', 'DMA', 'FSM', 'GRD', 'KIR', 'KNA',
+  'BHS', 'BRN', 'CPV', 'CYP', 'CYN', 'LUX', 'QAT', 'TON', 'TTO', 'WSM', 'VUT', 'FJI', 'SLB',
   'LCA', 'LIE', 'MCO', 'MDV', 'MHL', 'MLT', 'MUS', 'NRU', 'PLW', 'SGP',
   'SMR', 'STP', 'SYC', 'TUV', 'VAT', 'VCT'
 ]);
@@ -46,4 +47,30 @@ function applyCountryNeighbors(provinces) {
   return true;
 }
 
-module.exports = { createCountryWorld, getCountryCatalog, applyCountryNeighbors };
+const cityPopulation = require('../../public/js/city-population');
+
+function initializePopulations(provinces) {
+  for (const [id, province] of Object.entries(provinces)) {
+    if (!province?.city) continue;
+    if (province.population === undefined) province.population = cityPopulation(id, province);
+    if (!Number.isSafeInteger(province.population) || province.population < 0) throw new Error(`Invalid city population: ${id}`);
+  }
+  return provinces;
+}
+
+function createProvinceWorld() {
+  const countries = createCountryWorld();
+  const districts = require('../../assets/city-districts.json');
+  const provinces = Object.fromEntries(Object.entries(districts).map(([provinceId, district]) => {
+    const { countryId, city, neighbors } = district;
+    const country = countries[countryId];
+    const capital = provinceId === countryId;
+    return [provinceId, {
+      ...country, provinceId, capital, city, neighbors: [...neighbors],
+      name: capital ? country.name : city, playable: capital && country.playable
+    }];
+  }));
+  return initializePopulations(provinces);
+}
+
+module.exports = { createCountryWorld, createProvinceWorld, getCountryCatalog, applyCountryNeighbors, initializePopulations };

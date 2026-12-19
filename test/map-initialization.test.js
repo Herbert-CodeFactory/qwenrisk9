@@ -3,32 +3,29 @@ const vm = require('vm');
 const MapViewport = require('../public/js/map-viewport');
 const MapGeometry = require('../public/js/map-geometry');
 const MapDepth = require('../public/js/map-depth');
+const TerrainRelief = require('../public/js/terrain-relief');
+const TerrainTiles = require('../public/js/terrain-tiles');
 const TechGroups = require('../public/js/tech-groups');
 const InfantryModel = require('../public/js/infantry-model');
 const UnitMarkers = require('../public/js/unit-markers');
 const UnitRouting = require('../public/js/unit-routing');
+const SeaPassages = require('../public/js/sea-passages');
+const MapDisplay = require('../public/js/map-display');
 const MovementETA = require('../public/js/movement-eta');
 const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
 const SessionRecovery = require('../public/js/session-recovery');
 
-async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] }, manifest = null) {
+async function loadMapPage() {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
   const script = html.match(/<script>\s*\/\/ Game State and UI Management([\s\S]*?)<\/script>/)[1];
   const elements = {};
   const listeners = {};
-  const drawTrace = [];
-  const terrainDraw = jest.fn(() => drawTrace.push('relief'));
-  const tiles = [{ image: {}, bounds: [0, 0, 5, 5], opaque: true }];
-  const tileVisible = jest.fn(() => tiles);
-  const createTileLayer = jest.fn(() => ({ visible: tileVisible }));
-  const images = [];
-  const ctx = new Proxy({ fill: () => drawTrace.push('fill'), stroke: () => drawTrace.push('stroke') },
-    { get: (obj, key) => obj[key] || (() => {}), set: (obj, key, value) => (obj[key] = value, true) });
+  const ctx = new Proxy({}, { get: (obj, key) => obj[key] || (() => {}), set: (obj, key, value) => (obj[key] = value, true) });
   function element(id) {
     const classes = new Set();
     if (!elements[id]) elements[id] = {
-      style: {}, value: '', options: [], replaceChildren() { this.options = []; },
+      style: { setProperty(key, value) { this[key] = value; } }, value: '', options: [], replaceChildren() { this.options = []; },
       parentElement: { classList: { toggle() {} } }, removeAttribute() {},
       classList: { add(name) { classes.add(name); }, remove(name) { classes.delete(name); }, contains(name) { return classes.has(name); }, toggle(name, force) { const add = force === undefined ? !classes.has(name) : force; if (add) classes.add(name); else classes.delete(name); return add; } }, addEventListener(event, callback) { listeners[`${id}:${event}`] = callback; }, appendChild(child) { this.options.push(child); },
       getContext: () => ctx, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 450 }), setAttribute() {}, setPointerCapture() {}, clientLeft: 0, clientTop: 0, clientWidth: 800, clientHeight: 450, hidden: true
@@ -38,61 +35,139 @@ async function loadMapPage(terrain = { crs: 'EPSG:8857', bounds: [0, 0, 10, 10] 
   const geometry = { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 0]]] };
   const responses = {
     '/api/game': { id: 'game-one', provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [] },
+    '/public/data/country-identity.json': { USA: { color: '#334455', flag: 'us' } },
     '/assets/world-basemap-8857.json': { crs: 'EPSG:8857', features: [{ code: 'USA', geometry }] },
-    '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] },
-    '/public/data/country-identity.json': { USA: { color: '#123456', flag: 'us' } },
-    '/assets/terrain/metadata.json': terrain,
-    '/assets/terrain/tiles/manifest.json': manifest
+    '/assets/natural-earth-50m-countries.geojson': { features: [{ properties: { ADM0_A3: 'USA', CONTINENT: 'North America' } }] }
   };
-  const fetch = jest.fn(async url => ({ ok: url !== '/assets/terrain/tiles/manifest.json' || manifest !== null, json: async () => responses[url] }));
+  const fetch = jest.fn(async url => ({ ok: true, json: async () => responses[url] }));
   const context = {
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
     window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {} },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TechGroups, InfantryModel, UnitMarkers, UnitRouting, MovementETA, StateVersion, CountryIdentity, SessionRecovery, TerrainRelief: { draw: terrainDraw },
-    TerrainTiles: { create: createTileLayer }, fetch, console, setInterval(callback) { listeners.poll = callback; },
-    requestAnimationFrame: jest.fn(),
-    Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} },
-    Image: class { constructor() { images.push(this); } }
-
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
   await new Promise(resolve => setImmediate(resolve));
-  return { context, elements, listeners, fetch, images, terrainDraw, drawTrace, tileVisible, createTileLayer, tiles };
+  return { context, elements, listeners, fetch };
 }
 
-test('visible detail tiles are used on zoom with fixed relief', async () => {
-  const { context, images, terrainDraw, tileVisible, createTileLayer, tiles } = await loadMapPage(undefined, { version: 1 });
-  expect(createTileLayer).toHaveBeenCalledTimes(1);
-  images[1].onload();
-  vm.runInNewContext("viewport.scale = 4; selectedProvinceId = 'USA'; drawMap()", context);
-  expect(tileVisible).toHaveBeenCalled();
-  expect(terrainDraw.mock.calls.at(-1)[6]).toEqual(tiles);
-  expect(terrainDraw.mock.calls.at(-1)[5]).toBe(0.5);
-  expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
+test('resource bar displays live dollars and game day without inventing future balances', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext("gameState.players = [{ ownerId: 'player', country: 'USA', cash: 17 }]; gameState.provinces.USA.ownerId = 'player'; gameState.economy = { day: 4 }; setCommandCountry('USA'); updateUI()", context);
+  expect(elements.treasury.textContent).toBe('$17');
+  expect(elements.gameDay.textContent).toBe('Day 4');
+  expect(elements.income.textContent).toBe('+$1 / day');
+  expect(elements.manpowerBudget.textContent).toBe('—');
+  expect(elements.suppliesBudget.textContent).toBe('—');
+  expect(elements.energyBudget.textContent).toBe('—');
 });
 
-test('relief loads at fixed 50 percent without controls or changing selection', async () => {
+test('choosing a country focuses the map on that country', async () => {
+  const { context } = await loadMapPage();
+  vm.runInNewContext("setCommandCountry('USA')", context);
+  expect(vm.runInNewContext('viewport.scale', context)).toBe(7.5);
+  expect(vm.runInNewContext("viewport.x + unitAnchor('USA').x * viewport.scale", context)).toBeCloseTo(480);
+  expect(vm.runInNewContext("viewport.y + unitAnchor('USA').y * viewport.scale", context)).toBeCloseTo(225);
+});
+
+test('display controls change color mode independently from names and borders', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('diplomatic');
+  elements.mapColorMode.value = 'country';
+  listeners['mapColorMode:change']();
+  elements.mapNames.checked = false;
+  listeners['mapNames:change']();
+  expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('country');
+  expect(vm.runInNewContext('mapDisplay.names', context)).toBe(false);
+  expect(vm.runInNewContext('mapDisplay.borders', context)).toBe(true);
+  elements.mapBorders.checked = false;
+  listeners['mapBorders:change']();
+  elements.mapColorMode.value = 'diplomatic';
+  listeners['mapColorMode:change']();
+  expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('diplomatic');
+  expect(vm.runInNewContext('mapDisplay.borders', context)).toBe(false);
+});
+
+test('closing territory inspection preserves unit selection and stays closed during refresh', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  vm.runInNewContext("gameState.provinces.USA.terrain = 'plains'; gameState.units = [{ id: 'u', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }]; drawMap()", context);
+  const marker = vm.runInNewContext('currentUnitMarkers()[0]', context);
+  listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
+  expect(elements.territoryPanel.hidden).toBe(false);
+  expect(elements.territoryTitle.textContent).toBe('United States');
+  expect(elements.territoryTerrain.textContent).toBe('plains');
+  listeners['closeTerritory:click']();
+  expect(elements.territoryPanel.hidden).toBe(true);
+  expect(vm.runInNewContext('selectedUnitId', context)).toBe('u');
+  vm.runInNewContext('updateUI()', context);
+  expect(elements.territoryPanel.hidden).toBe(true);
+  listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
+  expect(elements.territoryPanel.hidden).toBe(false);
+});
+
+test('territory inspector presents live facts and hides unavailable optional facts', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext(`gameState.players = [{ ownerId: 'player', name: 'Commander' }]; Object.assign(gameState.provinces.USA, { ownerId: 'player', terrain: 'plains', troops: 3 }); inspectedProvinceId = 'USA'; updateProvinceInfo()`, context);
+  expect(elements.territoryOwner.textContent).toBe('Commander');
+  expect(elements.territoryTerrain.textContent).toBe('plains');
+  expect(elements.territoryTroops.textContent).toBe('3');
+  expect(elements.territoryTroopsRow.hidden).toBe(false);
+  vm.runInNewContext(`delete gameState.provinces.USA.troops; gameState.provinces.USA.ownerId = ''; updateProvinceInfo()`, context);
+  expect(elements.territoryOwner.textContent).toBe('Unclaimed');
+  expect(elements.territoryTroopsRow.hidden).toBe(true);
+});
+
+test('country names use the reference-style uppercase map labels', async () => {
+  const { context, elements } = await loadMapPage();
+  const canvas = elements.gameCanvas.getContext();
+  canvas.fillText = jest.fn();
+  vm.runInNewContext('drawMap()', context);
+  expect(canvas.fillText.mock.calls.some(call => call[0] === 'UNITED STATES')).toBe(true);
+});
+
+test('natural terrain is rendered beneath diplomatic color and supports a missing image', async () => {
+  const { context } = await loadMapPage();
+  const base = jest.spyOn(TerrainRelief, 'drawBase');
+  const tint = jest.spyOn(MapDisplay, 'overlayColor');
+  vm.runInNewContext(`terrainBaseImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; drawMap()`, context);
+  expect(base).toHaveBeenCalled();
+  expect(tint).toHaveBeenCalled();
+  expect(base.mock.invocationCallOrder[0]).toBeLessThan(tint.mock.invocationCallOrder[0]);
+  base.mockRestore(); tint.mockRestore();
+  expect(() => vm.runInNewContext('terrainBaseImage = null; drawMap()', context)).not.toThrow();
+});
+
+test('restrained relief needs no extra controls and keeps selection', async () => {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
   expect(html).not.toMatch(/id="terrainToggle"|id="terrainIntensity"/);
-  const { context, images, terrainDraw, drawTrace } = await loadMapPage();
-  expect(images).toHaveLength(2);
-  images[1].onload();
-  vm.runInNewContext("selectedProvinceId = 'USA'", context);
-  vm.runInNewContext('drawMap()', context);
-  expect(terrainDraw.mock.calls.at(-1)[5]).toBe(0.5);
+  const { context } = await loadMapPage();
+  const draw = jest.spyOn(TerrainRelief, 'draw');
+  vm.runInNewContext("terrainImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; selectedProvinceId = 'USA'; drawMap()", context);
+  expect(draw.mock.calls.at(-1)[5]).toBe(0.22);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
-  drawTrace.length = 0;
-  vm.runInNewContext('drawMap()', context);
-  expect(drawTrace).toEqual(['fill', 'fill', 'relief', 'stroke']);
+  draw.mockRestore();
 });
 
-test('a mismatched relief asset leaves the existing map available', async () => {
-  const { elements, images } = await loadMapPage({ crs: 'EPSG:8857', bounds: [0, 0, 11, 10] });
-  expect(images).toHaveLength(0);
-  expect(elements.gameContent.style.display).toBe('block');
-  expect(elements.countrySelect.options.map(option => option.value)).toContain('USA');
+test('passes visible detail tiles to relief while retaining selection', async () => {
+  const { context } = await loadMapPage();
+  const draw = jest.spyOn(TerrainRelief, 'draw');
+  vm.runInNewContext("terrainImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; selectedProvinceId = 'USA'; viewport.scale = 2; terrainTileLayer = { visible: () => [{ image: {}, bounds: [0, 0, 5, 5], opaque: true }] }; drawMap()", context);
+  expect(Array.from(draw.mock.calls.at(-1)[6][0].bounds)).toEqual([0, 0, 5, 5]);
+  expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
+  draw.mockRestore();
+});
+
+test('a rounded click just offshore still selects a coastal city, but not distant water', async () => {
+  const { context } = await loadMapPage();
+  const hits = vm.runInNewContext(`
+    gameState.provinces.USA.city = 'Test port';
+    viewport.scale = 18; viewport.x = viewport.y = 0;
+    unitAnchors.USA = { x: 2, y: 2 };
+    [territoryAtScreen({x:35,y:35}), territoryAtScreen({x:16,y:16})]
+  `, context);
+  expect(hits).toEqual(['USA', null]);
 });
 
 test('loads the one-country-per-territory map at startup', async () => {
@@ -380,15 +455,14 @@ test('starts and resets with a centered 1.3-times map while allowing full zoom o
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).x', context)).toBeCloseTo(400);
 });
 
-test('expanded map keeps game controls available and closes with Escape', async () => {
-  const { elements, listeners } = await loadMapPage();
-  expect(typeof listeners['expandMapBtn:click']).toBe('function');
-  listeners['expandMapBtn:click']();
-  expect(elements.gameLayout.classList.contains('expanded-map')).toBe(true);
-  expect(elements.expandMapBtn.textContent).toBe('Exit expanded map');
-  listeners['document:keydown']({ key: 'Escape' });
-  expect(elements.gameLayout.classList.contains('expanded-map')).toBe(false);
-  expect(elements.expandMapBtn.textContent).toBe('Expand map');
+test('the map is the default viewport and no expansion control is offered', async () => {
+  const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
+  const css = fs.readFileSync(require('path').join(__dirname, '../public/css/command-ui.css'), 'utf8');
+  const { listeners } = await loadMapPage();
+  expect(html).not.toContain('id="expandMapBtn"');
+  expect(css).toMatch(/\.game-layout\s*\{[^}]*position:\s*fixed[^}]*inset:\s*0/s);
+  expect(listeners['expandMapBtn:click']).toBeUndefined();
+  expect(typeof listeners['document:keydown']).toBe('function');
 });
 
 test('selecting an available country shows its tech group and enables entry', async () => {
@@ -651,6 +725,39 @@ test('right-clicking an enemy targets it with the selected friendly unit', async
   expect(vm.runInNewContext('targetedUnitId', context)).toBe('enemy');
   const action = fetch.mock.calls.find(([url]) => url === '/api/units/attack');
   expect(JSON.parse(action[1].body)).toEqual({ unitId: 'friendly', targetId: 'enemy' });
+});
+
+test('hold then drag pans once per frame without changing selection; early drag stays a box', async () => {
+  const { context, listeners } = await loadMapPage();
+  const run = code => vm.runInNewContext(code, context);
+  const send = (name, x, timeStamp, pointerId = 1) => listeners[`gameCanvas:pointer${name}`]({button:0, pointerId, clientX:x, clientY:100, timeStamp});
+  const start = run("selectedProvinceId='USA'; viewport.x");
+  context.requestAnimationFrame.mockClear();
+  send('down', 100, 0); send('move', 102, 50); send('move', 120, 250); send('move', 150, 260);
+  expect(run('drag.mode')).toBe('pan');
+  expect(context.requestAnimationFrame).toHaveBeenCalledTimes(1);
+  send('up', 155, 280);
+  listeners['gameCanvas:click']({clientX:155,clientY:100});
+  expect(run('viewport.x')).toBeCloseTo(start + 55);
+  expect(run('selectedProvinceId')).toBe('USA');
+  send('down', 100, 400); send('move', 120, 430); send('move', 180, 850);
+  expect(run('drag.mode')).toBe('select');
+  send('cancel', 180, 860);
+  expect(run('drag')).toBeNull();
+  expect(run('viewport.x')).toBeCloseTo(start + 55);
+});
+
+test('camera reuses terrain until a layer, ownership, population or scale changes', async () => {
+  const { context, elements } = await loadMapPage();
+  context.document.createElement = () => ({ getContext: () => elements.gameCanvas.getContext() });
+  const base = jest.spyOn(TerrainRelief, 'drawBase');
+  try {
+    vm.runInNewContext('viewport.scale=15; drawMap(); viewport.x+=10; drawMap();',context);
+    expect(base).toHaveBeenCalledTimes(1);
+    vm.runInNewContext(`mapDisplay.borders=false; drawMap(); gameState.provinces.USA.ownerId='abc'; drawMap();
+      gameState.provinces.USA.population=4; drawMap(); viewport.scale=20; drawMap()`,context);
+    expect(base).toHaveBeenCalledTimes(5);
+  } finally { base.mockRestore(); }
 });
 
 test('left-drag selects a stack and right-click sends an order for each selected unit', async () => {

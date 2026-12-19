@@ -58,35 +58,6 @@ test('moving-unit path starts at its interpolated marker and includes remaining 
   expect(movementPath(marker, { ...unit, status: 'idle' }, anchor, view)).toEqual([]);
 });
 
-test('follows authoritative timed waypoints and draws only the remaining route', () => {
-  const unit = { id: 'a', ownerId: 'player', provinceId: 'SWE', status: 'moving', movement: {
-    to: 'NOR', remaining: [], startedAt: 0, arrivesAt: 1000,
-    waypoints: [{ x: 100, y: 80, at: 0 }, { x: 120, y: 120, at: 800 }, { x: 200, y: 80, at: 1000 }]
-  } };
-  const mapPoint = p => ({ x: p.x, y: p.y });
-  const marker = layoutMarkers([unit], anchor, view, 400, 1, mapPoint)[0];
-  expect(marker).toMatchObject({ x: 110, y: 100 });
-  expect(movementPath(marker, unit, anchor, view, 400, mapPoint)).toEqual([
-    { x: 110, y: 100 }, { x: 120, y: 120 }, { x: 200, y: 80 }
-  ]);
-  unit.movement.remaining = ['SWE'];
-  unit.movement.remainingWaypoints = [[{ x: 200, y: 80, at: 1000 }, { x: 150, y: 130, at: 1500 }, { x: 100, y: 80, at: 2000 }]];
-  expect(movementPath(marker, unit, anchor, view, 400, mapPoint)).toEqual([
-    { x: 110, y: 100 }, { x: 120, y: 120 }, { x: 200, y: 80 }, { x: 150, y: 130 }, { x: 100, y: 80 }
-  ]);
-});
-
-test('does not draw a fabricated direct route for malformed authoritative waypoints', () => {
-  const unit = { id: 'a', ownerId: 'player', provinceId: 'SWE', status: 'moving', movement: {
-    to: 'NOR', startedAt: 0, arrivesAt: 1000,
-    waypoints: [{ x: 100, y: 80, at: 0 }, { x: 150, y: 120, at: 1000 }, { x: 200, y: 80, at: 1000 }]
-  } };
-  const project = p => ({ x: p.x, y: p.y });
-  const marker = layoutMarkers([unit], anchor, view, 500, 1, project)[0];
-  expect(marker).toMatchObject({ x: 100, y: 80 });
-  expect(movementPath(marker, unit, anchor, view, 500, project)).toEqual([]);
-});
-
 test('unit banners identify infantry, show stack size and are selectable', () => {
   const units = [
     { id: 'a', ownerId: 'player', provinceId: 'SWE', typeId: 'infantry', status: 'idle' },

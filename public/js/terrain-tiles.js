@@ -28,7 +28,6 @@
     if (!manifest || manifest.version !== 1 || manifest.crs !== 'EPSG:8857' || !Array.isArray(bounds) || bounds.length !== 4 ||
         !bounds.every(Number.isFinite) || bounds[2] <= bounds[0] || bounds[3] <= bounds[1] || !Array.isArray(manifest.bounds) ||
         manifest.bounds.length !== 4 || !manifest.bounds.every((n, i) => Number.isFinite(n) && Math.abs(n - bounds[i]) < 0.01) ||
-        manifest.basemapSha256 !== metadata.basemapSha256 ||
         !Array.isArray(manifest.levels) || !manifest.levels.length || !manifest.levels.every(n => Number.isInteger(n) && n >= 0 && n <= 8) ||
         !manifest.tiles || typeof manifest.tiles !== 'object' || Array.isArray(manifest.tiles) ||
         !fit || ![fit.x, fit.y, fit.scale].every(Number.isFinite) || fit.scale <= 0 ||

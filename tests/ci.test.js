@@ -83,7 +83,7 @@ describe('QwenRisk9 CI - Server Health', () => {
   test('Server logs contain no critical errors', async () => {
     if (!process.env.TEST_SERVER_LOG) throw new Error('TEST_SERVER_LOG must point to the isolated server log');
     const data = fs.readFileSync(process.env.TEST_SERVER_LOG, 'utf8');
-    expect(data).not.toMatch(/uncaught exception|memory allocation failed/);
+    expect(data).not.toMatch(/uncaught exception|memory allocation failed/i);
   }, 10000);
 
   // Test 6: A join creates a valid disposable save.
@@ -107,14 +107,11 @@ describe('QwenRisk9 CI - Server Health', () => {
     return `✅ Game state: ${state.provinces?.length || 0} provinces`;
   }, 10000);
 
-  // Test 7: Check GeoJSON source exists
-  test('GeoJSON source file exists', async () => {
-    try {
-      fs.accessSync('./src/data/ne_110m_admin_0_countries.geojson');
-      return '✅ GeoJSON source available';
-    } catch (e) {
-      return '❌ GeoJSON source missing';
-    }
+  // Test the map asset actually loaded by the current browser page.
+  test('projected country map is available', () => {
+    const map = JSON.parse(fs.readFileSync('./assets/world-basemap-8857.json', 'utf8'));
+    expect(map.crs).toBe('EPSG:8857');
+    expect(map.features.length).toBeGreaterThan(0);
   });
 });
 

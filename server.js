@@ -125,7 +125,8 @@ function getGameState() {
 
 // Game engine functions (combat, turn logic)
 const gameEngine = require('./src/game-engine.js');
-const { createCountryWorld, applyCountryNeighbors } = require('./src/map/country-world.js');
+const { createProvinceWorld, getCountryCatalog, applyCountryNeighbors, initializePopulations } = require('./src/map/country-world.js');
+const humanCountries = new Set(getCountryCatalog().filter(c => c.playable).map(c => c.code));
 const { getAttackTargets, validateAttack, validCombatModifier } = require('./src/attack-rules.js');
 const WorldOperations = require('./src/world-operations.js');
 
@@ -140,26 +141,6 @@ const ECONOMY_DAY_MS = Number(process.env.ECONOMY_DAY_MS) > 0 ? Number(process.e
 const UNIT_MOVE_MS = Number(process.env.UNIT_MOVE_MS) > 0 ? Number(process.env.UNIT_MOVE_MS) : 8000;
 const INFANTRY_SPEED_KMH = Number.isFinite(Number(process.env.INFANTRY_SPEED_KMH)) && Number(process.env.INFANTRY_SPEED_KMH) > 0 ? Number(process.env.INFANTRY_SPEED_KMH) : 2;
 const MOVEMENT_TIMING = { dayMs: ECONOMY_DAY_MS, speedKmPerGameHour: INFANTRY_SPEED_KMH, minDurationMs: 2 * UNIT_MOVE_MS };
-if (process.env.TERRAIN_WINDOW_DIR) {
-  const proj4 = require('proj4');
-  const { loadWindow } = require('./scripts/probe-terrain-route');
-  const { createTerrainPlanner } = require('./src/terrain-movement');
-  const mapAnchors = require('./assets/country-movement-anchors.json').anchors;
-  const terrain = loadWindow(process.env.TERRAIN_WINDOW_DIR);
-  if (!terrain.anchors || Object.keys(terrain.anchors).length === 0) throw new Error('Terrain window has no validated map anchors');
-  const projection = '+proj=eqearth +datum=WGS84 +units=m +no_defs';
-  const project = coordinate => { const [x, y] = proj4('WGS84', projection, coordinate); return { x, y }; };
-  const unproject = point => proj4(projection, 'WGS84', [point.x, point.y]);
-  for (const [id, connector] of Object.entries(terrain.anchors)) {
-    const anchor = mapAnchors[id];
-    const projected = project(connector.geographic);
-    if (!anchor || anchor[0] !== connector.geographic[0] || anchor[1] !== connector.geographic[1] ||
-        Math.hypot(projected.x - connector.projected[0], projected.y - connector.projected[1]) > 0.01) {
-      throw new Error('Terrain window anchors do not match the map');
-    }
-  }
-  MOVEMENT_TIMING.routePlanner = createTerrainPlanner({ terrain, territories: terrain.territories, anchors: terrain.anchors, project, unproject });
-}
 
 // Serve the main game page before the public directory's alternate index.
 app.get('/', (req, res) => {
@@ -265,12 +246,12 @@ function loadGameState() {
       } else if (typeof savedState.id !== 'string' || !savedState.id) {
         throw new Error('Saved game has invalid game ID');
       }
-
       
       // Keep persisted owner and roster strings unchanged until an explicit migration.
       
       gameState = savedState;
       applyCountryNeighbors(gameState.provinces);
+      initializePopulations(gameState.provinces);
       
       // Export to global for game-engine module to access (race-condition fix)
       if (typeof global !== 'undefined') {
@@ -348,9 +329,9 @@ function initializeNewGame() {
     settings: { spawnRate: 1, maxTroopsPerDay: 5, combatModifier: 0.8 }
   };
   
-  gameState.provinces = createCountryWorld();
+  gameState.provinces = createProvinceWorld();
   gameState.aiOpponents = Object.values(gameState.provinces)
-    .filter(province => !province.playable)
+    .filter(province => province.capital && !province.playable)
     .map(province => ({ id: province.ownerId, homeProvince: province.provinceId }));
   
   // Register gameState with game engine
@@ -585,6 +566,9 @@ app.get('/api/map', (req, res) => {
     countryId: prov.countryId,
     ownerId: prov.ownerId,
     capital: prov.capital,
+    city: prov.city,
+    population: prov.population,
+    playable: prov.playable,
     terrain: prov.terrain,
     x: Math.round(prov.x * 100) / 100,
     y: Math.round(prov.y * 100) / 100,
@@ -619,7 +603,6 @@ app.post('/api/join', (req, res) => {
     if (typeof player.gameId !== 'string' || !player.gameId) return res.status(400).json({ error: 'Invalid game ID' });
     if (player.gameId !== gameState.id) return res.status(409).json({ error: 'Game has changed' });
   }
-
   if (!Array.isArray(gameState.players)) {
     return res.status(500).json({ error: 'Invalid player list in game state' });
   }
@@ -627,7 +610,7 @@ app.post('/api/join', (req, res) => {
   advanceWorld();
   const homeProv = Object.prototype.hasOwnProperty.call(gameState.provinces, player.country)
     ? gameState.provinces[player.country] : null;
-  if (!homeProv || !homeProv.playable) 
+  if (!humanCountries.has(player.country) || !homeProv?.playable)
     return res.status(400).json({ error: 'Country is not playable' });
   if (homeProv.ownerId) 
     return res.status(409).json({ error: 'Country is already taken' });
@@ -654,7 +637,10 @@ app.post('/api/join', (req, res) => {
   gameState.players.push(statePlayer);
   WorldOperations.initializePlayer(gameState, statePlayer);
 
-  // Assign player to home province
+  // A late join must not reclaim a district already conquered by someone else.
+  for (const province of Object.values(gameState.provinces)) {
+    if (province.countryId === player.country && !province.ownerId) province.ownerId = joined.ownerId;
+  }
   homeProv.ownerId = joined.ownerId;
   homeProv.troops = 2;
   gameState.revision = (Number.isSafeInteger(gameState.revision) ? gameState.revision : 0) + 1;
@@ -713,6 +699,18 @@ app.post('/api/session/restore', requireWorldPlayer, (req, res) => {
     return res.status(500).json({ error: 'Invalid saved player identity' });
   }
   return res.json({ gameId: gameState.id, country: req.worldPlayer.country, ownerId: req.worldPlayer.ownerId });
+});
+
+app.post('/api/units/blockade', requireWorldPlayer, (req, res) => {
+  const { unitId, passageId, active } = req.body || {};
+  if (typeof unitId !== 'string' || typeof passageId !== 'string' || typeof active !== 'boolean') {
+    return res.status(400).json({ error: 'Invalid blockade order' });
+  }
+  advanceWorld();
+  const result = WorldOperations.setPassageBlockade(gameState, req.worldPlayer.ownerId, unitId, passageId, active);
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  return res.json(result);
 });
 
 app.post('/api/units/recruit', requireWorldPlayer, (req, res) => {

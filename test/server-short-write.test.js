@@ -20,15 +20,17 @@ function request(port, method, route) {
   });
 }
 
-test('server completes short writes without corrupting UTF-8 saves or metadata', async () => {
+test('server completes short writes without corrupting UTF-8 saves', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'server-short-write-'));
   const save = path.join(directory, 'state.json');
   const marker = path.join(directory, 'write-count');
   const shim = path.join(directory, 'shim.js');
-  const state = { turn: 3, day: 4, revision: 1, gameState: 'idle', players: [],
+  const state = { turn: 3, day: 4, revision: 1, gameState: 'idle', players: [], units: [],
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
     provinces: { SWE: { provinceId: 'SWE', name: 'Sverige åäö', ownerId: 'owner|mystery:3', troops: 2, neighbors: [] } } };
   fs.writeFileSync(save, JSON.stringify(state));
   xattr.setSync(save, 'user.qwenrisk-test', Buffer.from([0, 1, 255]));
+
   fs.writeFileSync(shim, `
     const fs = require('fs');
     const open = fs.openSync;
