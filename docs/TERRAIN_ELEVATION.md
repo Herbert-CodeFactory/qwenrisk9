@@ -1,6 +1,18 @@
 # Terrain elevation research and integration plan
 
-Status: preparation prototype. Terrain rendering and terrain-influenced movement are **not yet active**. The pre-terrain checkpoint is `ab4bdc6`; it includes previously existing work and is not a statement that every feature or test in that checkpoint passes.
+## Natural-color map underlay
+
+The map uses Natural Earth I with Shaded Relief, 1:50m, version 3.2.0, as a natural-color land-cover underlay. Natural Earth describes the raster as satellite-derived land cover and states that its raster and vector data are in the public domain: [source description](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/) and [terms](https://www.naturalearthdata.com/about/terms-of-use/). The 39 MB [source archive](https://naciscdn.org/naturalearth/50m/raster/NE1_50M_SR.zip) used here has SHA-256 `ae930744c0cf3d10e73c292726b74c81a40490a75829f8299dec9069e5d0e934`.
+
+`scripts/build-natural-earth-underlay.py` reprojects the three-band source to the existing EPSG:8857 terrain metadata bounds. It refuses to overwrite an output. With NumPy, Rasterio and Pillow installed, extract the archive to a separate directory and run:
+
+```sh
+python scripts/build-natural-earth-underlay.py /path/to/NE1_50M_SR.tif /new/output/natural-earth-4096.jpg
+```
+
+The shipped 4096 × 2013 JPEG has SHA-256 `ee1522e624674e80066d42d4221e223afcb0909b1e28d24744542c22cb0799b2`. The client clips it to the country land mask, darkens it for contrast and blends ownership colors on top; the pre-existing fixed 50% NOAA hillshade remains above it. A subdued version of that existing global relief is drawn beneath the ocean. Missing underlay falls back to the original country colors. This is a coarse visual layer—not current satellite photography, terrain gameplay data, or a detailed global tile set. Coastlines from the raster and country geometry may differ; major-place spot checks do not prove global alignment.
+
+Historical preparation status: the notes below describe an earlier prototype. Visual terrain rendering is now active; terrain-influenced movement is not enabled globally. The pre-terrain checkpoint is `ab4bdc6`; it includes previously existing work and is not a statement that every feature or test in that checkpoint passes.
 
 ## Candidate datasets
 

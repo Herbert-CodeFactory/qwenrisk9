@@ -4,17 +4,17 @@
   --hud-edge: #657079;
   --hud-line: #34434c;
   --hud-gold: #d3bd85;
-  --bar-height: 54px;
+  --bar-height: 42px;
 }
 .command-bar {
-  display: flex; gap: 0; height: var(--bar-height); padding: 0 8px;
+  display: flex; gap: 0; height: var(--bar-height); padding: 0 5px;
   background: color-mix(in srgb, var(--nation-primary) 12%, #0b141a);
   border-bottom: 1px solid #6d7268; box-shadow: 0 3px 12px #000b;
   font-family: Georgia, 'Times New Roman', serif;
 }
 .command-menu { position: relative; flex: none; }
 .command-menu summary {
-  display: grid; place-items: center; width: 40px; height: 38px;
+  display: grid; place-items: center; width: 32px; height: 30px;
   border: 1px solid #55636a; background: #101a20; color: #d7d9d3;
   font: 20px/1 'Segoe UI', sans-serif; cursor: pointer; list-style: none;
 }
@@ -26,18 +26,18 @@
   background: #111d23; border: 1px solid #68757a; box-shadow: 0 8px 20px #000b;
 }
 .command-nav button { display: block; width: 100%; padding: 10px 12px; text-align: left; font: 12px 'Segoe UI', sans-serif; }
-.command-nation { display: flex; align-items: center; gap: 9px; min-width: 205px; padding: 0 16px 0 12px; border-right: 1px solid var(--hud-line); }
-.command-flag { position: static; flex: none; width: 42px; height: 29px; border: 1px solid #697272; box-shadow: 0 1px 5px #0008; }
+.command-nation { display: flex; align-items: center; gap: 8px; min-width: 180px; padding: 0 13px 0 9px; border-right: 1px solid var(--hud-line); }
+.command-flag { position: static; flex: none; width: 35px; height: 24px; border: 1px solid #697272; box-shadow: 0 1px 5px #0008; }
 .command-flag img { position: static; width: 100%; height: 100%; object-fit: cover; box-shadow: none; }
 .command-identity, .has-country-flag .command-identity { min-width: 0; padding: 0; border: 0; }
 .command-identity strong { max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #edece0; text-transform: uppercase; font: 700 16px Georgia, serif; letter-spacing: .05em; }
 .command-identity small { max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a7b3b0; font: 9px 'Segoe UI', sans-serif; letter-spacing: .06em; }
-.command-day { display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 38px; border-right: 1px solid var(--hud-line); white-space: nowrap; }
+.command-day { display: flex; align-items: center; gap: 8px; padding: 0 13px; height: 30px; border-right: 1px solid var(--hud-line); white-space: nowrap; }
 .command-day > span { color: var(--hud-gold); font: 18px Georgia, serif; }
 .command-day strong { font: 700 13px Georgia, serif; color: #e8e7dc; }
 .command-day small { color: #899a9c; font: 10px 'Segoe UI', sans-serif; }
-.command-resources { display: flex; align-items: stretch; margin-left: auto; min-width: 0; height: 42px; overflow-x: auto; scrollbar-width: thin; }
-.resource-stat { display: flex; align-items: center; gap: 7px; min-width: 117px; padding: 0 12px; border-left: 1px solid var(--hud-line); white-space: nowrap; }
+.command-resources { display: flex; align-items: stretch; margin-left: auto; min-width: 0; height: 36px; overflow-x: auto; scrollbar-width: thin; }
+.resource-stat { display: flex; align-items: center; gap: 6px; min-width: 108px; padding: 0 10px; border-left: 1px solid var(--hud-line); white-space: nowrap; }
 .resource-stat > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .resource-stat small { color: #aeb8b7; font: 10px 'Segoe UI', sans-serif; }
 .resource-stat strong { color: #edece1; font: 700 13px Georgia, serif; }
@@ -53,13 +53,14 @@
 .map-controls button { min-width: 38px; height: 36px; padding: 4px 10px; background: #101d24ed; border: 1px solid #6a787d; font: 16px Georgia, serif; box-shadow: 0 2px 6px #0007; }
 #zoomInBtn { grid-column: 2; grid-row: 1; justify-self: end; width: 38px; }
 #zoomOutBtn { grid-column: 2; grid-row: 2; justify-self: end; width: 38px; }
-#resetMapBtn { grid-column: 1; grid-row: 3; font: 11px 'Segoe UI', sans-serif; }
+#resetMapBtn { grid-column: 1; grid-row: 3; font: 16px Georgia, serif; }
+#resetMapBtn span { font: 11px 'Segoe UI', sans-serif; }
 .map-display-menu { grid-column: 2; grid-row: 3; }
 .map-display-menu summary { height: 36px; padding: 10px 12px; border-color: #6a787d; background: #101d24ed; color: var(--hud-gold); font: 11px 'Segoe UI', sans-serif; box-shadow: 0 2px 6px #0007; }
 .map-display-options { top: auto; bottom: calc(100% + 5px); background: #111e25; border-color: #69767b; }
 .map-controls .hint { display: none; }
 .territory-panel {
-  top: calc(var(--bar-height) + 32px); left: 12px; width: min(390px, calc(100vw - 24px));
+  top: calc(var(--bar-height) + 24px); left: 12px; width: min(340px, calc(100vw - 24px));
   max-height: 52vh; overflow: auto; padding: 6px; border: 1px solid #849095;
   border-radius: 2px; background: #101a21f5; box-shadow: 0 4px 15px #000b;
 }
@@ -69,7 +70,11 @@
 #closeTerritory { float: none; width: 26px; height: 26px; padding: 0; border: 1px solid #7d8582; background: #121b20; color: #dedfd6; font: 20px/1 Georgia, serif; }
 .territory-subtitle { padding: 8px 5px; color: #a6b4b1; font: 10px 'Segoe UI', sans-serif; letter-spacing: .1em; }
 .territory-tab { width: fit-content; margin: 0 4px; padding: 6px 15px; border: 1px solid #758083; border-bottom-color: #bba872; background: #303a3e; color: #eee9dc; font: 11px Georgia, serif; }
-#provinceInfo { margin: 0 4px 4px; padding: 11px 12px; border: 1px solid #52616a; color: #d5dedb; font: 12px/1.8 'Segoe UI', sans-serif; white-space: pre-line; }
+#provinceInfo { margin: 0 4px 4px; padding: 3px 10px; border: 1px solid #52616a; color: #d5dedb; font: 12px/1.5 'Segoe UI', sans-serif; }
+.territory-facts > div:not([hidden]) { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid #34434c; }
+.territory-facts > div:last-child { border-bottom: 0; }
+.territory-facts dt { color: #a6b4b1; }
+.territory-facts dd { margin: 0; text-align: right; color: #eee9dc; overflow-wrap: anywhere; }
 .sidebar {
   left: 12px; right: auto; bottom: 18px; width: min(390px, calc(100vw - 24px));
   max-height: 35vh; overflow: auto; padding: 0; background: #101a21f5;
@@ -110,8 +115,8 @@
   .territory-panel { width: min(300px, calc(100vw - 20px)); }
   .command-identity strong { max-width: 115px; }
   #actionMenu.active { max-height: 22vh; overflow: auto; }
-  #resetMapBtn { width: 38px; font-size: 0; }
-  #resetMapBtn::after { content: '⌂'; font: 18px Georgia, serif; }
-  .map-display-menu summary { display: grid; place-items: center; width: 38px; padding: 0; font-size: 0; }
-  .map-display-menu summary::after { content: '◫'; font: 18px Georgia, serif; }
+  #resetMapBtn { width: 38px; }
+  #resetMapBtn span { display: none; }
+  .map-display-menu summary { display: grid; place-items: center; width: 38px; padding: 0; font: 18px Georgia, serif; }
+  .map-display-menu summary span { display: none; }
 }

@@ -2,6 +2,25 @@
 
 const TerrainRelief = require('../public/js/terrain-relief');
 
+test('draws subdued global relief beneath the ocean without changing land geometry', () => {
+  const calls = [];
+  const ctx = { save: () => calls.push(['save']), restore: () => calls.push(['restore']),
+    drawImage: (...args) => calls.push(['image', ...args]) };
+  const image = {};
+  TerrainRelief.drawOcean(ctx, image, { bounds: [-10, -5, 10, 5] }, { x: 100, y: 50, scale: 2 });
+  expect(calls).toContainEqual(['image', image, 80, 40, 40, 20]);
+  expect(ctx.globalAlpha).toBe(0.35);
+});
+
+test('draws the natural-color underlay clipped to the land geometry', () => {
+  const calls = [];
+  const ctx = { save: () => calls.push(['save']), restore: () => calls.push(['restore']),
+    clip: (...args) => calls.push(['clip', ...args]), drawImage: (...args) => calls.push(['image', ...args]) };
+  const image = {}, mask = {};
+  TerrainRelief.drawBase(ctx, image, mask, { bounds: [-10, -5, 10, 5] }, { x: 100, y: 50, scale: 2 });
+  expect(calls).toEqual([['save'], ['clip', mask, 'evenodd'], ['image', image, 80, 40, 40, 20], ['restore']]);
+});
+
 test('projects relief bounds into map coordinates and clips it to land', () => {
   const calls = [];
   const ctx = { save: () => calls.push(['save']), restore: () => calls.push(['restore']),

@@ -236,15 +236,15 @@
       <div class="game-layout" id="gameLayout">
         <div id="mapPane">
           <div id="mapNotice" class="alert alert-info" hidden></div>
-          <div class="map-controls">
+          <div class="map-controls" role="group" aria-label="Map controls">
             <button type="button" id="zoomInBtn" aria-label="Zoom in">+</button>
             <button type="button" id="zoomOutBtn" aria-label="Zoom out">−</button>
-            <button type="button" id="resetMapBtn">Reset view</button>
+            <button type="button" id="resetMapBtn" aria-label="Reset map view" title="Reset map view">⌖<span> Reset view</span></button>
 
 
 
             <details class="map-display-menu">
-              <summary>Map display</summary>
+              <summary aria-label="Map display options" title="Map display options">◫ <span>Map display</span></summary>
               <div class="map-display-options">
                 <label for="mapColorMode">Map coloring</label>
                 <select id="mapColorMode"><option value="terrain">Terrain</option><option value="country">Country</option><option value="diplomatic" selected>Diplomatic (basic)</option></select>
@@ -258,8 +258,14 @@
           <canvas id="gameCanvas" width="800" height="450" aria-label="World map. Left click selects a unit, left drag selects multiple, right click moves or attacks, middle or Alt-drag pans, and the mouse wheel zooms."></canvas>
           <aside id="territoryPanel" class="territory-panel" hidden aria-label="Territory information">
             <div class="territory-heading"><span class="territory-emblem" aria-hidden="true">▥</span><h2 id="territoryTitle">Territory</h2><button type="button" id="closeTerritory" aria-label="Close territory information">×</button></div>
-            <div class="territory-subtitle">TERRITORY OVERVIEW</div>
-            <div class="territory-tab">Overview</div><div id="provinceInfo"></div>
+            <div class="territory-subtitle">COUNTRY / TERRITORY</div>
+            <div class="territory-tab">Overview</div>
+            <dl id="provinceInfo" class="territory-facts">
+              <div><dt>Owner</dt><dd id="territoryOwner"></dd></div>
+              <div id="territoryTerrainRow" hidden><dt>Terrain</dt><dd id="territoryTerrain"></dd></div>
+              <div id="territoryTroopsRow" hidden><dt>Troops</dt><dd id="territoryTroops"></dd></div>
+              <div id="territoryTechRow" hidden><dt>Tech group</dt><dd id="territoryTech"></dd></div>
+            </dl>
           </aside>
         </div>
         
@@ -335,7 +341,7 @@
     let previewPaths = null;
     let diplomaticBorders = {};
     let landMask = null, mapBounds = null;
-    let terrainImage = null, terrainLowImage = null, terrainMetadata = null, terrainTileLayer = null;
+    let terrainImage = null, terrainLowImage = null, terrainBaseImage = null, terrainMetadata = null, terrainTileLayer = null;
     const TERRAIN_INTENSITY = 0.5;
     let unitAnchors = {};
     let countryTechGroups = {};
@@ -621,6 +627,9 @@
             !metadata.bounds.every((value, i) => Number.isFinite(value) && Math.abs(value - mapBounds[i]) < 0.01)) return;
         terrainMetadata = metadata;
         prepareTerrainTileLayer(metadata);
+        const base = new Image();
+        base.onload = () => { terrainBaseImage = base; if (gameState) drawMap(); };
+        base.src = '/assets/terrain/natural-earth-4096.jpg';
         for (const [resolution, setImage] of [[1024, image => { terrainLowImage = image; }], [2048, image => { terrainImage = image; }]]) {
           const image = new Image();
           image.onload = () => { setImage(image); if (gameState) drawMap(); };
@@ -694,14 +703,18 @@
       ctx.translate(viewport.x, viewport.y);
       ctx.scale(viewport.scale, viewport.scale);
 
+      TerrainRelief.drawOcean(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), terrainMetadata, previewFit);
       MapDepth.drawLandShadow(ctx, previewPaths, viewport.scale);
       const owners = CountryIdentity.ownerCountries(gameState.players);
       for (const [id, province] of Object.entries(gameState.provinces)) {
         ctx.fillStyle = MapDisplay.baseColor(province.terrain);
         ctx.fill(previewPaths[id], 'evenodd');
+      }
+      TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
+      for (const [id, province] of Object.entries(gameState.provinces)) {
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
-          ctx.save(); ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? 0.82 : 0.58; ctx.fillStyle = tint;
+          ctx.save(); ctx.globalAlpha = terrainBaseImage ? (mapDisplay.mode === 'diplomatic' ? 0.46 : 0.38) : (mapDisplay.mode === 'diplomatic' ? 0.82 : 0.58); ctx.fillStyle = tint;
           ctx.fill(previewPaths[id], 'evenodd'); ctx.restore();
         }
       }
@@ -844,27 +857,27 @@
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);
       const size = factor / viewport.scale;
       const placed = [];
-      ctx.save(); ctx.font = `${10 * size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.save(); ctx.font = `${12 * size}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#f1f0df'; ctx.strokeStyle = '#172d3a'; ctx.lineWidth = 3 * size;
       for (const [id, province] of Object.entries(gameState.provinces)) {
         if (typeof province.name !== 'string' || !province.name) continue;
         const anchor = unitAnchor(id);
         if (!anchor) continue;
         const x = viewport.x + anchor.x * viewport.scale, y = viewport.y + anchor.y * viewport.scale;
-        const measured = ctx.measureText(province.name);
-        const width = Number.isFinite(measured?.width) ? measured.width * viewport.scale : province.name.length * 6 * factor;
-        const rect = { left: x - width / 2 - 3 * factor, right: x + width / 2 + 3 * factor, top: y - 6 * factor, bottom: y + 6 * factor };
+        const label = province.name.toUpperCase();
+        const measured = ctx.measureText(label);
+        const width = Number.isFinite(measured?.width) ? measured.width * viewport.scale : label.length * 7 * factor;
+        const rect = { left: x - width / 2 - 3 * factor, right: x + width / 2 + 3 * factor, top: y - 7 * factor, bottom: y + 7 * factor };
         if (rect.left < 0 || rect.right > MAP_WIDTH || rect.top < 0 || rect.bottom > MAP_HEIGHT ||
             placed.some(other => rect.left < other.right && rect.right > other.left && rect.top < other.bottom && rect.bottom > other.top)) continue;
         placed.push(rect);
-        ctx.strokeText(province.name, anchor.x, anchor.y); ctx.fillText(province.name, anchor.x, anchor.y);
+        ctx.strokeText(label, anchor.x, anchor.y); ctx.fillText(label, anchor.x, anchor.y);
       }
       ctx.restore();
     }
 
     // Inspection is independent of the selected unit and remains closed after dismissal.
     function updateProvinceInfo() {
-      const info = document.getElementById('provinceInfo');
       const p = gameState.provinces?.[inspectedProvinceId];
       document.getElementById('territoryPanel').hidden = !p;
       if (p) {
@@ -872,11 +885,16 @@
         const player = (gameState.players || []).find(item => String(item.ownerId || '').split('|')[0] === owner);
         const ownerName = !owner ? 'Unclaimed' : player?.name || (owner.startsWith('ai_') ? 'NPC' : 'Player');
         document.getElementById('territoryTitle').textContent = p.name || inspectedProvinceId;
-        const rows = [`Owner: ${ownerName}`];
-        if (typeof p.terrain === 'string' && p.terrain) rows.push(`Terrain: ${p.terrain}`);
-        if (Number.isFinite(p.troops)) rows.push(`Troops: ${p.troops}`);
-        if (countryTechGroups[inspectedProvinceId]) rows.push(`Tech group: ${countryTechGroups[inspectedProvinceId]} (provisional)`);
-        info.textContent = rows.join('\n');
+        document.getElementById('territoryOwner').textContent = ownerName;
+        const facts = [
+          ['territoryTerrain', 'territoryTerrainRow', typeof p.terrain === 'string' && p.terrain ? p.terrain : null],
+          ['territoryTroops', 'territoryTroopsRow', Number.isFinite(p.troops) ? String(p.troops) : null],
+          ['territoryTech', 'territoryTechRow', countryTechGroups[inspectedProvinceId] ? `${countryTechGroups[inspectedProvinceId]} (provisional)` : null]
+        ];
+        for (const [valueId, rowId, value] of facts) {
+          document.getElementById(rowId).hidden = value === null;
+          document.getElementById(valueId).textContent = value ?? '';
+        }
       }
       updateUnitControls();
     }

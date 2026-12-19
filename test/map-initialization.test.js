@@ -97,7 +97,7 @@ test('closing territory inspection preserves unit selection and stays closed dur
   listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
   expect(elements.territoryPanel.hidden).toBe(false);
   expect(elements.territoryTitle.textContent).toBe('United States');
-  expect(elements.provinceInfo.textContent).toContain('plains');
+  expect(elements.territoryTerrain.textContent).toBe('plains');
   listeners['closeTerritory:click']();
   expect(elements.territoryPanel.hidden).toBe(true);
   expect(vm.runInNewContext('selectedUnitId', context)).toBe('u');
@@ -105,6 +105,38 @@ test('closing territory inspection preserves unit selection and stays closed dur
   expect(elements.territoryPanel.hidden).toBe(true);
   listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
   expect(elements.territoryPanel.hidden).toBe(false);
+});
+
+test('territory inspector presents live facts and hides unavailable optional facts', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext(`gameState.players = [{ ownerId: 'player', name: 'Commander' }]; Object.assign(gameState.provinces.USA, { ownerId: 'player', terrain: 'plains', troops: 3 }); inspectedProvinceId = 'USA'; updateProvinceInfo()`, context);
+  expect(elements.territoryOwner.textContent).toBe('Commander');
+  expect(elements.territoryTerrain.textContent).toBe('plains');
+  expect(elements.territoryTroops.textContent).toBe('3');
+  expect(elements.territoryTroopsRow.hidden).toBe(false);
+  vm.runInNewContext(`delete gameState.provinces.USA.troops; gameState.provinces.USA.ownerId = ''; updateProvinceInfo()`, context);
+  expect(elements.territoryOwner.textContent).toBe('Unclaimed');
+  expect(elements.territoryTroopsRow.hidden).toBe(true);
+});
+
+test('country names use the reference-style uppercase map labels', async () => {
+  const { context, elements } = await loadMapPage();
+  const canvas = elements.gameCanvas.getContext();
+  canvas.fillText = jest.fn();
+  vm.runInNewContext('drawMap()', context);
+  expect(canvas.fillText.mock.calls.some(call => call[0] === 'UNITED STATES')).toBe(true);
+});
+
+test('natural terrain is rendered beneath diplomatic color and supports a missing image', async () => {
+  const { context } = await loadMapPage();
+  const base = jest.spyOn(TerrainRelief, 'drawBase');
+  const tint = jest.spyOn(MapDisplay, 'overlayColor');
+  vm.runInNewContext(`terrainBaseImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; drawMap()`, context);
+  expect(base).toHaveBeenCalled();
+  expect(tint).toHaveBeenCalled();
+  expect(base.mock.invocationCallOrder[0]).toBeLessThan(tint.mock.invocationCallOrder[0]);
+  base.mockRestore(); tint.mockRestore();
+  expect(() => vm.runInNewContext('terrainBaseImage = null; drawMap()', context)).not.toThrow();
 });
 
 test('terrain relief is fixed at 50 percent without controls or changing selection', async () => {
