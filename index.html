@@ -720,7 +720,7 @@
 
     function currentUnitMarkers() {
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);
-      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now(), factor, crossingWaypoint);
+      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now(), factor, projectWaypoint, crossingWaypoint);
     }
 
     async function prepareCountryIdentities() {
@@ -887,7 +887,7 @@
       for (const marker of markers) {
         if (!marker.moving || !player || marker.ownerId !== player.ownerId) continue;
         const unit = (gameState.units || []).find(item => item.id === marker.unitIds[0]);
-        const path = UnitMarkers.movementPath(marker, unit, unitAnchor, viewport, crossingWaypoint).map(point => ({
+        const path = UnitMarkers.movementPath(marker, unit, unitAnchor, viewport, Date.now(), projectWaypoint, crossingWaypoint).map(point => ({
           x: (point.x - viewport.x) / viewport.scale, y: (point.y - viewport.y) / viewport.scale
         }));
         if (path.length < 2) continue;
@@ -993,6 +993,9 @@
       else movingAnimationFrame = requestAnimationFrame(animateMovingUnits);
     }
     
+    function projectWaypoint(point) {
+      return MapGeometry.projectedToScreen(previewFit, point.x, point.y);
+    }
     const cityLabelBoxes = [];
     function drawTerritoryNames() {
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);

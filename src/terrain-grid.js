@@ -7,6 +7,7 @@ const { findPath } = require('./terrain-pathfinder');
 // game route: land-cell centres do not validate borders, roads or crossings.
 function routeGrid(terrain, start, destination, policy, maxVisited) {
   if (typeof policy !== 'function') throw new Error('Terrain cost policy required');
+  if (terrain && terrain.canEnterCell !== undefined && typeof terrain.canEnterCell !== 'function') throw new Error('Invalid terrain access policy');
   if (!terrain || !Number.isSafeInteger(terrain.width) || terrain.width < 1 ||
       !Number.isSafeInteger(terrain.height) || terrain.height < 1 ||
       !Number.isSafeInteger(terrain.width * terrain.height) || !terrain.values || !terrain.land ||
@@ -17,8 +18,14 @@ function routeGrid(terrain, start, destination, policy, maxVisited) {
   const { width, height, west, east, north, south, values, land, nodata } = terrain;
   const position = index => [west + ((index % width) + 0.5) * (east - west) / width,
     north - (Math.floor(index / width) + 0.5) * (north - south) / height];
-  const canTraverse = index => land[index] === 1 && Number.isFinite(values[index]) && values[index] !== nodata;
-  const result = findPath({ width, height, canTraverse, wrapX: Math.abs(east - west - 360) < 1e-9, maxVisited,
+  const canTraverse = index => {
+    if (land[index] !== 1 || !Number.isFinite(values[index]) || values[index] === nodata) return false;
+    if (!terrain.canEnterCell) return true;
+    const allowed = terrain.canEnterCell(index);
+    if (typeof allowed !== 'boolean') throw new Error('Invalid terrain access policy');
+    return allowed;
+  };
+  const result = findPath({ width, height, canTraverse, canCross: terrain.canCross, wrapX: Math.abs(east - west - 360) < 1e-9, maxVisited,
     edgeCost: (a, b) => {
       const from = position(a), to = position(b);
       const metrics = segmentGrade([...from, values[a]], [...to, values[b]]);

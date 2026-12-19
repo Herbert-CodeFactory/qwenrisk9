@@ -39,6 +39,15 @@ test('rejects mismatched map bounds and unsafe tile paths', () => {
   expect(createImage).not.toHaveBeenCalled();
 });
 
+test('rejects tile manifests whose basemap identity differs from the relief metadata', () => {
+  const metadata = { bounds: [0, 0, 2048, 1024], basemapSha256: 'a'.repeat(64) };
+  const manifest = { version: 1, crs: 'EPSG:8857', bounds: metadata.bounds, basemapSha256: 'b'.repeat(64), levels: [0], tiles: {} };
+  const create = () => TerrainTiles.create(manifest, metadata, { x: 0, y: 1024, scale: 1 }, () => ({}), () => true, () => {});
+  expect(create).toThrow('Invalid terrain tile manifest');
+  manifest.basemapSha256 = metadata.basemapSha256;
+  expect(create().visible({ x: 0, y: 0, scale: 1 }, 256, 256, 1)).toEqual([]);
+});
+
 test('feathers a detailed tile into the coarse relief at its edges', () => {
   const coarse = new Uint8ClampedArray(5 * 5 * 4), detailed = new Uint8ClampedArray(5 * 5 * 4);
   for (let i = 0; i < coarse.length; i += 4) {

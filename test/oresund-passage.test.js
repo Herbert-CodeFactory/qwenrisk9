@@ -85,15 +85,15 @@ test('moving markers and their drawn routes pass through the bridge waypoint', (
   const anchor = id => ({ DNK: { x: 0, y: 0 }, SWE: { x: 20, y: 0 } })[id];
   const waypoint = () => ({ x: 10, y: 10 });
   const viewport = { x: 0, y: 0, scale: 1 };
-  const before = Markers.layoutMarkers(game.units, anchor, viewport, 1000, 1, waypoint)[0];
-  expect(Markers.movementPath(before, game.units[0], anchor, viewport, waypoint)).toEqual([
+  const before = Markers.layoutMarkers(game.units, anchor, viewport, 1000, 1, null, waypoint)[0];
+  expect(Markers.movementPath(before, game.units[0], anchor, viewport, 1000, null, waypoint)).toEqual([
     { x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 0 }
   ]);
-  const midway = Markers.layoutMarkers(game.units, anchor, viewport, 1500, 1, waypoint)[0];
+  const midway = Markers.layoutMarkers(game.units, anchor, viewport, 1500, 1, null, waypoint)[0];
   expect(midway.x).toBeCloseTo(10);
   expect(midway.y).toBeCloseTo(10);
-  const after = Markers.layoutMarkers(game.units, anchor, viewport, 1750, 1, waypoint)[0];
-  expect(Markers.movementPath(after, game.units[0], anchor, viewport, waypoint)).toEqual([
+  const after = Markers.layoutMarkers(game.units, anchor, viewport, 1750, 1, null, waypoint)[0];
+  expect(Markers.movementPath(after, game.units[0], anchor, viewport, 1750, null, waypoint)).toEqual([
     { x: 15, y: 5 }, { x: 20, y: 0 }
   ]);
 });

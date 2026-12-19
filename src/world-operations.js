@@ -67,6 +67,10 @@ function advanceWorld(state, now, dayMs) {
       if (next && Number.isFinite(nextDuration) && nextDuration > 0 && canTraverse(state, unit.ownerId, unit.provinceId, next) && canEnter(state, unit.ownerId, unit.provinceId, unit.id) && canEnter(state, unit.ownerId, next, unit.id)) {
         unit.movement = { from: unit.provinceId, to: next, startedAt: movement.arrivesAt, arrivesAt: movement.arrivesAt + nextDuration, remaining: remaining.slice(1), durationMs: nextDuration };
         if (Array.isArray(movement.remainingDurationsMs)) unit.movement.remainingDurationsMs = movement.remainingDurationsMs.slice(1);
+        if (Array.isArray(movement.remainingWaypoints)) {
+          unit.movement.waypoints = movement.remainingWaypoints[0];
+          unit.movement.remainingWaypoints = movement.remainingWaypoints.slice(1);
+        }
         changed = true;
         continue;
       }
@@ -117,27 +121,66 @@ function orderMovement(state, ownerId, unitId, destinationId, now, timing) {
   const origin = moving ? unit.movement.to : unit.provinceId;
   if (moving && (!Number.isFinite(unit.movement.arrivesAt) || !Number.isFinite(unit.movement.startedAt))) return { error: 'Invalid current movement' };
   if (!canEnter(state, ownerId, origin, unit.id)) return { error: 'Origin is hostile or defended' };
-  const route = moving && origin === destinationId ? [] : findRoute(state, ownerId, unit.id, origin, destinationId);
-  if (!route) return { error: 'Destination is not a reachable neighbor or is hostile or defended' };
-  let durations;
+  const hasPlanner = timing && typeof timing === 'object' && Object.prototype.hasOwnProperty.call(timing, 'routePlanner');
+  const planner = hasPlanner ? timing.routePlanner : null;
+  if (moving && unit.movement.waypoints !== undefined && !hasPlanner && origin !== destinationId) {
+    return { error: 'Route planner unavailable for moving unit' };
+  }
+  let route, durations, waypoints;
   try {
-    let from = origin;
-    durations = route.map(to => {
-      const duration = typeof timing === 'number' ? timing : legDurationMs(movementAnchors[from], movementAnchors[to], timing);
-      if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('Invalid movement timing');
-      from = to;
-      return duration;
-    });
     const start = moving ? unit.movement.arrivesAt : now;
-    if (!Number.isSafeInteger(start + durations.reduce((sum, duration) => sum + duration, 0))) throw new Error('Invalid movement timing');
+    if (!Number.isSafeInteger(start)) throw new Error('Invalid movement timing');
+    if (hasPlanner && typeof planner !== 'function') throw new Error('Invalid route planner');
+    if (hasPlanner && !(moving && origin === destinationId)) {
+      const legs = planner({ state, ownerId, unitId: unit.id, origin, destinationId, timing });
+      if (!Array.isArray(legs) || !legs.length || legs[legs.length - 1]?.to !== destinationId) throw new Error('Invalid route plan');
+      route = []; durations = []; waypoints = [];
+      let from = origin, at = start;
+      let endpoint = moving && Array.isArray(unit.movement.waypoints) ? unit.movement.waypoints.at(-1) : null;
+      for (const leg of legs) {
+        if (!leg || typeof leg.to !== 'string' || !Array.isArray(state.provinces[from]?.neighbors) ||
+            !state.provinces[from].neighbors.includes(leg.to) || !canEnter(state, ownerId, leg.to, unit.id) ||
+            !Number.isSafeInteger(leg.durationMs) || leg.durationMs <= 0 || !Number.isSafeInteger(at + leg.durationMs) ||
+            !Array.isArray(leg.waypoints) || leg.waypoints.length < 2) throw new Error('Invalid route plan');
+        let last = -1;
+        const path = leg.waypoints.map(point => {
+          if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isSafeInteger(point.offsetMs) ||
+              point.offsetMs <= last || point.offsetMs > leg.durationMs) throw new Error('Invalid route plan');
+          last = point.offsetMs;
+          return { x: point.x, y: point.y, at: at + point.offsetMs };
+        });
+        if (leg.waypoints[0].offsetMs !== 0 || last !== leg.durationMs ||
+            (endpoint && (endpoint.x !== path[0].x || endpoint.y !== path[0].y))) throw new Error('Invalid route plan');
+        endpoint = path[path.length - 1];
+        route.push(leg.to); durations.push(leg.durationMs); waypoints.push(path);
+        from = leg.to; at += leg.durationMs;
+      }
+    } else {
+      route = moving && origin === destinationId ? [] : findRoute(state, ownerId, unit.id, origin, destinationId);
+      if (!route) return { error: 'Destination is not a reachable neighbor or is hostile or defended' };
+      let from = origin;
+      durations = route.map(to => {
+        const duration = typeof timing === 'number' ? timing : legDurationMs(movementAnchors[from], movementAnchors[to], timing);
+        if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('Invalid movement timing');
+        from = to;
+        return duration;
+      });
+      if (!Number.isSafeInteger(start + durations.reduce((sum, duration) => sum + duration, 0))) throw new Error('Invalid movement timing');
+    }
   } catch (_) { return { error: 'Invalid movement timing or missing geography' }; }
   if (moving) {
     unit.movement = { ...unit.movement, remaining: route, remainingDurationsMs: durations };
+    if (waypoints) unit.movement.remainingWaypoints = waypoints;
+    else delete unit.movement.remainingWaypoints;
     bump(state);
     return { unit };
   }
   const durationMs = durations[0];
   unit.movement = { from: unit.provinceId, to: route[0], startedAt: now, arrivesAt: now + durationMs, remaining: route.slice(1), durationMs, remainingDurationsMs: durations.slice(1) };
+  if (waypoints) {
+    unit.movement.waypoints = waypoints[0];
+    unit.movement.remainingWaypoints = waypoints.slice(1);
+  }
   unit.status = 'moving';
   bump(state);
   return { unit };
