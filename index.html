@@ -257,9 +257,9 @@
                 <p>Diplomatic: current owners, with unclaimed land tinted by origin. Country: original borders. Dashed lines: provinces.</p>
               </div>
             </details>
-            <span class="hint">Click: select · Drag: box select · Hold then drag: pan · Right: move or attack · Scroll: zoom</span>
+            <span class="hint">Click: select · Drag: box select · Hold then drag: pan · Right: move or attack · Shift + right: queue move · Scroll: zoom</span>
           </div>
-          <canvas id="gameCanvas" style="touch-action:none; user-select:none" width="800" height="450" aria-label="World map. Click to select, drag to box-select, hold then drag to pan. Middle or Alt-drag also pans. Right click moves or attacks. Scroll to zoom."></canvas>
+          <canvas id="gameCanvas" style="touch-action:none; user-select:none" width="800" height="450" aria-label="World map. Click to select, drag to box-select, hold then drag to pan. Middle or Alt-drag also pans. Right click moves or attacks. Shift-right-click queues a move. Scroll to zoom."></canvas>
           <aside id="territoryPanel" class="territory-panel" hidden aria-label="Territory information">
             <div class="territory-heading"><span class="territory-emblem" aria-hidden="true">▥</span><h2 id="territoryTitle">Territory</h2><button type="button" id="closeTerritory" aria-label="Close territory information">×</button></div>
             <div class="territory-subtitle" id="provinceRegion">COUNTRY / TERRITORY</div>
@@ -1007,7 +1007,7 @@
         ctx.lineWidth = 2 * scale;
         for (const origin of origins) {
           const unit = (gameState.units || []).find(item => origin.unitIds.includes(item.id) && selectedUnitIds.has(item.id));
-          const route = unit && previewRouteFor(unit, cursor);
+          const route = unit && previewRouteFor(unit, cursor, drag.append);
           const end = routePreviewEndpoint(route, cursor);
           const waypoints = route ? route.slice(0, -1).map(id => {
             const anchor = unitAnchor(id);
@@ -1027,7 +1027,7 @@
             const name = destination?.city || destination?.name;
             if (name) {
               ctx.font = `bold ${11 * scale}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-              ctx.fillText(name, end.x + 10 * scale, end.y - 10 * scale);
+              ctx.fillText(drag.append ? `Queue: ${name}` : name, end.x + 10 * scale, end.y - 10 * scale);
             }
           }
           ctx.beginPath(); ctx.moveTo(end.x, end.y);
@@ -1283,7 +1283,7 @@
         const stack = position >= 0 && sameStack.length > 1 ? ` · ${position + 1}/${sameStack.length} (click stack again to cycle)` : '';
         const owner = selected.ownerId === player?.ownerId ? 'Your' : 'Other player’s';
         const count = selectedUnitIds.size > 1 ? ` · ${selectedUnitIds.size} selected` : '';
-        selection.textContent = `${owner} ${selected.typeId || 'unit'} · HP ${selected.hp} · ${selected.status}${stack}${count}. ${selected.ownerId === player?.ownerId && selected.status === 'idle' ? 'Right-click a neighbor to move or an enemy to attack.' : ''}`;
+        selection.textContent = `${owner} ${selected.typeId || 'unit'} · HP ${selected.hp} · ${selected.status}${stack}${count}. ${selected.ownerId === player?.ownerId ? 'Right-click to move or attack. Shift-right-click to queue a move.' : ''}`;
       } else {
         selection.textContent = 'Click to select. Drag to box-select. Hold then drag to pan. Right-click to move or attack.';
       }
@@ -1345,15 +1345,16 @@
       }
       return nearest;
     }
-    function previewRouteFor(unit, screen) {
+    function previewRouteFor(unit, screen, append = false) {
       const destination = territoryAtScreen(screen);
       if (!destination || !canCommandUnit(unit)) return null;
       if (unit.status === 'moving' && unit.movement) {
-        const next = unit.movement.to;
+        const stops = [unit.movement.to, ...(append ? unit.movement.remaining || [] : [])];
+        const next = stops.at(-1);
         if (!UnitRouting.canEnter(gameState, unit.ownerId, next, unit.id)) return null;
-        if (next === destination) return [next];
+        if (next === destination) return append ? null : stops;
         const remaining = UnitRouting.findRoute(gameState, unit.ownerId, unit.id, next, destination);
-        return remaining ? [next, ...remaining] : null;
+        return remaining ? [...stops, ...remaining] : null;
       }
       if (unit.status !== 'idle') return null;
       return UnitRouting.findRoute(gameState, unit.ownerId, unit.id, unit.provinceId, destination);
@@ -1382,6 +1383,7 @@
       const point = canvasPoint(e);
       const mode = e.button === 2 ? 'order' : e.button === 1 || e.altKey ? 'pan' : 'pending';
       drag = { mode, id:e.pointerId, time:e.timeStamp, x:e.clientX, y:e.clientY, start:point, last:point };
+      if (mode === 'order') drag.append = !!e.shiftKey;
       if (mode === 'pending') drag.timer = window.setTimeout?.(() => {
         if (drag?.mode === 'pending') canvas.style.cursor = 'grab';
       }, PAN_HOLD_MS);
@@ -1404,6 +1406,7 @@
         const dx = point.x - drag.last.x, dy = point.y - drag.last.y;
         if (dx || dy) { MapViewport.panBy(viewport, dx, dy); dragged = true; }
       }
+      if (drag.mode === 'order' && e.shiftKey) drag.append = true;
       drag.last = point;
       queueMap();
     }
@@ -1413,8 +1416,9 @@
       moveGesture(e);
       if (drag?.mode === 'order') {
         const point = drag.last;
+        const append = drag.append;
         finishGesture();
-        if (gameState) { drawMap(); issueUnitOrder(point); }
+        if (gameState) { drawMap(); issueUnitOrder(point, append); }
         return;
       }
       if (drag?.mode === 'select' && dragged && gameState) {
@@ -1510,7 +1514,7 @@
     });
 
     canvas.addEventListener('contextmenu', e => e.preventDefault());
-    function issueUnitOrder(screen) {
+    function issueUnitOrder(screen, append = false) {
       if (!gameState || !previewFit) return;
       const player = currentPlayer();
       const selected = (gameState.units || []).filter(unit => selectedUnitIds.has(unit.id) && unit.ownerId === player?.ownerId && unit.hp > 0);
@@ -1531,7 +1535,7 @@
         return;
       }
       targetedUnitId = null;
-      sendUnitOrders('/api/units/move', selected.map(unit => ({ unitId: unit.id, destinationId })));
+      sendUnitOrders('/api/units/move', selected.map(unit => ({ unitId: unit.id, destinationId, ...(append ? { append:true } : {}) })));
     }
     
     document.getElementById('countrySelect').addEventListener('change', updateCountryChoice);
@@ -1645,8 +1649,15 @@
     });
 
     let orderPending = false;
+    const pendingMoves = [];
     async function sendUnitOrders(route, bodies) {
       const message = document.getElementById('unitMessage');
+      // Capture the selection at click time and submit batches in issue order.
+      if (orderPending && route === '/api/units/move') {
+        pendingMoves.push({ gameId: gameState.id, owner: currentPlayer()?.ownerId, bodies });
+        message.textContent = `Sending moves… ${pendingMoves.length} pending.`;
+        return;
+      }
       if (orderPending) { message.textContent = 'An order is already being processed.'; return; }
       orderPending = true;
       if (route.endsWith('/move')) arrivalNotice = null;
@@ -1702,12 +1713,18 @@
         const refreshedState = await state.json();
         if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
         if (route.endsWith('/move')) targetedUnitId = null;
-        const action = route.endsWith('/move') ? 'Move' : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
+        const action = route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
         const rejected = failures.length - unconfirmed - notSent;
         message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();
       } catch (error) { message.textContent = `${accepted} order(s) accepted. ${error.message}`; }
-      finally { orderPending = false; }
+      finally {
+        orderPending = false;
+        const next = pendingMoves.shift();
+        if (next && next.gameId === gameState?.id && next.owner === currentPlayer()?.ownerId && sessionToken()) {
+          void sendUnitOrders('/api/units/move', next.bodies);
+        } else if (next) pendingMoves.length = 0;
+      }
     }
 
     function sendUnitOrder(route, body) { return sendUnitOrders(route, [body]); }

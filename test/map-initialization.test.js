@@ -531,6 +531,24 @@ test('right-clicking a neighboring country moves only the selected unit', async 
   expect(JSON.parse(action[1].body)).toEqual({ unitId: 'unit-b', destinationId: 'CAN' });
 });
 
+test('Shift-right-click previews and appends from the last stop, not the current leg', async () => {
+  const { context, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA'; gameState.players = [{ country:'USA', ownerId:'player' }];
+    gameState.provinces.CAN = { ownerId:'player', neighbors:['USA'] };
+    gameState.provinces.MEX = { ownerId:'player', neighbors:['CAN'] };
+    gameState.units = [{ id:'u', ownerId:'player', provinceId:'USA', hp:10, typeId:'infantry', status:'moving',
+      movement:{ from:'USA', to:'CAN', remaining:['MEX'], startedAt:Date.now(), arrivesAt:Date.now()+10000 } }];
+    selectedUnitIds = new Set(['u']); territoryAtScreen = () => 'CAN';
+  `, context);
+  const e = { button:2, pointerId:1, clientX:15, clientY:20, shiftKey:true, preventDefault() {} };
+  listeners['gameCanvas:pointerdown'](e);
+  expect(vm.runInNewContext('previewRouteFor(gameState.units[0], drag.last, drag.append)',context)).toEqual(['CAN','MEX','CAN']);
+  listeners['gameCanvas:pointerup'](e);
+  const action = fetch.mock.calls.find(([url]) => url === '/api/units/move');
+  expect(JSON.parse(action[1].body)).toEqual({ unitId:'u', destinationId:'CAN', append:true });
+});
+
 test('right-drag previews without ordering until release', async () => {
   const { context, listeners, fetch } = await loadMapPage();
   vm.runInNewContext(`
