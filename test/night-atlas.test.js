@@ -115,6 +115,9 @@ test('each population tier expands the footprint while retaining the existing li
 test('population six adds streets outside the existing population five neighborhood', () => {
   const five = [], six = [];
   plan('SWE',5,five); plan('SWE',6,six);
+  expect(six.every(road => road.length >= 2)).toBe(true);
+  // Successive street segments should meet rather than leaving gaps between tiers.
+  expect(six[9][0]).toEqual(six[0].at(-1));
   expect(six.slice(0,five.length)).toEqual(five);
   const extent = roads => Math.max(...roads.flat().map(([x,y]) => Math.hypot(x,y)));
   expect(extent(six)).toBeGreaterThan(extent(five));

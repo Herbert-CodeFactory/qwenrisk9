@@ -173,14 +173,14 @@
     for (let n = 1; n <= Math.min(population, 12); n++) {
       const radius = 1 + n*3 + n*n*.77;
       const inner = n === 1 ? 0 : 1 + (n-1)*3 + (n-1)**2*.77;
-      for (const [angle, length, bend] of arms) {
-        const street = [];
+      for (const [i, [angle, length, bend]] of arms.entries()) {
+        const street = streets && n > 1 ? [streets[(n-2)*arms.length+i].at(-1)] : [];
         if (streets) streets.push(street);
         for (let step = 0; step < 3*n; step++) {
           const r = (inner + (radius-inner) * step / (3*n)) * length;
           const a = angle + bend * Math.sin(r*.14) + .13 * (rand()-rand());
           const x = Math.cos(a)*r, y = Math.sin(a)*r;
-          if (streets && step%3 === 0) street.push([x,y]);
+          if (streets && (step%3 === 0 || step === 3*n-1)) street.push([x,y]);
           lights.push([x, y, .22 + rand()*.49]);
           for (let k = 0; k < n; k++) {
             const spread = 1 + .38*r;
@@ -212,15 +212,15 @@
       c.moveTo(...road[0]);
       for (let i=1; i<road.length; i++) c.lineTo(...road[i]);
     }
-    c.lineWidth = 1.1; c.strokeStyle = '#993e194f'; c.stroke();
-    c.lineWidth = .42; c.strokeStyle = '#ffc455c0'; c.stroke();
+    c.lineWidth = 1.25; c.strokeStyle = '#312720aa'; c.stroke();
+    c.lineWidth = .48; c.strokeStyle = '#ffd578dd'; c.stroke();
     for (const [x,y,b] of lights) {
-      c.fillStyle = b > .66 ? '#ffda80' : '#e57921';
-      c.globalAlpha = b*.82;
+      c.fillStyle = b > .66 ? '#ffe99a' : '#e57921';
+      c.globalAlpha = b > .66 ? .96 : b*.58;
       c.fillRect(x,y,b+.32,b+.11);
     }
     c.globalAlpha = 1;
-    glow(c, 2+n*.65, [[0,'#fff5cf'], [.3,'#ffde82c2'], [.58,'#ffad3433'], [1,'#ffa52400']]);
+    glow(c, 2+n*.85, [[0,'#fff5cf'], [.35,'#ffde82e0'], [.62,'#ffad3433'], [1,'#ffa52400']]);
     sprites.set(key, image);
     if (sprites.size > 180) sprites.delete(sprites.keys().next().value);
     return image;
@@ -277,7 +277,7 @@
       }
     }
     if (h <= 4) {
-      face(c,'#e1b284',back,right,ridge[1],ridge[0]);
+      face(c,'#b59270',back,right,ridge[1],ridge[0]);
       face(c,x%3 ? '#864632' : '#485567',ridge[0],ridge[1],front,left);
       c.strokeStyle = '#ffe1a3'; c.lineWidth = .16;
       c.beginPath(); c.moveTo(...ridge[0]); c.lineTo(...ridge[1]); c.stroke();
@@ -417,7 +417,7 @@
         continue;
       }
       ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = .88;
+      ctx.globalAlpha = .96;
       const tier = Math.min(count, lots.length);
       const town = view.scale > 8 && neighborhood(id,tier,a,radius,paths[id],size,dryLand,waterways);
       ctx.drawImage(town ? town.lights : sprite(id,tier), a.x-radius, a.y-radius, radius*2, radius*2);
@@ -425,7 +425,7 @@
         // Fade in at regional zoom without dimming the surrounding street lights.
         const extent = radius / 2;
         ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = Math.min(.95, (view.scale-8)/23);
+        ctx.globalAlpha = Math.min(.86, (view.scale-8)/30);
         ctx.imageSmoothingQuality = 'high';
         if (!town.block) {
           town.block = document.createElement('canvas');
