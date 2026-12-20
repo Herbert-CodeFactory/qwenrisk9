@@ -8,11 +8,23 @@ test('land tints balance dark and light flags without flattening hue differences
   const sweden = MapDisplay.landTint('#005293');
   const finland = MapDisplay.landTint('#79a8c9');
   expect(sweden).not.toEqual(finland);
+  expect(Number(sweden.match(/\d+/g)[2]) - Number(finland.match(/\d+/g)[2])).toBeGreaterThan(60);
   for (const tint of [sweden,finland]) {
     const [r,g,b] = tint.match(/\d+/g).map(Number);
     expect(b).toBeGreaterThan(r);
     expect(Math.abs(.3*r + .59*g + .11*b - 104)).toBeLessThan(1);
   }
+});
+
+test('land palette keeps blue ownership distinct from green forest and tempers saturated red', () => {
+  const rgb = hex => MapDisplay.landTint(hex).match(/\d+/g).map(Number);
+  const [r,g,b] = rgb('#005293');
+  expect(b-g).toBeGreaterThan(115);
+  expect(g-r).toBeLessThan(30);
+  const [red,green,blue] = rgb('#c8102e');
+  expect(red-green).toBeLessThan(125);
+  expect(red-blue).toBeGreaterThan(50);
+  expect(rgb('#777777')).toEqual([104,104,104]);
 });
 
 test('terrain, country and basic diplomatic styles use existing game data', () => {

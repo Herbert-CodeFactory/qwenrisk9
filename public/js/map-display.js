@@ -21,8 +21,18 @@
   // Match perceived brightness without changing flag and unit palettes.
   function landTint(hex) {
     const rgb = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
+    const [r,g,b] = rgb;
+    // On green terrain a cyan-leaning blue reads as another forest shade.
+    // Move that part of the palette toward indigo, leaving purples alone.
+    const cool = Math.min(Math.max(0,g-r), Math.max(0,b-g)*1.5);
+    const deepBlue = Math.min(1,cool/80) * (1-r/255);
+    rgb[0] += (.84 + .31*deepBlue)*cool;
+    rgb[2] += 1.15*cool;
+    // Give muted national colours some separation but limit strong reds.
+    const span = Math.max(...rgb) - Math.min(...rgb);
+    const gain = Math.min(1.35 - .55*(r/255), (108 + 64*deepBlue) / Math.max(1,span));
     const light = .3*rgb[0] + .59*rgb[1] + .11*rgb[2];
-    const balanced = rgb.map(c => Math.round(Math.max(0,Math.min(255,104 + c-light))));
+    const balanced = rgb.map(c => Math.round(Math.max(0,Math.min(255,104 + (c-light)*gain))));
     return `rgb(${balanced.join(',')})`;
   }
   // Match undirected projected segments to preserve each country's own side.
