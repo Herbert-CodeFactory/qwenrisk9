@@ -8,6 +8,7 @@ test('atlas tones separate vegetation and dry ground without washing out water o
   expect(rgba[8]).toBeGreaterThan(rgba[9]);
   expect(rgba[14]).toBeLessThan(200);
   expect(rgba[14]).toBeGreaterThan(rgba[12]);
+  expect(rgba[14]-rgba[12]).toBeLessThan(15);
   expect(rgba[16]).toBeGreaterThan(5);
   expect([...rgba.slice(20)]).toEqual([8,47,83,255]);
 });
@@ -18,6 +19,14 @@ test('forest tones lean green rather than cyan and plains carry more yellow', ()
   expect(rgba[0]).toBeGreaterThan(rgba[2]);
   expect(rgba[1]-rgba[0]).toBeGreaterThan(18);
   expect(rgba[4]-rgba[6]).toBeGreaterThan(32);
+});
+
+test('open greens lean toward straw, sand stays warm and pale rock stays neutral', () => {
+  const data = new Uint8ClampedArray([58,85,58,255,170,151,143,255,194,196,192,255]);
+  require('../public/js/night-atlas').grade(data);
+  expect(data[0]).toBeGreaterThan(data[1]);
+  expect(data[4]-data[6]).toBeGreaterThan(60);
+  expect(Math.abs(data[8]-data[10])).toBeLessThan(16);
 });
 
 test('fractional camera transforms snap adjacent atlas draws to one shared physical edge', () => {

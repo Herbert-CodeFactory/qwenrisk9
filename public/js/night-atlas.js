@@ -52,12 +52,16 @@
       // should not turn into yellow fields or amplify the baked ridges.
       const meadow = vegetation * Math.min(1, Math.max(0, (r - .33*g)/28));
       const forest = vegetation - meadow;
-      const dry = Math.min(1, Math.max(0, (r-g+14)/15)) * Math.min(1, Math.max(0, (g-b-5)/14));
+      // The baked atlas compresses wooded land into similar greens across
+      // continents. Use the remaining channel variation, not country IDs.
+      const canopy = forest * Math.max(-1, Math.min(1, (g-r-42)/9));
+      const dry = Math.min(1, Math.max(0, (r-g+12)/16)) * Math.min(1, Math.max(0, (g-b-3)/12));
+      const sand = Math.min(1, Math.max(0, (r-g-4)/13)) * Math.min(1, Math.max(0, (r-b-6)/18));
       const shade = Math.max(-12, Math.min(12, (60-g)*.25)) * forest
         + Math.max(-10, Math.min(10, (85-g)*.32)) * meadow;
-      data[i] = r + .21*shadow - .66*snow + 40*meadow + 17*forest + 35*dry + shade;
-      data[i+1] = g + .35*shadow - .56*snow + 10*meadow + 3*forest + 8*dry + shade;
-      data[i+2] = b + .53*shadow - .47*snow - 13*vegetation - 17*dry + shade;
+      data[i] = r + .21*shadow - .59*snow + 56*meadow + 21*forest - 12*canopy + 33*dry + 16*sand + shade;
+      data[i+1] = g + .35*shadow - .56*snow + 9*meadow - 2*forest + 8*dry + 6*sand + shade;
+      data[i+2] = b + .53*shadow - .52*snow - 9*vegetation + 5*canopy - 16*dry - 14*sand + shade;
     }
   }
   function sharpened(key, image) {
