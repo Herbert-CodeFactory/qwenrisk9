@@ -52,6 +52,10 @@
 .command-resources .resource-stat { flex: 1 0 auto; justify-content: center; max-width: 190px; }
 @media (max-width: 1000px) { .command-bar .command-resources { flex: 0 0 100%; justify-content: flex-start; } }
 #districtLinks:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 4px; }
+#citySwitch, #garrisonBtn { padding: 6px; border: 1px solid #73664e; color: #ead7ac; background: #23313a; font-size: 12px; }
+#cityDefense, #training, #seaFacts { padding: 5px 3px; font: 12px/1.45 'Segoe UI', sans-serif; color: #bcdae3; }
+#training { flex-basis: 100%; color: #ebce91; }
+#gameContent :is(#training,#garrisonBtn,#citySwitch,#cityDefense,#seaFacts,#provinceInfo,#cityStats,#districtLinks)[hidden] { display: none; }
 #districtLinks button { padding: 4px 7px; color: #d3e2e2; background: #192b36; border: 1px solid #475960; font: 12px Georgia, serif; }
 #districtLinks button:is(:hover,[aria-pressed=true]) { color: #ffe4a8; background: #413c2e; border-color: #b6985b; }
 #gameContent {
