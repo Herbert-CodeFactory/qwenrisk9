@@ -94,7 +94,7 @@
 .command-day { display: flex; align-items: center; gap: 8px; padding: 0 13px; height: 30px; border-right: 1px solid var(--hud-line); white-space: nowrap; }
 .command-day > span { color: var(--hud-gold); font: 18px Georgia, serif; }
 .command-day strong { font: 700 13px Georgia, serif; color: #e8e7dc; }
-.command-day small { color: #899a9c; font: 10px 'Segoe UI', sans-serif; }
+.command-day small { color: #d3c298; font: 11px 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
 .command-resources { display: flex; align-items: stretch; margin-left: auto; min-width: 0; height: 36px; overflow-x: auto; scrollbar-width: thin; }
 .resource-stat { display: flex; align-items: center; gap: 6px; min-width: 108px; padding: 0 10px; border-left: 1px solid var(--hud-line); white-space: nowrap; }
 .resource-stat > span:last-child { display: flex; flex-direction: column; gap: 2px; }
@@ -159,7 +159,8 @@
   .command-identity strong { font-size: 13px; }
   .command-identity small { display: none; }
   .command-day { height: 30px; padding: 0 8px; border-right: 0; }
-  .command-day small { display: none; }
+  .command-day { flex-direction: column; justify-content: center; gap: 0; }
+  .command-day > span { display: none; }
   .command-resources { flex: 0 0 100%; height: 41px; margin: 0; }
   .resource-stat { flex: 1 0 auto; min-width: 100px; padding: 0 7px; }
   .resource-stat small { font-size: 9px; }

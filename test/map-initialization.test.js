@@ -64,6 +64,18 @@ test('resource bar displays live dollars and game day without inventing future b
   expect(elements.energyBudget.textContent).toBe('—');
 });
 
+test('clock shows server time at development speed without waiting for a revision', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext('gameState.economy = { day: 8, dayLengthMs: 4320000, lastDayAt: 1000 }; updateGameClock(2161000)', context);
+  expect(elements.gameDay.textContent).toBe('Day 8');
+  expect(elements.gameClock.textContent).toBe('12:00:00 · 20×');
+  vm.runInNewContext('updateGameClock(2162000)', context);
+  expect(elements.gameClock.textContent).toBe('12:00:20 · 20×');
+  vm.runInNewContext('updateGameClock(4321000)', context);
+  expect(elements.gameDay.textContent).toBe('Day 9');
+  expect(elements.gameClock.textContent).toBe('00:00:00 · 20×');
+});
+
 test('choosing a country focuses the map on that country', async () => {
   const { context } = await loadMapPage();
   vm.runInNewContext("setCommandCountry('USA')", context);

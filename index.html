@@ -224,7 +224,7 @@
           <div id="commandFlag" class="command-flag" hidden><img id="commandFlagImage" alt=""></div>
           <div class="command-identity"><strong id="commandCountry">World map</strong><small id="commandTechGroup">Observer view</small></div>
         </div>
-        <div class="command-day"><span aria-hidden="true">▦</span><strong id="gameDay">Day —</strong><small>Game time</small></div>
+        <div class="command-day"><span aria-hidden="true">▦</span><strong id="gameDay">Day —</strong><small id="gameClock">Game time</small></div>
         <div class="command-resources" aria-label="Game resources">
           <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">◈</span><span><small>Treasury</small><strong id="treasury">—</strong></span></div>
           <div class="resource-stat"><span class="resource-icon green" aria-hidden="true">▥</span><span><small>Income</small><strong id="income">—</strong></span></div>
@@ -488,6 +488,7 @@
         }
         
         gameState = await response.json();
+        syncClock(response);
         
         // Set default revision if missing (for backward compatibility with old saves)
         if (gameState.revision === undefined || gameState.revision === null) {
@@ -558,6 +559,26 @@
     }
     
     // Update UI elements based on game state
+    let serverOffset = 0;
+    function syncClock(response) {
+      const timestamp = Number(response.headers?.get?.('X-Server-Time'));
+      if (timestamp > 0) serverOffset = timestamp - Date.now();
+    }
+    function updateGameClock(now = Date.now() + serverOffset) {
+      const { day, lastDayAt, dayLengthMs } = gameState?.economy || {};
+      const label = document.getElementById('gameDay');
+      const clock = document.getElementById('gameClock');
+      if (!Number.isFinite(day) || !Number.isFinite(lastDayAt) || !(dayLengthMs > 0)) {
+        label.textContent = Number.isFinite(day) ? `Day ${day}` : 'Day —';
+        clock.textContent = 'Game time';
+        return;
+      }
+      const elapsed = Math.max(0, now - lastDayAt);
+      const rate = 86400000 / dayLengthMs;
+      const time = new Date((elapsed % dayLengthMs) * rate).toISOString().slice(11,19);
+      label.textContent = `Day ${day + Math.floor(elapsed / dayLengthMs)}`;
+      clock.textContent = `${time} · ${Number(rate.toFixed(2))}×`;
+    }
     function updateUI() {
       const liveIds = new Set((gameState.units || []).filter(unit => unit.hp > 0).map(unit => unit.id));
       selectedUnitIds = new Set([...selectedUnitIds].filter(id => liveIds.has(id)));
@@ -583,7 +604,7 @@
       document.getElementById('treasury').textContent = player && Number.isFinite(player.cash) ? `$${player.cash.toLocaleString()}` : '—';
       const count = player ? Object.values(gameState.provinces).filter(province => String(province.ownerId || '').split('|')[0] === player.ownerId).length : null;
       document.getElementById('income').textContent = count === null ? '—' : `+$${count.toLocaleString()} / day`;
-      document.getElementById('gameDay').textContent = Number.isFinite(gameState.economy?.day) ? `Day ${gameState.economy.day}` : 'Day —';
+      updateGameClock();
       const districts = !!gameState.provinces[commandCountryId]?.city;
       document.getElementById('populationStat').hidden = !districts;
       document.getElementById('populationTotal').textContent = player ? Object.entries(gameState.provinces).reduce((sum, [id,p]) =>
@@ -753,7 +774,7 @@
 
     function currentUnitMarkers() {
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);
-      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now(), factor, projectWaypoint, crossingWaypoint);
+      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now() + serverOffset, factor, projectWaypoint, crossingWaypoint);
     }
 
     async function prepareCountryIdentities() {
@@ -936,7 +957,7 @@
       for (const marker of markers) {
         if (!marker.moving || !player || marker.ownerId !== player.ownerId) continue;
         const unit = (gameState.units || []).find(item => item.id === marker.unitIds[0]);
-        const path = UnitMarkers.movementPath(marker, unit, unitAnchor, viewport, Date.now(), projectWaypoint, crossingWaypoint).map(point => ({
+        const path = UnitMarkers.movementPath(marker, unit, unitAnchor, viewport, Date.now() + serverOffset, projectWaypoint, crossingWaypoint).map(point => ({
           x: (point.x - viewport.x) / viewport.scale, y: (point.y - viewport.y) / viewport.scale
         }));
         if (path.length < 2) continue;
@@ -1540,7 +1561,7 @@
     document.getElementById('buildQueueBtn').addEventListener('click', () => showFeature('Build queue', 'Construction queues are not implemented yet.'));
     document.getElementById('economyBtn').addEventListener('click', () => {
       const player = currentPlayer();
-      const minutes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format((gameState.economy?.dayLengthMs || 300000) / 60000);
+      const minutes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format((gameState.economy?.dayLengthMs || 86400000) / 60000);
       const territories = player ? Object.values(gameState.provinces).filter(province => String(province.ownerId || '').split('|')[0] === player.ownerId).length : 0;
       showFeature('Economy', player ? `Treasury: $${player.cash}. Income: $${territories} per game day from ${territories} territories (${minutes} minutes per day). Infantry costs $1.` : 'Select a country to view its economy.');
     });
@@ -1714,22 +1735,26 @@
       const queue = (gameState.recruitQueue || []).filter(order => order.provinceId === selectedProvinceId && order.ownerId === currentPlayer()?.ownerId);
       const label = document.getElementById('training');
       label.hidden = !queue.length;
-      if (queue.length) label.textContent = `Infantry × ${queue.length} · Next ready in ${Math.max(0, Math.ceil((queue[0].readyAt - Date.now()) / 1000))}s`;
+      if (queue.length) label.textContent = `Infantry × ${queue.length} · Next ready in ${Math.max(0, Math.ceil((queue[0].readyAt - Date.now() - serverOffset) / 1000))}s`;
     }
     setInterval(async () => {
       if (gameState) {
+        updateGameClock();
         updateTraining();
         try {
           const pollGameId = gameState.id;
           const response = await fetch('/api/game');
           if (!response.ok) throw new Error('Unable to poll game state');
           const newGameState = await response.json();
+          if (StateVersion.isObsolete(gameState, newGameState, pollGameId)) return;
+          syncClock(response);
           
           // Check if state changed using revision number (more reliable than game ID)
           const currentRevision = gameState?.revision;
           const newRevision = newGameState.revision;
           
-          if ((newGameState.id !== gameState.id || newRevision !== currentRevision) && !StateVersion.isObsolete(gameState, newGameState, pollGameId)) {
+          if (newGameState.id !== gameState.id || newRevision !== currentRevision ||
+              newGameState.economy?.dayLengthMs !== gameState.economy?.dayLengthMs) {
             const previousUnit = (gameState.units || []).find(unit => unit.id === selectedUnitId);
             const updatedUnit = (newGameState.units || []).find(unit => unit.id === selectedUnitId);
             if (previousUnit?.status === 'moving' && updatedUnit?.status === 'idle') {
