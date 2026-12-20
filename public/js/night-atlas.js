@@ -39,6 +39,22 @@
       }
     }
   }
+  // The atlas already has baked hillshade. Roll off the clipped extremes
+  // separately from the green midtones; don't remap blue inland water.
+  function grade(data) {
+    for (let i=0; i<data.length; i+=4) {
+      const r = data[i], g = data[i+1], b = data[i+2];
+      if (b > g+10 && b > r+28) continue;
+      const shadow = Math.max(0, 40-g);
+      const snow = Math.max(0, g-125);
+      const vegetation = Math.min(1, Math.max(0, (g-r-11)/23));
+      const meadow = vegetation * Math.min(1, Math.max(0, (r-19)/37));
+      const dry = Math.min(1, Math.max(0, (r-g+14)/15)) * Math.min(1, Math.max(0, (g-b-5)/14));
+      data[i] = r + .21*shadow - .66*snow + 21*meadow + 34*dry;
+      data[i+1] = g + .35*shadow - .56*snow + 9*meadow + 5*dry;
+      data[i+2] = b + .53*shadow - .47*snow - 10*vegetation - 12*dry;
+    }
+  }
   function sharpened(key, image) {
     if (crisp.has(key)) {
       const cached = crisp.get(key);
@@ -53,17 +69,7 @@
     const water = new Path2D();
     waterRuns(pixels.data,tile.width,water.rect.bind(water));
     sharpen(pixels.data,tile.width);
-    // Compress baked snow highlights and deep rock shadows, keeping hues.
-    const data = pixels.data;
-    for (let i=0; i<data.length; i+=4) {
-      const lift = .22*Math.max(0,48-data[i+1]) - .46*Math.max(0,data[i+1]-150);
-      // The baked palette encodes dry ground with red above green. Leave
-      // neutral snow, blue water and green vegetation out of the warm grade.
-      const ochre = Math.min(1,Math.max(0,(data[i]-data[i+1])/12)) *
-        Math.min(1,Math.max(0,(data[i+1]-data[i+2])/22));
-      const snow = Math.max(0, data[i+2]-95)*.14;
-      data[i] += lift + 32*ochre - snow; data[i+1] += lift + 10*ochre; data[i+2] += lift + snow;
-    }
+    grade(pixels.data);
     c.putImageData(pixels,0,0);
     const entry = {tile,water};
     crisp.set(key,entry);
@@ -103,6 +109,9 @@
     ctx.restore();
   }
   const waterTiles = new WeakMap();
+  function tileEdge(origin, step, index, scale, offset) {
+    return (Math.round((origin + index*step)*scale + offset) - offset) / scale;
+  }
   function detail(ctx, bounds, fit, view, redraw, land, quick = false) {
     if (!bounds || view.scale < 4) return;
     const [west, south, east, north] = bounds;
@@ -122,8 +131,8 @@
     // Both sides of a translucent tile join must end at one device pixel
     // boundary. Overdraw darkens a strip; fractional gaps expose the base.
     const matrix = ctx.getTransform();
-    const edgeX = col => (Math.round((x+col*w)*matrix.a+matrix.e)-matrix.e)/matrix.a;
-    const edgeY = row => (Math.round((y+row*h)*matrix.d+matrix.f)-matrix.f)/matrix.d;
+    const edgeX = col => tileEdge(x,w,col,matrix.a,matrix.e);
+    const edgeY = row => tileEdge(y,h,row,matrix.d,matrix.f);
     for (const [col, row] of tilesFor(u, v, u + view.width / view.scale / w, v + view.height / view.scale / h)) {
       const key = `${col}-${row}`;
       let image = tiles.get(key);
@@ -464,7 +473,7 @@
     ctx.restore();
     return boxes;
   }
-  const api = { detail, ground, detailBands, waterRuns, plan, buildings, settleLots, projectLot, sharpen, labelGap, lights, tilesFor, waterNames };
+  const api = { detail, ground, detailBands, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
   if (root) root.NightAtlas = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : null);

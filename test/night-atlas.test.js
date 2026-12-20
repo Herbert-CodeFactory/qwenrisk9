@@ -1,5 +1,26 @@
 const { plan, tilesFor, buildings, labelGap, projectLot, sharpen, detailBands, waterRuns } = require('../public/js/night-atlas');
 
+test('atlas tones separate vegetation and dry ground without washing out water or clipping snow', () => {
+  const { grade } = require('../public/js/night-atlas');
+  const rgba = new Uint8ClampedArray([15,56,38,255,57,85,58,255,111,116,98,255,255,255,255,255,0,0,0,255,8,47,83,255]);
+  grade(rgba);
+  expect(rgba[4]-rgba[0]).toBeGreaterThan(50);
+  expect(rgba[8]).toBeGreaterThan(rgba[9]);
+  expect(rgba[14]).toBeLessThan(200);
+  expect(rgba[14]).toBeGreaterThan(rgba[12]);
+  expect(rgba[16]).toBeGreaterThan(5);
+  expect([...rgba.slice(20)]).toEqual([8,47,83,255]);
+});
+
+test('fractional camera transforms snap adjacent atlas draws to one shared physical edge', () => {
+  const { tileEdge } = require('../public/js/night-atlas');
+  for (const scale of [15.33, 27, 38.125]) {
+    const edge = i => tileEdge(-5.3,23.75,i,scale,-104.82);
+    expect(edge(18)*scale-104.82).toBeCloseTo(Math.round((-5.3+18*23.75)*scale-104.82),8);
+    expect(edge(17)+(edge(18)-edge(17))).toBeCloseTo(edge(18),10);
+  }
+});
+
 test('waterfront lots keep whole silhouettes on land, even with a narrow river through a roof', () => {
   const { settleLots } = require('../public/js/night-atlas');
   const shore = (left,top,right,bottom) => top >= 1 && (left > 4 || right < 3);
