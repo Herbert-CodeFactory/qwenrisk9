@@ -23,6 +23,12 @@ LC100 separates closed/open needleleaf, broadleaf, deciduous and mixed stands. T
 
 Run the same build command with a **different fresh output directory** and append `--dense`. This mode takes a uniform 4 × 4 set of nearest LC100 samples inside each projected pixel rather than 2 × 2. The classified crop fraction controls the treatment of mixed pixels: field margins are greener than continuous farmland. Synthetic forest grain is weaker. These are illustrative choices, not estimates of crop health, actual canopy density or season. Elevation, tile dimensions, encoding, and the gameplay renderer are identical. The checked-in study assets still use the original mode. For side-by-side testing redirect only the browser's `/assets/terrain/biome-study/*.webp` requests to the matching output filenames on a disposable spectator session.
 
+## Tree fraction suitability near Manaus
+
+Run `python scripts/audit-tree-cover.py "$DATA/lc100.tif" "$DATA/trees.tif" "$DATA/manaus.png"` with the [2019 LC100 Tree Cover Fraction layer](https://zenodo.org/records/3939050/files/PROBAV_LC100_global_v3.0.1_2019-nrt_Tree-CoverFraction-layer_EPSG-4326.tif?download=1) from the same record as the discrete classes (same attribution/licence). Requires DejaVu Sans. Both native 100 m grids use 256-pixel blocks; this audit reads columns 459–484 and rows 322–334 inclusive, before projection. The original run read only those compressed blocks by HTTP range and passed the decoded uint8 window as a NumPy file instead of downloading the whole tree raster. The script validates both decoded windows by SHA-256. The graphic masks permanent water for clarity; measurements use the source cells, not the resized graphic.
+
+Of 19,404,119 class 112 cells, 94.93% report exactly 100% tree cover. In class 122 only 2.24% of 51,632 cells do, with a median of 53%. Fraction data can inform open forest and clearing transitions, but offer little contrast within this closed forest. These are native pixel counts in one region, not global area estimates or measurements of canopy height. No change to runtime assets.
+
 ## Review measurements
 
 96 files, 11.48 MiB. Adjacent decoded mean absolute RGB step across 157 joins: 10.05 vs 9.54 immediately alongside; compression is not perfectly continuous. Inspect at high zoom before expansion. A full grid would have 8192 slots, not all land; avoid extrapolating these land-heavy results as a download requirement.

@@ -29,6 +29,15 @@ class Study(unittest.TestCase):
         self.assertLess(mosaic[1:, :, 0].mean(), field[1:, :, 0].mean())
         self.assertLess(woods[1:, :, 1].std(), 8)
 
+    def test_cover_audit_excludes_missing_cells_and_separates_classes(self):
+        audit = runpy.run_path(str(Path(__file__).parents[1] / 'scripts/audit-tree-cover.py'))
+        classes = np.array([112, 112, 112, 122, 80])
+        cover = np.array([100, 50, 255, 25, 0])
+        rows = audit['summarize'](classes, cover)
+        self.assertEqual(rows[112], (2, 50, 75))
+        self.assertEqual(rows[122], (1, 0, 25))
+        self.assertEqual(rows[80], (1, 0, 0))
+
     def test_halo(self):
         y, x = np.mgrid[0:80, 0:160]
         z = (x*y % 350).astype('float32')
