@@ -56,6 +56,15 @@ test('crossing endpoints meet their mapped country polygons', () => {
   }
 });
 
+test('only round vertices between two sea edges, with bounded displacement', () => {
+  const ring = [[0,0],[10000,0],[10000,20000],[0,20000],[0,0]];
+  const sea = new WeakSet([ring[3],ring[0]]);
+  expect(MapDisplay.coastCut(ring,1,sea)).toBe(0);
+  expect(MapDisplay.coastCut(ring,3,sea)).toBe(0);
+  expect(MapDisplay.coastCut(ring,0,sea)).toBe(2400);
+  expect(MapDisplay.coastCut([[0,0],[10,0],[0,10],[0,0]],0,{has:()=>true})).toBeLessThan(4);
+});
+
 test('shared borders have a separate inner side per entity and disappear when ownership matches', () => {
   const geometries = {
     A: { geometry: { type: 'Polygon', coordinates: [[[0,0],[1,0],[1,1],[0,1],[0,0]]] } },

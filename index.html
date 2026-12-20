@@ -254,7 +254,7 @@
                 <select id="mapColorMode"><option value="terrain">Terrain</option><option value="country">Country</option><option value="diplomatic" selected>Diplomatic (basic)</option></select>
                 <label><input id="mapNames" type="checkbox" checked> Place and territory names</label>
                 <label><input id="mapBorders" type="checkbox" checked> Country borders</label>
-                <p>Diplomatic colors follow territorial ownership. No alliances yet.</p>
+                <p>Diplomatic: current owners, with unclaimed land tinted by origin. Country: original borders. Dashed lines: provinces.</p>
               </div>
             </details>
             <span class="hint">Click: select · Drag: box select · Hold then drag: pan · Right: move or attack · Scroll: zoom</span>
@@ -364,7 +364,7 @@
     let landMask = null, mapBounds = null;
     let terrainImage = null, terrainLowImage = null, terrainBaseImage = null, terrainMetadata = null, terrainTileLayer = null;
     let oceanImage = null;
-    const TERRAIN_INTENSITY = 0.22;
+    const TERRAIN_INTENSITY = 0.32;
     let unitAnchors = {};
     let countryTechGroups = {};
     let countryIdentities = {};
@@ -620,17 +620,41 @@
         }
       }
       const fit = MapGeometry.fitProjectedBounds([minX, minY, maxX, maxY], MAP_WIDTH, MAP_HEIGHT, 20);
+      const groups = MapDisplay.buildBorderGroups(countries);
+      const sea = new WeakSet();
+      for (const group of groups) if (!group.neighbor) {
+        for (const [start] of group.segments) sea.add(start);
+      }
+      diplomaticBorders = {};
       function makePath(geom, id) {
         const box = {left:Infinity, top:Infinity, right:-Infinity, bottom:-Infinity};
         provinceBounds.set(id, box);
         const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
-        const path = new Path2D();
+        const path = new Path2D(), shore = new Path2D();
+        diplomaticBorders[id] = [{neighbor:null,path:shore}];
         for (const polygon of polygons) for (const ring of polygon) {
-          ring.forEach(([x, y], index) => {
+          const vertices = ring.slice(0,-1).map(([x,y],i) => {
             const point = MapGeometry.projectedToScreen(fit, x, y);
             box.left = Math.min(box.left, point.x); box.right = Math.max(box.right, point.x);
             box.top = Math.min(box.top, point.y); box.bottom = Math.max(box.bottom, point.y);
-            if (index === 0) path.moveTo(point.x, point.y); else path.lineTo(point.x, point.y);
+            const cut = path.quadraticCurveTo ? MapDisplay.coastCut(ring,i,sea) : 0;
+            const toward = ([u,v]) => {
+              const t = cut/Math.hypot(u-x,v-y);
+              return MapGeometry.projectedToScreen(fit,x+t*(u-x),y+t*(v-y));
+            };
+            return {point,cut,enter:cut ? toward(ring[i ? i-1 : ring.length-2]) : point,
+              exit:cut ? toward(ring[i+1]) : point};
+          });
+          // Use the identical rounded contour for the fill, mask and coast ink.
+          path.moveTo(vertices[0].exit.x, vertices[0].exit.y);
+          vertices.forEach(({exit},i) => {
+            const {point,enter,exit:end,cut} = vertices[(i+1)%vertices.length];
+            const trace = target => {
+              target.lineTo(enter.x,enter.y);
+              if (cut) target.quadraticCurveTo(point.x,point.y,end.x,end.y);
+            };
+            trace(path);
+            if (sea.has(ring[i])) { shore.moveTo(exit.x,exit.y); trace(shore); }
           });
           path.closePath();
         }
@@ -643,14 +667,14 @@
       previewGeometry = countries;
       previewPaths = paths;
       previewFit = fit;
-      diplomaticBorders = {};
-      for (const group of MapDisplay.buildBorderGroups(countries)) {
+      for (const group of groups) {
+        if (!group.neighbor) continue;
         const path = new Path2D();
         for (const [a, b] of group.segments) {
           const start = MapGeometry.projectedToScreen(fit, ...a), end = MapGeometry.projectedToScreen(fit, ...b);
           path.moveTo(start.x, start.y); path.lineTo(end.x, end.y);
         }
-        if (!diplomaticBorders[group.id]) diplomaticBorders[group.id] = [];
+
         diplomaticBorders[group.id].push({ neighbor: group.neighbor, path });
       }
       mapBounds = [minX, minY, maxX, maxY];
@@ -812,12 +836,14 @@
         // A faint water-side transition, not measured depth contours. Land
         // fills below cover the inland half and all shared district edges.
         if (viewport.scale >= 4) {
-          ctx.save(); ctx.lineJoin = 'round';
-          for (const [width,alpha] of [[32,.035],[15,.05],[6,.075]]) {
-            ctx.lineWidth = width*pixel; ctx.strokeStyle = `rgba(94,177,177,${alpha})`;
-            for (const [id] of visible) for (const edge of diplomaticBorders[id] || []) {
-              if (!edge.neighbor) ctx.stroke(edge.path);
-            }
+          const shore = new Path2D();
+          for (const [id] of visible) for (const edge of diplomaticBorders[id] || []) {
+            if (!edge.neighbor) shore.addPath(edge.path);
+          }
+          ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+          for (const [width,alpha] of [[56,.018],[39,.022],[26,.029],[16,.04],[9,.047],[4,.06]]) {
+            ctx.lineWidth = width*pixel; ctx.strokeStyle = `rgba(77,169,180,${alpha})`;
+            ctx.stroke(shore);
           }
           ctx.restore();
         }
@@ -835,7 +861,7 @@
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
           ctx.save();
-          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? .19 : .26;
+          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? (province.ownerId ? .30 : .235) : .31;
           ctx.fillStyle = MapDisplay.landTint(tint);
           ctx.fill(previewPaths[id], 'evenodd'); ctx.restore();
         }
@@ -851,7 +877,7 @@
         const diplomatic = mapDisplay.mode === 'diplomatic';
         const active = p => diplomatic && commandCountryId &&
           CountryIdentity.countryFor(countryIdentities,p.countryId,p.ownerId,owners) === commandCountryId;
-        ctx.save(); ctx.lineJoin = 'round';
+        ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
         for (const [id, province] of visible) for (const {neighbor, path} of diplomaticBorders[id] || []) {
           // A shared land edge belongs to two paths. Ink it only once.
           if (neighbor && id > neighbor && paths[neighbor]) continue;
@@ -861,8 +887,8 @@
           if (other && !national && viewport.scale < 6) continue;
           const focus = national && (active(province) || active(other));
           ctx.setLineDash(other && !national ? [2*pixel,4*pixel] : []);
-          ctx.strokeStyle = !other ? '#b7d2c75c' : focus ? '#f0d398dd' : national ? '#ede4c9b8' : '#dad7b95e';
-          ctx.lineWidth = pixel * (!other ? .65 : focus ? 1.12 : national ? .9 : .55);
+          ctx.strokeStyle = !other ? '#9ebfc297' : focus ? '#f7d497ed' : national ? '#ede4c9ce' : '#dad7b969';
+          ctx.lineWidth = pixel * (!other ? .78 : focus ? 1.35 : national ? 1.04 : .62);
           ctx.stroke(path);
         }
         ctx.restore();

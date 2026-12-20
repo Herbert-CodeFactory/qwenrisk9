@@ -18,7 +18,7 @@
       for (let i = row+4; i < row+stride-4; i += 4) {
         const g = i+1;
         const average = (source[g-4]+source[g+4]+source[g-stride]+source[g+stride]) / 4;
-        const delta = Math.max(-3, Math.min(3, (source[g]-average)*.12));
+        const delta = Math.max(-6, Math.min(6, (source[g]-average)*.26));
         data[i] += delta; data[g] += delta; data[i+2] += delta;
       }
     }
@@ -56,12 +56,13 @@
     // Compress baked snow highlights and deep rock shadows, keeping hues.
     const data = pixels.data;
     for (let i=0; i<data.length; i+=4) {
-      const lift = .36*Math.max(0,55-data[i+1]) - .57*Math.max(0,data[i+1]-138);
+      const lift = .22*Math.max(0,48-data[i+1]) - .46*Math.max(0,data[i+1]-150);
       // The baked palette encodes dry ground with red above green. Leave
       // neutral snow, blue water and green vegetation out of the warm grade.
       const ochre = Math.min(1,Math.max(0,(data[i]-data[i+1])/12)) *
         Math.min(1,Math.max(0,(data[i+1]-data[i+2])/22));
-      data[i] += lift + 42*ochre; data[i+1] += lift + 12*ochre; data[i+2] += lift;
+      const snow = Math.max(0, data[i+2]-95)*.14;
+      data[i] += lift + 32*ochre - snow; data[i+1] += lift + 10*ochre; data[i+2] += lift + snow;
     }
     c.putImageData(pixels,0,0);
     const entry = {tile,water};
@@ -73,7 +74,7 @@
   // Crossfade fixed world-space scales rather than stretching one grain layer.
   function detailBands(zoom) {
     const level = Math.max(0, Math.min(2, Math.log2(zoom/15)));
-    const strength = .20 * Math.max(0, Math.min(1, (zoom-6)/18));
+    const strength = .35 * Math.max(0, Math.min(1, (zoom-5)/12));
     return [1024, 2464, 5824].map((density,i) => ({
       density, opacity: strength * Math.max(0, 1-Math.abs(level-i))
     })).filter(band => band.opacity > 0);
@@ -117,7 +118,12 @@
     // Let Natural Earth supply broad land colours. The atlas already has
     // high-contrast baked relief, so introduce it gradually above world zoom.
     if (land) ctx.clip(land,'evenodd');
-    ctx.globalAlpha = quick ? .78 : .42 * Math.min(1, (view.scale-4)/4);
+    ctx.globalAlpha = quick ? .78 : .74 * Math.min(1, (view.scale-4)/5);
+    // Both sides of a translucent tile join must end at one device pixel
+    // boundary. Overdraw darkens a strip; fractional gaps expose the base.
+    const matrix = ctx.getTransform();
+    const edgeX = col => (Math.round((x+col*w)*matrix.a+matrix.e)-matrix.e)/matrix.a;
+    const edgeY = row => (Math.round((y+row*h)*matrix.d+matrix.f)-matrix.f)/matrix.d;
     for (const [col, row] of tilesFor(u, v, u + view.width / view.scale / w, v + view.height / view.scale / h)) {
       const key = `${col}-${row}`;
       let image = tiles.get(key);
@@ -139,7 +145,8 @@
         dry.addPath(entry.water,transform);
         waterTiles.get(dry).push({key,left,top,right:left+w,bottom:top+h,water:entry.water,transform});
       }
-      ctx.drawImage(entry ? entry.tile : image, left, top, w + 0.6/view.scale, h + 0.6/view.scale);
+      const dx = edgeX(col), dy = edgeY(row);
+      ctx.drawImage(entry ? entry.tile : image, dx, dy, edgeX(col+1)-dx, edgeY(row+1)-dy);
     }
     ctx.restore();
     return dry;
@@ -190,18 +197,18 @@
     const n = Math.min(population, 6);
     const streets = [];
     const lights = plan(id,n,streets);
-    glow(c, 6+n*n*1.35, [[0,'#ffb54d66'], [.36,'#ffad3926'], [1,'#ff9b2400']]);
+    glow(c, 5+n*n*.95, [[0,'#ffac375c'], [.36,'#ff972912'], [1,'#ff9b2400']]);
     c.beginPath();
     for (const road of streets) {
       c.moveTo(...road[0]);
       for (let i=1; i<road.length; i++) c.lineTo(...road[i]);
     }
-    c.lineWidth = 1.6; c.strokeStyle = '#b58e606b'; c.stroke();
-    c.lineWidth = .46; c.strokeStyle = '#ffe39dbb'; c.stroke();
+    c.lineWidth = 1.1; c.strokeStyle = '#993e194f'; c.stroke();
+    c.lineWidth = .42; c.strokeStyle = '#ffc455c0'; c.stroke();
     for (const [x,y,b] of lights) {
-      c.fillStyle = b > .66 ? '#ffe4aa' : '#db9856';
-      c.globalAlpha = b*.78;
-      c.fillRect(x,y,b+.59,b+.22);
+      c.fillStyle = b > .66 ? '#ffda80' : '#e57921';
+      c.globalAlpha = b*.82;
+      c.fillRect(x,y,b+.32,b+.11);
     }
     c.globalAlpha = 1;
     glow(c, 2+n*.65, [[0,'#fff5cf'], [.3,'#ffde82c2'], [.58,'#ffad3433'], [1,'#ffa52400']]);
@@ -374,7 +381,7 @@
     return result;
   }
   function cityScale(count, zoom) {
-    const scale = zoom <= 18 ? zoom/17 : 18/17 + Math.min(32,zoom-18)*.04 + Math.max(0,zoom-50)*.019;
+    const scale = zoom <= 18 ? zoom/20 : .9 + Math.min(32,zoom-18)*.04 + Math.max(0,zoom-50)*.019;
     return scale * (count > 6 ? Math.min(1.45, Math.sqrt(count / 6)) : 1);
   }
   function labelGap(count, zoom) {
@@ -400,7 +407,8 @@
         ctx.fillStyle = '#ffdb91da'; ctx.fill(); ctx.restore();
         continue;
       }
-      ctx.globalCompositeOperation = 'screen';
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = .88;
       const tier = Math.min(count, lots.length);
       const town = view.scale > 8 && neighborhood(id,tier,a,radius,paths[id],size,dryLand,waterways);
       ctx.drawImage(town ? town.lights : sprite(id,tier), a.x-radius, a.y-radius, radius*2, radius*2);
@@ -408,7 +416,7 @@
         // Fade in at regional zoom without dimming the surrounding street lights.
         const extent = radius / 2;
         ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = Math.min(1, (view.scale-8)/18);
+        ctx.globalAlpha = Math.min(.95, (view.scale-8)/23);
         ctx.imageSmoothingQuality = 'high';
         if (!town.block) {
           town.block = document.createElement('canvas');

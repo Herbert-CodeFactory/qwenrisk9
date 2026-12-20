@@ -145,7 +145,7 @@ test('restrained relief needs no extra controls and keeps selection', async () =
   const { context } = await loadMapPage();
   const draw = jest.spyOn(TerrainRelief, 'draw');
   vm.runInNewContext("terrainImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; selectedProvinceId = 'USA'; drawMap()", context);
-  expect(draw.mock.calls.at(-1)[5]).toBe(0.22);
+  expect(draw.mock.calls.at(-1)[5]).toBe(0.32);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
   draw.mockRestore();
 });

@@ -53,6 +53,14 @@
     }
     return [...groups.values()];
   }
+  // Edge starts are references to the original ring tuples. Never move a
+  // shared land edge, its endpoints or a city district intersection.
+  function coastCut(ring, i, sea) {
+    const prev = ring[i === 0 ? ring.length-2 : i-1], here = ring[i], next = ring[i+1];
+    if (!sea.has(prev) || !sea.has(here)) return 0;
+    const distance = p => Math.hypot(p[0]-here[0],p[1]-here[1]);
+    return Math.min(2400, .32*distance(prev), .32*distance(next));
+  }
   function isOuterBorder(provinces, id, neighbor) {
     if (!neighbor || !provinces[neighbor]) return true;
     const owner = typeof provinces[id]?.ownerId === 'string' ? provinces[id].ownerId.split('|')[0] : '';
@@ -73,5 +81,5 @@
     for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
     ctx.stroke(); ctx.restore();
   }
-  return { baseColor, overlayColor, landTint, buildBorderGroups, isOuterBorder, drawPassage };
+  return { baseColor, overlayColor, landTint, buildBorderGroups, coastCut, isOuterBorder, drawPassage };
 });
