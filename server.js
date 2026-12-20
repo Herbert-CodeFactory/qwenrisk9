@@ -129,6 +129,7 @@ const { createProvinceWorld, getCountryCatalog, applyCountryNeighbors, initializ
 const humanCountries = new Set(getCountryCatalog().filter(c => c.playable).map(c => c.code));
 const { getAttackTargets, validateAttack, validCombatModifier } = require('./src/attack-rules.js');
 const WorldOperations = require('./src/world-operations.js');
+const Cities = require('./src/cities');
 
 
 const app = express();
@@ -577,7 +578,14 @@ app.get('/api/game', (req, res) => {
     for (const key of ['sessionHash', 'sessionExpiresAt', 'sessionToken', 'sessionId', 'token', 'recruitRequests']) delete publicPlayer[key];
     return publicPlayer;
   }) : gameState.players;
-  res.json({ ...gameState, players });
+  // Keep the map client compatible without persisting duplicate settlement data.
+  const provinces = Object.fromEntries(Object.entries(gameState.provinces || {}).map(([id,p]) => {
+    const city = gameState.cities?.[p?.cityId];
+    return [id, city ? { ...p, city: city.name, population: city.population } : p];
+  }));
+  const cities = Object.fromEntries(Object.entries(gameState.cities || {}).map(([id,c]) =>
+    [id, { ...c, ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
+  res.json({ ...gameState, players, provinces, cities });
 });
 
 app.get('/api/map', (req, res) => {
@@ -586,8 +594,9 @@ app.get('/api/map', (req, res) => {
     countryId: prov.countryId,
     ownerId: prov.ownerId,
     capital: prov.capital,
-    city: prov.city,
-    population: prov.population,
+    cityId: prov.cityId,
+    city: gameState.cities?.[prov.cityId]?.name,
+    population: gameState.cities?.[prov.cityId]?.population,
     playable: prov.playable,
     terrain: prov.terrain,
     x: Math.round(prov.x * 100) / 100,
@@ -655,13 +664,13 @@ app.post('/api/join', (req, res) => {
     sessionExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
   };
   gameState.players.push(statePlayer);
-  WorldOperations.initializePlayer(gameState, statePlayer);
 
   // A late join must not reclaim a district already conquered by someone else.
   for (const province of Object.values(gameState.provinces)) {
     if (province.countryId === player.country && !province.ownerId) province.ownerId = joined.ownerId;
   }
   homeProv.ownerId = joined.ownerId;
+  WorldOperations.initializePlayer(gameState, statePlayer);
   homeProv.troops = 2;
   gameState.revision = (Number.isSafeInteger(gameState.revision) ? gameState.revision : 0) + 1;
 
@@ -721,6 +730,22 @@ app.post('/api/session/restore', requireWorldPlayer, (req, res) => {
   return res.json({ gameId: gameState.id, country: req.worldPlayer.country, ownerId: req.worldPlayer.ownerId });
 });
 
+app.post('/api/cities/upgrade', requireWorldPlayer, (req, res) => {
+  advanceWorld();
+  const result = Cities.upgrade(gameState, req.worldPlayer.ownerId, req.body?.cityId, req.body?.type);
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  res.json(result);
+});
+
+app.post('/api/units/garrison', requireWorldPlayer, (req, res) => {
+  advanceWorld();
+  const result = WorldOperations.setGarrison(gameState, req.worldPlayer.ownerId, req.body?.unitId, req.body?.active);
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  res.json(result);
+});
+
 app.post('/api/units/blockade', requireWorldPlayer, (req, res) => {
   const { unitId, passageId, active } = req.body || {};
   if (typeof unitId !== 'string' || typeof passageId !== 'string' || typeof active !== 'boolean') {
@@ -733,8 +758,9 @@ app.post('/api/units/blockade', requireWorldPlayer, (req, res) => {
   return res.json(result);
 });
 
-app.post('/api/units/recruit', requireWorldPlayer, (req, res) => {
-  const { requestId, provinceId } = req.body;
+app.post('/api/units/recruit', requireWorldPlayer, queueInfantry);
+function queueInfantry(req, res) {
+  const { requestId, provinceId } = req.body || {};
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(requestId))) {
     return res.status(400).json({ error: 'Invalid request ID' });
   }
@@ -770,7 +796,7 @@ app.post('/api/units/recruit', requireWorldPlayer, (req, res) => {
   }
   saveGameState();
   res.json(result);
-});
+}
 
 app.post('/api/units/move', requireWorldPlayer, (req, res) => {
   advanceWorld();
@@ -823,6 +849,15 @@ app.post('/api/actions/recruit', (req, res) => {
     return res.status(500).json({ error: 'No provinces loaded - initialize game first' });
   }
   
+  // Do not allow the old troop counter to bypass production in district games.
+  if (Object.keys(gs.cities || {}).length) {
+    if (!playerId) return res.status(401).json({ error: 'Valid player session required' });
+    if (Object.hasOwn(gs.provinces, provinceId) && !isOwnedByPlayer(gs.provinces[provinceId].ownerId, playerId)) {
+      return res.status(403).json({ error: 'Territory is not owned by player' });
+    }
+    req.worldPlayer = gs.players.find(player => player.ownerId === playerId);
+    return queueInfantry(req, res);
+  }
   const normalizedProvinceId = provinceId.trim();
   
   console.log(`[recruit] Looking for: "${normalizedProvinceId}" in ${Object.keys(gs.provinces).length} provinces`);

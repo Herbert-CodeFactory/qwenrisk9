@@ -5,6 +5,7 @@
 
 // Import unit system definitions
 const Units = require('./unit-system.js');
+const Cities = require('./cities');
 const { validateAttack, validCombatTroops, validCombatModifier } = require('./attack-rules.js');
 
 // Import resource generation module
@@ -189,6 +190,7 @@ function resolveAttack(attackerProvinceId, defenderProvinceId) {
   let effectiveDefense = totalDefense * defenseMod;
   
   if (effectiveDefense < 1) effectiveDefense = 1; // Avoid division by zero
+  if (defender.cityId) effectiveDefense *= Cities.DEFENSE;
   
   const combatRatio = effectiveAttack / effectiveDefense;
   
@@ -289,6 +291,7 @@ function aiTurn() {
           // Update ownership
           const conqueredProv = getGameState().provinces[bestTarget];
           conqueredProv.ownerId = prov.ownerId;
+          Cities.cancelProduction(getGameState(), bestTarget);
           
           // Attacker's army moves in
           conqueredProv.troops = Math.max(1, result.casualties);
@@ -508,6 +511,7 @@ function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
     // Attacker conquered province - update ownership
     const conqueredProv = getGameState().provinces[defenderProvinceId];
     conqueredProv.ownerId = attacker.ownerId;
+    Cities.cancelProduction(getGameState(), defenderProvinceId);
     
     // Attacker's army moves to conquered territory with casualties remaining
     conqueredProv.troops = Math.max(1, result.casualties);

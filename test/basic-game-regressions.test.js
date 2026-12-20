@@ -69,13 +69,14 @@ test('browser entry, authenticated recruitment, retry and restart use isolated s
     expect(retry.status).toBe(200);
     expect(JSON.parse(retry.text).unit.id).toBe(unit.id);
     const after = JSON.parse((await request(port, '/api/game')).text);
-    expect(after.units.filter(item => item.id === unit.id)).toHaveLength(1);
+    expect(after.units.some(item => item.id === unit.id)).toBe(false);
+    expect(after.recruitQueue).toEqual([unit]);
     expect(after.players.find(player => player.country === 'USA').cash).toBe(0);
     await stop();
     await start();
     const restored = JSON.parse((await request(port, '/api/game')).text);
     expect(restored.id).toBe(initial.id);
-    expect(restored.units.filter(item => item.id === unit.id)).toHaveLength(1);
+    expect(restored.recruitQueue).toEqual([unit]);
     expect(restored.players.find(player => player.country === 'USA').cash).toBe(0);
     expect((await request(port, '/api/session/restore', {}, session)).status).toBe(200);
   } finally {

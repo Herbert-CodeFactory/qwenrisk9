@@ -1,6 +1,7 @@
 'use strict';
 
 const { createUnitInstance } = require('./unit-instances');
+const Cities = require('./cities');
 const { canEnter, canTraverse, findRoute } = require('../public/js/unit-routing');
 const SeaPassages = require('../public/js/sea-passages');
 const { legDurationMs } = require('./movement-distance');
@@ -12,7 +13,10 @@ function bump(state) {
 }
 
 function initializeWorld(state, now) {
+  Cities.initialize(state);
+  state.recruitQueue ??= [];
   if (!Array.isArray(state.units)) state.units = [];
+  for (const unit of state.units) if (unit && unit.cityId === undefined) Cities.garrison(state, unit);
   if (!state.economy || !Number.isFinite(state.economy.lastDayAt)) {
     state.economy = { lastDayAt: now, day: 0 };
   }
@@ -22,7 +26,9 @@ function initializeWorld(state, now) {
 function initializePlayer(state, player) {
   if (!Object.prototype.hasOwnProperty.call(player, 'cash')) player.cash = 1;
   if (!player.infantryInitialized) {
-    state.units.push(createUnitInstance({ typeId: 'infantry', ownerId: player.ownerId, provinceId: player.country }));
+    const unit = createUnitInstance({ typeId: 'infantry', ownerId: player.ownerId, provinceId: player.country });
+    state.units.push(unit);
+    Cities.garrison(state, unit);
     player.infantryInitialized = true;
   }
 }
@@ -53,14 +59,33 @@ function advanceWorld(state, now, dayMs) {
   for (;;) {
     const unit = state.units.filter(item => item.status === 'moving' && item.movement && item.movement.arrivesAt <= now)
       .sort((a, b) => a.movement.arrivesAt - b.movement.arrivesAt || String(a.id).localeCompare(String(b.id)))[0];
+    // Finish production before arrivals at the same instant, even after downtime.
+    const order = state.recruitQueue?.[0];
+    if (order && order.readyAt <= now && (!unit || order.readyAt <= unit.movement.arrivesAt)) {
+      state.recruitQueue.shift();
+      if (Cities.ownerOf(state.provinces[order.provinceId]) === order.ownerId) {
+        const recruit = { ...order, status: 'idle' };
+        delete recruit.readyAt;
+        delete recruit.startedAt;
+        Cities.garrison(state, recruit);
+        state.units.push(recruit);
+      }
+      changed = true;
+      continue;
+    }
     if (!unit) break;
     const movement = unit.movement;
     payDaysThrough(movement.arrivesAt);
     if (unit.hp > 0 && canTraverse(state, unit.ownerId, movement.from, movement.to) && canEnter(state, unit.ownerId, movement.to, unit.id)) {
       const target = state.provinces[movement.to];
       const ownerParts = typeof target.ownerId === 'string' ? target.ownerId.split('|') : [];
-      if (ownerParts[0] !== unit.ownerId) target.ownerId = [unit.ownerId, ...ownerParts.slice(1)].join('|');
+      if (ownerParts[0] !== unit.ownerId) {
+        target.ownerId = [unit.ownerId, ...ownerParts.slice(1)].join('|');
+        Cities.cancelProduction(state, movement.to);
+      }
       unit.provinceId = movement.to;
+      delete unit.cityId;
+      Cities.garrison(state, unit);
       const remaining = Array.isArray(movement.remaining) ? movement.remaining : [];
       const next = remaining[0];
       const nextDuration = Array.isArray(movement.remainingDurationsMs) ? movement.remainingDurationsMs[0] : movement.durationMs;
@@ -96,7 +121,7 @@ function changeDayLength(state, now, newDayMs) {
   return changed;
 }
 
-function recruitInfantry(state, ownerId, provinceId) {
+function recruitInfantry(state, ownerId, provinceId, now = Date.now()) {
   if (typeof provinceId !== 'string' || !provinceId || !Object.prototype.hasOwnProperty.call(state.provinces, provinceId)) {
     return { error: 'Invalid province ID' };
   }
@@ -105,9 +130,15 @@ function recruitInfantry(state, ownerId, provinceId) {
   if (typeof ownerId !== 'string' || !ownerId || !player || !province || typeof province.ownerId !== 'string' || province.ownerId.split('|')[0] !== ownerId) return { error: 'Territory is not owned by player' };
   if (!Number.isFinite(player.cash) || player.cash < 0 || player.cash > Number.MAX_SAFE_INTEGER) return { error: 'Invalid balance' };
   if (player.cash < 1) return { error: 'Insufficient funds' };
-  const unit = createUnitInstance({ typeId: 'infantry', ownerId, provinceId });
+  const queue = state.recruitQueue ?? [];
+  const previous = queue.findLast(order => order.provinceId === provinceId);
+  const startedAt = Math.max(now, previous?.readyAt ?? now);
+  const readyAt = startedAt + (state.economy?.dayLengthMs ?? 240000);
+  if (!Number.isSafeInteger(readyAt) || readyAt <= startedAt) return { error: 'Invalid training time' };
+  const unit = { ...createUnitInstance({ typeId: 'infantry', ownerId, provinceId }), status: 'queued', startedAt, readyAt };
   player.cash -= 1;
-  state.units.push(unit);
+  queue.push(unit);
+  state.recruitQueue = queue.sort((a,b) => a.readyAt - b.readyAt);
   bump(state);
   return { unit };
 }
@@ -223,7 +254,9 @@ function attackUnit(state, ownerId, unitId, targetId, now) {
   if (!source || !targetExists || (attacker.provinceId !== target.provinceId && (!Array.isArray(source.neighbors) || !source.neighbors.includes(target.provinceId)))) return { error: 'Target is out of range' };
   if (Number.isFinite(attacker.attackReadyAt) && attacker.attackReadyAt > now) return { error: 'Attack is on cooldown' };
   if (!Number.isFinite(attacker.attackValue) || attacker.attackValue <= 0) return { error: 'Attacker has no attack power' };
-  const damage = Math.min(target.hp, attacker.attackValue);
+  const province = state.provinces[target.provinceId];
+  const defended = province.cityId && province.cityId === target.cityId && Cities.ownerOf(province) === target.ownerId;
+  const damage = Math.min(target.hp, attacker.attackValue / (defended ? Cities.DEFENSE : 1));
   target.hp -= damage;
   target.isAlive = target.hp > 0;
   if (!target.isAlive) target.status = 'destroyed';
@@ -232,4 +265,16 @@ function attackUnit(state, ownerId, unitId, targetId, now) {
   return { damage, target };
 }
 
-module.exports = { initializeWorld, initializePlayer, advanceWorld, changeDayLength, recruitInfantry, orderMovement, setPassageBlockade, attackUnit };
+function setGarrison(state, ownerId, unitId, active) {
+  const unit = state.units.find(u => u.id === unitId);
+  const province = state.provinces[unit?.provinceId];
+  if (typeof active !== 'boolean' || !unit || unit.ownerId !== ownerId || unit.status !== 'idle' ||
+      unit.typeId !== 'infantry' || !(unit.hp > 0) || !province?.cityId || Cities.ownerOf(province) !== ownerId) {
+    return { error: 'Garrison unavailable' };
+  }
+  unit.cityId = active ? province.cityId : null;
+  bump(state);
+  return { ok: true };
+}
+
+module.exports = { initializeWorld, initializePlayer, advanceWorld, changeDayLength, recruitInfantry, orderMovement, setPassageBlockade, attackUnit, setGarrison };

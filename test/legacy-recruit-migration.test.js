@@ -86,7 +86,8 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
     expectMetadata();
     const after = (await request(publicServer, 'GET', '/api/game')).data;
     expect(after.players[0]).toMatchObject({ cash: 0, custom: 'preserve' });
-    expect(after.units).toHaveLength(2);
+    expect(after.units).toHaveLength(1);
+    expect(after.recruitQueue).toEqual([recruited.data.unit]);
     expect(after.provinces.SWE).toMatchObject({ ownerId: 'legacy-owner|mystery:3,infantry:0|research:1', troops: 2, custom: 'keep' });
     const persistedIds = after.units.map(unit => unit.id).sort();
     await stop();
@@ -103,7 +104,8 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
     expectMetadata();
     expect(replay.data.unit.id).toBe(recruited.data.unit.id);
     const final = (await request(publicServer, 'GET', '/api/game')).data;
-    expect(final.units).toHaveLength(2);
+    expect(final.units).toHaveLength(1);
+    expect(final.recruitQueue).toEqual(after.recruitQueue);
     expect(final.players[0].cash).toBe(0);
   } finally {
     await stop();

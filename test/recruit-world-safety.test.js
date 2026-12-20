@@ -171,7 +171,8 @@ test('one successful recruitment charges once; another fails when funds are exha
   expect(result.data.unit).toMatchObject({ ownerId: 'owner', provinceId: 'SWE', typeId: 'infantry' });
   const after = (await request('GET', '/api/game')).data;
   expect(after.players.find(player => player.ownerId === 'owner').cash).toBe(0);
-  expect(after.units).toHaveLength(1);
+  expect(after.units).toHaveLength(0);
+  expect(after.recruitQueue).toEqual([result.data.unit]);
   const bytes = fs.readFileSync(save, 'utf8');
   const repeat = await request('POST', '/api/units/recruit', { provinceId: 'SWE' }, ownToken);
   expect(repeat.status).toBe(400);
@@ -227,7 +228,7 @@ test('a hard-linked save rejects recruitment and rolls back cash, unit and revis
   fs.unlinkSync(linked);
   const retried = await request('POST', '/api/units/recruit', payload, ownToken);
   expect(retried.status).toBe(200);
-  expect((await request('GET', '/api/game')).data.units).toHaveLength(1);
+  expect((await request('GET', '/api/game')).data.recruitQueue).toEqual([retried.data.unit]);
 });
 
 test('failure of a second save retains an earlier commit from the same request', async () => {

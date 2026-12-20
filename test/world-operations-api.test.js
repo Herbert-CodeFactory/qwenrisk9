@@ -93,9 +93,10 @@ test('country receives infantry and can recruit and move only with its session',
   expect((await request('POST', '/api/units/attack', attack, other.data.sessionId)).status).toBe(400);
   const hit = await request('POST', '/api/units/attack', attack, token);
   expect(hit.status).toBe(200);
-  expect(hit.data).toMatchObject({ damage: 1, target: { hp: 9 } });
+  expect(hit.data.damage).toBeCloseTo(1 / 1.66);
+  expect(hit.data.target.hp).toBeCloseTo(10 - 1 / 1.66);
   expect((await request('POST', '/api/units/attack', attack, token)).status).toBe(400);
-  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === enemy.id).hp).toBe(9);
+  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === enemy.id).hp).toBeCloseTo(10 - 1 / 1.66);
   expect((await request('POST', '/api/units/recruit', { provinceId: 'DEU' }, other.data.sessionId)).status).toBe(400);
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'POL_2' }, other.data.sessionId)).status).toBe(400);
   const recruit = await request('POST', '/api/units/recruit', { provinceId: 'DEU' }, token);
@@ -108,8 +109,10 @@ test('country receives infantry and can recruit and move only with its session',
   await new Promise(resolve => setTimeout(resolve, 650));
   state = (await request('GET', '/api/game')).data;
   expect(state.units.find(u => u.id === unit.id)).toMatchObject({ provinceId: 'POL_2', status: 'idle' });
-  expect(state.units.find(u => u.id === recruit.data.unit.id)).toMatchObject({ provinceId: 'DEU', status: 'idle' });
+  expect(state.units.find(u => u.id === recruit.data.unit.id)).toBeUndefined();
+  expect(state.recruitQueue).toContainEqual(recruit.data.unit);
   expect(state.provinces.POL_2.ownerId).toBe(player.ownerId);
+  expect(state.cities[state.provinces.POL_2.cityId]).toMatchObject({ provinceId: 'POL_2', ownerId: player.ownerId });
   expect((await request('POST', '/api/join', { name: 'Late arrival', country: 'USA' })).status).toBe(409);
   expect((await request('POST', '/api/join', { name: 'Poland', country: 'POL' })).status).toBe(200);
   expect((await request('GET', '/api/game')).data.provinces.POL_2.ownerId).toBe(player.ownerId);

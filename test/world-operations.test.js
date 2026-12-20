@@ -54,7 +54,7 @@ test('recruits an explicit infantry unit for one dollar only in owned territory'
   expect(state.units).toHaveLength(1);
   expect(recruitInfantry(state, player.ownerId, 'NOR').error).toMatch(/owned/);
   const result = recruitInfantry(state, player.ownerId, 'SWE');
-  expect(result.unit).toMatchObject({ typeId: 'infantry', ownerId: player.ownerId, provinceId: 'SWE', status: 'idle' });
+  expect(result.unit).toMatchObject({ typeId: 'infantry', ownerId: player.ownerId, provinceId: 'SWE', status: 'queued' });
   expect(player.cash).toBe(0);
   expect(recruitInfantry(state, player.ownerId, 'SWE').error).toMatch(/funds/);
 });
