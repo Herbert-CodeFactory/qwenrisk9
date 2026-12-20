@@ -29,6 +29,14 @@ Run `python scripts/audit-tree-cover.py "$DATA/lc100.tif" "$DATA/trees.tif" "$DA
 
 Of 19,404,119 class 112 cells, 94.93% report exactly 100% tree cover. In class 122 only 2.24% of 51,632 cells do, with a median of 53%. Fraction data can inform open forest and clearing transitions, but offer little contrast within this closed forest. These are native pixel counts in one region, not global area estimates or measurements of canopy height. No change to runtime assets.
 
+## Manaus canopy-height experiment (offline only)
+
+Use the [UMD GLAD 2019 South America canopy mosaic](https://glad.geog.umd.edu/Potapov/Forest_height_2019/Forest_height_2019_SAM.tif) from [Potapov et al., GEDI and Landsat](https://glad.geog.umd.edu/dataset/gedi/), [paper](https://doi.org/10.1016/j.rse.2020.112165). This is a model of canopy height, not direct lidar at each pixel. Review redistribution terms before any runtime use. Keep the raster and experimental images outside the repo.
+
+Run `python scripts/study-canopy.py "$DATA/lc100.tif" "$DATA/Forest_height_2019_SAM.tif" "$DATA/dense-study" "$DATA/new-height"` using the `--dense` output above. The experiment used ranged TIFF reads for source rows 60800–69999; the script checks the decoded window and class grid by SHA-256. It excludes zero heights and codes above 60 (including water, ice and missing), projects valid metre means and class 112 area fractions onto a single 1280 × 640 EPSG:8857 grid, then splits it into 41-33 and 42-33. The height response is bounded around 25 m and scaled by closed evergreen broadleaf fraction. No change to elevation, land masks or gameplay. Use these two files as browser overrides on top of the dense comparison at −60.25°, −3.35°, 76×. Do not mix the unblended outer test edges into the world atlas.
+
+In 603,534 projected pixels with at least 95% class 112, modelled mean heights have 10th/50th/90th percentiles of 17.23/25.07/27.67 m. The signal adds geographic variation where tree fraction saturates, but diagonal bands are visible north of Manaus; investigate source artifacts before adoption. The pair is lossless WebP (1,168,004 bytes vs 226,170 for the lossy dense pair) to avoid introducing another compression change into the A/B. This is not a production size estimate.
+
 ## Review measurements
 
 96 files, 11.48 MiB. Adjacent decoded mean absolute RGB step across 157 joins: 10.05 vs 9.54 immediately alongside; compression is not perfectly continuous. Inspect at high zoom before expansion. A full grid would have 8192 slots, not all land; avoid extrapolating these land-heavy results as a download requirement.

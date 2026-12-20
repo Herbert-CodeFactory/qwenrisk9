@@ -38,6 +38,16 @@ class Study(unittest.TestCase):
         self.assertEqual(rows[122], (1, 0, 25))
         self.assertEqual(rows[80], (1, 0, 0))
 
+    def test_canopy_only_modulates_supported_forest_pixels(self):
+        study = runpy.run_path(str(Path(__file__).parents[1] / 'scripts/study-canopy.py'))
+        rgb = np.full((1, 6, 3), 70, dtype='uint8')
+        forest = np.array([[1, 1, 0, 0, 1, .5]])
+        height = np.array([[15, 40, 35, 18, np.nan, 15]])
+        result = study['modulate'](rgb, forest, height)
+        np.testing.assert_array_equal(result[:, 2:5], rgb[:, 2:5])
+        self.assertGreater(result[0, 0, 0], result[0, 5, 0])
+        self.assertGreater(result[0, 5, 0], result[0, 1, 0])
+
     def test_halo(self):
         y, x = np.mgrid[0:80, 0:160]
         z = (x*y % 350).astype('float32')
