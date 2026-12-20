@@ -12,6 +12,14 @@ test('atlas tones separate vegetation and dry ground without washing out water o
   expect([...rgba.slice(20)]).toEqual([8,47,83,255]);
 });
 
+test('forest tones lean green rather than cyan and plains carry more yellow', () => {
+  const rgba = new Uint8ClampedArray([15,58,39,255,58,85,58,255]);
+  require('../public/js/night-atlas').grade(rgba);
+  expect(rgba[0]).toBeGreaterThan(rgba[2]);
+  expect(rgba[1]-rgba[0]).toBeGreaterThan(18);
+  expect(rgba[4]-rgba[6]).toBeGreaterThan(32);
+});
+
 test('fractional camera transforms snap adjacent atlas draws to one shared physical edge', () => {
   const { tileEdge } = require('../public/js/night-atlas');
   for (const scale of [15.33, 27, 38.125]) {
@@ -50,7 +58,7 @@ test('surface detail fades between fixed world scales through city zoom', () => 
     const bands = detailBands(zoom);
     expect(bands.length).toBeLessThanOrEqual(2);
     expect(bands.some(({ density }) => 44*zoom/density <= 1.5)).toBe(true);
-    expect(bands.reduce((sum,b) => sum+b.opacity,0)).toBeLessThanOrEqual(.36);
+    expect(bands.reduce((sum,b) => sum+b.opacity,0)).toBeLessThanOrEqual(.13);
     // At a crossover a new band can appear, but only from zero opacity.
     const next = detailBands(zoom+.001);
     for (const {density,opacity} of [...bands,...next]) {

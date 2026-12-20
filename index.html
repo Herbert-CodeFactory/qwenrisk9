@@ -883,7 +883,7 @@
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
           ctx.save();
-          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? (province.ownerId ? .29 : .25) : .31;
+          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? (province.ownerId ? .24 : .20) : .28;
           ctx.fillStyle = MapDisplay.landTint(tint);
           ctx.fill(previewPaths[id], 'evenodd');
           // A narrow inner band identifies each side, even on mixed terrain.

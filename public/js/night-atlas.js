@@ -48,11 +48,16 @@
       const shadow = Math.max(0, 40-g);
       const snow = Math.max(0, g-125);
       const vegetation = Math.min(1, Math.max(0, (g-r-11)/23));
-      const meadow = vegetation * Math.min(1, Math.max(0, (r-19)/37));
+      // Separate open and wooded greens by hue. Bright sunlit slopes alone
+      // should not turn into yellow fields or amplify the baked ridges.
+      const meadow = vegetation * Math.min(1, Math.max(0, (r - .33*g)/28));
+      const forest = vegetation - meadow;
       const dry = Math.min(1, Math.max(0, (r-g+14)/15)) * Math.min(1, Math.max(0, (g-b-5)/14));
-      data[i] = r + .21*shadow - .66*snow + 21*meadow + 34*dry;
-      data[i+1] = g + .35*shadow - .56*snow + 9*meadow + 5*dry;
-      data[i+2] = b + .53*shadow - .47*snow - 10*vegetation - 12*dry;
+      const shade = Math.max(-12, Math.min(12, (60-g)*.25)) * forest
+        + Math.max(-10, Math.min(10, (85-g)*.32)) * meadow;
+      data[i] = r + .21*shadow - .66*snow + 40*meadow + 17*forest + 35*dry + shade;
+      data[i+1] = g + .35*shadow - .56*snow + 10*meadow + 3*forest + 8*dry + shade;
+      data[i+2] = b + .53*shadow - .47*snow - 13*vegetation - 17*dry + shade;
     }
   }
   function sharpened(key, image) {
@@ -80,7 +85,7 @@
   // Crossfade fixed world-space scales rather than stretching one grain layer.
   function detailBands(zoom) {
     const level = Math.max(0, Math.min(2, Math.log2(zoom/15)));
-    const strength = .35 * Math.max(0, Math.min(1, (zoom-5)/12));
+    const strength = .12 * Math.max(0, Math.min(1, (zoom-5)/12));
     return [1024, 2464, 5824].map((density,i) => ({
       density, opacity: strength * Math.max(0, 1-Math.abs(level-i))
     })).filter(band => band.opacity > 0);
