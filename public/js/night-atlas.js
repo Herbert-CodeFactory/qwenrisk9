@@ -2,6 +2,18 @@
 (function (root) {
   'use strict';
   const tiles = new Map(), sprites = new Map();
+  const study = root?.location?.search?.split(/[?&]/).includes('atlas=study');
+  const studyCache = new Map();
+  const studyFootprints = new WeakMap();
+  function studyTiles(left, top, right, bottom) {
+    const result = [];
+    for (const [x,y] of [[65,4],[64,8],[63,18],[39,31]]) {
+      for (let j = Math.max(y, Math.floor(top)); j < Math.min(y+4, bottom); j++) {
+        for (let i = Math.max(x, Math.floor(left)); i < Math.min(x+6, right); i++) result.push([i,j]);
+      }
+    }
+    return result;
+  }
   let frame;
   function tilesFor(left, top, right, bottom) {
     const result = [];
@@ -112,6 +124,8 @@
     const w = (east-west)*fit.scale, h = (north-south)*fit.scale;
     ctx.save(); ctx.clip(mask,'evenodd');
     if (water) ctx.clip(water,'evenodd');
+    const outsideStudy = studyFootprints.get(water);
+    if (outsideStudy) ctx.clip(outsideStudy,'evenodd');
     ctx.translate(fit.x+west*fit.scale,fit.y-north*fit.scale);
     ctx.globalCompositeOperation = 'overlay'; ctx.fillStyle = pattern;
     for (const { density,opacity } of detailBands(view.scale)) {
@@ -182,9 +196,30 @@
     // Clip only after assembling all the water paths. The bottom quarter-size
     // quadrants contain slope data and must never appear as terrain.
     if (close.length) {
+      ctx.save();
       ctx.clip(dry,'evenodd'); ctx.globalAlpha = .94*weight;
       ctx.imageSmoothingQuality = 'high';
       for (const {fine,rect} of close) ctx.drawImage(fine,0,0,1280,1280,...rect);
+      ctx.restore();
+    }
+    // Review only: retain the original water and settlement inputs, not the
+    // RGB grading pass. Draw before country fills, borders and city lights.
+    if (study && dry && view.scale > 18) {
+      ctx.clip(dry,'evenodd');
+      ctx.globalAlpha = .97 * Math.min(1, (view.scale-18)/9);
+      ctx.imageSmoothingQuality = 'high';
+      const visible = studyTiles(4*u,4*v,4*(u+view.width/view.scale/w),4*(v+view.height/view.scale/h));
+      const outside = new Path2D();
+      outside.rect(x,y,w*32,h*16);
+      for (const [i,j] of visible) {
+        const tile = loadTile(studyCache,'biome-study',`${i}-${j}`,48,redraw);
+        if (!tile) continue;
+        const left = edgeX(i/4), top = edgeY(j/4);
+        const width = edgeX((i+1)/4)-left, height = edgeY((j+1)/4)-top;
+        ctx.drawImage(tile,left,top,width,height);
+        outside.rect(left,top,width,height);
+      }
+      studyFootprints.set(dry,outside);
     }
     ctx.restore();
     return dry;
@@ -588,7 +623,7 @@
     ctx.restore();
     return boxes;
   }
-  const api = { detail, ground, detailBands, closeWeight, streetAxis, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
+  const api = { detail, studyTiles, ground, detailBands, closeWeight, streetAxis, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
   if (root) root.NightAtlas = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : null);

@@ -1,5 +1,13 @@
 const { plan, tilesFor, buildings, labelGap, projectLot, sharpen, detailBands, waterRuns } = require('../public/js/night-atlas');
 
+test('study requests only visible subtiles inside the four review windows', () => {
+  const { studyTiles } = require('../public/js/night-atlas');
+  expect(studyTiles(0,0,128,64)).toHaveLength(96);
+  expect(studyTiles(64.5,4,66,5.1)).toEqual([[65,4],[65,5]]);
+  expect(studyTiles(39,31,40,32)).toEqual([[39,31]]);
+  expect(studyTiles(71,4,78,8)).toEqual([]);
+});
+
 test('atlas tones separate vegetation and dry ground without washing out water or clipping snow', () => {
   const { grade } = require('../public/js/night-atlas');
   const rgba = new Uint8ClampedArray([15,56,38,255,57,85,58,255,111,116,98,255,255,255,255,255,0,0,0,255,8,47,83,255]);
