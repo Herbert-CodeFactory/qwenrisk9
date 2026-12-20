@@ -120,6 +120,12 @@ test('rerouting in flight starts at the active terrain leg endpoint, not the nex
   expect(orderMovement(state, player.ownerId, unit.id, 'FIN', 1000, timing).unit).toBe(unit);
   const active = structuredClone(unit.movement.waypoints);
   const endpoint = active.at(-1);
+  const queued = structuredClone(state);
+  const finalPath = structuredClone(unit.movement.remainingWaypoints[0]);
+  const extension = orderMovement(queued, player.ownerId, unit.id, 'SWE', 1001, timing, true);
+  expect(extension.unit.movement.remaining).toEqual(['FIN','NOR','SWE']);
+  expect(extension.unit.movement.remainingWaypoints[0]).toEqual(finalPath);
+  expect(extension.unit.movement.remainingWaypoints[1][0]).toEqual(finalPath.at(-1));
   const result = orderMovement(state, player.ownerId, unit.id, 'SWE', 1001, timing);
   expect(result.unit).toBe(unit);
   expect(unit.movement.waypoints).toEqual(active);

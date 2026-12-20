@@ -802,7 +802,7 @@ function queueInfantry(req, res) {
 
 app.post('/api/units/move', requireWorldPlayer, (req, res) => {
   advanceWorld();
-  const result = WorldOperations.orderMovement(gameState, req.worldPlayer.ownerId, req.body.unitId, req.body.destinationId, Date.now(), MOVEMENT_TIMING);
+  const result = WorldOperations.orderMovement(gameState, req.worldPlayer.ownerId, req.body.unitId, req.body.destinationId, Date.now(), MOVEMENT_TIMING, req.body.append);
   if (result.error) return res.status(400).json(result);
   saveGameState();
   res.json(result);

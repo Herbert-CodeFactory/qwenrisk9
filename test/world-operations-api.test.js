@@ -73,6 +73,9 @@ test('country receives infantry and can recruit and move only with its session',
   expect(longMove.data.unit.movement).toMatchObject({ from: 'CAN', to: 'USA', remaining: ['USA_6'] });
   expect(longMove.data.unit.movement.durationMs).toBeGreaterThanOrEqual(400);
   expect(longMove.data.unit.movement.remainingDurationsMs[0]).toBeGreaterThanOrEqual(400);
+  const queued = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA', append: true }, other.data.sessionId);
+  expect(queued.status).toBe(200);
+  expect(queued.data.unit.movement).toMatchObject({ arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USA_6','USA'] });
   const redirected = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA' }, other.data.sessionId);
   expect(redirected.status).toBe(200);
   expect(redirected.data.unit.movement).toMatchObject({ from: 'CAN', to: 'USA', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: [] });
