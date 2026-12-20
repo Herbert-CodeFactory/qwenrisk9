@@ -38,6 +38,26 @@ test('fractional camera transforms snap adjacent atlas draws to one shared physi
   }
 });
 
+test('street frontage runs along a narrow river bank or mountain pass', () => {
+  const { streetAxis } = require('../public/js/night-atlas');
+  const bank = (l,t,r) => l >= -2 && r <= 2;
+  expect(streetAxis(0,0,bank,()=>0)).toBeCloseTo(Math.PI/2);
+  expect(streetAxis(0,0,()=>true,(_,y)=>Math.abs(y)>1 ? 180 : 0)).toBeCloseTo(0);
+});
+
+test('city zoom trades repeated grain for local relief and avoids steep lots', () => {
+  const { settleLots, closeWeight } = require('../public/js/night-atlas');
+  expect(closeWeight(15)).toBe(0);
+  expect(closeWeight(44)).toBeGreaterThan(0);
+  expect(closeWeight(128)).toBe(1);
+  expect(detailBands(100).reduce((sum,b) => sum+b.opacity,0)).toBeLessThan(.05);
+  const valley = (x,y) => Math.abs(x) < 6 && y < 15 ? 220 : 0;
+  const lots = settleLots(buildings(5),()=>true,valley);
+  expect(lots).toHaveLength(15);
+  expect(lots.every(([x,y])=>valley(x,y)===0)).toBe(true);
+  expect(lots.slice(0,6)).toEqual(settleLots(buildings(2),()=>true,valley));
+});
+
 test('waterfront lots keep whole silhouettes on land, even with a narrow river through a roof', () => {
   const { settleLots } = require('../public/js/night-atlas');
   const shore = (left,top,right,bottom) => top >= 1 && (left > 4 || right < 3);

@@ -6,7 +6,13 @@ At 3× zoom, capitals appear as population-sized lights. Other cities appear at 
 
 Each population tier from 1 to 6 adds three fixed building lots in `public/js/night-atlas.js`. Buildings fade in above zoom 8 and share the street lights' province clip. At zero, neither lights nor buildings are drawn. Changing `population` in the game state is sufficient to restore the corresponding layout on redraw, including after a decrease. No building history or damage simulation is needed.
 
-The canvas projects each lot's walls, roof and shadow into a cached neighborhood at a fixed viewing angle. Roads link new lots to older ones. At close zoom, the browser sharpens local contrasts and layers a repeating, map-anchored synthetic relief texture over land. This adds visual detail, not geographic measurements. Neither layer participates in picking, movement or income.
+The canvas projects each lot's walls, roof and shadow into a cached neighborhood at a fixed viewing angle. Roads link new lots to older ones. At close zoom, lots prefer gentle ground, short streets follow available dry ground along banks and valleys, and the lights fade on steep slopes. These are illustrative blocks, not surveyed buildings. The map and unit anchors, picking, movement and income do not use this decoration.
+
+## Close relief
+
+From 19× to 47× the renderer crossfades to a 40960 × 20480 Equal Earth layer derived from NOAA ETOPO 2022 at 30 arc seconds. A broad directional light, local facets and crest highlights replace the harder baked shadows. Repeated texture fades from 12% to 2.5%. The regional atlas supplies colour and water exclusions and remains the fallback while detail loads. Higher elevation resolution does not add finer land-cover or river geometry.
+
+Download `ETOPO_2022_v1_30s_N90W180_surface.tif` from https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/30s/30s_surface_elev_gtif/ and run `python scripts/build-close-relief.py INPUT.tif NEW_DIRECTORY` with Node, NumPy, Pillow (WebP), pyproj and rasterio. The builder checks the input digest, uses the current regional atlas and JS grade, and requires a fresh directory. Compare outputs before replacing `assets/terrain/close`. Each tile has 1280 × 1280 visible pixels, a 16-row bleed and four 320 × 320 quadrants of slope magnitude in row-major order packed horizontally. Values approximate metres of rise per projected image pixel, not degrees or site-specific measurements.
 
 ## Waterfront placement
 

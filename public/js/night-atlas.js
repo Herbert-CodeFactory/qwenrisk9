@@ -86,10 +86,14 @@
     if (crisp.size > 24) crisp.delete(crisp.keys().next().value);
     return entry;
   }
+  function closeWeight(zoom) {
+    const t = Math.max(0, Math.min(1, (zoom-19)/28));
+    return t*t*(3-2*t);
+  }
   // Crossfade fixed world-space scales rather than stretching one grain layer.
   function detailBands(zoom) {
     const level = Math.max(0, Math.min(2, Math.log2(zoom/15)));
-    const strength = .12 * Math.max(0, Math.min(1, (zoom-5)/12));
+    const strength = (.12 - .095*closeWeight(zoom)) * Math.max(0, Math.min(1, (zoom-5)/12));
     return [1024, 2464, 5824].map((density,i) => ({
       density, opacity: strength * Math.max(0, 1-Math.abs(level-i))
     })).filter(band => band.opacity > 0);
@@ -118,6 +122,20 @@
     ctx.restore();
   }
   const waterTiles = new WeakMap();
+  const closeTiles = new Map();
+  function loadTile(cache, folder, key, limit, redraw) {
+    let image = cache.get(key);
+    if (!image) {
+      image = new Image();
+      image.onload = () => {
+        if (!frame) frame = requestAnimationFrame(() => { frame = null; redraw(); });
+      };
+      image.src = `/assets/terrain/${folder}/${key}.webp`;
+    }
+    cache.delete(key); cache.set(key, image);
+    if (cache.size > limit) cache.delete(cache.keys().next().value);
+    return image.complete && image.naturalWidth ? image : null;
+  }
   function tileEdge(origin, step, index, scale, offset) {
     return (Math.round((origin + index*step)*scale + offset) - offset) / scale;
   }
@@ -142,29 +160,31 @@
     const matrix = ctx.getTransform();
     const edgeX = col => tileEdge(x,w,col,matrix.a,matrix.e);
     const edgeY = row => tileEdge(y,h,row,matrix.d,matrix.f);
+    const weight = quick ? 0 : closeWeight(view.scale);
+    const close = [];
     for (const [col, row] of tilesFor(u, v, u + view.width / view.scale / w, v + view.height / view.scale / h)) {
       const key = `${col}-${row}`;
-      let image = tiles.get(key);
-      if (!image) {
-        image = new Image();
-        image.onload = () => {
-          if (!frame) frame = requestAnimationFrame(() => { frame = null; redraw(); });
-        };
-        image.src = `/assets/terrain/atlas/${key}.webp`;
-      }
-      tiles.delete(key); tiles.set(key, image);
-      // Keep the entire padded 4x window resident, including partial edge tiles.
-      if (tiles.size > 128) tiles.delete(tiles.keys().next().value);
-      if (!image.complete || !image.naturalWidth) continue;
+      const image = loadTile(tiles,'atlas',key,128,redraw);
+      const fine = weight && loadTile(closeTiles,'close',key,16,redraw);
+      if (!image) continue;
       const entry = dry && sharpened(key,image);
       const left = x+col*w, top = y+row*h;
       if (dry) {
         const transform = {a:w/image.naturalWidth,d:h/image.naturalHeight,e:left,f:top};
         dry.addPath(entry.water,transform);
-        waterTiles.get(dry).push({key,left,top,right:left+w,bottom:top+h,water:entry.water,transform});
+        waterTiles.get(dry).push({key,left,top,right:left+w,bottom:top+h,water:entry.water,transform,fine});
       }
       const dx = edgeX(col), dy = edgeY(row);
-      ctx.drawImage(entry ? entry.tile : image, dx, dy, edgeX(col+1)-dx, edgeY(row+1)-dy);
+      const rect = [dx,dy,edgeX(col+1)-dx,edgeY(row+1)-dy];
+      ctx.drawImage(entry ? entry.tile : image, ...rect);
+      if (fine) close.push({fine,rect});
+    }
+    // Clip only after assembling all the water paths. The bottom quarter-size
+    // quadrants contain slope data and must never appear as terrain.
+    if (close.length) {
+      ctx.clip(dry,'evenodd'); ctx.globalAlpha = .94*weight;
+      ctx.imageSmoothingQuality = 'high';
+      for (const {fine,rect} of close) ctx.drawImage(fine,0,0,1280,1280,...rect);
     }
     ctx.restore();
     return dry;
@@ -298,7 +318,7 @@
   }
   // Test the entire projected silhouette, not just the building's ground point.
   // Place older lots first so a population decrease never reshuffles the town.
-  function settleLots(lots, dry) {
+  function settleLots(lots, dry, slope = () => 0) {
     const placed = [];
     for (const [x,y,w,h] of lots) {
       const fits = (u,v) => {
@@ -306,6 +326,7 @@
         // The ridge rises .68w above an eave whose far corner also recedes.
         const left = u-span, top = v-h-w*1.1, right = u+span, bottom = v+w*.65;
         if (left < -30 || right > 30 || top < -30 || bottom > 30 || !dry(left,top,right,bottom)) return false;
+        if (slope(u,v) > 105 || slope(u-w,v) > 150 || slope(u+w,v) > 150) return false;
         return !placed.some(([a,b,r]) => Math.hypot(u-a,(v-b)*1.25) < (w+r)*.96);
       };
       search: for (let radius=0; radius<=36; radius+=2) {
@@ -352,6 +373,74 @@
     if (skylines.size > 24) skylines.delete(skylines.keys().next().value);
     return image;
   }
+  // Sample only the part of the projected slope grid under this town. Each
+  // quadrant is packed in the strip below the colour image and its gutter.
+  function localSlopes(local,a,radius) {
+    if (!local?.some(t => t.fine)) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const c = canvas.getContext('2d');
+    c.translate(128,128); c.scale(128/radius,128/radius); c.translate(-a.x,-a.y);
+    for (const {fine,left,top,right,bottom} of local) {
+      if (!fine) continue;
+      const w = (right-left)/2, h = (bottom-top)/2;
+      for (let k=0; k<4; k++) {
+        c.drawImage(fine,k*320,1296,320,320,left+(k%2)*w,top+Math.floor(k/2)*h,w,h);
+      }
+    }
+    return c.getImageData(0,0,256,256).data;
+  }
+  // Follow the bank or valley floor where possible. Score both sides of
+  // each street so the winner is not a one-sided spur into open country.
+  function streetAxis(x,y,dry,slope) {
+    let best = -1, angle = 0;
+    for (let k=0; k<8; k++) {
+      const a = k*Math.PI/8 + .12*Math.sin(x+y);
+      let score = .4*Math.cos(2*a-x+y);
+      for (const side of [-1,1]) {
+        for (let d=2; d<=10; d+=2) {
+          const u = x+side*d*Math.cos(a), v = y+side*d*Math.sin(a);
+          if (!dry(u-1,v-1,u+1,v+1) || slope(u,v)>110) break;
+          score += (1-slope(u,v)/150)/d;
+        }
+      }
+      if (score>best) { best=score; angle=a; }
+    }
+    return angle;
+  }
+  // Fill the gaps around the landmark buildings with low, dim frontage.
+  // Build outwards from settled lots, not the (possibly submerged) anchor.
+  function frontage(c, layout, dry, slope) {
+    c.save(); c.translate(128,128); c.scale(2,2);
+    for (const [i,[x,y]] of layout.entries()) {
+      c.save(); c.translate(x,y); c.scale(1,.74);
+      glow(c,8,[[0,'#534334cb'],[.55,'#735d454d'],[1,'#65513800']]); c.restore();
+      const angle = streetAxis(x,y,dry,slope);
+      const dx = Math.cos(angle), dy = Math.sin(angle);
+      for (const side of [-1,1]) {
+        let last = [x,y];
+        const length = 2+Math.abs((i+side*x+y)%3);
+        for (let k=1; k<=length; k++) {
+          const u = x+side*dx*k*2.35, v = y+side*dy*k*2.35;
+          if (!dry(u-1,v-1,u+1,v+1) || slope(u,v)>110) break;
+          c.beginPath(); c.moveTo(...last); c.lineTo(u,v);
+          c.strokeStyle = '#392d2480'; c.lineWidth = 2.8; c.stroke();
+          c.strokeStyle = '#ebbd7799'; c.lineWidth = .32; c.stroke();
+          last = [u,v];
+          for (const edge of [-1,1]) {
+            if (k===length && (i+side*edge)%3) continue;
+            const px = u-edge*dy*1.65, py = v+edge*dx*1.65;
+            if (!dry(px-1.4,py-1.4,px+1.4,py+1.4) || slope(px,py)>105) continue;
+            c.save(); c.translate(px,py); c.rotate(angle);
+            c.fillStyle = '#161e21cb'; c.fillRect(-.65,-.35,1.9,1.35);
+            c.fillStyle = (i+k+edge)%3 ? '#966e50' : '#697072'; c.fillRect(-.9,-.65,1.7,1.1);
+            c.fillStyle = '#e6bb86'; c.fillRect(-.9,-.65,1.7,.32); c.restore();
+          }
+        }
+      }
+    }
+    c.restore();
+  }
   const districts = new Map();
   function neighborhood(id,tier,a,radius,path,pixel,dryLand,waterways) {
     const nearby = waterways.filter(f => f.right >= a.x-radius && f.left <= a.x+radius &&
@@ -359,7 +448,7 @@
     // Only the water tiles touching this neighborhood can affect its lots.
     const local = waterTiles.get(dryLand)?.filter(t => t.right >= a.x-radius && t.left <= a.x+radius &&
       t.bottom >= a.y-radius && t.top <= a.y+radius);
-    const key = [tier,radius,pixel,local?.map(t => t.key),nearby.length].join(':');
+    const key = [tier,radius,pixel,local?.map(t => t.key+Number(!!t.fine)),nearby.length].join(':');
     const cached = districts.get(id);
     if (cached?.key === key && cached.path === path) return cached;
     // Sample in city-local coordinates, independent of camera translation and DPR.
@@ -388,11 +477,28 @@
       }
       return true;
     };
-    const layout = settleLots(buildings(tier),dry);
+    const grades = localSlopes(local,a,radius);
+    const slope = (x,y) => grades?.[4*((128+Math.round(y*2))*256+128+Math.round(x*2))] || 0;
+    const lots = buildings(tier);
+    const layout = settleLots(grades ? lots.map(([x,y,w,h])=>[x,y,w*.88,h*.72]) : lots,dry,slope);
     const lights = document.createElement('canvas');
     lights.width = lights.height = 256;
     const l = lights.getContext('2d');
-    l.drawImage(sprite(id,tier),0,0); l.globalCompositeOperation = 'destination-in'; l.drawImage(mask,0,0);
+    if (grades) {
+      frontage(l,layout,dry,slope);
+      l.globalAlpha = .73;
+    }
+    l.drawImage(sprite(id,tier),0,0);
+    if (grades) {
+      const illumination = l.getImageData(0,0,256,256);
+      for (let i=0; i<grades.length; i+=4) {
+        const distance = Math.hypot((i/4)%256-128,Math.floor(i/1024)-128);
+        const outskirts = Math.max(.18,Math.min(1,(tier*15-distance)/28));
+        illumination.data[i+3] *= outskirts*Math.max(0,Math.min(1,(160-grades[i])/80));
+      }
+      l.putImageData(illumination,0,0);
+    }
+    l.globalAlpha = 1; l.globalCompositeOperation = 'destination-in'; l.drawImage(mask,0,0);
     const result = {key,path,lights,layout,mask};
     districts.set(id,result);
     if (districts.size > 64) districts.delete(districts.keys().next().value);
@@ -482,7 +588,7 @@
     ctx.restore();
     return boxes;
   }
-  const api = { detail, ground, detailBands, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
+  const api = { detail, ground, detailBands, closeWeight, streetAxis, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
   if (root) root.NightAtlas = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : null);
