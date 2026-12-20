@@ -10,14 +10,10 @@
     if (!image || !metadata || !fit) return;
     const [minX, minY, maxX, maxY] = metadata.bounds;
     ctx.save();
-    if (ocean) {
-      ctx.filter = 'brightness(.84) saturate(1.35) hue-rotate(10deg)';
-      ctx.drawImage(ocean, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
-        (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
-      ctx.filter = 'none';
-    }
+    if (ocean) ctx.drawImage(ocean, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
+      (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
     ctx.globalCompositeOperation = 'overlay';
-    ctx.globalAlpha = ocean ? .31 : .35;
+    ctx.globalAlpha = ocean ? .22 : .35;
     ctx.drawImage(image, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
       (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
     ctx.restore();

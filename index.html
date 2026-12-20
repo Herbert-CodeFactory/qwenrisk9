@@ -697,7 +697,8 @@
         base.src = '/assets/terrain/natural-earth-4096.jpg';
         const ocean = new Image();
         ocean.onload = () => { oceanImage = ocean; invalidateTerrain(); };
-        ocean.src = '/assets/terrain/ocean.webp';
+        ocean.onerror = () => { ocean.onerror = null; ocean.src = '/assets/terrain/ocean.webp'; };
+        ocean.src = '/assets/terrain/shelves.webp';
         for (const [resolution, setImage] of [[1024, image => { terrainLowImage = image; }], [2048, image => { terrainImage = image; }]]) {
           const image = new Image();
           image.onload = () => { setImage(image); invalidateTerrain(); };
@@ -841,8 +842,8 @@
             if (!edge.neighbor) shore.addPath(edge.path);
           }
           ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
-          for (const [width,alpha] of [[56,.018],[39,.022],[26,.029],[16,.04],[9,.047],[4,.06]]) {
-            ctx.lineWidth = width*pixel; ctx.strokeStyle = `rgba(77,169,180,${alpha})`;
+          for (const [width,alpha] of [[32,.025],[17,.04],[8,.075],[3,.12]]) {
+            ctx.lineWidth = width*pixel; ctx.strokeStyle = `rgba(75,166,181,${alpha})`;
             ctx.stroke(shore);
           }
           ctx.restore();
@@ -861,9 +862,22 @@
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
           ctx.save();
-          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? (province.ownerId ? .30 : .235) : .31;
+          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? (province.ownerId ? .29 : .25) : .31;
           ctx.fillStyle = MapDisplay.landTint(tint);
-          ctx.fill(previewPaths[id], 'evenodd'); ctx.restore();
+          ctx.fill(previewPaths[id], 'evenodd');
+          // A narrow inner band identifies each side, even on mixed terrain.
+          if (!quick && mapDisplay.borders && viewport.scale >= 5) {
+            ctx.clip(previewPaths[id], 'evenodd');
+            ctx.strokeStyle = tint;
+            for (const edge of diplomaticBorders[id] || []) {
+              if (!edge.neighbor) continue;
+              const outer = mapDisplay.mode === 'diplomatic' ? MapDisplay.isOuterBorder(gameState.provinces,id,edge.neighbor)
+                : province.countryId !== gameState.provinces[edge.neighbor]?.countryId;
+              if (!outer) continue;
+              ctx.globalAlpha = .26; ctx.lineWidth = 6*pixel; ctx.stroke(edge.path);
+            }
+          }
+          ctx.restore();
         }
       }
       const tiles = !quick && terrainTileLayer && terrainImage && viewport.scale > 1.5 ?
@@ -887,7 +901,7 @@
           if (other && !national && viewport.scale < 6) continue;
           const focus = national && (active(province) || active(other));
           ctx.setLineDash(other && !national ? [2*pixel,4*pixel] : []);
-          ctx.strokeStyle = !other ? '#9ebfc297' : focus ? '#f7d497ed' : national ? '#ede4c9ce' : '#dad7b969';
+          ctx.strokeStyle = !other ? '#a4d3d5a1' : focus ? '#f7d497ed' : national ? '#ede4c9ce' : '#dad7b95b';
           ctx.lineWidth = pixel * (!other ? .78 : focus ? 1.35 : national ? 1.04 : .62);
           ctx.stroke(path);
         }
