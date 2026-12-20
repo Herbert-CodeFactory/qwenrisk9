@@ -55,6 +55,19 @@ class Study(unittest.TestCase):
         # Both left and right controls must be valid; omit outermost columns.
         self.assertEqual(study['support'](height, cover, 1), (2, 2, 1, 1))
 
+    def test_review_rejects_mismatched_cameras_and_incomplete_canopy(self):
+        review = runpy.run_path(str(Path(__file__).parents[1] / 'scripts/review-atlas.py'))
+        verify = review['verify']
+        verify([1, 76], [1, 76], 'height', {'41-33.webp', '42-33.webp'})
+        with self.assertRaisesRegex(ValueError, 'camera'):
+            verify([1, 76], [1, 38], 'dense', {'41-33.webp'})
+        with self.assertRaisesRegex(ValueError, 'canopy'):
+            verify([1, 76], [1, 76], 'height', {'42-33.webp'})
+        with self.assertRaisesRegex(ValueError, 'baseline'):
+            verify([1, 76], [1, 76], 'original', {'42-33.webp'})
+        with self.assertRaisesRegex(ValueError, 'centre'):
+            verify([1, 31], [1, 31], 'dense', {'41-33.webp'}, '67-5.webp')
+
     def test_halo(self):
         y, x = np.mgrid[0:80, 0:160]
         z = (x*y % 350).astype('float32')

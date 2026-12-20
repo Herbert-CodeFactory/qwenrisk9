@@ -43,6 +43,18 @@ Run `python scripts/study-canopy.py --audit "$DATA/lc100.tif" "$DATA/trees.tif" 
 
 Across the patch, of 22,644 cells below 20 m with valid cover at the centre and 20 cells east and west, 62.3% have less than 90% tree cover at the same location versus 29.5% west and 27.5% east. The code also checks offsets of 10 and 40. These descriptive controls measure co-location across the window, not the accuracy of individual features. Height and cover describe different properties; short, dense stands are possible. This is not a land-use identification or independent ground validation.
 
+## Offline interactive comparison
+
+Start a fresh local server on a disposable port with an empty, private game. Install Python Playwright and use a local Chromium executable in addition to the generation dependencies. With the dense and height directories built above, run:
+
+```sh
+python scripts/review-atlas.py 33955 "$CHROME" "$DATA/dense-study" "$DATA/new-height" "$DATA/atlas-review.html"
+```
+
+Open the resulting self-contained HTML in a browser. The divider, side selectors and mode switch compare fixed 958 × 488 lossless crops from identical 1440 × 810 spectator cameras. Manaus offers the two-tile height experiment; the other cameras compare the installed global atlas, first regional study and dense study. The generator intercepts only study images within its browser sessions, not live server assets. It rejects a populated game, changes in revision or camera, and missing canopy requests. No country is claimed: diplomatic mode uses country-of-origin tints. This offline file is for private visual review; keep it outside version control.
+
+The capture browser records study images drawn on canvas separately for every view and mode. It checks the tile containing the projected camera target, both height tiles in the Manaus height variant, and the absence of study images in the baseline. This avoids counting a network request from a previous camera as evidence of a rendered tile.
+
 ## Review measurements
 
 96 files, 11.48 MiB. Adjacent decoded mean absolute RGB step across 157 joins: 10.05 vs 9.54 immediately alongside; compression is not perfectly continuous. Inspect at high zoom before expansion. A full grid would have 8192 slots, not all land; avoid extrapolating these land-heavy results as a download requirement.
