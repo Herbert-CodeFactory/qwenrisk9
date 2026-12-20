@@ -10,10 +10,14 @@
     if (!image || !metadata || !fit) return;
     const [minX, minY, maxX, maxY] = metadata.bounds;
     ctx.save();
-    if (ocean) ctx.drawImage(ocean, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
-      (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
+    if (ocean) {
+      // Keep shelf variation subtle against the deep-water base, not the zone ink.
+      ctx.globalAlpha = .56;
+      ctx.drawImage(ocean, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
+        (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
+    }
     ctx.globalCompositeOperation = 'overlay';
-    ctx.globalAlpha = ocean ? .22 : .35;
+    ctx.globalAlpha = ocean ? .08 : .35;
     ctx.drawImage(image, fit.x + minX * fit.scale, fit.y - maxY * fit.scale,
       (maxX - minX) * fit.scale, (maxY - minY) * fit.scale);
     ctx.restore();
