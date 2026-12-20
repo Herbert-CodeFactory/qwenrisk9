@@ -15,6 +15,20 @@ class Study(unittest.TestCase):
         self.assertGreater(colors[60][0], colors[60][2])
         self.assertLess(max(colors[70])-min(colors[70]), 20)
 
+    def test_dense_cover_uses_local_class_mix(self):
+        y, x = np.mgrid[:12, :12]
+        z = np.zeros_like(x, dtype='float32')
+        def patch(forest):
+            samples = np.full((16, *x.shape), 40, dtype='uint8')
+            samples[:forest] = 111
+            samples[:, 0] = 80
+            return self.study['dense_mix'](samples, z, x, y, y+45)
+        field, mosaic, woods = [patch(n) for n in (0, 8, 16)]
+        np.testing.assert_array_equal(mosaic[0], field[0])
+        self.assertLess(woods[1:, :, 0].mean(), mosaic[1:, :, 0].mean())
+        self.assertLess(mosaic[1:, :, 0].mean(), field[1:, :, 0].mean())
+        self.assertLess(woods[1:, :, 1].std(), 8)
+
     def test_halo(self):
         y, x = np.mgrid[0:80, 0:160]
         z = (x*y % 350).astype('float32')

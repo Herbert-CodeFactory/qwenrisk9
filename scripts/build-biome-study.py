@@ -1,8 +1,9 @@
 """Bake four review windows only. No edits to either installed atlas."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
-import sys
+
 
 import numpy as np
 from PIL import Image
@@ -35,7 +36,7 @@ def noise(x, y):
     return (a >> 16).astype('float32') / 32768 - 1
 
 
-def paint(cls, z, x, y, lat):
+def paint(cls, z, x, y, lat, crop_fraction=None):
     table = np.zeros((256, 3), 'float32')
     for key, color in COLORS.items():
         table[key] = color
@@ -60,11 +61,24 @@ def paint(cls, z, x, y, lat):
     # Small canopy flecks, broader field parcels and subdued sediment grain.
     texture = np.where(tree, 16*grain + 7*noise(x//3, y//3), 5*grain)
     texture = np.where(cls == 40, 13*noise((x+y//3)//5, (y-x//3)//3), texture)
+    if crop_fraction is not None:
+        # Mixed pixels favour green field margins; contiguous cropland stays warm.
+        margin = (cls == 40) * (1 - .65*crop_fraction)
+        rgb += margin[..., None] * [-54, -10, -9]
+        texture = np.where(tree, 7*grain + 5*noise(x//3, y//3), texture)
     texture = np.where(cls == 60, 3*grain + 11*np.tanh((dx+.7*dy)/8), texture)
     rgb += (ink+texture)[..., None] * [1.04, 1, .9]
     water = (cls == 80) | (cls == 200)
     rgb[water] = table[cls[water]]
     return rgb.clip(8, 240)
+
+
+def dense_mix(samples, z, x, y, lat):
+    fraction = np.mean(samples == 40, axis=0, dtype='float32')
+    total = np.zeros((*z.shape, 3), 'float32')
+    for cls in samples:
+        total += paint(cls, z, x, y, lat, fraction)
+    return total / len(samples)
 
 
 def sample(src, lon, lat, discrete=False):
@@ -82,7 +96,7 @@ def sample(src, lon, lat, discrete=False):
     return ((1-fx)*a[j, i] + fx*a[j, i+1])*(1-fy) + ((1-fx)*a[j+1, i] + fx*a[j+1, i+1])*fy
 
 
-def render(col, row, cover, dem, fine):
+def render(col, row, cover, dem, fine, dense=False):
     w, s, e, n = BOUNDS
     step = np.arange(-PAD, SIZE+PAD)
     x, y = col*SIZE+step, row*SIZE+step[:, None]
@@ -100,6 +114,11 @@ def render(col, row, cover, dem, fine):
         z += (fine_z-z)*np.clip(edge/.25, 0, 1)
     z = np.maximum(0, z)
     # Classify first, then average colours, never numeric class IDs.
+    if dense:
+        offsets = (np.arange(4)+.5)/4 - .5
+        samples = np.stack([sample(cover, *coords(dx, dy), discrete=True)
+                            for dx in offsets for dy in offsets])
+        return dense_mix(samples, z, x, y, lat).astype('uint8'), set(map(int, np.unique(samples)))
     total = np.zeros((*z.shape, 3), 'float32')
     classes = set()
     for dx in (-.25, .25):
@@ -110,7 +129,7 @@ def render(col, row, cover, dem, fine):
     return (total*.25).astype('uint8'), classes
 
 
-def build(cover_path, dem_path, fine_path, output):
+def build(cover_path, dem_path, fine_path, output, dense=False):
     for path, algo, expected in [(cover_path, 'md5', '6898fbe3fb46a1110cd65e3a81ed7624'),
                                  (dem_path, 'sha256', '8630abc401cc6bdd30b507a68d3eb9eda5b65f5636f7199e4b1eefd476b5a9e2'),
                                  (fine_path, 'sha256', 'd69dbf93dcf2f11fb008a57223da41092921ea2f81ef6eeb1807d50609586557')]:
@@ -124,7 +143,7 @@ def build(cover_path, dem_path, fine_path, output):
             seen, tiles = set(), {}
             for row in range(top, top+4):
                 for col in range(left, left+6):
-                    rgb, classes = render(col, row, cover, dem, fine)
+                    rgb, classes = render(col, row, cover, dem, fine, dense)
                     seen.update(classes)
                     for dc, dr in [(1, 0), (0, 1)]:
                         other = tiles.get((col-dc, row-dr))
@@ -138,4 +157,8 @@ def build(cover_path, dem_path, fine_path, output):
 
 
 if __name__ == '__main__':
-    build(*sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ('cover_path', 'dem_path', 'fine_path', 'output'):
+        parser.add_argument(name)
+    parser.add_argument('--dense', action='store_true', help='4×4 class samples and mixed crop margins')
+    build(**vars(parser.parse_args()))

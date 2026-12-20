@@ -19,6 +19,10 @@ The 128 × 64 virtual grid subdivides each original tile four ways along each ax
 
 LC100 separates closed/open needleleaf, broadleaf, deciduous and mixed stands. Tropical colour uses latitude with broadleaf evergreen or unspecified forest. Tundra is approximated with moss/lichen and high-latitude herbaceous cover; grass is herbaceous cover, bare sand vs rock uses latitude/elevation. Unknown pixels are muted neutral. The source stops at 80°N and 60°S. No polar extrapolation. Classified water can disagree with gameplay shorelines and the older mask; the latter still governs buildings. No gameplay or save inputs are derived from these images.
 
+## Optional higher-density comparison
+
+Run the same build command with a **different fresh output directory** and append `--dense`. This mode takes a uniform 4 × 4 set of nearest LC100 samples inside each projected pixel rather than 2 × 2. The classified crop fraction controls the treatment of mixed pixels: field margins are greener than continuous farmland. Synthetic forest grain is weaker. These are illustrative choices, not estimates of crop health, actual canopy density or season. Elevation, tile dimensions, encoding, and the gameplay renderer are identical. The checked-in study assets still use the original mode. For side-by-side testing redirect only the browser's `/assets/terrain/biome-study/*.webp` requests to the matching output filenames on a disposable spectator session.
+
 ## Review measurements
 
 96 files, 11.48 MiB. Adjacent decoded mean absolute RGB step across 157 joins: 10.05 vs 9.54 immediately alongside; compression is not perfectly continuous. Inspect at high zoom before expansion. A full grid would have 8192 slots, not all land; avoid extrapolating these land-heavy results as a download requirement.
