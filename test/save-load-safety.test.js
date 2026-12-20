@@ -64,7 +64,7 @@ test.each(['1', null, -1, Number.MAX_SAFE_INTEGER + 1])('invalid saved cash %j a
 test.each([undefined, 0, 1.5])('a saved cash balance of %j still starts without changing the save', cash => {
   const stateFile = path.join(directory, 'state.json');
   const original = JSON.stringify({ turn: 1, day: 1, revision: 1, gameState: 'idle', units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     players: [{ name: 'Existing', country: 'SWE', ownerId: 'owner', cash, infantryInitialized: true }],
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] } } });
   fs.writeFileSync(stateFile, original);

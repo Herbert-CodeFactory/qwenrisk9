@@ -2,6 +2,7 @@
 
 const { createUnitInstance } = require('./unit-instances');
 const Cities = require('./cities');
+const { DAY_MS } = require('./game-clock');
 const { canEnter, canTraverse, findRoute } = require('../public/js/unit-routing');
 const SeaPassages = require('../public/js/sea-passages');
 const { legDurationMs } = require('./movement-distance');
@@ -115,7 +116,7 @@ function changeDayLength(state, now, newDayMs) {
   if (Number.isFinite(oldDayMs) && oldDayMs > 0 && oldDayMs !== newDayMs) {
     advanceWorld(state, now, oldDayMs);
     const elapsed = Math.max(0, now - state.economy.lastDayAt);
-    state.economy.lastDayAt = now - Math.round(elapsed * newDayMs / oldDayMs);
+    state.economy.lastDayAt = now - Math.floor(elapsed * newDayMs / oldDayMs);
   }
   state.economy.dayLengthMs = newDayMs;
   return changed;
@@ -133,7 +134,7 @@ function recruitInfantry(state, ownerId, provinceId, now = Date.now()) {
   const queue = state.recruitQueue ?? [];
   const previous = queue.findLast(order => order.provinceId === provinceId);
   const startedAt = Math.max(now, previous?.readyAt ?? now);
-  const readyAt = startedAt + (state.economy?.dayLengthMs ?? 240000);
+  const readyAt = startedAt + (state.economy?.dayLengthMs ?? DAY_MS);
   if (!Number.isSafeInteger(readyAt) || readyAt <= startedAt) return { error: 'Invalid training time' };
   const unit = { ...createUnitInstance({ typeId: 'infantry', ownerId, provinceId }), status: 'queued', startedAt, readyAt };
   player.cash -= 1;

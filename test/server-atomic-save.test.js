@@ -28,7 +28,7 @@ test.each(['write-failure', 'hard-link', 'directory-failure'])('server handles s
   const shim = path.join(directory, 'inject.js');
   const marker = path.join(directory, 'session-token');
   const original = JSON.stringify({ turn: 1, day: 1, revision: 1, gameState: 'idle', players: [], units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] },
       JPN: { provinceId: 'JPN', ownerId: null, troops: 0, neighbors: [], playable: true } } });
   fs.writeFileSync(save, original);

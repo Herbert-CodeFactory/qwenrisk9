@@ -138,10 +138,11 @@ let aiOpponents = [];
 const PORT = process.env.PORT || 3000;
 const BASE_DIR = __dirname;
 const STATE_FILE = process.env.GAME_STATE_FILE || path.join(BASE_DIR, 'country-game-state.json');
-const ECONOMY_DAY_MS = Number(process.env.ECONOMY_DAY_MS) > 0 ? Number(process.env.ECONOMY_DAY_MS) : 240000;
+const { dayMs: ECONOMY_DAY_MS, speed: GAME_SPEED } = require('./src/game-clock').clockConfig(process.env);
 const UNIT_MOVE_MS = Number(process.env.UNIT_MOVE_MS) > 0 ? Number(process.env.UNIT_MOVE_MS) : 8000;
 const INFANTRY_SPEED_KMH = Number.isFinite(Number(process.env.INFANTRY_SPEED_KMH)) && Number(process.env.INFANTRY_SPEED_KMH) > 0 ? Number(process.env.INFANTRY_SPEED_KMH) : 2;
-const MOVEMENT_TIMING = { dayMs: ECONOMY_DAY_MS, speedKmPerGameHour: INFANTRY_SPEED_KMH, minDurationMs: 2 * UNIT_MOVE_MS };
+const MOVEMENT_TIMING = { dayMs: ECONOMY_DAY_MS, speedKmPerGameHour: INFANTRY_SPEED_KMH,
+  minDurationMs: Math.ceil(2 * UNIT_MOVE_MS / (process.env.ECONOMY_DAY_MS ? 1 : GAME_SPEED)) };
 if (process.env.TERRAIN_WINDOW_DIR) {
   const proj4 = require('proj4');
   const { loadWindow } = require('./scripts/probe-terrain-route');
@@ -585,6 +586,7 @@ app.get('/api/game', (req, res) => {
   }));
   const cities = Object.fromEntries(Object.entries(gameState.cities || {}).map(([id,c]) =>
     [id, { ...c, ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
+  res.set('X-Server-Time', String(Date.now()));
   res.json({ ...gameState, players, provinces, cities });
 });
 
@@ -1449,6 +1451,8 @@ setInterval(() => {
 WorldOperations.initializeWorld(gameState, Date.now());
 const dayLengthChanged = WorldOperations.changeDayLength(gameState, Date.now(), ECONOMY_DAY_MS);
 gameState.economy.moveDurationMs = MOVEMENT_TIMING.minDurationMs;
+gameState.economy.speed = GAME_SPEED;
+console.log(`[World] ${GAME_SPEED}x, ${ECONOMY_DAY_MS} ms per game day`);
 gameState.economy.infantrySpeedKmPerGameHour = INFANTRY_SPEED_KMH;
 // Creating missing economy fields in memory is not itself a migration write.
 if (dayLengthChanged && (!loadedExisting || (Number.isFinite(savedDayLength) && savedDayLength > 0))) saveGameState();

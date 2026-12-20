@@ -1,0 +1,27 @@
+'use strict';
+const { clockConfig } = require('../src/game-clock');
+const { initializeWorld, initializePlayer, changeDayLength, recruitInfantry, advanceWorld } = require('../src/world-operations');
+const { legDurationMs } = require('../src/movement-distance');
+
+test.each([[undefined,1,86400000],['1',1,86400000],['4',4,21600000],['20',20,4320000]])('speed %s controls production, income and movement', (input,speed,dayMs) => {
+  const config = clockConfig({ GAME_SPEED: input });
+  expect(config).toEqual({ speed, dayMs });
+  const state = { players: [], provinces: { SWE: { ownerId:'a' } } };
+  initializeWorld(state, 1000);
+  const player = { country:'SWE', ownerId:'a' };
+  state.players.push(player);
+  initializePlayer(state, player);
+  changeDayLength(state,1000,config.dayMs);
+  expect(recruitInfantry(state,'a','SWE',1000).unit.readyAt).toBe(1000+dayMs);
+  expect(advanceWorld(state,999+dayMs,dayMs)).toBe(false);
+  expect(player.cash).toBe(0);
+  expect(advanceWorld(state,1000+dayMs,dayMs)).toBe(true);
+  expect([state.units.length,player.cash,state.economy.day]).toEqual([2,1,1]);
+  const duration = legDurationMs([0,0],[1,0],{ dayMs: config.dayMs, speedKmPerGameHour:2, minDurationMs:1 });
+  expect(duration*speed/3600000).toBeCloseTo(55.598,2);
+});
+test('rejects invalid speeds and conflicting overrides', () => {
+  for (const GAME_SPEED of ['0','2','Infinity','20x','']) expect(() => clockConfig({ GAME_SPEED })).toThrow(/GAME_SPEED/);
+  expect(() => clockConfig({ GAME_SPEED:'20', ECONOMY_DAY_MS:'1000' })).toThrow(/ECONOMY_DAY_MS/);
+  expect(clockConfig({ ECONOMY_DAY_MS:'1000' }).dayMs).toBe(1000);
+});

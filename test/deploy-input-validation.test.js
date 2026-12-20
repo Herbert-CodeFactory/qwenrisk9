@@ -31,7 +31,7 @@ beforeEach(async () => {
   const shim = path.join(directory, 'observe-registration.js');
   fs.writeFileSync(shim, `const crypto = require('crypto'); const original = crypto.randomUUID; crypto.randomUUID = (...args) => { require('fs').appendFileSync(${JSON.stringify(registrationMarker)}, 'registration\\n'); return original(...args); };\n`);
   fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, revision: 4, gameState: 'combat', players: [], units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     provinces: {
       SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 2, neighbors: ['GBR', 'FRA'] },
       GBR: { provinceId: 'GBR', ownerId: 'p_enemy', troops: 6, neighbors: ['SWE'] },
