@@ -48,6 +48,13 @@ class Study(unittest.TestCase):
         self.assertGreater(result[0, 0, 0], result[0, 5, 0])
         self.assertGreater(result[0, 5, 0], result[0, 1, 0])
 
+    def test_height_comparison_uses_common_support_without_wrapping(self):
+        study = runpy.run_path(str(Path(__file__).parents[1] / 'scripts/study-canopy.py'))
+        height = np.array([[10, 10, np.nan, 10, 10, 30, 10, 10]])
+        cover = np.array([[0, 40, 100, 255, 100, 100, 0, 0]])
+        # Both left and right controls must be valid; omit outermost columns.
+        self.assertEqual(study['support'](height, cover, 1), (2, 2, 1, 1))
+
     def test_halo(self):
         y, x = np.mgrid[0:80, 0:160]
         z = (x*y % 350).astype('float32')

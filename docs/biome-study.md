@@ -37,6 +37,12 @@ Run `python scripts/study-canopy.py "$DATA/lc100.tif" "$DATA/Forest_height_2019_
 
 In 603,534 projected pixels with at least 95% class 112, modelled mean heights have 10th/50th/90th percentiles of 17.23/25.07/27.67 m. The signal adds geographic variation where tree fraction saturates, but diagonal bands are visible north of Manaus; investigate source artifacts before adoption. The pair is lossless WebP (1,168,004 bytes vs 226,170 for the lossy dense pair) to avoid introducing another compression change into the A/B. This is not a production size estimate.
 
+### Check diagonal features before filtering
+
+Run `python scripts/study-canopy.py --audit "$DATA/lc100.tif" "$DATA/trees.tif" "$DATA/Forest_height_2019_SAM.tif" "$DATA/diagnostic.png"`. The 6000 × 3000 GLAD source patch northeast of Manaus is averaged in 10 × 10 blocks, requiring 50 valid heights. Only tree fraction is resampled to that geographic grid. The two major diagonals are visible before Equal Earth projection, tile cutting, WebP or game lighting. LC100 shows portions of both but not all of their width. Do not remove them with a directional filter.
+
+Across the patch, of 22,644 cells below 20 m with valid cover at the centre and 20 cells east and west, 62.3% have less than 90% tree cover at the same location versus 29.5% west and 27.5% east. The code also checks offsets of 10 and 40. These descriptive controls measure co-location across the window, not the accuracy of individual features. Height and cover describe different properties; short, dense stands are possible. This is not a land-use identification or independent ground validation.
+
 ## Review measurements
 
 96 files, 11.48 MiB. Adjacent decoded mean absolute RGB step across 157 joins: 10.05 vs 9.54 immediately alongside; compression is not perfectly continuous. Inspect at high zoom before expansion. A full grid would have 8192 slots, not all land; avoid extrapolating these land-heavy results as a download requirement.
