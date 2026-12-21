@@ -39,6 +39,16 @@ test('terrain, country and basic diplomatic styles use existing game data', () =
   expect(MapDisplay.overlayColor('diplomatic', { ...territory, ownerId: null }, catalog, owners)).toBe('#005293');
 });
 
+test('political paint follows control and leaves unpainted terrain alone', () => {
+  const p = {countryId:'SWE',ownerId:'n'};
+  const owners = new Map([['n','NOR']]);
+  const catalog = {SWE:{color:'#005293'}, NOR:{color:'#ba0c2f'}};
+  const ink = mode => MapDisplay.politicalInk(mode,p,catalog,owners);
+  expect(ink('terrain')).toBeNull();
+  expect(ink('diplomatic')).not.toBe(ink('country'));
+  expect(ink('diplomatic')).toBe(MapDisplay.politicalInk('country',{countryId:'NOR'},catalog,owners));
+});
+
 test('dotted Øresund route is anchored through the real bridge midpoint', () => {
   const passage = SeaPassages.passages.oresund;
   const ctx = { beginPath: jest.fn(), moveTo: jest.fn(), lineTo: jest.fn(), stroke: jest.fn(), setLineDash: jest.fn(), save: jest.fn(), restore: jest.fn() };

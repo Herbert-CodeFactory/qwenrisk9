@@ -863,6 +863,27 @@
       ctx.drawImage(image, -padX, -padY, image.width/sx, image.height/sy);
     }
 
+    // Composite the whole political layer once. Per-district color blends
+    // otherwise require a separate destination read for every path.
+    let politicalLayer;
+    function paintPolitical(ctx, visible, owners, scale) {
+      politicalLayer ||= document.createElement('canvas');
+      const layer = politicalLayer.getContext('2d');
+      const {width,height} = ctx.canvas;
+      if (politicalLayer.width !== width) politicalLayer.width = width;
+      if (politicalLayer.height !== height) politicalLayer.height = height;
+      layer.resetTransform(); layer.clearRect(0,0,width,height);
+      layer.setTransform(ctx.getTransform());
+      const close = Math.max(0,Math.min(1,(scale-10)/32));
+      for (const [id,p] of visible) {
+        layer.fillStyle = MapDisplay.politicalInk(mapDisplay.mode,p,countryIdentities,owners);
+        layer.globalAlpha = (mapDisplay.mode === 'country' ? .74 : p.ownerId ? .68 : .59) - .22*close;
+        layer.fill(previewPaths[id],'evenodd');
+      }
+      ctx.save(); ctx.resetTransform(); ctx.globalCompositeOperation = 'color';
+      ctx.drawImage(politicalLayer,0,0); ctx.restore();
+    }
+
     function paintTerrain(ctx, viewport, quick = false) {
       const {x,y,width,height,scale} = viewport;
       const visible = Object.entries(gameState.provinces).filter(([id]) =>
@@ -908,13 +929,17 @@
       const legacyTerrain = !quick && !window.NightAtlas?.hasWorld?.();
       if (legacyTerrain) TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
       const dryLand = window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, quick);
+      const revised = window.NightAtlas?.revised?.();
+      if (revised && mapDisplay.mode !== 'terrain') paintPolitical(ctx,visible,owners,viewport.scale);
       for (const [id, province] of visible) {
-        const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
+        const tint = (revised ? MapDisplay.politicalInk : MapDisplay.overlayColor)(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
           ctx.save();
-          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? (province.ownerId ? .24 : .17) : .28;
-          ctx.fillStyle = MapDisplay.landTint(tint);
-          ctx.fill(previewPaths[id], 'evenodd');
+          if (!revised) {
+            ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? (province.ownerId ? .24 : .17) : .28;
+            ctx.fillStyle = MapDisplay.landTint(tint);
+            ctx.fill(previewPaths[id], 'evenodd');
+          }
           // A narrow inner band identifies each side, even on mixed terrain.
           if (!quick && mapDisplay.borders && viewport.scale >= 5) {
             ctx.clip(previewPaths[id], 'evenodd');

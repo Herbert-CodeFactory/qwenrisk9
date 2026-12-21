@@ -3,6 +3,7 @@
   'use strict';
   const tiles = new Map(), sprites = new Map();
   const study = root?.location?.search?.split(/[?&]/).includes('atlas=study');
+  const baseline = root?.location?.search?.split(/[?&]/).includes('atlas=lc100');
   let classified = !!root?.fetch && !study && !root.location?.search?.split(/[?&]/).includes('atlas=legacy');
   const studyCache = new Map();
   const studyFootprints = new WeakMap();
@@ -154,6 +155,14 @@
   function tileEdge(origin, step, index, scale, offset) {
     return (Math.round((origin + index*step)*scale + offset) - offset) / scale;
   }
+  // Width in backing pixels includes camera scale, canvas fit and DPR.
+  function displayLevels(width) {
+    function fade(start,end) {
+      const t = Math.max(0, Math.min(1,(width-start)/(end-start)));
+      return t*t*(3-2*t);
+    }
+    return [fade(2400,5000),fade(7000,12500),fade(26500,43000)];
+  }
   function worldLevel(zoom) {
     const t = Math.max(0, Math.min(1,(zoom-7)/5));
     return [t*t*(3-2*t),closeWeight(zoom)];
@@ -188,7 +197,7 @@
       return img;
     };
     if (!overview) {
-      overview = image('world');
+      overview = image(baseline ? 'world' : 'overview');
       root.fetch('/assets/terrain/lc100/coverage.json').then(r => r.json()).then(rows => {
         if (!Array.isArray(rows) || rows.length!==64 || !rows.every(row=>/^[01]{128}$/.test(row))) return fail();
         coverage = rows; ready();
@@ -201,7 +210,7 @@
     const ex = i => tileEdge(x,w,i,m.a,m.e), ey = j => tileEdge(y,h,j,m.d,m.f);
     const u = (-view.x/view.scale-x)/w, v = (-view.y/view.scale-y)/h;
     const endU = u+view.width/view.scale/w, endV = v+view.height/view.scale/h;
-    const [mid,fine] = worldLevel(view.scale);
+    const [strategic,mid,fine] = baseline ? [0,...worldLevel(view.scale)] : displayLevels(w*32*m.a);
     const dry = !quick && view.scale>=12 ? new Path2D() : null;
     if (dry) {
       dry.rect(x,y,w*32,h*16); waterTiles.set(dry,[]);
@@ -209,6 +218,7 @@
     ctx.save();
     if (land) ctx.clip(land,'evenodd');
     ctx.globalAlpha = 1;
+    if (!baseline) ctx.imageSmoothingQuality = 'medium';
     if (overview.naturalWidth) ctx.drawImage(overview,x,y,w*32,h*16);
     // Pin the visible set through the whole pass: never evict a pending visible
     // request and reload it on each onload when crossing a zoom threshold.
@@ -220,17 +230,18 @@
       return entry.img.naturalWidth ? entry : null;
     }
     function level(folder, factor, alpha) {
-      if (!coverage || !alpha) return;
+      const placement = folder === 'mid' || folder === 'regional';
+      if (!coverage || (!alpha && !(placement && dry))) return;
       ctx.globalAlpha = alpha;
       const cells = worldTiles(coverage,u*factor,v*factor,endU*factor,endV*factor,4/factor);
       for (const [i,j] of cells) {
         const key = `${i}-${j}`;
-        const entry = tile(`${folder}/${key}`);
+        const entry = alpha && tile(`${folder}/${key}`);
         if (entry) {
           const dx=ex(i/factor), dy=ey(j/factor);
           ctx.drawImage(entry.img,dx,dy,ex((i+1)/factor)-dx,ey((j+1)/factor)-dy);
         }
-        if (folder!=='mid' || !dry) continue;
+        if (!placement || !dry) continue;
         const lot = tile(`lots/${key}`);
         if (!lot) continue;
         if (!lot.water) {
@@ -247,10 +258,11 @@
         const left=x+i*w, top=y+j*h, transform={a:w/640,d:h/640,e:left,f:top};
         dry.addPath(lot.water,transform);
         waterTiles.get(dry).push({key:'lc'+key,left,top,right:left+w,bottom:top+h,
-          water:lot.water,transform,fine:fine ? lot.img : null});
+          water:lot.water,transform,fine:closeWeight(view.scale) ? lot.img : null});
       }
     }
-    level('mid',1,mid);
+    if (mid < 1) level('strategic',.5,strategic);
+    level(baseline ? 'mid' : 'regional',1,mid);
     if (!quick) level('fine',4,fine);
     for (const key of worldCache.keys()) {
       if (worldCache.size<=32) break;
@@ -734,6 +746,8 @@
   }
   const api = { detail, studyTiles, worldLevel, worldTiles, ground, detailBands, closeWeight, streetAxis, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
   api.hasWorld = () => !!(classified && overview?.naturalWidth);
+  api.displayLevels = displayLevels;
+  api.revised = () => classified && !baseline;
   if (root) root.NightAtlas = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : null);

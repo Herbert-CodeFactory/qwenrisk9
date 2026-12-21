@@ -65,6 +65,21 @@ test('street frontage runs along a narrow river bank or mountain pass', () => {
   expect(streetAxis(0,0,()=>true,(_,y)=>Math.abs(y)>1 ? 180 : 0)).toBeCloseTo(0);
 });
 
+test('screen density brings in intermediate and fine tiles without discontinuities', () => {
+  const { displayLevels } = require('../public/js/night-atlas');
+  expect(displayLevels(1440)).toEqual([0,0,0]);
+  expect(displayLevels(5760)[0]).toBe(1);
+  expect(displayLevels(14400)[1]).toBe(1);
+  expect(displayLevels(43200)[2]).toBe(1);
+  for (let w=1400; w<=46000; w+=100) {
+    displayLevels(w).forEach((a,i)=>{
+      const step = displayLevels(w+100)[i]-a;
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThan(.065);
+    });
+  }
+});
+
 test('city zoom trades repeated grain for local relief and avoids steep lots', () => {
   const { settleLots, closeWeight } = require('../public/js/night-atlas');
   expect(closeWeight(15)).toBe(0);

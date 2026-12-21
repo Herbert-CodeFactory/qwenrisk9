@@ -18,6 +18,33 @@
       : province.countryId;
     return CountryIdentity.paletteFor(catalog, id).primary;
   }
+  // Map inks are independent of flags and banners. In color blend mode it is
+  // the spread of channels, not the swatch's lightness, that sets saturation.
+  const inks = {
+    SWE:'#44679b', NOR:'#984b4b', FIN:'#8999bc', DNK:'#bf525e', ISL:'#6d72a9',
+    GRL:'#8698ae', LBY:'#906953', MLI:'#986752', NER:'#90855c', TCD:'#676f92',
+    SDN:'#926450', MRT:'#588079', MAR:'#a6594c', TUN:'#9f6776', BLR:'#708d68',
+    RUS:'#878861', EST:'#429e91', LVA:'#a55773', LTU:'#bf9144', POL:'#ae525f',
+    DEU:'#75808e', FRA:'#4669b2', GBR:'#b74d56', IRL:'#43916d', NLD:'#ce773b',
+    BEL:'#baa451', ESP:'#c29340', PRT:'#4c936d', ITA:'#489568', CHE:'#b34b49',
+    AUT:'#a6758d', CZE:'#7965ab', UKR:'#5779b8', TUR:'#b35741', GRC:'#558eae',
+    USA:'#516da2', CAN:'#b3544f', MEX:'#4a8769', BRA:'#549344', ARG:'#5198b5',
+    CHL:'#b9545b', PER:'#b98050', COL:'#c59945', EGY:'#c38f4e', ZAF:'#4a9188',
+    COD:'#536ba4', NGA:'#47905d', ETH:'#b28541', DZA:'#798f5a', CHN:'#b24f41',
+    IND:'#d18342', PAK:'#3a9183', JPN:'#ab5369', KOR:'#5378ad', MNG:'#9677b2',
+    AUS:'#bb974c', NZL:'#527d9f', IDN:'#ab564d', THA:'#7968ae', VNM:'#b6813c'
+  };
+  function politicalInk(mode, province, catalog, owners) {
+    if (mode !== 'country' && mode !== 'diplomatic') return null;
+    const id = mode === 'country' ? province.countryId :
+      CountryIdentity.countryFor(catalog,province.countryId,province.ownerId,owners);
+    if (Object.hasOwn(inks,id)) return inks[id];
+    const hex = CountryIdentity.paletteFor(catalog,id).primary;
+    const rgb = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
+    const low = Math.min(...rgb), span = Math.max(...rgb)-low;
+    const gain = Math.min(1.3,78/Math.max(1,span));
+    return `rgb(${rgb.map(c=>Math.round(75+(c-low)*gain)).join(',')})`;
+  }
   // Match perceived brightness without changing flag and unit palettes.
   function landTint(hex) {
     const rgb = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
@@ -91,5 +118,5 @@
     for (const point of points.slice(1)) ctx.lineTo(point.x, point.y);
     ctx.stroke(); ctx.restore();
   }
-  return { baseColor, overlayColor, landTint, buildBorderGroups, coastCut, isOuterBorder, drawPassage };
+  return { baseColor, overlayColor, politicalInk, landTint, buildBorderGroups, coastCut, isOuterBorder, drawPassage };
 });
