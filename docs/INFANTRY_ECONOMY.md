@@ -1,5 +1,7 @@
 # Infantry and basic economy
 
+See [city management](city-management.md) for production **in addition to** the base province income below.
+
 The server advances the world continuously, even with no browser connected. Set `GAME_SPEED` at startup for all players: `1` (default, 24 hours per day), `4` (6 hours), or `20` (development, 72 minutes). For example, `GAME_SPEED=20 node server.js`. The HUD shows elapsed game days, time of day and speed. This clock uses `economy`, not the legacy turn counter or optional AI loop. `ECONOMY_DAY_MS` is a mutually exclusive test override with a wall-clock movement minimum.
 
 Each newly joined country starts with one infantry unit and $1. The server pays $1 per owned territory per game day. Elapsed whole days are paid when the server is running or after restart, and the persisted timestamp prevents paying the same day twice. When the configured day length changes, elapsed days are settled at the old rate and progress through the current day is preserved. When arrival and income are processed together, income at the exact arrival time is paid to the previous owner first.

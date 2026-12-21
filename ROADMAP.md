@@ -4,6 +4,8 @@
 
 Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. Check `dev` for current implementation status.
 
+Worldwide terrain and political rendering: **complete and approved**. Gameplay now starts with [city management and the economy](docs/city-management.md). Building types and effects are pending design.
+
 ## Historical milestone: country-level world
 
 - Use one locally projected real-world country or territory polygon per game territory; remove the legacy map from the served page.
