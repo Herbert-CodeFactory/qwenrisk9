@@ -171,6 +171,39 @@ test('passes visible detail tiles to relief while retaining selection', async ()
   draw.mockRestore();
 });
 
+test('city clicks, links and inspector switches never select both city and province', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  const run = script => vm.runInNewContext(script, context);
+  context.window.cityPopulation = require('../public/js/city-population');
+  context.window.innerWidth = 800;
+  context.document.createElement = tag => tag === 'button' ? { setAttribute() {}, addEventListener(_, fn) { this.click = fn; } } : {};
+  run(`Object.assign(document.getElementById('districtLinks'), {dataset:{},children:[]});
+    Object.assign(gameState.provinces.USA, {provinceId:'USA',cityId:'city:USA',city:'Port',neighbors:[],terrain:'hills'});
+    gameState.cities = {'city:USA':{id:'city:USA',provinceId:'USA',name:'Port',population:4,buildings:{}}};
+    gameState.units = []; viewport.scale = 10; viewport.x = viewport.y = 0;
+    unitAnchors.USA = {x:40,y:20}; mapDisplay.names=false;`);
+  const selection = () => run('[selectedCityId,selectedProvinceId,inspectedProvinceId]');
+  listeners['gameCanvas:click']({clientX:400,clientY:200});
+  expect(elements.territoryTitle.textContent).toBe('Port');
+  expect(elements.territoryTerrainRow.hidden).toBe(true);
+  expect(selection()).toEqual(['city:USA',null,null]);
+  run('updateUI()');
+  expect(run('recruitmentProvinceId()')).toBe('USA');
+  listeners['citySwitch:click']();
+  expect(selection()).toEqual([null,'USA','USA']);
+  expect(elements.cityStats.hidden).toBe(true);
+  expect(elements.territoryTerrainRow.hidden).toBe(false);
+  listeners['citySwitch:click']();
+  expect(selection()).toEqual(['city:USA',null,null]);
+  listeners['closeTerritory:click']();
+  expect(selection()).toEqual([null,null,null]);
+  run("cityLabelBoxes.push({id:'USA',left:50,right:100,top:50,bottom:80})");
+  listeners['gameCanvas:click']({clientX:70,clientY:60});
+  expect(selection()).toEqual(['city:USA',null,null]);
+  elements.districtLinks.options[0].click();
+  expect(selection()).toEqual(['city:USA',null,null]);
+});
+
 test('a rounded click just offshore still selects a coastal city, but not distant water', async () => {
   const { context } = await loadMapPage();
   const hits = vm.runInNewContext(`
