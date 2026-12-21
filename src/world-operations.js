@@ -60,7 +60,19 @@ function advanceWorld(state, now, dayMs) {
       .sort((a, b) => a.movement.arrivesAt - b.movement.arrivesAt || String(a.id).localeCompare(String(b.id)))[0];
     // Finish production before arrivals at the same instant, even after downtime.
     const order = state.recruitQueue?.[0];
-    if (order && order.readyAt <= now && (!unit || order.readyAt <= unit.movement.arrivesAt)) {
+    const job = state.construction?.[0];
+    const deadline = Math.min(now, unit?.movement.arrivesAt ?? Infinity);
+    if (job && job.readyAt <= deadline && job.readyAt <= (order?.readyAt ?? Infinity)) {
+      payDaysThrough(job.readyAt - 1);
+      state.construction.shift();
+      const { id, cityId, type, level, ownerId } = job;
+      if (Cities.ownerOf(state.provinces[state.cities[cityId].provinceId]) === ownerId) {
+        state.buildings[id] = { id, cityId, type, level };
+      }
+      changed = true;
+      continue;
+    }
+    if (order && order.readyAt <= deadline) {
       state.recruitQueue.shift();
       if (Cities.ownerOf(state.provinces[order.provinceId]) === order.ownerId) {
         const recruit = { ...order, status: 'idle' };

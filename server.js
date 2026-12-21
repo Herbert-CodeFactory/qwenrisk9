@@ -574,7 +574,8 @@ app.get('/api/game', (req, res) => {
   if (gameState.players != null && !Array.isArray(gameState.players)) {
     return res.status(500).json({ error: 'Invalid player list in game state' });
   }
-  const rates = CityEconomy.forecast(gameState, Cities.ownerOf);
+  const bonuses = CityEconomy.bonuses(gameState);
+  const rates = CityEconomy.forecast(gameState, Cities.ownerOf, bonuses);
   const players = Array.isArray(gameState.players) ? gameState.players.map(player => {
     if (!player || typeof player !== 'object' || Array.isArray(player)) return player;
     const publicPlayer = { ...player, daily: rates.get(player.ownerId) };
@@ -587,9 +588,10 @@ app.get('/api/game', (req, res) => {
     return [id, city ? { ...p, city: city.name, population: city.population } : p];
   }));
   const cities = Object.fromEntries(Object.entries(gameState.cities || {}).map(([id,c]) =>
-    [id, { ...c, output: CityEconomy.output(c), ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
+    [id, { ...c, output: CityEconomy.output(c, bonuses), ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
   res.set('X-Server-Time', String(Date.now()));
-  res.json({ ...gameState, players, provinces, cities });
+  const buildingCatalog = Object.keys(cities).length ? require('./src/buildings').catalog : undefined;
+  res.json({ ...gameState, players, provinces, cities, buildingCatalog });
 });
 
 app.get('/api/map', (req, res) => {
@@ -745,10 +747,13 @@ app.post('/api/cities/focus', requireWorldPlayer, (req, res) => {
 });
 
 app.post('/api/cities/upgrade', requireWorldPlayer, (req, res) => {
-  advanceWorld();
-  const result = Cities.upgrade(gameState, req.worldPlayer.ownerId, req.body?.cityId, req.body?.type);
+  const { gameId, cityId, type, level } = req.body || {};
+  if (!gameId || gameId !== gameState.id) return res.status(400).json({ error: 'Game mismatch' });
+  const now = Date.now();
+  advanceWorld(now);
+  const result = Cities.upgrade(gameState, req.worldPlayer.ownerId, cityId, type, level, now);
   if (result.error) return res.status(400).json(result);
-  saveGameState();
+  if (result.changed) saveGameState();
   res.json(result);
 });
 
@@ -1447,8 +1452,8 @@ function validateRecoverySocket(socketPath) {
 }
 
 const recoverySocketPath = validateRecoverySocket(process.env.ADMIN_RECOVERY_SOCKET);
-function advanceWorld() {
-  if (WorldOperations.advanceWorld(gameState, Date.now(), ECONOMY_DAY_MS)) saveGameState();
+function advanceWorld(now = Date.now()) {
+  if (WorldOperations.advanceWorld(gameState, now, ECONOMY_DAY_MS)) saveGameState();
 }
 
 function startGame() {

@@ -24,26 +24,30 @@ test('legacy cities acquire distinct stable identities and defend only garrisons
 test('building levels persist across ownership transfer and upgrades require control', () => {
   const s = game();
   const cities = require('../src/cities');
-  const catalog = { example: { costs: [1, 2] } };
-  const upgrade = owner => cities.upgrade(s, owner, 'city:B', 'example', catalog);
+  const catalog = { example: { levels: [{ cost: { cash: 1 }, days: 0.1 }, { cost: { cash: 2 }, days: 1 }] } };
+  const upgrade = (owner, level = 1) => cities.upgrade(s, owner, 'city:B', 'example', level, level === 1 ? 1000 : 1100, catalog);
   expect(upgrade('one').error).toBeDefined();
   const first = upgrade('two');
-  expect(first.level).toBe(1);
+  expect(first.order).toMatchObject({ level: 1, readyAt: 1100 });
+  expect(s.buildings).toEqual({});
   s.units.pop();
   expect(world.orderMovement(s,'one',s.units[0].id,'B',1000,100).unit).toBeDefined();
   world.advanceWorld(s,1100,1000);
   expect(s.provinces.B.ownerId).toBe('one');
   expect(s.units[0].cityId).toBe('city:B');
   expect(upgrade('two').error).toBeDefined();
-  expect(upgrade('one').level).toBe(2);
-  expect(upgrade('one').error).toBeDefined();
+  expect(upgrade('one', 2).order.level).toBe(2);
+  expect(upgrade('one', 3).error).toBeDefined();
   const reloaded = structuredClone(s);
   world.initializeWorld(reloaded,1200);
-  expect(Object.values(reloaded.buildings)).toEqual([{ id: first.id, cityId: 'city:B', type: 'example', level: 2 }]);
-  expect(reloaded.cities['city:B'].buildings).toBeUndefined();
-  reloaded.buildings[first.id].cityId = 'city:missing';
-  expect(() => world.initializeWorld(reloaded,1200)).toThrow('Invalid building');
   expect(reloaded.players[0].cash).toBe(2);
+  world.advanceWorld(reloaded,2099,1000);
+  expect(reloaded.buildings[first.order.id].level).toBe(1);
+  world.advanceWorld(reloaded,2100,1000);
+  expect(Object.values(reloaded.buildings)).toEqual([{ id: first.order.id, cityId: 'city:B', type: 'example', level: 2 }]);
+  expect(reloaded.cities['city:B'].buildings).toBeUndefined();
+  reloaded.buildings[first.order.id].cityId = 'city:missing';
+  expect(() => world.initializeWorld(reloaded,1200)).toThrow('Invalid building');
 });
 
 test('daily output goes to the pre-arrival controller at a tied boundary and catches up once', () => {

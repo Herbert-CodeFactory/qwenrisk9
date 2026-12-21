@@ -69,7 +69,9 @@ test('country receives infantry and can recruit and move only with its session',
   for (const invalid of [{ gameId: 'other' }, { cityId: 'city:CAN' }, { focus: '__proto__' }]) {
     expect((await set({ ...focus, ...invalid }, token)).status).toBe(400);
   }
-  expect((await request('POST', '/api/cities/upgrade', { cityId: focus.cityId, type: 'example' }, token)).status).toBe(400);
+  const project = { gameId: state.id, cityId: focus.cityId, type: 'example', level: 1 };
+  expect((await request('POST', '/api/cities/upgrade', project)).status).toBe(401);
+  expect((await request('POST', '/api/cities/upgrade', project, token)).data.error).toBe('Unknown building');
   expect((await set(focus, token)).status).toBe(200);
   const updated = (await request('GET', '/api/game')).data;
   expect(updated.players.find(p => p.country === 'AUT').daily.cash).toBe(14);

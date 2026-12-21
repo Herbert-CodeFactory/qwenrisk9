@@ -52,13 +52,14 @@ function setFocus(state, ownerId, cityId, focus) {
   return { cityId, focus, changed };
 }
 
-function upgrade(state, ownerId, cityId, type, definitions) {
+function upgrade(state, ownerId, cityId, type, level, now, definitions) {
   const player = state.players.find(p => p.ownerId === ownerId);
   if (!player || !controlled(state, ownerId, cityId)) return { error: 'City not controlled' };
-  return Buildings.upgrade(state, player, cityId, type, definitions);
+  return Buildings.upgrade(state, player, cityId, type, level, now, definitions);
 }
 
 function cancelProduction(state, provinceId) {
+  if (state.construction) state.construction = state.construction.filter(job => job.cityId !== state.provinces[provinceId]?.cityId);
   if (state.recruitQueue) state.recruitQueue = state.recruitQueue.filter(order => order.provinceId !== provinceId);
 }
 

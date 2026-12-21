@@ -3,7 +3,17 @@
 const goods = ['manpower', 'supplies', 'components', 'fuel', 'research'];
 const focuses = ['cash', ...goods];
 const empty = () => Object.fromEntries(goods.map(name => [name, 0]));
-const output = city => city.population;
+const catalog = require('./building-catalog.json');
+function bonuses(state) {
+  const amounts = new Map();
+  for (const { cityId, type, level } of Object.values(state.buildings || {})) {
+    const focus = state.cities[cityId].focus;
+    const bonus = catalog[type]?.levels?.[level - 1]?.bonus?.[focus] ?? 0;
+    amounts.set(cityId, (amounts.get(cityId) || 0) + bonus);
+  }
+  return amounts;
+}
+const output = (city, amounts) => city.population ? city.population + (amounts.get(city.id) || 0) : 0;
 
 function initializePlayer(player) {
   if (player.stockpile === undefined) player.stockpile = empty();
@@ -13,7 +23,7 @@ function initializePlayer(player) {
 }
 
 // The same projection powers both the public ledger and actual settlement.
-function forecast(state, ownerOf) {
+function forecast(state, ownerOf, amounts = bonuses(state)) {
   const rates = new Map((state.players || []).map(p => [p?.ownerId, { cash: 0, ...empty() }]));
   for (const province of Object.values(state.provinces || {})) {
     const owner = ownerOf(province);
@@ -21,7 +31,7 @@ function forecast(state, ownerOf) {
     if (!rate) continue;
     rate.cash += 1;
     const city = state.cities?.[province.cityId];
-    if (city) rate[city.focus] += output(city);
+    if (city) rate[city.focus] += output(city, amounts);
   }
   return rates;
 }
@@ -38,4 +48,4 @@ function settle(state, days, ownerOf) {
   }
 }
 
-module.exports = { focuses, output, initializePlayer, forecast, settle };
+module.exports = { focuses, bonuses, output, initializePlayer, forecast, settle };
