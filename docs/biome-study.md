@@ -1,6 +1,6 @@
-# dev2 regional terrain review — not a global replacement
+# dev2 regional terrain review — historical comparison
 
-Open `/?atlas=study` on the isolated build and zoom past 18× (fully blended at 27×). Remove the query for baseline. Compare at longitude, latitude, zoom: Scandinavia (15, 58.8, 31), Alps (9.4, 46.6, 49), Sahara (8, 23, 34), Amazon (-60.5, -3, 38), Sweden (15, 57.6, 58). The study ends at rectangular sampling limits; the old atlas remains outside. Do not treat those edges as geographic boundaries.
+Open `/?atlas=study` on the isolated build and zoom past 18× (fully blended at 27×). Use `/?atlas=legacy` for baseline, or remove the query for the [world atlas](world-atlas.md). Compare at longitude, latitude, zoom: Scandinavia (15, 58.8, 31), Alps (9.4, 46.6, 49), Sahara (8, 23, 34), Amazon (-60.5, -3, 38), Sweden (15, 57.6, 58). The study ends at rectangular sampling limits; the old atlas remains outside. Do not treat those edges as geographic boundaries.
 
 ## Offline rebuild
 

@@ -877,7 +877,10 @@
         ctx.fillStyle = MapDisplay.baseColor(province.terrain);
         ctx.fill(previewPaths[id], 'evenodd');
       }
-      if (!quick) TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
+      // LC100 already includes projected relief. Do not double-shade or fetch
+      // the older relief pyramid once the global overview is available.
+      const legacyTerrain = !quick && !window.NightAtlas?.hasWorld?.();
+      if (legacyTerrain) TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
       const dryLand = window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, quick);
       for (const [id, province] of visible) {
         const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
@@ -902,9 +905,9 @@
           ctx.restore();
         }
       }
-      const tiles = !quick && terrainTileLayer && terrainImage && viewport.scale > 1.5 ?
+      const tiles = legacyTerrain && terrainTileLayer && terrainImage && viewport.scale > 1.5 ?
         terrainTileLayer.visible(viewport, width, height, canvas.width / MAP_WIDTH) : [];
-      if (!quick) {
+      if (legacyTerrain) {
         TerrainRelief.draw(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), landMask, terrainMetadata, previewFit, TERRAIN_INTENSITY, tiles);
         window.NightAtlas?.ground(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, dryLand);
       }

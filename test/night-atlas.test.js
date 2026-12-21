@@ -46,6 +46,18 @@ test('fractional camera transforms snap adjacent atlas draws to one shared physi
   }
 });
 
+test('classified levels fade in and skip open ocean and off-world tiles', () => {
+  const { worldLevel, worldTiles } = require('../public/js/night-atlas');
+  expect(typeof worldLevel).toBe('function');
+  expect(worldLevel(1)).toEqual([0,0]);
+  expect(worldLevel(12)).toEqual([1,0]);
+  expect(worldLevel(33)).toEqual([1,.5]);
+  expect(worldLevel(50)).toEqual([1,1]);
+  const rows = ['10001','00100'];
+  expect(worldTiles(rows,-1,-1,8,2,1)).toEqual([[0,0],[4,0],[2,1]]);
+  expect(worldTiles(rows,0,0,2,1,4)).toEqual([[0,0],[1,0]]);
+});
+
 test('street frontage runs along a narrow river bank or mountain pass', () => {
   const { streetAxis } = require('../public/js/night-atlas');
   const bank = (l,t,r) => l >= -2 && r <= 2;

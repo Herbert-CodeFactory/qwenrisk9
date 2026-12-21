@@ -64,7 +64,7 @@ def capture(port, chrome, dense, height, output):
                     request.fulfill(path=Path(folder)/name, content_type='image/webp')
 
             page.route('**/assets/terrain/biome-study/*.webp', route)
-            page.goto(url + ('' if variant == 'original' else '?atlas=study'))
+            page.goto(url + ('?atlas=legacy' if variant == 'original' else '?atlas=study'))
             page.click('#spectateBtn')
             page.evaluate('''() => {
               if (gameState.players.length) throw Error('Expected empty spectator fixture');

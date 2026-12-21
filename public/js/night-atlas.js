@@ -3,6 +3,7 @@
   'use strict';
   const tiles = new Map(), sprites = new Map();
   const study = root?.location?.search?.split(/[?&]/).includes('atlas=study');
+  let classified = !!root?.fetch && !study && !root.location?.search?.split(/[?&]/).includes('atlas=legacy');
   const studyCache = new Map();
   const studyFootprints = new WeakMap();
   function studyTiles(left, top, right, bottom) {
@@ -112,7 +113,7 @@
   }
   let surface, pattern;
   function ground(ctx, bounds, fit, view, redraw, mask, water) {
-    if (!mask || !bounds || view.scale <= 5) return;
+    if (classified || !mask || !bounds || view.scale <= 5) return;
     if (!surface) {
       surface = new Image();
       surface.onload = () => requestAnimationFrame(redraw);
@@ -153,7 +154,113 @@
   function tileEdge(origin, step, index, scale, offset) {
     return (Math.round((origin + index*step)*scale + offset) - offset) / scale;
   }
+  function worldLevel(zoom) {
+    const t = Math.max(0, Math.min(1,(zoom-7)/5));
+    return [t*t*(3-2*t),closeWeight(zoom)];
+  }
+  function worldTiles(rows,left,top,right,bottom,step) {
+    const result = [];
+    for (let j=Math.max(0,Math.floor(top)); j<Math.min(rows.length/step,bottom); j++) {
+      for (let i=Math.max(0,Math.floor(left)); i<Math.min(rows[0].length/step,right); i++) {
+        for (let k=j*step; k<Math.min(rows.length,(j+1)*step); k++) {
+          if (rows[k].slice(i*step,(i+1)*step).includes('1')) {
+            result.push([i,j]); break;
+          }
+        }
+      }
+    }
+    return result;
+  }
+  const worldCache = new Map();
+  let coverage, overview;
+  function world(ctx, bounds, fit, view, redraw, land, quick) {
+    const fail = () => {
+      if (!classified) return;
+      classified = false; worldCache.clear(); overview = null; redraw();
+    };
+    const ready = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = null; redraw(); });
+    };
+    const image = key => {
+      const img = new Image();
+      img.decoding = 'async'; img.onload = ready; img.onerror = fail;
+      img.src = `/assets/terrain/lc100/${key}.webp`;
+      return img;
+    };
+    if (!overview) {
+      overview = image('world');
+      root.fetch('/assets/terrain/lc100/coverage.json').then(r => r.json()).then(rows => {
+        if (!Array.isArray(rows) || rows.length!==64 || !rows.every(row=>/^[01]{128}$/.test(row))) return fail();
+        coverage = rows; ready();
+      }).catch(fail);
+    }
+    const [west,south,east,north] = bounds;
+    const x = fit.x+west*fit.scale, y = fit.y-north*fit.scale;
+    const w = (east-west)*fit.scale/32, h = (north-south)*fit.scale/16;
+    const m = ctx.getTransform();
+    const ex = i => tileEdge(x,w,i,m.a,m.e), ey = j => tileEdge(y,h,j,m.d,m.f);
+    const u = (-view.x/view.scale-x)/w, v = (-view.y/view.scale-y)/h;
+    const endU = u+view.width/view.scale/w, endV = v+view.height/view.scale/h;
+    const [mid,fine] = worldLevel(view.scale);
+    const dry = !quick && view.scale>=12 ? new Path2D() : null;
+    if (dry) {
+      dry.rect(x,y,w*32,h*16); waterTiles.set(dry,[]);
+    }
+    ctx.save();
+    if (land) ctx.clip(land,'evenodd');
+    ctx.globalAlpha = 1;
+    if (overview.naturalWidth) ctx.drawImage(overview,x,y,w*32,h*16);
+    // Pin the visible set through the whole pass: never evict a pending visible
+    // request and reload it on each onload when crossing a zoom threshold.
+    const visible = new Set();
+    function tile(key) {
+      visible.add(key);
+      const entry = worldCache.get(key) || {img:image(key)};
+      worldCache.delete(key); worldCache.set(key,entry);
+      return entry.img.naturalWidth ? entry : null;
+    }
+    function level(folder, factor, alpha) {
+      if (!coverage || !alpha) return;
+      ctx.globalAlpha = alpha;
+      const cells = worldTiles(coverage,u*factor,v*factor,endU*factor,endV*factor,4/factor);
+      for (const [i,j] of cells) {
+        const key = `${i}-${j}`;
+        const entry = tile(`${folder}/${key}`);
+        if (entry) {
+          const dx=ex(i/factor), dy=ey(j/factor);
+          ctx.drawImage(entry.img,dx,dy,ex((i+1)/factor)-dx,ey((j+1)/factor)-dy);
+        }
+        if (folder!=='mid' || !dry) continue;
+        const lot = tile(`lots/${key}`);
+        if (!lot) continue;
+        if (!lot.water) {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 640;
+          const c = canvas.getContext('2d');
+          c.drawImage(lot.img,0,0);
+          const pixels = c.getImageData(0,0,640,640).data;
+          // Lossless blue is the original water bit. Red retains the slope.
+          for (let k=0;k<pixels.length;k+=4) pixels[k]=pixels[k+1]=0;
+          lot.water = new Path2D();
+          waterRuns(pixels,640,lot.water.rect.bind(lot.water));
+        }
+        const left=x+i*w, top=y+j*h, transform={a:w/640,d:h/640,e:left,f:top};
+        dry.addPath(lot.water,transform);
+        waterTiles.get(dry).push({key:'lc'+key,left,top,right:left+w,bottom:top+h,
+          water:lot.water,transform,fine:fine ? lot.img : null});
+      }
+    }
+    level('mid',1,mid);
+    if (!quick) level('fine',4,fine);
+    for (const key of worldCache.keys()) {
+      if (worldCache.size<=32) break;
+      if (!visible.has(key)) worldCache.delete(key);
+    }
+    ctx.restore();
+    return dry;
+  }
   function detail(ctx, bounds, fit, view, redraw, land, quick = false) {
+    if (bounds && classified) return world(ctx,bounds,fit,view,redraw,land,quick);
     if (!bounds || view.scale < 4) return;
     const [west, south, east, north] = bounds;
     const x = fit.x + west * fit.scale, y = fit.y - north * fit.scale;
@@ -420,7 +527,9 @@
       if (!fine) continue;
       const w = (right-left)/2, h = (bottom-top)/2;
       for (let k=0; k<4; k++) {
-        c.drawImage(fine,k*320,1296,320,320,left+(k%2)*w,top+Math.floor(k/2)*h,w,h);
+        const packed = fine.naturalWidth === 640;
+        c.drawImage(fine,packed ? (k%2)*320 : k*320,packed ? Math.floor(k/2)*320 : 1296,
+          320,320,left+(k%2)*w,top+Math.floor(k/2)*h,w,h);
       }
     }
     return c.getImageData(0,0,256,256).data;
@@ -623,7 +732,8 @@
     ctx.restore();
     return boxes;
   }
-  const api = { detail, studyTiles, ground, detailBands, closeWeight, streetAxis, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
+  const api = { detail, studyTiles, worldLevel, worldTiles, ground, detailBands, closeWeight, streetAxis, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
+  api.hasWorld = () => !!(classified && overview?.naturalWidth);
   if (root) root.NightAtlas = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : null);
