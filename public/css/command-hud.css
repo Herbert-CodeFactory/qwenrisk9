@@ -12,6 +12,18 @@
 #cityStats small { font:11px 'Segoe UI',sans-serif; color:#b8c5cb; }
 #actionMenu.city-selected :is(.command-field, #moveUnitBtn, #infantryModel) { display:none; }
 #cityStats strong { font: 20px Georgia,serif; color:#ffe3a3; }
+#cityManagement:not([hidden]) { display:grid; gap:7px; padding:10px; margin:4px; background:#0b1821; border:1px solid #41505a; font:13px 'Segoe UI',sans-serif; color:#d5e0e6; }
+#cityManagement label, #ledger > * { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+#cityFocus { width:48%; padding:5px; background:#182d39; color:#ffe3a3; border:1px solid #88734e; }
+#cityManagement small { color:#b8c5cb; }
+#cityManagement h3 { border-top:1px solid #41505a; padding-top:8px; color:#e4ca94; font:14px Georgia,serif; }
+#cityBuildings { white-space:pre-line; }
+#cityYield, #ledger span { color:#95dbb0; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#gameContent #featurePanel { max-height:calc(100dvh - var(--bar-height) - 36px); overflow:auto; }
+#ledger > * { width:100%; padding:9px 5px; color:#d5e0e6; background:transparent; border:0; border-bottom:1px solid #374957; font:13px 'Segoe UI',sans-serif; text-align:left; }
+#ledger > :first-child, #ledger > :first-child span { color:#e4ca94; font:13px Georgia,serif; }
+#ledger button:is(:hover,:focus-visible) { background:#294353; cursor:pointer; }
+@media (max-width:1450px) { #gameContent .command-resources { justify-content:flex-start; } }
 #populationBars { align-self:center; width:90px; height:6px; background: repeating-linear-gradient(90deg, transparent 0 12px,#14212a 12px 15px),linear-gradient(90deg,#ebc87d calc(var(--level)*15px),#41505a 0); }
 #gameContent .command-bar { background:linear-gradient(#1a2731,#0a121b); border-color:#967b4b; }
 #gameContent .command-nation { min-width:0; }

@@ -13,7 +13,8 @@ test('legacy cities acquire distinct stable identities and defend only garrisons
   const s = game();
   const id = s.provinces.B.cityId;
   expect(id).toBe('city:B');
-  expect(s.cities[id]).toMatchObject({ name: 'Hill', provinceId: 'B', population: 4, buildings: {} });
+  expect(s.cities[id]).toMatchObject({ name: 'Hill', provinceId: 'B', population: 4 });
+  expect(s.buildings).toEqual({});
   const [a,b] = s.units;
   expect(world.attackUnit(s,'one',a.id,b.id,1000).damage).toBeCloseTo(1 / 1.66);
   expect(world.setGarrison(s,'one',b.id,false).error).toBeDefined();
@@ -26,7 +27,8 @@ test('building levels persist across ownership transfer and upgrades require con
   const catalog = { example: { costs: [1, 2] } };
   const upgrade = owner => cities.upgrade(s, owner, 'city:B', 'example', catalog);
   expect(upgrade('one').error).toBeDefined();
-  expect(upgrade('two').level).toBe(1);
+  const first = upgrade('two');
+  expect(first.level).toBe(1);
   s.units.pop();
   expect(world.orderMovement(s,'one',s.units[0].id,'B',1000,100).unit).toBeDefined();
   world.advanceWorld(s,1100,1000);
@@ -37,8 +39,41 @@ test('building levels persist across ownership transfer and upgrades require con
   expect(upgrade('one').error).toBeDefined();
   const reloaded = structuredClone(s);
   world.initializeWorld(reloaded,1200);
-  expect(reloaded.cities['city:B'].buildings).toEqual({ example: 2 });
+  expect(Object.values(reloaded.buildings)).toEqual([{ id: first.id, cityId: 'city:B', type: 'example', level: 2 }]);
+  expect(reloaded.cities['city:B'].buildings).toBeUndefined();
+  reloaded.buildings[first.id].cityId = 'city:missing';
+  expect(() => world.initializeWorld(reloaded,1200)).toThrow('Invalid building');
   expect(reloaded.players[0].cash).toBe(2);
+});
+
+test('daily output goes to the pre-arrival controller at a tied boundary and catches up once', () => {
+  const s = game();
+  s.cities['city:B'].focus = 'fuel';
+  s.units.pop();
+  world.orderMovement(s,'one',s.units[0].id,'B',1000,1000);
+  world.advanceWorld(s,1999,1000);
+  expect(s.players[1].stockpile.fuel).toBe(0);
+  world.advanceWorld(s,2000,1000);
+  expect(s.players[1].stockpile.fuel).toBe(4);
+  expect(s.provinces.B.ownerId).toBe('one');
+  const copy = JSON.parse(JSON.stringify(s));
+  world.initializeWorld(copy,4000);
+  world.advanceWorld(copy,4000,1000);
+  world.advanceWorld(copy,4000,1000);
+  expect(copy.players[0].stockpile).toEqual({ supplies: 15, fuel: 8, manpower: 0, research: 0, components: 0 });
+  expect(copy.players[1].stockpile.fuel).toBe(4);
+});
+
+test.each(['cash','manpower','components','research','supplies','fuel'])('focus %s replaces rather than duplicates daily output', focus => {
+  const s = game();
+  const cities = require('../src/cities');
+  expect(cities.setFocus(s,'two','city:A',focus)).toEqual({ error: 'City not controlled' });
+  cities.setFocus(s,'one','city:A',focus);
+  expect(cities.setFocus(s,'one','city:A',focus).changed).toBe(false);
+  world.advanceWorld(s,2000,1000);
+  const player = s.players[0];
+  expect(player.cash).toBe(focus === 'cash' ? 10 : 5);
+  for (const [key, balance] of Object.entries(player.stockpile)) expect(balance).toBe(key === focus ? 5 : 0);
 });
 
 test('paid recruits wait in FIFO order across reload and cannot deploy after capture', () => {

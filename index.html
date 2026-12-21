@@ -215,7 +215,7 @@
           <div class="command-nav">
             <button type="button" id="chooseCountryBtn">Choose country</button>
             <button type="button" id="openRecoveryBtn">Restore session</button>
-            <button type="button" id="buildQueueBtn">Build queue</button>
+            <button type="button" id="buildQueueBtn">Cities &amp; buildings</button>
             <button type="button" id="economyBtn">Economy</button>
             <button type="button" id="overviewBtn">Overview</button>
           </div>
@@ -231,9 +231,9 @@
           <div class="resource-stat" id="populationStat" hidden><span class="resource-icon gold" aria-hidden="true">♙</span><span><small>Population</small><strong id="populationTotal">—</strong></span></div>
           <div class="resource-stat" id="provinceStat" hidden><span class="resource-icon gold" aria-hidden="true">⚑</span><span><small>Provinces</small><strong id="provinceCount">—</strong></span></div>
           <div class="resource-stat" id="forceStat" hidden><span class="resource-icon" aria-hidden="true">♟</span><span><small>Active units</small><strong id="forceCount">—</strong></span></div>
-          <div class="resource-stat" title="Manpower budget is not implemented yet"><span class="resource-icon" aria-hidden="true">♟</span><span><small>Manpower</small><strong id="manpowerBudget">—</strong></span></div>
-          <div class="resource-stat" title="Supplies budget is not implemented yet"><span class="resource-icon gold" aria-hidden="true">▦</span><span><small>Supplies</small><strong id="suppliesBudget">—</strong></span></div>
-          <div class="resource-stat" title="Energy budget is not implemented yet"><span class="resource-icon gold" aria-hidden="true">ϟ</span><span><small>Energy</small><strong id="energyBudget">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon" aria-hidden="true">♟</span><span><small>Manpower</small><strong id="manpowerBudget">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">▦</span><span><small>Supplies</small><strong id="suppliesBudget">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">ϟ</span><span><small>Fuel</small><strong id="energyBudget">—</strong></span></div>
         </div>
         <span id="commandUser" hidden></span>
       </nav>
@@ -273,6 +273,12 @@
               <div><small>Population</small><strong id="cityPopulation"></strong><span id="populationBars" aria-hidden="true"></span></div>
               <div><small>Garrison</small><strong id="cityUnits"></strong></div>
             </div>
+            <section id="cityManagement" hidden>
+              <strong id="cityYield"></strong>
+              <label>Production focus<select id="cityFocus"></select></label>
+              <small>Changes apply at the next daily payout.</small>
+              <h3>Buildings</h3><div id="cityBuildings"></div>
+            </section>
             <div id="districtLinks" hidden></div>
             <dl id="provinceInfo" class="territory-facts">
               <div><dt>Owner</dt><dd id="territoryOwner"></dd></div>
@@ -310,7 +316,7 @@
           
         </div>
       </div>
-      <aside id="featurePanel" hidden aria-live="polite"><button id="closeFeature" type="button" aria-label="Close panel">×</button><h2 id="featureTitle"></h2><p id="featureText"></p></aside>
+      <aside id="featurePanel" hidden aria-live="polite"><button id="closeFeature" type="button" aria-label="Close panel">×</button><h2 id="featureTitle"></h2><p id="featureText"></p><div id="ledger"></div></aside>
       <div id="playerList" hidden></div><div id="gameInfo" hidden></div>
     </div>
   </div>
@@ -608,7 +614,7 @@
       const player = currentPlayer();
       document.getElementById('treasury').textContent = player && Number.isFinite(player.cash) ? `$${player.cash.toLocaleString()}` : '—';
       const count = player ? Object.values(gameState.provinces).filter(province => String(province.ownerId || '').split('|')[0] === player.ownerId).length : null;
-      document.getElementById('income').textContent = count === null ? '—' : `+$${count.toLocaleString()} / day`;
+      document.getElementById('income').textContent = count === null ? '—' : `+$${(player.daily?.cash ?? count).toLocaleString()} / day`;
       updateGameClock();
       const districts = !!gameState.provinces[commandCountryId]?.city;
       document.getElementById('populationStat').hidden = !districts;
@@ -618,11 +624,10 @@
       document.getElementById('forceStat').hidden = !districts;
       document.getElementById('provinceCount').textContent = count ?? '—';
       document.getElementById('forceCount').textContent = player ? (gameState.units || []).filter(u => u.ownerId === player.ownerId && u.hp > 0).length : '—';
-      for (const id of ['manpowerBudget', 'suppliesBudget', 'energyBudget']) {
-        const field = document.getElementById(id);
-        field.textContent = '—';
-        if (field.closest) field.closest('.resource-stat').hidden = districts;
+      for (const [id,key] of [['manpowerBudget','manpower'], ['suppliesBudget','supplies'], ['energyBudget','fuel']]) {
+        document.getElementById(id).textContent = player?.stockpile?.[key]?.toLocaleString() ?? '—';
       }
+      if (!document.getElementById('featurePanel').hidden && ledgerMode) renderLedger();
     }
     
     // The map uses the same country IDs as the game state.
@@ -1242,6 +1247,7 @@
       document.getElementById('territoryPanel').hidden = !p && !inspectedSea;
       document.getElementById('seaFacts').hidden = !inspectedSea;
       document.getElementById('provinceInfo').hidden = !p;
+      document.getElementById('cityManagement').hidden = !selectedCity;
       if (inspectedSea) {
         for (const id of ['citySwitch','cityStats','cityBanner','cityDefense','districtLinks','garrisonBtn']) document.getElementById(id).hidden = true;
         document.getElementById('territoryTitle').textContent = inspectedSea.name;
@@ -1259,7 +1265,7 @@
         switcher.textContent = showCity ? 'View surrounding province' : `Inspect city · ${p.city}`;
         const defense = document.getElementById('cityDefense');
         defense.hidden = !city || !showCity;
-        if (city) defense.textContent = 'Garrison defense +66% · ' + (Object.entries(city.buildings).map(([name,level]) => `${name} Lv. ${level}`).join(', ') || 'No buildings');
+        if (city) defense.textContent = 'Garrison defense +66%';
         const garrison = document.getElementById('garrisonBtn');
         const soldier = gameState.units?.find(u => u.id === selectedUnitId && u.provinceId === inspectedProvinceId);
         garrison.hidden = !city || !soldier || soldier.status !== 'idle' || soldier.typeId !== 'infantry' || soldier.ownerId !== owner || !canCommandUnit(soldier);
@@ -1273,6 +1279,11 @@
         if (showCity) {
           const stationed = gameState.units.filter(unit => unit.hp > 0 && unit.status === 'idle' && unit.cityId === selectedCityId).length;
           const population = selectedCity.population;
+          document.getElementById('cityYield').textContent = `${yieldLabel(selectedCity)} / day`;
+          cityFocus.value = selectedCity.focus;
+          cityFocus.disabled = !owner || owner !== currentPlayer()?.ownerId || !sessionToken() || focusPending;
+          document.getElementById('cityBuildings').textContent = Object.values(gameState.buildings || {})
+            .filter(b => b.cityId === selectedCity.id).map(b => `${b.type} · Lv. ${b.level}`).join('\n') || 'No buildings';
           document.getElementById('cityPopulation').textContent = population;
           document.getElementById('populationBars').style.setProperty('--level', Math.min(6, population));
           document.getElementById('cityUnits').textContent = `${stationed} ${stationed === 1 ? 'unit' : 'units'}`;
@@ -1662,18 +1673,75 @@
       document.getElementById('startScreen').hidden = false;
       document.getElementById('recoveryDetails').open = true;
     });
+    const resourceNames = { cash:'Money', manpower:'Manpower', supplies:'Supplies', components:'Components', fuel:'Fuel', research:'Research' };
+    const cityFocus = document.getElementById('cityFocus');
+    let focusPending = false, ledgerMode = null;
+    for (const [key,label] of Object.entries(resourceNames)) {
+      const option = document.createElement('option');
+      option.value = key; option.textContent = label;
+      cityFocus.appendChild(option);
+    }
+    function yieldLabel(city) {
+      return city.focus === 'cash' ? `+$${city.output}` : `+${city.output} ${resourceNames[city.focus]}`;
+    }
+    cityFocus.addEventListener('change', async () => {
+      const city = gameState.cities?.[selectedCityId];
+      if (!city || cityFocus.disabled) return;
+      const focus = cityFocus.value;
+      cityFocus.value = city.focus;
+      cityFocus.disabled = focusPending = true;
+      try {
+        await sendUnitOrder('/api/cities/focus', { gameId: gameState.id, cityId: city.id, focus });
+      } finally { focusPending = false; updateProvinceInfo(); }
+    });
+
     function showFeature(title, text) {
+      ledgerMode = null;
+      document.getElementById('ledger').replaceChildren();
       document.getElementById('featureTitle').textContent = title;
       document.getElementById('featureText').textContent = text;
       document.getElementById('featurePanel').hidden = false;
     }
-    document.getElementById('buildQueueBtn').addEventListener('click', () => showFeature('Build queue', 'Construction queues are not implemented yet.'));
-    document.getElementById('economyBtn').addEventListener('click', () => {
+    function renderLedger() {
       const player = currentPlayer();
-      const minutes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format((gameState.economy?.dayLengthMs || 86400000) / 60000);
-      const territories = player ? Object.values(gameState.provinces).filter(province => String(province.ownerId || '').split('|')[0] === player.ownerId).length : 0;
-      showFeature('Economy', player ? `Treasury: $${player.cash}. Income: $${territories} per game day from ${territories} territories (${minutes} minutes per day). Infantry costs $1.` : 'Select a country to view its economy.');
-    });
+      const ledger = document.getElementById('ledger');
+      const note = document.getElementById('featureText');
+      ledger.replaceChildren();
+      if (!player?.daily) { note.textContent = 'Join a country to manage its cities.'; return; }
+      const cities = Object.values(gameState.cities).filter(c => c.ownerId === player.ownerId).sort((a,b) => b.output - a.output);
+      function row(label, value, city) {
+        const line = document.createElement(city ? 'button' : 'div');
+        line.textContent = label;
+        const amount = document.createElement('span');
+        amount.textContent = value; line.appendChild(amount);
+        if (city) line.onclick = () => {
+          document.getElementById('featurePanel').hidden = true;
+          selectLand(city.provinceId, true);
+          document.getElementById('territoryPanel').scrollTop = 0;
+        };
+        ledger.appendChild(line);
+      }
+      if (ledgerMode === 'Economy') {
+        note.textContent = 'Each province pays $1 per day. City output is additional. Infantry costs $1 per order.';
+        row('Resource', 'Held / daily output');
+        for (const [key,label] of Object.entries(resourceNames)) {
+          const held = key === 'cash' ? player.cash : player.stockpile[key];
+          row(label, `${held.toLocaleString()}  /  +${player.daily[key].toLocaleString()}`);
+        }
+      } else {
+        note.textContent = `${cities.length} controlled cities. Select one to manage production.`;
+        const counts = new Map();
+        for (const b of Object.values(gameState.buildings)) counts.set(b.cityId, (counts.get(b.cityId) || 0) + 1);
+        row('City · buildings', 'Daily output');
+        for (const city of cities) row(`${city.name} · ${counts.get(city.id) || 0}`, yieldLabel(city), city);
+      }
+    }
+    for (const [id,title] of [['economyBtn','Economy'], ['buildQueueBtn','Cities & buildings']]) {
+      document.getElementById(id).addEventListener('click', event => {
+        event.currentTarget.closest('details').open = false;
+        showFeature(title, ''); ledgerMode = title; renderLedger();
+      });
+    }
     document.getElementById('overviewBtn').addEventListener('click', () => showFeature('Overview', `Territories: ${Object.keys(gameState.provinces).length} · Players: ${(gameState.players || []).length}`));
     document.getElementById('closeFeature').addEventListener('click', () => { document.getElementById('featurePanel').hidden = true; });
 
@@ -1818,7 +1886,7 @@
         const refreshedState = await state.json();
         if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
         if (route.endsWith('/move')) targetedUnitId = null;
-        const action = route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
+        const action = route.endsWith('/focus') ? 'City production' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
         const rejected = failures.length - unconfirmed - notSent;
         message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();

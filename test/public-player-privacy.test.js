@@ -70,7 +70,9 @@ test.each(['array', 'invalid-object', 'invalid-null', 'invalid-string'])('public
     }
     if (!game) throw new Error('test server did not start');
     expect(game.status).toBe(200);
-    expect(game.data.players).toEqual([{ name: 'Existing', country: 'SWE', ownerId: 'p_existing', custom: 'keep', cash: 1, infantryInitialized: true }]);
+    const stockpile = { manpower: 0, supplies: 0, fuel: 0, research: 0, components: 0 };
+    expect(game.data.players).toEqual([{ name: 'Existing', country: 'SWE', ownerId: 'p_existing', custom: 'keep',
+      cash: 1, infantryInitialized: true, stockpile, daily: { ...stockpile, cash: 1 } }]);
     for (const secret of ['test-hash-secret', 'test-session-token', 'test-session-id', 'test-token']) expect(game.text).not.toContain(secret);
     expect(fs.readFileSync(save, 'utf8')).toBe(original);
   } finally {

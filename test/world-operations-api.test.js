@@ -63,6 +63,18 @@ test('country receives infantry and can recruit and move only with its session',
   const player = state.players.find(p => p.country === 'AUT');
   const unit = state.units.find(u => u.ownerId === player.ownerId);
   expect(player.cash).toBe(1);
+  const focus = { gameId: state.id, cityId: 'city:AUT', focus: 'cash' };
+  const set = (body, auth) => request('POST', '/api/cities/focus', body, auth);
+  expect((await set(focus)).status).toBe(401);
+  for (const invalid of [{ gameId: 'other' }, { cityId: 'city:CAN' }, { focus: '__proto__' }]) {
+    expect((await set({ ...focus, ...invalid }, token)).status).toBe(400);
+  }
+  expect((await request('POST', '/api/cities/upgrade', { cityId: focus.cityId, type: 'example' }, token)).status).toBe(400);
+  expect((await set(focus, token)).status).toBe(200);
+  const updated = (await request('GET', '/api/game')).data;
+  expect(updated.players.find(p => p.country === 'AUT').daily.cash).toBe(14);
+  expect(updated.cities[focus.cityId]).toMatchObject({ focus: 'cash', output: 5 });
+  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'))).cities[focus.cityId].focus).toBe('cash');
   expect(unit).toMatchObject({ typeId: 'infantry', provinceId: 'AUT', status: 'idle' });
   expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT' })).status).toBe(401);
   const other = await request('POST', '/api/join', { name: 'Other', country: 'CAN' });

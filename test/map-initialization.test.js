@@ -179,12 +179,16 @@ test('city clicks, links and inspector switches never select both city and provi
   context.document.createElement = tag => tag === 'button' ? { setAttribute() {}, addEventListener(_, fn) { this.click = fn; } } : {};
   run(`Object.assign(document.getElementById('districtLinks'), {dataset:{},children:[]});
     Object.assign(gameState.provinces.USA, {provinceId:'USA',cityId:'city:USA',city:'Port',neighbors:[],terrain:'hills'});
-    gameState.cities = {'city:USA':{id:'city:USA',provinceId:'USA',name:'Port',population:4,buildings:{}}};
+    gameState.cities = {'city:USA':{id:'city:USA',provinceId:'USA',name:'Port',population:4,focus:'fuel',output:4}};
+    gameState.buildings = { b:{cityId:'city:USA',type:'example',level:2} };
     gameState.units = []; viewport.scale = 10; viewport.x = viewport.y = 0;
     unitAnchors.USA = {x:40,y:20}; mapDisplay.names=false;`);
   const selection = () => run('[selectedCityId,selectedProvinceId,inspectedProvinceId]');
   listeners['gameCanvas:click']({clientX:400,clientY:200});
   expect(elements.territoryTitle.textContent).toBe('Port');
+  expect(elements.cityYield.textContent).toContain('+4 Fuel');
+  expect(elements.cityFocus.disabled).toBe(true);
+  expect(elements.cityBuildings.textContent).toContain('example · Lv. 2');
   expect(elements.territoryTerrainRow.hidden).toBe(true);
   expect(selection()).toEqual(['city:USA',null,null]);
   run('updateUI()');
@@ -192,6 +196,7 @@ test('city clicks, links and inspector switches never select both city and provi
   listeners['citySwitch:click']();
   expect(selection()).toEqual([null,'USA','USA']);
   expect(elements.cityStats.hidden).toBe(true);
+  expect(elements.cityManagement.hidden).toBe(true);
   expect(elements.territoryTerrainRow.hidden).toBe(false);
   listeners['citySwitch:click']();
   expect(selection()).toEqual(['city:USA',null,null]);

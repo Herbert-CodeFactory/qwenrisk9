@@ -2,6 +2,7 @@
 
 const { createUnitInstance } = require('./unit-instances');
 const Cities = require('./cities');
+const Economy = require('./city-economy');
 const { DAY_MS } = require('./game-clock');
 const { canEnter, canTraverse, findRoute } = require('../public/js/unit-routing');
 const SeaPassages = require('../public/js/sea-passages');
@@ -26,6 +27,7 @@ function initializeWorld(state, now) {
 }
 
 function initializePlayer(state, player) {
+  Economy.initializePlayer(player);
   if (!Object.prototype.hasOwnProperty.call(player, 'cash')) player.cash = 1;
   if (!player.infantryInitialized) {
     const unit = createUnitInstance({ typeId: 'infantry', ownerId: player.ownerId, provinceId: player.country });
@@ -48,12 +50,7 @@ function advanceWorld(state, now, dayMs) {
         home.troops = Math.min(2, home.troops + elapsedDays);
       }
     }
-    const counts = new Map();
-    for (const province of Object.values(state.provinces)) {
-      const owner = typeof province.ownerId === 'string' ? province.ownerId.split('|')[0] : null;
-      if (owner) counts.set(owner, (counts.get(owner) || 0) + 1);
-    }
-    for (const player of state.players) player.cash += elapsedDays * (counts.get(player.ownerId) || 0);
+    Economy.settle(state, elapsedDays, Cities.ownerOf);
     state.economy.lastDayAt += elapsedDays * dayMs;
     state.economy.day = (state.economy.day || 0) + elapsedDays;
     changed = true;
