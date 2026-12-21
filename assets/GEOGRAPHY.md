@@ -2,7 +2,9 @@
 
 ## Active city-province map
 
-The server starts with 1,184 districts: 157 human nations with one capital and six additional cities apiece, plus 85 single-territory NPC features (including dependencies). The explicit exclusion list in `src/map/country-world.js` also covers Cyprus, Northern Cyprus, Bahamas, Brunei, Cape Verde, Luxembourg, Qatar, Tonga, Trinidad and Tobago, Samoa, Vanuatu, Fiji and Solomon Islands. NPCs reinforce their own home by one troop per game day up to two, without recapturing conquered territory. Joining is restricted by the server, not just the picker.
+The server starts with 1,498 districts: 157 human nations with one capital and eight additional cities apiece, plus 85 single-territory NPC features (including dependencies). The explicit exclusion list in `src/map/country-world.js` also covers Cyprus, Northern Cyprus, Bahamas, Brunei, Cape Verde, Luxembourg, Qatar, Tonga, Trinidad and Tobago, Samoa, Vanuatu, Fiji and Solomon Islands. NPCs reinforce their own home by one troop per game day up to two, without recapturing conquered territory. Joining is restricted by the server, not just the picker.
+
+Sicily is partitioned separately between Palermo and Catania. The Messina gameplay crossing connects Catania to Reggio di Calabria without adding a mainland polygon or physical border to Sicily.
 
 `provinces-8857.json` supplies polygons and city points; `city-districts.json` supplies names, adjacency and inverse-projected movement anchors. These are **game districts, not administrative boundaries**. The builder clips nearest-city cells to each country, checks coverage and area, and preserves the country land-neighbor graph. Islands can have no land route. Listed straits are separate crossings. City choices balance population with separation; one capital is chosen for gameplay where multiple seats exist. Coastal points may be shifted inland to fit the generalized coastline. National boundaries and names are dataset conventions, not political claims.
 

@@ -4,7 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 import geonamescache
 from pyproj import Transformer
-from shapely import Point, MultiPoint, voronoi_polygons, union_all, make_valid
+from shapely import Point, MultiPoint, voronoi_polygons, union_all, make_valid, get_parts
 from shapely.geometry import shape, mapping
 from shapely.ops import nearest_points
 
@@ -44,6 +44,7 @@ def centers(code, geom):
     chosen = [cap]
     if code == 'SWE':
         chosen.append(next(p for p in candidates if p[0] == 'Malmö'))
+    # Keep the original seven seats and append two more (7 × 1.25 rounded).
     for pool in (primary, candidates):
         available = [p for p in sorted(pool, key=lambda x: -x[1]) if geom.contains(p[2])][:50]
         while len(chosen) < 7:
@@ -54,6 +55,14 @@ def centers(code, geom):
         if len(chosen) == 7:
             break
     assert len(chosen) == 7, code
+    if code == 'ITA':
+        chosen.extend(next(p for p in primary if p[0] == name) for name in ('Palermo','Reggio di Calabria'))
+    else:
+        available = [p for p in sorted(candidates, key=lambda x: -x[1]) if geom.contains(p[2])][:100]
+        while len(chosen) < 9:
+            valid = [p for p in available if all(p[0].casefold() != q[0].casefold() and p[2].distance(q[2]) > 2000 for q in chosen)]
+            assert valid, code
+            chosen.append(max(valid, key=lambda p: max(1,p[1])**0.6 * min(p[2].distance(q[2]) for q in chosen)))
     for name, _, point, _ in chosen:
         if not geom.contains(point):
             # Snap coastal seats just inland of the generalized shoreline.
@@ -68,10 +77,17 @@ for item in world['features']:
     if geom.geom_type == 'GeometryCollection':
         geom = union_all([g for g in geom.geoms if 'Polygon' in g.geom_type])
     cities = list(centers(code, geom)) if code in playable else [(None, geom.representative_point())]
-    cells = voronoi_polygons(MultiPoint([point for _, point in cities]), extend_to=geom, ordered=True).geoms if len(cities)>1 else [geom]
+    cells = list(voronoi_polygons(MultiPoint([point for _, point in cities]), extend_to=geom, ordered=True).geoms) if len(cities)>1 else [geom]
+    if code == 'ITA':
+        # Partition Sicily independently so no mainland fragment belongs to an island seat.
+        island = next(g for g in get_parts(geom) if g.contains(cities[2][1]))
+        for ids, area in [([2,7],island), ([0,1,3,4,5,6,8],geom.difference(island))]:
+            local = voronoi_polygons(MultiPoint([cities[i][1] for i in ids]), extend_to=area, ordered=True)
+            for i,cell in zip(ids,local.geoms,strict=True):
+                cells[i] = cell.intersection(area)
     for i, ((city, pt), cell) in enumerate(zip(cities, cells, strict=True)):
         key = f'{code}_{i}' if i else code
-        region = geom.intersection(cell) if city else geom
+        region = cell if code == 'ITA' else geom.intersection(cell) if city else geom
         assert region.is_valid and region.contains(pt) and region.geom_type in ('Polygon','MultiPolygon'), key
         shapes[key] = region
         groups[code].append(key)

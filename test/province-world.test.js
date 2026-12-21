@@ -35,7 +35,23 @@ test('small states never appear in the human roster', () => {
   for (const id of ['VAT', 'MLT', 'CYP', 'CYN', 'LUX', 'BRN']) expect(playable.includes(id)).toBe(false);
 });
 
-test('every playable country has a capital and six distinct city provinces with reciprocal edges', () => {
+test('Sicily is divided and the only mainland access is the Messina crossing', () => {
+  const provinces = createProvinceWorld();
+  const { neighbors, canTraverse } = require('../public/js/unit-routing');
+  expect(provinces.ITA_7.city).toBe('Palermo');
+  expect(provinces.ITA_8.city).toMatch(/Reggio/);
+  expect(provinces.ITA_2.neighbors).toEqual(['ITA_7']);
+  expect(provinces.ITA_7.neighbors).toEqual(['ITA_2']);
+  expect(provinces.ITA_8.neighbors).toContain('ITA_3');
+  expect(neighbors({provinces},'ITA_2')).toContain('ITA_8');
+  expect(canTraverse({provinces},'player','ITA_8','ITA_2')).toBe(true);
+  const units = [{typeId:'destroyer', ownerId:'enemy', hp:10, status:'idle',
+    seaZoneId:'sea-15-18', blockadePassageId:'messina'}];
+  expect(canTraverse({provinces, units},'player','ITA_2','ITA_8')).toBe(false);
+  expect(canTraverse({provinces, units},'player','ITA_8','ITA_2')).toBe(false);
+});
+
+test('every playable country has a capital and eight distinct city provinces with reciprocal edges', () => {
   const world = createProvinceWorld();
   const features = require('../assets/provinces-8857.json').features;
   expect(features.map(f => f.code).sort()).toEqual(Object.keys(world).sort());
@@ -46,10 +62,10 @@ test('every playable country has a capital and six distinct city provinces with 
       expect(world[country.code].ownerId).toBe(`ai_${country.code}`);
       continue;
     }
-    expect(group).toHaveLength(7);
+    expect(group).toHaveLength(9);
     expect(group.find(p => p.capital).population).toBe(5);
-    expect(group.filter(p => !p.capital).map(p => p.population).sort()).toEqual([3,3,3,4,4,4]);
-    expect(new Set(group.map(p => p.city)).size).toBe(7);
+    expect(group.filter(p => !p.capital).map(p => p.population).sort()).toEqual([3,3,3,3,3,4,4,4]);
+    expect(new Set(group.map(p => p.city)).size).toBe(9);
     expect(group.filter(p => p.capital).map(p => p.provinceId)).toEqual([country.code]);
     for (const p of group) {
       expect(p.city).toBeTruthy();

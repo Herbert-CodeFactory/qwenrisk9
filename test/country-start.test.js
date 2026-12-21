@@ -93,7 +93,7 @@ test('only available playable countries may be selected', async () => {
   expect(saved.provinces.USA.troops).toBe(before);
   expect(saved.recruitQueue).toEqual([recruit.data.unit]);
   expect(saved.cities[saved.provinces.USA.cityId].population).toBe(5);
-  expect(Object.values(state.data.cities).filter(c => c.ownerId === joined.data.player.ownerId)).toHaveLength(7);
+  expect(Object.values(state.data.cities).filter(c => c.ownerId === joined.data.player.ownerId)).toHaveLength(9);
   const map = (await request('GET', '/api/map')).data;
   expect(map.find(p => p.provinceId === 'USA_1').population).toBe(4);
   expect(initial.data.provinces.USA_6.population).toBe(3);

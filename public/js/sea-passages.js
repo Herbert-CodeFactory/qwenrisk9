@@ -9,6 +9,10 @@
   // Øresund fixed link: bridge from Malmö to Peberholm and tunnel toward Copenhagen.
   // The marker is the bridge midpoint, projected from 55°34′14″N 12°50′58″E to EPSG:8857.
   const passages = Object.freeze({
+    // Gameplay link across the Strait of Messina, not a physical land border.
+    messina: Object.freeze({ id:'messina', name:'Strait of Messina crossing', countries:Object.freeze(['ITA','ITA']),
+      seaZoneId:'sea-15-18', projected:Object.freeze([1341029.9385,4718722.2279]),
+      displayEndpoints:Object.freeze([Object.freeze([1335095.2298,4717590.4108]),Object.freeze([1345563.7634,4715326.5188])]) }),
     oresund: Object.freeze({ id: 'oresund', name: 'Øresundsbron', countries: Object.freeze(['DNK', 'SWE']),
       seaZoneId: 'oresund', projected: Object.freeze([968619.3057, 6526750.6924]),
       // Approximate city approaches, adjusted inside the coarse country polygons.
@@ -20,7 +24,7 @@
   });
   const navalTypes = new Set(['corvette', 'destroyer', 'carrier']);
 
-  const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'] };
+  const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'], messina: ['ITA_2','ITA_8'] };
   function endpoints(state, passage) {
     const ids = shores[passage.id];
     return ids.every((id, i) => state.provinces[id]?.countryId === passage.countries[i]) ? ids : passage.countries;
@@ -29,6 +33,7 @@
     return Object.values(passages).find(p => a !== b && [p.countries, shores[p.id]].some(pair => pair.includes(a) && pair.includes(b))) || null;
   }
   function exists(state, passage) {
+    if (passage === passages.messina) return shores.messina.every(id => state.provinces?.[id]?.countryId === 'ITA');
     return !!passage && passage.countries.every(id => state.provinces?.[id]?.countryId === id);
   }
   function activeBlockaders(state, passage) {
