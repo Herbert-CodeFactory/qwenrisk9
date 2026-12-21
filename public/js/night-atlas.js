@@ -650,7 +650,7 @@
   }
   function cityScale(count, zoom) {
     const scale = zoom <= 18 ? zoom/20 : .9 + Math.min(32,zoom-18)*.04 + Math.max(0,zoom-50)*.019;
-    return scale * (count > 6 ? Math.min(1.45, Math.sqrt(count / 6)) : 1);
+    return 1.3 * scale * (count > 6 ? Math.min(1.45, Math.sqrt(count / 6)) : 1);
   }
   function labelGap(count, zoom) {
     const reach = [0,5,9,13,18,24,32][Math.min(6,count)];
@@ -671,7 +671,7 @@
       const radius = 64 * size * cityScale(count,view.scale);
       ctx.save(); ctx.clip(paths[id], 'evenodd');
       if (view.scale < 6) {
-        ctx.beginPath(); ctx.arc(a.x,a.y,(.65 + Math.min(count,6)*.33)*size,0,Math.PI*2);
+        ctx.beginPath(); ctx.arc(a.x,a.y,(.85 + Math.min(count,6)*.43)*size,0,Math.PI*2);
         ctx.fillStyle = '#ffdb91da'; ctx.fill(); ctx.restore();
         continue;
       }

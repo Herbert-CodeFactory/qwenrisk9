@@ -257,7 +257,7 @@
                 <p>Diplomatic: current owners, with unclaimed land tinted by origin. Country: original borders. Dashed lines: provinces.</p>
               </div>
             </details>
-            <span class="hint">Click: select · Drag: box select · Hold then drag: pan · Right: move or attack · Shift + right: queue move · Scroll: zoom</span>
+            <span class="hint">Ctrl + click: multi-select · Drag: box select · Hold then drag: pan · Right: move or attack · Shift + right: queue move · Scroll: zoom</span>
           </div>
           <canvas id="gameCanvas" style="touch-action:none; user-select:none" width="800" height="450" aria-label="World map. Click to select, drag to box-select, hold then drag to pan. Middle or Alt-drag also pans. Right click moves or attacks. Shift-right-click queues a move. Scroll to zoom."></canvas>
           <aside id="territoryPanel" class="territory-panel" hidden aria-label="Territory information">
@@ -342,6 +342,7 @@
     const ctx = canvas.getContext('2d');
     // Geometry and camera stay in a stable logical space; the bitmap can resize.
     const MAP_WIDTH = 800, MAP_HEIGHT = 450;
+    const UNIT_SCALE = 1.25;
 
     const viewport = MapViewport.createViewport(MAP_WIDTH, MAP_HEIGHT);
     const INITIAL_MAP_SCALE = 1.3;
@@ -774,7 +775,7 @@
 
     function currentUnitMarkers() {
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);
-      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now() + serverOffset, factor, projectWaypoint, crossingWaypoint);
+      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now() + serverOffset, factor * UNIT_SCALE, projectWaypoint, crossingWaypoint);
     }
 
     async function prepareCountryIdentities() {
@@ -805,17 +806,38 @@
     // stay live; ticks that only move units don't invalidate the terrain.
     function drawTerrain() {
       const sx = canvas.width / MAP_WIDTH, sy = canvas.height / MAP_HEIGHT;
-      const key = JSON.stringify([canvas.width, canvas.height, canvas.clientWidth, viewport.scale,
-        mapDisplay.mode, mapDisplay.borders, commandCountryId, inspectedSea?.id,
-        [...CountryIdentity.ownerCountries(gameState.players)],
-        Object.values(gameState.provinces).map(p => [p.countryId,p.terrain,p.ownerId,p.population])]);
       const cache = terrainCache;
       const panning = drag?.mode === 'pan' && dragged;
+      // Reuse the signature only during a gesture on the same server snapshot.
+      const signature = panning && cache?.snapshot === gameState ? cache.signature : JSON.stringify([
+        [...CountryIdentity.ownerCountries(gameState.players)],
+        Object.values(gameState.provinces).map(p => [p.countryId,p.terrain,p.ownerId,p.population])]);
+      const key = JSON.stringify([canvas.width, canvas.height, canvas.clientWidth, viewport.scale,
+        mapDisplay.mode, mapDisplay.borders, commandCountryId, inspectedSea?.id]) + signature;
       const matches = cache && cache.key === key && cache.paths === previewPaths;
       const covered = matches && Math.abs(viewport.x-cache.x) <= cache.padX && Math.abs(viewport.y-cache.y) <= cache.padY;
       // Beyond the cached strip, preview newly exposed land without blocking
       // pointer motion on tile readbacks. Release restores full detail.
-      if (panning && !covered) paintTerrain(ctx, viewport, true);
+      if (panning && !covered) {
+        // Roll a padded preview along with long drags rather than repainting
+        // the exposed land and borders on every pointer event.
+        const padX = Math.min(256, Math.floor(canvas.width * .16))/sx;
+        const padY = Math.min(192, Math.floor(canvas.height * .16))/sy;
+        let preview = drag.preview;
+        if (!preview || preview.key !== key || preview.paths !== previewPaths ||
+            Math.abs(viewport.x-preview.x) > padX || Math.abs(viewport.y-preview.y) > padY) {
+          const image = preview?.image || document.createElement('canvas');
+          const layer = image.getContext?.('2d');
+          if (!layer) return paintTerrain(ctx, viewport, true);
+          image.width = canvas.width + 2*Math.round(padX*sx);
+          image.height = canvas.height + 2*Math.round(padY*sy);
+          layer.setTransform(sx,0,0,sy,0,0);
+          paintTerrain(layer, {...viewport,x:viewport.x+padX,y:viewport.y+padY,width:image.width/sx,height:image.height/sy}, true);
+          preview = drag.preview = {image,key,paths:previewPaths,x:viewport.x,y:viewport.y};
+        }
+        ctx.drawImage(preview.image,viewport.x-preview.x-padX,viewport.y-preview.y-padY,
+          preview.image.width/sx,preview.image.height/sy);
+      }
       if (matches && (panning || (covered && !cache.stale))) {
         ctx.drawImage(cache.image, viewport.x-cache.x-cache.padX, viewport.y-cache.y-cache.padY,
           cache.image.width/sx, cache.image.height/sy);
@@ -833,7 +855,7 @@
       if (image.height !== canvas.height+2*py) image.height = canvas.height+2*py;
       layer.setTransform(sx,0,0,sy,0,0);
       paintTerrain(layer, {...viewport, x:viewport.x+padX, y:viewport.y+padY, width:image.width/sx, height:image.height/sy});
-      terrainCache = {key, image, paths:previewPaths, x:viewport.x, y:viewport.y, padX, padY};
+      terrainCache = {key, signature, snapshot:gameState, image, paths:previewPaths, x:viewport.x, y:viewport.y, padX, padY};
       ctx.drawImage(image, -padX, -padY, image.width/sx, image.height/sy);
     }
 
@@ -956,7 +978,7 @@
       cityLabelBoxes.length = 0;
       const markers = currentUnitMarkers();
       if (mapDisplay.names) drawTerritoryNames(markers);
-      const markerScale = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
+      const markerScale = pixel * UNIT_SCALE;
       const player = currentPlayer();
       for (const marker of markers) {
         if (!marker.moving || !player || marker.ownerId !== player.ownerId) continue;
@@ -1078,13 +1100,18 @@
       // Keep names off unit banners and neighboring town centers.
       placed.push(...markers);
       const owners = CountryIdentity.ownerCountries(gameState.players);
+      const visibleLabels = [];
+      for (const id of Object.keys(gameState.provinces)) {
+        const anchor = unitAnchor(id);
+        if (!anchor) continue;
+        const x = viewport.x + anchor.x * viewport.scale, y = viewport.y + anchor.y * viewport.scale;
+        if (x >= 0 && y >= 0 && x <= MAP_WIDTH && y <= MAP_HEIGHT)
+          visibleLabels.push({id, province:gameState.provinces[id], anchor, x, y});
+      }
       if (viewport.scale >= 5) {
         const groups = new Map();
-        for (const [id, p] of Object.entries(gameState.provinces)) {
+        for (const {id, province:p, anchor:a, x, y} of visibleLabels) {
           if (!p.city) continue;
-          const a = unitAnchor(id);
-          const x = viewport.x + a.x * viewport.scale, y = viewport.y + a.y * viewport.scale;
-          if (x < 0 || y < 0 || x > MAP_WIDTH || y > MAP_HEIGHT) continue;
           const radius = Math.min(30, (window.NightAtlas?.labelGap(window.cityPopulation(id,p), viewport.scale) || 8)*.65)*factor;
           placed.push({town:id, left:x-radius, right:x+radius, top:y-radius, bottom:y+radius});
           if (viewport.scale > 32) continue;
@@ -1118,17 +1145,13 @@
       }
       ctx.save(); ctx.font = `${12 * size}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#f1f0df'; ctx.strokeStyle = '#172d3a'; ctx.lineWidth = 3 * size;
-      for (const [id, province] of Object.entries(gameState.provinces)) {
+      for (const {id, province, anchor, x, y} of visibleLabels) {
         if (typeof province.name !== 'string' || !province.name) continue;
-        const anchor = unitAnchor(id);
-        if (!anchor) continue;
-        const x = viewport.x + anchor.x * viewport.scale, y = viewport.y + anchor.y * viewport.scale;
-        if (x < 0 || y < 0 || x > MAP_WIDTH || y > MAP_HEIGHT) continue;
         const local = province.city && viewport.scale >= 5;
         if (viewport.scale < 3 && id !== inspectedProvinceId && province.playable === false) continue;
         if (!local && province.capital === false) continue;
         const label = local ? province.city : province.name.toUpperCase();
-        ctx.font = `${(viewport.scale < 3 ? 12 : local && !province.capital ? 13 : 15) * size}px Georgia, serif`;
+        ctx.font = `${(viewport.scale < 3 ? 12 : local && !province.capital ? 15 : 17) * size}px Georgia, serif`;
         const measured = ctx.measureText(label);
         const width = Number.isFinite(measured?.width) ? measured.width * viewport.scale : label.length * 7 * factor;
         const selected = id === inspectedProvinceId;
@@ -1289,7 +1312,7 @@
         const count = selectedUnitIds.size > 1 ? ` · ${selectedUnitIds.size} selected` : '';
         selection.textContent = `${owner} ${selected.typeId || 'unit'} · HP ${selected.hp} · ${selected.status}${stack}${count}. ${selected.ownerId === player?.ownerId ? 'Right-click to move or attack. Shift-right-click to queue a move.' : ''}`;
       } else {
-        selection.textContent = 'Click to select. Drag to box-select. Hold then drag to pan. Right-click to move or attack.';
+        selection.textContent = 'Ctrl-click to add or remove units. Drag to box-select. Hold then drag to pan. Right-click to move or attack.';
       }
       if (player && !sessionToken()) document.getElementById('unitMessage').textContent = 'Session unavailable. This country needs a new session to issue orders.';
       document.getElementById('moveUnitBtn').disabled = !sessionToken() || !unit || unit.status !== 'idle' || !destinations.value;
@@ -1386,7 +1409,7 @@
       if (drag || ![0,1,2].includes(e.button)) return;
       const point = canvasPoint(e);
       const mode = e.button === 2 ? 'order' : e.button === 1 || e.altKey ? 'pan' : 'pending';
-      drag = { mode, id:e.pointerId, time:e.timeStamp, x:e.clientX, y:e.clientY, start:point, last:point };
+      drag = { mode, id:e.pointerId, time:e.timeStamp, x:e.clientX, y:e.clientY, start:point, last:point, additive:e.ctrlKey || e.metaKey };
       if (mode === 'order') drag.append = !!e.shiftKey;
       if (mode === 'pending') drag.timer = window.setTimeout?.(() => {
         if (drag?.mode === 'pending') canvas.style.cursor = 'grab';
@@ -1428,7 +1451,8 @@
       if (drag?.mode === 'select' && dragged && gameState) {
         const player = currentPlayer();
         const markers = UnitMarkers.markersInRect(currentUnitMarkers(), drag.start, canvasPoint(e));
-        selectedUnitIds = new Set(markers.filter(marker => player && marker.ownerId === player.ownerId).flatMap(marker => marker.unitIds));
+        const keep = drag.additive ? friendlySelection(player) : [];
+        selectedUnitIds = new Set([...keep, ...markers.filter(marker => player && marker.ownerId === player.ownerId).flatMap(marker => marker.unitIds)]);
         selectedUnitId = selectedUnitIds.values().next().value || null;
         targetedUnitId = null;
         document.getElementById('actionMenu').classList.toggle('active', !!selectedUnitId || !!selectedProvinceId);
@@ -1484,14 +1508,27 @@
       MapViewport.zoomAt(viewport, MAP_WIDTH / 2, MAP_HEIGHT / 2, INITIAL_MAP_SCALE);
       if (gameState) drawMap();
     });
+    function friendlySelection(player) {
+      return (gameState.units || []).filter(u => player && u.ownerId === player.ownerId && u.hp > 0 && selectedUnitIds.has(u.id)).map(u => u.id);
+    }
     canvas.addEventListener('click', e => {
       if (!gameState || !previewFit || dragged) return;
       const screen = canvasPoint(e);
       const marker = UnitMarkers.hitMarker(currentUnitMarkers(), screen.x, screen.y);
+      const additive = e.ctrlKey || e.metaKey;
+      if (additive && (!marker || !currentPlayer() || marker.ownerId !== currentPlayer().ownerId)) return;
       if (marker) {
         const current = marker.unitIds.indexOf(selectedUnitId);
-        selectedUnitId = marker.unitIds[(current + 1) % marker.unitIds.length];
-        selectedUnitIds = new Set([selectedUnitId]);
+        const next = marker.unitIds[(current + 1) % marker.unitIds.length];
+        selectedUnitIds = new Set(additive ? friendlySelection(currentPlayer()) : []);
+        const add = marker.unitIds.find(id => !selectedUnitIds.has(id));
+        if (additive && !add) {
+          selectedUnitIds.delete(next);
+          selectedUnitId = selectedUnitIds.values().next().value || null;
+        } else {
+          selectedUnitId = additive ? add : next;
+          selectedUnitIds.add(selectedUnitId);
+        }
         targetedUnitId = null;
         selectedProvinceId = marker.provinceId;
         inspectedProvinceId = marker.provinceId;

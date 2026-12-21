@@ -504,6 +504,11 @@ test('clicking a unit stack selects and cycles individual units', async () => {
   listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
   expect(vm.runInNewContext('selectedUnitId', context)).toBe('unit-b');
   expect(elements.unitSelection.textContent).toContain('2/2');
+  const add = { clientX: marker.x, clientY: marker.y - 5, ctrlKey: true };
+  listeners['gameCanvas:click'](add);
+  expect(vm.runInNewContext('[...selectedUnitIds].sort()', context)).toEqual(['unit-a','unit-b']);
+  listeners['gameCanvas:click'](add);
+  expect(vm.runInNewContext('selectedUnitIds.size', context)).toBe(1);
 });
 
 test('right-clicking a neighboring country moves only the selected unit', async () => {
