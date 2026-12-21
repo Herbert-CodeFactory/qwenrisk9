@@ -17,7 +17,12 @@
 #cityFocus { width:48%; padding:5px; background:#182d39; color:#ffe3a3; border:1px solid #88734e; }
 #cityManagement small { color:#b8c5cb; }
 #cityManagement h3 { border-top:1px solid #41505a; padding-top:8px; color:#e4ca94; font:14px Georgia,serif; }
-#cityBuildings { white-space:pre-line; }
+#cityBuildings, #waitingBuildings { white-space:pre-line; line-height:1.55; }
+#constructionQueue { padding:8px; background:#162b36; color:#f1d197; }
+#constructionProgress { width:100%; height:9px; accent-color:#87cba2; }
+#constructionOptions button { display:block; width:100%; padding:8px; margin:4px 0; white-space:pre-line; text-align:left; font:13px/1.45 'Segoe UI',sans-serif; background:#1b3441; color:#dfecf0; border:1px solid #977b48; }
+#constructionOptions button:enabled:hover { background:#294856; cursor:pointer; }
+#constructionOptions button:disabled { color:#b0bec6; background:#12212b; border-color:#394852; }
 #cityYield, #ledger span { color:#95dbb0; font-variant-numeric:tabular-nums; white-space:nowrap; }
 #gameContent #featurePanel { max-height:calc(100dvh - var(--bar-height) - 36px); overflow:auto; }
 #ledger > * { width:100%; padding:9px 5px; color:#d5e0e6; background:transparent; border:0; border-bottom:1px solid #374957; font:13px 'Segoe UI',sans-serif; text-align:left; }

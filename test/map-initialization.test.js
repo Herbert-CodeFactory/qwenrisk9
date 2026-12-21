@@ -189,6 +189,14 @@ test('city clicks, links and inspector switches never select both city and provi
   expect(elements.cityYield.textContent).toContain('+4 Fuel');
   expect(elements.cityFocus.disabled).toBe(true);
   expect(elements.cityBuildings.textContent).toContain('example · Lv. 2');
+  expect(elements.constructionOptions.hidden).toBe(true);
+  run(`commandCountryId='USA'; gameState.players=[{country:'USA',ownerId:'me',cash:1}];
+    gameState.cities['city:USA'].ownerId='me';
+    gameState.buildingCatalog={alpha:{name:'Alpha',levels:[{cost:{cash:2},days:1}]}}; updateProvinceInfo()`);
+  expect(elements.constructionOptions.options[0].disabled).toBe(true);
+  run('gameState.players[0].cash=2; updateProvinceInfo()');
+  expect(elements.constructionOptions.options[0].disabled).toBe(false);
+  expect(elements.constructionOptions.options[0].textContent).toContain('Build Alpha');
   expect(elements.territoryTerrainRow.hidden).toBe(true);
   expect(selection()).toEqual(['city:USA',null,null]);
   run('updateUI()');

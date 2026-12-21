@@ -278,6 +278,12 @@
               <label>Production focus<select id="cityFocus"></select></label>
               <small>Changes apply at the next daily payout.</small>
               <h3>Buildings</h3><div id="cityBuildings"></div>
+              <div id="constructionQueue" hidden>
+                <strong id="constructionStatus"></strong>
+                <progress id="constructionProgress" max="1" aria-label="Construction progress"></progress>
+                <div id="waitingBuildings"></div>
+              </div>
+              <div id="constructionOptions" hidden></div>
             </section>
             <div id="districtLinks" hidden></div>
             <dl id="provinceInfo" class="territory-facts">
@@ -1282,8 +1288,7 @@
           document.getElementById('cityYield').textContent = `${yieldLabel(selectedCity)} / day`;
           cityFocus.value = selectedCity.focus;
           cityFocus.disabled = !owner || owner !== currentPlayer()?.ownerId || !sessionToken() || focusPending;
-          document.getElementById('cityBuildings').textContent = Object.values(gameState.buildings || {})
-            .filter(b => b.cityId === selectedCity.id).map(b => `${b.type} · Lv. ${b.level}`).join('\n') || 'No buildings';
+          renderConstruction(selectedCity);
           document.getElementById('cityPopulation').textContent = population;
           document.getElementById('populationBars').style.setProperty('--level', Math.min(6, population));
           document.getElementById('cityUnits').textContent = `${stationed} ${stationed === 1 ? 'unit' : 'units'}`;
@@ -1695,6 +1700,51 @@
       } finally { focusPending = false; updateProvinceInfo(); }
     });
 
+    function constructionLabel(job) {
+      return `${gameState.buildingCatalog?.[job.type]?.name || job.type} · Lv. ${job.level}`;
+    }
+    function updateConstruction(now = Date.now() + serverOffset) {
+      const job = gameState?.construction?.find(item => item.cityId === selectedCityId);
+      if (!job) return;
+      const remaining = Math.max(0, Math.ceil((job.readyAt - now) / 1000));
+      const time = `${Math.floor(remaining / 3600)}h ${Math.floor(remaining / 60) % 60}m ${remaining % 60}s`;
+      document.getElementById('constructionStatus').textContent = `${constructionLabel(job)} · ${remaining ? time : 'Finishing…'}`;
+      document.getElementById('constructionProgress').value = Math.max(0, Math.min(1, (now - job.startedAt) / (job.readyAt - job.startedAt)));
+    }
+    function renderConstruction(city) {
+      const built = Object.values(gameState.buildings || {}).filter(b => b.cityId === city.id);
+      const queue = (gameState.construction || []).filter(b => b.cityId === city.id);
+      const catalog = Object.entries(gameState.buildingCatalog || {});
+      document.getElementById('cityBuildings').textContent = built.map(constructionLabel).join('\n') ||
+        (catalog.length ? 'No completed buildings' : 'No building types available');
+      document.getElementById('constructionQueue').hidden = !queue.length;
+      document.getElementById('waitingBuildings').textContent = queue.slice(1).map(job => `Queued: ${constructionLabel(job)}`).join('\n');
+      updateConstruction();
+      const options = document.getElementById('constructionOptions');
+      options.replaceChildren();
+      const player = currentPlayer();
+      options.hidden = !catalog.length || !player || !sessionToken() || city.ownerId !== player.ownerId;
+      if (options.hidden) return;
+      for (const [type,def] of catalog) {
+        if (queue.some(job => job.type === type)) continue;
+        const level = (built.find(b => b.type === type)?.level || 0) + 1;
+        const spec = def.levels[level - 1];
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.disabled = !spec;
+        button.textContent = `${def.name} · Maximum level`;
+        if (spec) {
+          const costs = Object.entries(spec.cost);
+          const cost = costs.map(([key,n]) => key === 'cash' ? `$${n}` : `${n} ${resourceNames[key]}`).join(', ');
+          const bonus = Object.entries(spec.bonus || {}).map(([key,n]) => `+${n} with ${resourceNames[key]} focus`).join(', ');
+          button.disabled = costs.some(([key,n]) => (key === 'cash' ? player.cash : player.stockpile[key]) < n);
+          button.textContent = `${level === 1 ? 'Build' : 'Upgrade'} ${def.name} · Lv. ${level}\n${cost || 'Free'} · ${spec.days} game day${spec.days === 1 ? '' : 's'}${bonus ? `\n${bonus}` : ''}${button.disabled ? '\nInsufficient resources' : ''}`;
+          const body = { gameId: gameState.id, cityId: city.id, type, level };
+          button.onclick = () => sendUnitOrder('/api/cities/upgrade', body);
+        }
+        options.appendChild(button);
+      }
+    }
     function showFeature(title, text) {
       ledgerMode = null;
       document.getElementById('ledger').replaceChildren();
@@ -1733,7 +1783,12 @@
         const counts = new Map();
         for (const b of Object.values(gameState.buildings)) counts.set(b.cityId, (counts.get(b.cityId) || 0) + 1);
         row('City · buildings', 'Daily output');
-        for (const city of cities) row(`${city.name} · ${counts.get(city.id) || 0}`, yieldLabel(city), city);
+        const pending = new Map();
+        for (const job of gameState.construction || []) pending.set(job.cityId, (pending.get(job.cityId) || 0) + 1);
+        for (const city of cities) {
+          const work = pending.get(city.id);
+          row(`${city.name} · ${counts.get(city.id) || 0}${work ? ` · ${work} in queue` : ''}`, yieldLabel(city), city);
+        }
       }
     }
     for (const [id,title] of [['economyBtn','Economy'], ['buildQueueBtn','Cities & buildings']]) {
@@ -1886,7 +1941,7 @@
         const refreshedState = await state.json();
         if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
         if (route.endsWith('/move')) targetedUnitId = null;
-        const action = route.endsWith('/focus') ? 'City production' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
+        const action = route.endsWith('/upgrade') ? 'Construction' : route.endsWith('/focus') ? 'City production' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
         const rejected = failures.length - unconfirmed - notSent;
         message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();
@@ -1932,6 +1987,7 @@
     setInterval(async () => {
       if (gameState) {
         updateGameClock();
+        updateConstruction();
         updateTraining();
         try {
           const pollGameId = gameState.id;
