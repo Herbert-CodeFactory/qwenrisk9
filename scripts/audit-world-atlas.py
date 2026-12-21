@@ -16,13 +16,18 @@ def audit(folder):
     assert len(json.loads((folder/'sources.json').read_text())) == 288
     assert Image.open(folder/'world.webp').convert('RGB').size == (2048,1024)
     parents = mask.reshape(16,4,32,4).any(axis=(1,3))
-    for layer, grid in [('fine',mask),('mid',parents),('lots',parents)]:
+    layers = [('fine',mask),('mid',parents),('lots',parents)]
+    if (folder/'overview.webp').exists():
+        assert Image.open(folder/'overview.webp').size == (2048,1024)
+        layers.extend([('strategic',mask.reshape(8,8,16,8).any(axis=(1,3))),('regional',parents)])
+    for layer, grid in layers:
         expected = [f'{i}-{j}.webp' for j,i in zip(*np.nonzero(grid))]
         assert set(expected) == {p.name for p in (folder/layer).glob('*.webp')}
         edges, seams = {}, []
         for name in expected:
             pixels = np.array(Image.open(folder/layer/name),dtype='int16')
-            assert pixels.shape == (640,640,3), name
+            size = 512 if layer == 'strategic' else 640
+            assert pixels.shape == (size,size,3), name
             if layer == 'lots':
                 base = builder['ROOT']/'assets/terrain'
                 rgb = np.asarray(Image.open(base/'atlas'/name),dtype='int16')
