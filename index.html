@@ -226,7 +226,7 @@
         </div>
         <div class="command-day"><span aria-hidden="true">▦</span><strong id="gameDay">Day —</strong><small id="gameClock">Game time</small></div>
         <div class="command-resources" aria-label="Game resources">
-          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">◈</span><span><small>Treasury</small><strong id="treasury">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">◈</span><span><small>Money</small><strong id="treasury">—</strong></span></div>
           <div class="resource-stat"><span class="resource-icon green" aria-hidden="true">▥</span><span><small>Income</small><strong id="income">—</strong></span></div>
           <div class="resource-stat" id="populationStat" hidden><span class="resource-icon gold" aria-hidden="true">♙</span><span><small>Population</small><strong id="populationTotal">—</strong></span></div>
           <div class="resource-stat" id="provinceStat" hidden><span class="resource-icon gold" aria-hidden="true">⚑</span><span><small>Provinces</small><strong id="provinceCount">—</strong></span></div>
@@ -254,6 +254,7 @@
                 <select id="mapColorMode"><option value="terrain">Terrain</option><option value="country">Country</option><option value="diplomatic" selected>Diplomatic (basic)</option></select>
                 <label><input id="mapNames" type="checkbox" checked> Place and territory names</label>
                 <label><input id="mapBorders" type="checkbox" checked> Country borders</label>
+                <label><input id="mapRoutes" type="checkbox"> Province routes · amber = slower crossing</label>
                 <p>Diplomatic: current owners, with unclaimed land tinted by origin. Country: original borders. Dashed lines: provinces.</p>
               </div>
             </details>
@@ -275,9 +276,9 @@
             </div>
             <section id="cityManagement" hidden>
               <strong id="cityYield"></strong>
-              <label>Production focus<select id="cityFocus"></select></label>
+              <div id="cityEffects"></div>
               <small>Changes apply at the next daily payout.</small>
-              <h3>Buildings</h3><div id="cityBuildings"></div>
+              <h3>Buildings <button id="buildMenu" type="button" aria-controls="constructionOptions" aria-expanded="false" hidden>Build</button></h3><div id="cityBuildings"></div>
               <div id="constructionQueue" hidden>
                 <strong id="constructionStatus"></strong>
                 <progress id="constructionProgress" max="1" aria-label="Construction progress"></progress>
@@ -310,7 +311,7 @@
               <div class="command-field"><label for="unitSelect">Your units in this territory</label><select id="unitSelect"></select></div>
               <div class="command-field"><label for="destinationSelect">Move to neighboring territory</label><select id="destinationSelect"></select></div>
               <button id="moveUnitBtn" type="button">Move infantry</button>
-              <button id="recruitBtn" type="button">Queue infantry · $1</button>
+              <button id="recruitBtn" type="button">Queue infantry · 1 Money</button>
               <div id="training" hidden></div>
 
             </div>
@@ -365,7 +366,7 @@
     let selectedProvinceId = null;
     let inspectedProvinceId = null;
     let inspectedSea = null, selectedCityId = null;
-    const mapDisplay = { mode: 'diplomatic', names: true, borders: true };
+    const mapDisplay = { mode: 'diplomatic', names: true, borders: true, routes:false };
     let selectedUnitId = null;
     let selectedUnitIds = new Set();
     let targetedUnitId = null;
@@ -475,7 +476,7 @@
         const visibleLeft = Math.max(0, -rect.left);
         const visibleWidth = Math.min(rect.width - visibleLeft, window.innerWidth || rect.width);
         if (country.city && window.innerWidth > 900) inspectedProvinceId = countryId;
-        viewport.scale = country.city ? 15 : 7.5;
+        viewport.scale = country.city ? 22 : 7.5;
         viewport.x = (visibleLeft + visibleWidth * 0.6) * MAP_WIDTH / rect.width - anchor.x * viewport.scale;
         viewport.y = MAP_HEIGHT / 2 - anchor.y * viewport.scale;
       }
@@ -618,9 +619,9 @@
       
       updateProvinceInfo();
       const player = currentPlayer();
-      document.getElementById('treasury').textContent = player && Number.isFinite(player.cash) ? `$${player.cash.toLocaleString()}` : '—';
+      document.getElementById('treasury').textContent = player && Number.isFinite(player.cash) ? player.cash.toLocaleString() : '—';
       const count = player ? Object.values(gameState.provinces).filter(province => String(province.ownerId || '').split('|')[0] === player.ownerId).length : null;
-      document.getElementById('income').textContent = count === null ? '—' : `+$${(player.daily?.cash ?? count).toLocaleString()} / day`;
+      document.getElementById('income').textContent = count === null ? '—' : `+${(player.daily?.cash ?? count).toLocaleString()} Money / day`;
       updateGameClock();
       const districts = !!gameState.provinces[commandCountryId]?.city;
       document.getElementById('populationStat').hidden = !districts;
@@ -828,7 +829,7 @@
         [...CountryIdentity.ownerCountries(gameState.players)],
         Object.values(gameState.provinces).map(p => [p.countryId,p.terrain,p.ownerId,p.population])]);
       const key = JSON.stringify([canvas.width, canvas.height, canvas.clientWidth, viewport.scale,
-        mapDisplay.mode, mapDisplay.borders, commandCountryId, inspectedSea?.id]) + signature;
+        mapDisplay.mode, mapDisplay.borders, mapDisplay.routes, commandCountryId, inspectedSea?.id]) + signature;
       const matches = cache && cache.key === key && cache.paths === previewPaths;
       const covered = matches && Math.abs(viewport.x-cache.x) <= cache.padX && Math.abs(viewport.y-cache.y) <= cache.padY;
       // Beyond the cached strip, preview newly exposed land without blocking
@@ -985,12 +986,30 @@
           const other = gameState.provinces[neighbor];
           const national = other && (diplomatic ? MapDisplay.isOuterBorder(gameState.provinces,id,neighbor)
             : province.countryId !== other.countryId);
-          if (other && !national && viewport.scale < 6) continue;
+          if (other && !national && viewport.scale < 4) continue;
           const focus = national && (active(province) || active(other));
-          ctx.setLineDash(other && !national ? [2*pixel,4*pixel] : []);
+          ctx.setLineDash(other && !national ? [5*pixel,2*pixel] : []);
           ctx.strokeStyle = !other ? '#a4d3d5a1' : focus ? '#f7d497ed' : national ? '#ede4c9ce' : '#dad7b95b';
           ctx.lineWidth = pixel * (!other ? .78 : focus ? 1.35 : national ? 1.04 : .62);
           ctx.stroke(path);
+        }
+        ctx.restore();
+      }
+      if (mapDisplay.routes) {
+        ctx.save(); ctx.lineWidth = pixel;
+        const shown = new Set(visible.map(([id]) => id));
+        for (const slow of [false,true]) {
+          ctx.beginPath();
+          for (const [id,p] of visible) {
+            const a = unitAnchor(id);
+            if (!a) continue;
+            for (const next of p.neighbors || []) {
+              if ((id > next && shown.has(next)) || !!p.crossings?.includes(next) !== slow) continue;
+              const b = unitAnchor(next);
+              if (b) { ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
+            }
+          }
+          ctx.strokeStyle = slow ? '#ffc266a3' : '#f6f1d780'; ctx.stroke();
         }
         ctx.restore();
       }
@@ -1278,7 +1297,7 @@
         garrison.textContent = soldier?.cityId ? 'Leave garrison' : 'Garrison in city';
         document.getElementById('territoryTitle').textContent = showCity ? selectedCity.name : city ? `${city.name} district` : p.name || inspectedProvinceId;
         const nation = gameState.provinces[p.countryId];
-        document.getElementById('provinceRegion').textContent = `${nation?.name || p.name}  /  ${showCity ? (p.capital ? 'NATIONAL CAPITAL' : 'CITY') : p.city ? 'PROVINCE' : 'NPC TERRITORY'}`;
+        document.getElementById('provinceRegion').textContent = `${nation?.name || p.name}  /  ${showCity ? (p.capital ? 'NATIONAL CAPITAL' : 'CITY') : p.city || !p.capital ? 'PROVINCE' : 'NPC TERRITORY'}`;
         const banner = document.getElementById('cityBanner');
         banner.hidden = !showCity;
         document.getElementById('cityStats').hidden = !showCity;
@@ -1286,8 +1305,7 @@
           const stationed = gameState.units.filter(unit => unit.hp > 0 && unit.status === 'idle' && unit.cityId === selectedCityId).length;
           const population = selectedCity.population;
           document.getElementById('cityYield').textContent = `${yieldLabel(selectedCity)} / day`;
-          cityFocus.value = selectedCity.focus;
-          cityFocus.disabled = !owner || owner !== currentPlayer()?.ownerId || !sessionToken() || focusPending;
+          document.getElementById('cityEffects').textContent = `${selectedCity.coastal ? 'Coastal' : 'Inland'} · Growth ${selectedCity.growth/100}% (+${selectedCity.growthRate/100}% / day) · ${selectedCity.heal} HP / day · Fortifications +${selectedCity.defense}%`;
           renderConstruction(selectedCity);
           document.getElementById('cityPopulation').textContent = population;
           document.getElementById('populationBars').style.setProperty('--level', Math.min(6, population));
@@ -1301,7 +1319,7 @@
         if (p.city && links.dataset.country !== p.countryId) {
           links.dataset.country = p.countryId;
           links.replaceChildren();
-          for (const district of Object.values(gameState.provinces).filter(item => item.countryId === p.countryId)) {
+          for (const district of Object.values(gameState.provinces).filter(item => item.city && item.countryId === p.countryId)) {
             const button = document.createElement('button');
             button.type = 'button'; button.value = district.provinceId;
             button.textContent = district.city;
@@ -1392,11 +1410,13 @@
         if (player) pending = RecruitClient.createClient({ storage: sessionStorage }).pending({ gameId: gameState.id, ownerId: player.ownerId });
       } catch (_) { pendingError = true; }
       updateTraining();
-      recruitButton.textContent = pending ? `Retry recruitment · ${pending.provinceId}` : 'Queue infantry · $1 · 1 day';
       const site = gameState.cities?.[selectedCityId] ?? province;
+      const baseCity = selectedCityId || site?.cityId;
+      const needsBase = (baseCity || site?.rural) && !Object.values(gameState.buildings || {}).some(b => b.cityId === baseCity && b.type === 'army');
+      recruitButton.textContent = pending ? `Retry recruitment · ${pending.provinceId}` : needsBase ? 'Army Base required' : 'Queue infantry · 1 Money · 1 day';
       recruitButton.disabled = pendingError || !sessionToken() || !player || (pending
         ? pending.provinceId !== recruitmentProvinceId()
-        : String(site?.ownerId || '').split('|')[0] !== player.ownerId || player.cash < 1);
+        : !!needsBase || String(site?.ownerId || '').split('|')[0] !== player.ownerId || player.cash < 1);
     }
     
     // Get country name from country ID
@@ -1562,7 +1582,7 @@
       if (['terrain', 'country', 'diplomatic'].includes(value)) mapDisplay.mode = value;
       if (gameState) drawMap();
     });
-    for (const [id, key] of [['mapNames', 'names'], ['mapBorders', 'borders']]) {
+    for (const [id, key] of [['mapNames', 'names'], ['mapBorders', 'borders'], ['mapRoutes','routes']]) {
       document.getElementById(id).addEventListener('change', () => { mapDisplay[key] = document.getElementById(id).checked; if (gameState) drawMap(); });
     }
     document.getElementById('citySwitch').addEventListener('click', () => {
@@ -1679,26 +1699,16 @@
       document.getElementById('recoveryDetails').open = true;
     });
     const resourceNames = { cash:'Money', manpower:'Manpower', supplies:'Supplies', components:'Components', fuel:'Fuel', research:'Research' };
-    const cityFocus = document.getElementById('cityFocus');
-    let focusPending = false, ledgerMode = null;
-    for (const [key,label] of Object.entries(resourceNames)) {
-      const option = document.createElement('option');
-      option.value = key; option.textContent = label;
-      cityFocus.appendChild(option);
-    }
-    function yieldLabel(city) {
-      return city.focus === 'cash' ? `+$${city.output}` : `+${city.output} ${resourceNames[city.focus]}`;
-    }
-    cityFocus.addEventListener('change', async () => {
-      const city = gameState.cities?.[selectedCityId];
-      if (!city || cityFocus.disabled) return;
-      const focus = cityFocus.value;
-      cityFocus.value = city.focus;
-      cityFocus.disabled = focusPending = true;
-      try {
-        await sendUnitOrder('/api/cities/focus', { gameId: gameState.id, cityId: city.id, focus });
-      } finally { focusPending = false; updateProvinceInfo(); }
+    let buildingCity = null, ledgerMode = null;
+    const buildMenu = document.getElementById('buildMenu');
+    buildMenu.addEventListener('click', () => {
+      buildingCity = buildingCity === selectedCityId ? null : selectedCityId;
+      updateProvinceInfo();
+      if (buildingCity) buildMenu.scrollIntoView?.({block:'nearest'});
     });
+    function yieldLabel(city) {
+      return `+${city.output} Money · +${city.manpower} Manpower`;
+    }
 
     function constructionLabel(job) {
       return `${gameState.buildingCatalog?.[job.type]?.name || job.type} · Lv. ${job.level}`;
@@ -1723,9 +1733,14 @@
       const options = document.getElementById('constructionOptions');
       options.replaceChildren();
       const player = currentPlayer();
-      options.hidden = !catalog.length || !player || !sessionToken() || city.ownerId !== player.ownerId;
+      buildMenu.hidden = !catalog.length || !player || !sessionToken() || city.ownerId !== player.ownerId;
+      if (buildMenu.hidden || buildingCity !== city.id) buildingCity = null;
+      options.hidden = !buildingCity;
+      buildMenu.textContent = buildingCity ? 'Close' : 'Build';
+      buildMenu.setAttribute('aria-expanded', String(!options.hidden));
       if (options.hidden) return;
       for (const [type,def] of catalog) {
+        if (def.coastal && !city.coastal) continue;
         if (queue.some(job => job.type === type)) continue;
         const level = (built.find(b => b.type === type)?.level || 0) + 1;
         const spec = def.levels[level - 1];
@@ -1735,8 +1750,10 @@
         button.textContent = `${def.name} · Maximum level`;
         if (spec) {
           const costs = Object.entries(spec.cost);
-          const cost = costs.map(([key,n]) => key === 'cash' ? `$${n}` : `${n} ${resourceNames[key]}`).join(', ');
-          const bonus = Object.entries(spec.bonus || {}).map(([key,n]) => `+${n} with ${resourceNames[key]} focus`).join(', ');
+          const cost = costs.map(([key,n]) => `${n} ${resourceNames[key]}`).join(', ');
+          const bonus = [spec.effect, spec.money && `+${spec.money}% Money`, spec.growth && `+${spec.growth}% growth`,
+            spec.heal && `${10+spec.heal} HP/day`, spec.defense && `+${spec.defense}% defense`,
+            spec.manpower && `+${spec.manpower} Manpower per population`].filter(Boolean).join(' · ');
           button.disabled = costs.some(([key,n]) => (key === 'cash' ? player.cash : player.stockpile[key]) < n);
           button.textContent = `${level === 1 ? 'Build' : 'Upgrade'} ${def.name} · Lv. ${level}\n${cost || 'Free'} · ${spec.days} game day${spec.days === 1 ? '' : 's'}${bonus ? `\n${bonus}` : ''}${button.disabled ? '\nInsufficient resources' : ''}`;
           const body = { gameId: gameState.id, cityId: city.id, type, level };
@@ -1772,7 +1789,7 @@
         ledger.appendChild(line);
       }
       if (ledgerMode === 'Economy') {
-        note.textContent = 'Each province pays $1 per day. City output is additional. Infantry costs $1 per order.';
+        note.textContent = 'Cities produce 10 Money and 1 Manpower per population before bonuses. Non-city provinces pay 1 Money per day. Infantry costs 1 Money.';
         row('Resource', 'Held / daily output');
         for (const [key,label] of Object.entries(resourceNames)) {
           const held = key === 'cash' ? player.cash : player.stockpile[key];
