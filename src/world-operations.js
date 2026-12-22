@@ -213,7 +213,8 @@ function orderMovement(state, ownerId, unitId, destinationId, now, timing, appen
       if (!route) return { error: 'Destination is not a reachable neighbor or is hostile or defended' };
       let from = origin;
       durations = route.map(to => {
-        const duration = typeof timing === 'number' ? timing : legDurationMs(movementAnchors[from], movementAnchors[to], timing);
+        const base = typeof timing === 'number' ? timing : legDurationMs(movementAnchors[from], movementAnchors[to], timing);
+        const duration = state.provinces[from].crossings?.includes(to) ? Math.ceil(base * 1.5) : base;
         if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('Invalid movement timing');
         from = to;
         return duration;

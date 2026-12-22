@@ -8,7 +8,15 @@
 
   // Øresund fixed link: bridge from Malmö to Peberholm and tunnel toward Copenhagen.
   // The marker is the bridge midpoint, projected from 55°34′14″N 12°50′58″E to EPSG:8857.
+  function baltic(id, name, countries, seaZoneId, a, b) {
+    return Object.freeze({ id, name, countries, seaZoneId, districtOnly:true,
+      projected:[(a[0]+b[0])/2,(a[1]+b[1])/2], displayEndpoints:[a,b] });
+  }
+  const aland = [1445219,6945235];
   const passages = Object.freeze({
+    alandWest:baltic('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
+    alandEast:baltic('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9',aland,[1600679,6962920]),
+    oland:baltic('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1219237,6628270],[1234791,6629184]),
     // Gameplay link across the Strait of Messina, not a physical land border.
     messina: Object.freeze({ id:'messina', name:'Strait of Messina crossing', countries:Object.freeze(['ITA','ITA']),
       seaZoneId:'sea-15-18', projected:Object.freeze([1341029.9385,4718722.2279]),
@@ -24,15 +32,17 @@
   });
   const navalTypes = new Set(['corvette', 'destroyer', 'carrier']);
 
-  const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'], messina: ['ITA_2','ITA_8'] };
+  const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'], messina: ['ITA_2','ITA_8'],
+    alandWest:['SWE','ALD'], alandEast:['ALD','FIN_2'], oland:['SWE_kalmar','SWE_oland'] };
   function endpoints(state, passage) {
     const ids = shores[passage.id];
     return ids.every((id, i) => state.provinces[id]?.countryId === passage.countries[i]) ? ids : passage.countries;
   }
   function between(a, b) {
-    return Object.values(passages).find(p => a !== b && [p.countries, shores[p.id]].some(pair => pair.includes(a) && pair.includes(b))) || null;
+    return Object.values(passages).find(p => a !== b && (p.districtOnly ? [shores[p.id]] : [p.countries, shores[p.id]]).some(pair => pair.includes(a) && pair.includes(b))) || null;
   }
   function exists(state, passage) {
+    if (passage?.districtOnly) return !!state.provinces?.SWE_oland && shores[passage.id].every((id,i) => state.provinces[id]?.countryId === passage.countries[i]);
     if (passage === passages.messina) return shores.messina.every(id => state.provinces?.[id]?.countryId === 'ITA');
     return !!passage && passage.countries.every(id => state.provinces?.[id]?.countryId === id);
   }

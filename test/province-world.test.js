@@ -62,16 +62,29 @@ test('every playable country has a capital and eight distinct city provinces wit
       expect(world[country.code].ownerId).toBe(`ai_${country.code}`);
       continue;
     }
-    expect(group).toHaveLength(9);
+    expect(group.filter(p => p.city)).toHaveLength(9);
     expect(group.find(p => p.capital).population).toBe(5);
-    expect(group.filter(p => !p.capital).map(p => p.population).sort()).toEqual([3,3,3,3,3,4,4,4]);
-    expect(new Set(group.map(p => p.city)).size).toBe(9);
+    expect(group.filter(p => p.city && !p.capital).map(p => p.population).sort()).toEqual([3,3,3,3,3,4,4,4]);
+    expect(new Set(group.filter(p => p.city).map(p => p.city)).size).toBe(9);
     expect(group.filter(p => p.capital).map(p => p.provinceId)).toEqual([country.code]);
     for (const p of group) {
-      expect(p.city).toBeTruthy();
+      expect(p.name).toBeTruthy();
       for (const n of p.neighbors) expect(world[n].neighbors).toContain(p.provinceId);
     }
   }
   expect(world.SWE.city).toBe('Stockholm');
   expect(world.SWE_1.city).toBe('Malmö');
+  expect(Object.values(world).filter(p => p.countryId === 'USA')).toHaveLength(29);
+  expect(world.SWE.coastal).toBe(true);
+  expect(world.AUT.coastal).toBe(false);
+  const { neighbors } = require('../public/js/unit-routing');
+  expect(neighbors({provinces:world},'ALD')).toEqual(expect.arrayContaining(['SWE','FIN_2']));
+  expect(neighbors({provinces:world},'SWE_oland')).toEqual(['SWE_kalmar']);
+  const island = Object.keys(world).filter(id => id.startsWith('SWE_gotland'));
+  expect(island).toHaveLength(4);
+  for (const id of island) {
+    const edges = neighbors({provinces:world},id);
+    expect(edges.length).toBeGreaterThan(0);
+    expect(edges.every(n => island.includes(n))).toBe(true);
+  }
 });

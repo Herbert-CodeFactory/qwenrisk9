@@ -4,7 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 import geonamescache
 from pyproj import Transformer
-from shapely import Point, MultiPoint, voronoi_polygons, union_all, make_valid, get_parts
+from shapely import Point, MultiPoint, voronoi_polygons, union_all, make_valid, get_parts, LineString, Polygon, STRtree
 from shapely.geometry import shape, mapping
 from shapely.ops import nearest_points
 
@@ -70,13 +70,36 @@ def centers(code, geom):
             point = nearest_points(geom.buffer(-100), point)[0]
         yield rename.get(name, name), point
 
-features, records, groups, shapes = [], {}, defaultdict(list), {}
+features, records, groups, shapes, points = [], {}, defaultdict(list), {}, {}
+water = load('terrain/waterways.json')
+lakes = STRtree([make_valid(Polygon(list(zip(line[::2],line[1::2])))) for _,rank,lines in water if rank == -1 for line in lines if len(line)>=6])
+rivers = STRtree([LineString(list(zip(line[::2],line[1::2]))) for _,rank,lines in water if 0 <= rank <= 4 for line in lines if len(line)>=4])
+countries = {f['code']:make_valid(shape(f['geometry'])) for f in world['features']}
 for item in world['features']:
     code = item['code']
     geom = make_valid(shape(item['geometry']))
     if geom.geom_type == 'GeometryCollection':
         geom = union_all([g for g in geom.geoms if 'Polygon' in g.geom_type])
-    cities = list(centers(code, geom)) if code in playable else [(None, geom.representative_point())]
+    cities: list[tuple[str | None, Point]] = list(centers(code, geom)) if code in playable else [(None, geom.representative_point())]
+    keys = [f'{code}_{i}' if i else code for i in range(len(cities))]
+    islands = {}
+    if code == 'SWE':
+        mainland, gotland, oland, faro = sorted(get_parts(geom),key=lambda p:-p.area)[:4]
+        islands['oland'] = oland
+        islands['gotland'] = union_all([gotland,faro])
+        cities.append(('Kalmar',nearest_points(mainland.buffer(-500),Point(project.transform(16.34,56.67)))[0]))
+        keys.append('SWE_kalmar')
+    if code in playable and geom.area >= 320000e6:
+        target = 29 if geom.area >= 1000000e6 else 19
+        main = max(get_parts(geom),key=lambda p:p.area)
+        candidates = sorted(places[code]+extra[iso[code]],key=lambda p:-p[1])[:450]
+        pool = [(name,pt) for name,_,pt,_ in candidates if main.contains(pt) and not len(lakes.query(pt,predicate='intersects'))]
+        while len(cities)<target:
+            valid = [(name,p) for name,p in pool if all(name!=n and p.distance(q)>2000 for n,q in cities)]
+            if not valid: break
+            seat = max(valid,key=lambda item:min(item[1].distance(q) for _,q in cities))
+            keys.append(f'{code}_r{len(cities)}')
+            cities.append(seat)
     cells = list(voronoi_polygons(MultiPoint([point for _, point in cities]), extend_to=geom, ordered=True).geoms) if len(cities)>1 else [geom]
     if code == 'ITA':
         # Partition Sicily independently so no mainland fragment belongs to an island seat.
@@ -85,13 +108,27 @@ for item in world['features']:
             local = voronoi_polygons(MultiPoint([cities[i][1] for i in ids]), extend_to=area, ordered=True)
             for i,cell in zip(ids,local.geoms,strict=True):
                 cells[i] = cell.intersection(area)
-    for i, ((city, pt), cell) in enumerate(zip(cities, cells, strict=True)):
-        key = f'{code}_{i}' if i else code
-        region = cell if code == 'ITA' else geom.intersection(cell) if city else geom
+    if islands:
+        oland = islands['oland']
+        cells = [cell.intersection(geom.difference(union_all(list(islands.values())))) for cell in cells]
+        keys.append('SWE_oland'); cities.append(('Öland',oland.representative_point())); cells.append(oland)
+        seats_g = [('Visby',18.34,57.63),('Slite',18.78,57.70),('Klintehamn',18.23,57.38),('Hemse',18.38,57.24)]
+        seeds = [(name,nearest_points(islands['gotland'].buffer(-500),Point(project.transform(x,y)))[0]) for name,x,y in seats_g]
+        cells.extend([cell.intersection(islands['gotland']) for cell in voronoi_polygons(MultiPoint([p for _,p in seeds]),extend_to=islands['gotland'],ordered=True).geoms])
+        cities.extend(seeds); keys.extend(f'SWE_gotland{i}' for i in range(4))
+    coast = geom.boundary
+    for other in land[code]:
+        coast = coast.difference(countries[other].boundary.buffer(25))
+    for i, ((name, pt), cell,key) in enumerate(zip(cities, cells,keys, strict=True)):
+        city = name if i<9 else None
+        region = cell if code in ('SWE','ITA') else geom.intersection(cell) if code in playable else geom
         assert region.is_valid and region.contains(pt) and region.geom_type in ('Polygon','MultiPolygon'), key
         shapes[key] = region
+        points[key] = pt
         groups[code].append(key)
         records[key] = dict(countryId=code, city=city, neighbors=[], anchor=inverse.transform(pt.x, pt.y))
+        if not city and name: records[key]['name'] = name
+        if city: records[key]['coastal'] = bool(pt.distance(coast)<22000 and region.distance(coast)<1)
         features.append(dict(code=key, geometry=mapping(region), center=[pt.x, pt.y]))
     parts = [shapes[k] for k in groups[code]]
     assert abs(sum(g.area for g in parts)-geom.area) < 1 and geom.symmetric_difference(union_all(parts)).area < 1, code
@@ -108,6 +145,25 @@ for code, ids in groups.items():
                     records[b]['neighbors'].append(a)
 missing = [(c,n) for c in land for n in land[c] if not any(records[k]['countryId']==n for a in groups[c] for k in records[a]['neighbors'])]
 assert not missing, missing
+def alternate(a,b):
+    seen={a}; queue=[a]
+    for node in queue:
+        for n in records[node]['neighbors']:
+            if n in seen or (node==a and n==b) or records[n]['countryId']!=records[a]['countryId']: continue
+            if n==b: return True
+            seen.add(n); queue.append(n)
+    return False
+blocked=slow=0
+for a,row in records.items():
+    for b in list(row['neighbors']):
+        if a>=b: continue
+        leg=LineString([points[a],points[b]])
+        wet=sum(lakes.geometries[j].intersection(leg).length for j in lakes.query(leg,predicate='intersects'))
+        if wet>12000 and row['countryId']==records[b]['countryId'] and alternate(a,b):
+            row['neighbors'].remove(b); records[b]['neighbors'].remove(a); blocked+=1
+        elif wet>2000 or len(rivers.query(leg,predicate='crosses')):
+            row.setdefault('crossings',[]).append(b); records[b].setdefault('crossings',[]).append(a); slow+=1
+print('Lake exclusions',blocked,'slow crossings',slow)
 for file, data in [('provinces-8857.json',dict(crs='EPSG:8857',features=features)), ('city-districts.json',records)]:
     with (Path(sys.argv[2])/file).open('x') as out:
         json.dump(data, out, ensure_ascii=False, separators=(',',':'))
