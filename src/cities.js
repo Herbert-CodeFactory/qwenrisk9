@@ -2,35 +2,32 @@
 
 const DEFENSE = 1.66;
 const Buildings = require('./buildings');
-const Economy = require('./city-economy');
+
 const ownerOf = province => typeof province?.ownerId === 'string' ? province.ownerId.split('|')[0] : null;
 
 function initialize(state) {
   state.cities ??= {};
+  const created = [];
   for (const [provinceId, province] of Object.entries(state.provinces || {})) {
     if (!province?.city && !province?.cityId) continue;
     if (!province.cityId) {
       province.cityId = `city:${provinceId}`;
       state.cities[province.cityId] = { id: province.cityId, provinceId, name: province.city,
-        capital: !!province.capital, population: province.population };
+        capital: !!province.capital, coastal: !!province.coastal, population: province.population, growth: 0 };
+      created.push(state.cities[province.cityId]);
       delete province.city;
       delete province.population;
     }
     const city = state.cities[province.cityId];
     if (!city || city.id !== province.cityId || city.provinceId !== provinceId ||
         !Number.isSafeInteger(city.population) || city.population < 0 ||
-        (city.focus !== undefined && !Economy.focuses.includes(city.focus))) {
+        !Number.isSafeInteger(city.growth) || city.growth < 0 || city.growth >= 10000) {
       throw new Error(`Invalid city: ${provinceId}`);
     }
-    city.focus ??= 'supplies';
-    if (city.buildings !== undefined) {
-      if (!city.buildings || typeof city.buildings !== 'object' || Array.isArray(city.buildings) || Object.keys(city.buildings).length) {
-        throw new Error(`Invalid embedded buildings: ${provinceId}`);
-      }
-      delete city.buildings;
-    }
+
   }
   Buildings.initialize(state);
+  for (const city of created) Buildings.seed(state, city);
 }
 
 function garrison(state, unit) {
@@ -43,14 +40,6 @@ function controlled(state, ownerId, cityId) {
   return city && ownerId && ownerOf(state.provinces[city.provinceId]) === ownerId ? city : null;
 }
 
-function setFocus(state, ownerId, cityId, focus) {
-  const city = controlled(state, ownerId, cityId);
-  if (!city) return { error: 'City not controlled' };
-  if (!Economy.focuses.includes(focus)) return { error: 'Unknown production focus' };
-  const changed = city.focus !== focus;
-  city.focus = focus;
-  return { cityId, focus, changed };
-}
 
 function upgrade(state, ownerId, cityId, type, level, now, definitions) {
   const player = state.players.find(p => p.ownerId === ownerId);
@@ -63,4 +52,4 @@ function cancelProduction(state, provinceId) {
   if (state.recruitQueue) state.recruitQueue = state.recruitQueue.filter(order => order.provinceId !== provinceId);
 }
 
-module.exports = { DEFENSE, ownerOf, initialize, garrison, upgrade, setFocus, cancelProduction };
+module.exports = { DEFENSE, ownerOf, initialize, garrison, upgrade, cancelProduction };

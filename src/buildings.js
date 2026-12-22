@@ -15,7 +15,7 @@ function initialize(state) {
     if (!/^[a-z][a-z0-9_-]*$/.test(type) || typeof def?.name !== 'string' || !def.name.trim() ||
         !Array.isArray(def.levels) || !def.levels.length || def.levels.some(spec =>
           !Number.isFinite(spec?.days) || spec.days <= 0 || !validAmounts(spec.cost) ||
-          (spec.bonus !== undefined && !validAmounts(spec.bonus)))) throw new Error(`Invalid building definition: ${type}`);
+          ['money','growth','heal','defense','manpower'].some(k => k in spec && (!Number.isSafeInteger(spec[k]) || spec[k]<0)))) throw new Error(`Invalid building definition: ${type}`);
   }
   state.construction ??= [];
   if (!Array.isArray(state.construction)) throw new Error('Invalid construction queue');
@@ -42,6 +42,7 @@ function initialize(state) {
 
 function upgrade(state, player, cityId, type, target, now, definitions = catalog) {
   if (typeof type !== 'string' || !type || !Object.hasOwn(definitions, type)) return { error: 'Unknown building' };
+  if (definitions[type].coastal && !state.cities[cityId].coastal) return { error: 'Requires a coastal city' };
   const id = key(cityId, type);
   const level = state.buildings[id]?.level ?? 0;
   if (!Number.isSafeInteger(target) || target < 1) return { error: 'Invalid target level' };
@@ -71,4 +72,12 @@ function upgrade(state, player, cityId, type, target, now, definitions = catalog
   return { order, changed: true };
 }
 
-module.exports = { initialize, upgrade, catalog };
+function seed(state, city) {
+  if (!city.capital) return;
+  for (const [type,level] of [['army',1],['air',1],...(city.coastal ? [['port',2]] : [])]) {
+    const id = key(city.id,type);
+    state.buildings[id] = { id, cityId:city.id, type, level };
+  }
+}
+
+module.exports = { initialize, upgrade, catalog, seed, key };

@@ -1,1 +1,27 @@
-{}
+{
+  "army":{"name":"Army Base","levels":[{"days":0.25,"cost":{"cash":80},"effect":"Unlocks ground unit training"}]},
+  "recruitment":{"name":"Recruitment Office","levels":[
+    {"days":0.25,"cost":{"cash":60},"manpower":1},
+    {"days":0.5,"cost":{"cash":120},"manpower":2},
+    {"days":1,"cost":{"cash":240},"manpower":3}]},
+  "industry":{"name":"Arms Industry","levels":[
+    {"days":0.5,"cost":{"cash":100},"money":10},
+    {"days":1,"cost":{"cash":200},"money":25},
+    {"days":1.5,"cost":{"cash":400},"money":50}]},
+  "hospital":{"name":"Hospital","levels":[
+    {"days":0.5,"cost":{"cash":90},"growth":10,"heal":5},
+    {"days":1,"cost":{"cash":180},"growth":20,"heal":10},
+    {"days":1.5,"cost":{"cash":360},"growth":30,"heal":15}]},
+  "fort":{"name":"Fortifications","levels":[
+    {"days":0.25,"cost":{"cash":75},"defense":33},
+    {"days":0.5,"cost":{"cash":150},"defense":66},
+    {"days":1,"cost":{"cash":300},"defense":100}]},
+  "air":{"name":"Air Base","levels":[
+    {"days":0.5,"cost":{"cash":120},"money":5,"growth":5},
+    {"days":1,"cost":{"cash":240},"money":10,"growth":10},
+    {"days":1.5,"cost":{"cash":480},"money":15,"growth":15}]},
+  "port":{"name":"Naval Port","coastal":true,"levels":[
+    {"days":0.5,"cost":{"cash":100},"money":10},
+    {"days":1,"cost":{"cash":200},"money":20},
+    {"days":1.5,"cost":{"cash":400},"money":30}]}
+}

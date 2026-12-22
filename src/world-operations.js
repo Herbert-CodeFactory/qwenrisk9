@@ -2,6 +2,7 @@
 
 const { createUnitInstance } = require('./unit-instances');
 const Cities = require('./cities');
+const Buildings = require('./buildings');
 const Economy = require('./city-economy');
 const { DAY_MS } = require('./game-clock');
 const { canEnter, canTraverse, findRoute } = require('../public/js/unit-routing');
@@ -28,7 +29,7 @@ function initializeWorld(state, now) {
 
 function initializePlayer(state, player) {
   Economy.initializePlayer(player);
-  if (!Object.prototype.hasOwnProperty.call(player, 'cash')) player.cash = 1;
+  if (!Object.prototype.hasOwnProperty.call(player, 'cash')) player.cash = state.provinces[player.country]?.cityId ? 300 : 1;
   if (!player.infantryInitialized) {
     const unit = createUnitInstance({ typeId: 'infantry', ownerId: player.ownerId, provinceId: player.country });
     state.units.push(unit);
@@ -141,6 +142,7 @@ function recruitInfantry(state, ownerId, provinceId, now = Date.now()) {
   if (typeof ownerId !== 'string' || !ownerId || !player || !province || typeof province.ownerId !== 'string' || province.ownerId.split('|')[0] !== ownerId) return { error: 'Territory is not owned by player' };
   if (!Number.isFinite(player.cash) || player.cash < 0 || player.cash > Number.MAX_SAFE_INTEGER) return { error: 'Invalid balance' };
   if (player.cash < 1) return { error: 'Insufficient funds' };
+  if ((province.cityId || province.rural) && !state.buildings?.[Buildings.key(province.cityId,'army')]) return { error:'Army Base required' };
   const queue = state.recruitQueue ?? [];
   const previous = queue.findLast(order => order.provinceId === provinceId);
   const startedAt = Math.max(now, previous?.readyAt ?? now);
@@ -283,7 +285,8 @@ function attackUnit(state, ownerId, unitId, targetId, now) {
   if (!Number.isFinite(attacker.attackValue) || attacker.attackValue <= 0) return { error: 'Attacker has no attack power' };
   const province = state.provinces[target.provinceId];
   const defended = province.cityId && province.cityId === target.cityId && Cities.ownerOf(province) === target.ownerId;
-  const damage = Math.min(target.hp, attacker.attackValue / (defended ? Cities.DEFENSE : 1));
+  const fort = defended ? Economy.bonuses(state).get(target.cityId)?.defense || 0 : 0;
+  const damage = Math.min(target.hp, attacker.attackValue / (defended ? Cities.DEFENSE * (1 + fort / 100) : 1));
   target.hp -= damage;
   target.isAlive = target.hp > 0;
   if (!target.isAlive) target.status = 'destroyed';

@@ -5,7 +5,7 @@ const economy = require('../src/city-economy');
 const catalog = require('../src/building-catalog.json');
 
 beforeEach(() => {
-  catalog.alpha = { name: 'Alpha', levels: [{ days: 2, cost: {cash: 1, supplies: 2}, bonus: { supplies: 3 } }] };
+  catalog.alpha = { name: 'Alpha', levels: [{ days: 2, cost: {cash: 1, supplies: 2}, money: 25 }] };
   catalog.beta = { name: 'Beta', levels: [{ days: 1, cost: {cash: 1} }] };
 });
 afterEach(() => { delete catalog.alpha; delete catalog.beta; });
@@ -39,15 +39,16 @@ test('all costs check before debiting; queues serialize locally, run in parallel
   expect(copy.buildings).toEqual(s.buildings);
   expect(copy.players).toEqual(s.players);
   expect(copy.construction).toEqual([]);
-  expect(copy.players[0].stockpile.supplies).toBe(18);
-  expect(economy.forecast(copy,cities.ownerOf).get('one').supplies).toBe(7);
+  expect(copy.players[0].stockpile.supplies).toBe(0);
+  expect(copy.players[0].cash).toBe(141);
+  expect(economy.forecast(copy,cities.ownerOf).get('one').cash).toBe(50);
   expect(build(copy,'alpha').completed).toBe(true);
   expect(build(copy,'alpha',2).error).toMatch(/unavailable/);
   expect(copy.players).toEqual(s.players);
 });
 
 test('invalid resource bonuses fail before loading a game', () => {
-  catalog.alpha.levels[0].bonus = { supplies: '3' };
+  catalog.alpha.levels[0].money = '3';
   expect(game).toThrow('Invalid building definition');
 });
 

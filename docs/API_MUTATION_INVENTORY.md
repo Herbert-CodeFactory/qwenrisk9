@@ -36,7 +36,7 @@ The following describes the Task 16 development branch, not baseline `b2f9e6b` o
 | --- | --- |
 | `POST /api/session/restore` | Requires a valid Bearer session and returns its game ID, country and owner ID with `Cache-Control: no-store`; it does not rotate credentials or save state. Invalid or expired sessions return 401; malformed saved player identity returns 500. |
 | `POST /api/units/recruit` | Bearer session, ownership, $1 up front. A persisted order reserves a unit ID; training takes one game day after the preceding order at this site. Optional request ID replays acceptance; conflicting reuse returns 409. In district games `POST /api/actions/recruit` also requires a session and uses the same queue. Old saves without cities retain the legacy troop path above. |
-| `POST /api/cities/focus` | Bearer session, matching `gameId`, controlled `cityId` and server-listed `focus`. Settles elapsed days first; repeated choices do not pay out or resave. |
+
 | `POST /api/cities/upgrade` | Bearer session, matching `gameId`, controlled `cityId`, catalog `type`, absolute target `level`. Checks funds and cap, saves the debit and timed job together. Pending or completed targets do not charge again. |
 | `POST /api/units/garrison` | Bearer session, owned idle infantry `unitId`, controlled city and boolean `active`. Saves the unit's city assignment or field status. |
 | `POST /api/units/move` | Requires a valid Bearer session and unit ownership. Send `unitId`, `destinationId` and optional boolean `append`. True extends the saved route from its final stop; false or omitted replaces legs after the active leg. Idle units start immediately. |

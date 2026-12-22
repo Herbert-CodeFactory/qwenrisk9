@@ -588,7 +588,7 @@ app.get('/api/game', (req, res) => {
     return [id, city ? { ...p, city: city.name, population: city.population } : p];
   }));
   const cities = Object.fromEntries(Object.entries(gameState.cities || {}).map(([id,c]) =>
-    [id, { ...c, output: CityEconomy.output(c, bonuses), ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
+    [id, { ...c, ...CityEconomy.output(c, bonuses), ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
   res.set('X-Server-Time', String(Date.now()));
   const buildingCatalog = Object.keys(cities).length ? require('./src/buildings').catalog : undefined;
   res.json({ ...gameState, players, provinces, cities, buildingCatalog });
@@ -736,15 +736,6 @@ app.post('/api/session/restore', requireWorldPlayer, (req, res) => {
   return res.json({ gameId: gameState.id, country: req.worldPlayer.country, ownerId: req.worldPlayer.ownerId });
 });
 
-app.post('/api/cities/focus', requireWorldPlayer, (req, res) => {
-  const { gameId, cityId, focus } = req.body || {};
-  if (!gameId || gameId !== gameState.id) return res.status(400).json({ error: 'Game mismatch' });
-  advanceWorld();
-  const result = Cities.setFocus(gameState, req.worldPlayer.ownerId, cityId, focus);
-  if (result.error) return res.status(400).json(result);
-  if (result.changed) saveGameState();
-  res.json(result);
-});
 
 app.post('/api/cities/upgrade', requireWorldPlayer, (req, res) => {
   const { gameId, cityId, type, level } = req.body || {};

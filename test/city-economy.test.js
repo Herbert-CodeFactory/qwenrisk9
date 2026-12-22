@@ -52,36 +52,35 @@ test('building levels persist across ownership transfer and upgrades require con
 
 test('daily output goes to the pre-arrival controller at a tied boundary and catches up once', () => {
   const s = game();
-  s.cities['city:B'].focus = 'fuel';
+
   s.units.pop();
   world.orderMovement(s,'one',s.units[0].id,'B',1000,1000);
   world.advanceWorld(s,1999,1000);
-  expect(s.players[1].stockpile.fuel).toBe(0);
+  expect(s.players[1].stockpile.manpower).toBe(0);
   world.advanceWorld(s,2000,1000);
-  expect(s.players[1].stockpile.fuel).toBe(4);
+  expect(s.players[1].stockpile.manpower).toBe(4);
   expect(s.provinces.B.ownerId).toBe('one');
   const copy = JSON.parse(JSON.stringify(s));
   world.initializeWorld(copy,4000);
   world.advanceWorld(copy,4000,1000);
   world.advanceWorld(copy,4000,1000);
-  expect(copy.players[0].stockpile).toEqual({ supplies: 15, fuel: 8, manpower: 0, research: 0, components: 0 });
-  expect(copy.players[1].stockpile.fuel).toBe(4);
+  expect(copy.players[0].stockpile).toEqual({ supplies: 0, fuel: 0, manpower: 23, research: 0, components: 0 });
+  expect(copy.players[1].stockpile.manpower).toBe(4);
+  expect(copy.players[0].cash).toBe(234);
 });
 
-test.each(['cash','manpower','components','research','supplies','fuel'])('focus %s replaces rather than duplicates daily output', focus => {
+test.each([['industry',1,55],['industry',2,62.5],['industry',3,75],['air',1,52.5],['air',3,57.5],['port',3,65]])('%s level %i boosts income', (type,level,money) => {
   const s = game();
-  const cities = require('../src/cities');
-  expect(cities.setFocus(s,'two','city:A',focus)).toEqual({ error: 'City not controlled' });
-  cities.setFocus(s,'one','city:A',focus);
-  expect(cities.setFocus(s,'one','city:A',focus).changed).toBe(false);
+  s.buildings.site={cityId:'city:A',type,level};
   world.advanceWorld(s,2000,1000);
   const player = s.players[0];
-  expect(player.cash).toBe(focus === 'cash' ? 10 : 5);
-  for (const [key, balance] of Object.entries(player.stockpile)) expect(balance).toBe(key === focus ? 5 : 0);
+  expect(player.cash).toBe(4+money);
+  expect(player.stockpile.manpower).toBe(5);
 });
 
 test('paid recruits wait in FIFO order across reload and cannot deploy after capture', () => {
   const s = game();
+  require('../src/buildings').seed(s,{id:'city:A',capital:true});
   const first = world.recruitInfantry(s, 'one', 'A', 1100).unit;
   const second = world.recruitInfantry(s, 'one', 'A', 1400).unit;
   expect([first.readyAt, second.readyAt]).toEqual([2100,3100]);
