@@ -2,7 +2,9 @@
 
 ## Active city-province map
 
-The server starts with 1,498 districts: 157 human nations with one capital and eight additional cities apiece, plus 85 single-territory NPC features (including dependencies). The explicit exclusion list in `src/map/country-world.js` also covers Cyprus, Northern Cyprus, Bahamas, Brunei, Cape Verde, Luxembourg, Qatar, Tonga, Trinidad and Tobago, Samoa, Vanuatu, Fiji and Solomon Islands. NPCs reinforce their own home by one troop per game day up to two, without recapturing conquered territory. Joining is restricted by the server, not just the picker.
+The preview starts with 2,472 districts, including 1,413 cities across 157 playable countries. Each retains its capital and eight regional cities. Rural seats are selected for separation on the largest landmass: target ten extra from 320,000 km², twenty from 1,000,000 km², subject to available places. Sweden includes Kalmar, a separate Öland linked only to Kalmar, and four linked Gotland districts with no mainland edge. Stockholm–Åland–Turku is a gameplay crossing. Åland remains non-playable but does not spawn automatic defenders that would permanently close the crossing. Other NPCs reinforce their home up to two troops. Joining restrictions are server-side.
+
+The builder uses `terrain/waterways.json` offline. It removes domestic edges spanning over 12 projected km of lake if a domestic detour exists. Remaining links across more than 2 km of lake or a rank 0–4 river take 1.5× normal time. These are approximate anchor-line intersections, not a road network. A port requires a city anchor within 22 projected km of a shoreline that touches its district; borders shared with land neighbors are excluded. This heuristic cannot establish harbor suitability. See [map direction](../docs/map-direction.md).
 
 Sicily is partitioned separately between Palermo and Catania. The Messina gameplay crossing connects Catania to Reggio di Calabria without adding a mainland polygon or physical border to Sicily.
 

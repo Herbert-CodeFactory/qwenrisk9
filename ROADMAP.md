@@ -4,7 +4,7 @@
 
 Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. Check `dev` for current implementation status.
 
-Worldwide terrain and political rendering: **complete and approved**. Gameplay now starts with [city management and the economy](docs/city-management.md). Building types and effects are pending design.
+Worldwide terrain and political rendering: **complete and approved**. The `dev2` preview adds [seven city buildings and population economics](docs/city-management.md) and [rural routes and natural barriers](docs/map-direction.md). Aircraft operations, naval production and separate rural upgrades remain future work.
 
 ## Historical milestone: country-level world
 
