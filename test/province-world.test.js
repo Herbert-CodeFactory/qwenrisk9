@@ -30,6 +30,21 @@ test('strait crossings connect local shores rather than distant capitals', () =>
   expect(neighbors(state, 'MAR_5')).toContain('ESP_3');
 });
 
+test('Baltic crossings support travel and blocking, while rivers cost time', () => {
+  const world = require('../src/world-operations');
+  const provinces = createProvinceWorld();
+  provinces.SWE.ownerId = 'a';
+  const s = {provinces, players:[{country:'SWE',ownerId:'a'}]};
+  world.initializeWorld(s,0);
+  const unit = s.units[0];
+  const move = id => world.orderMovement(s,'a',unit.id,id,0,1000);
+  expect(move('FIN_2').unit.movement).toMatchObject({to:'ALD',remaining:['FIN_2']});
+  s.units.push({id:'guard',ownerId:'b',hp:5,provinceId:'ALD'});
+  world.advanceWorld(s,1000,10000);
+  expect(unit.provinceId).toBe('SWE');
+  expect(move('SWE_8').unit.movement.durationMs).toBe(1500);
+});
+
 test('small states never appear in the human roster', () => {
   const playable = getCountryCatalog().filter(c => c.playable).map(c => c.code);
   for (const id of ['VAT', 'MLT', 'CYP', 'CYN', 'LUX', 'BRN']) expect(playable.includes(id)).toBe(false);

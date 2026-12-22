@@ -16,7 +16,7 @@
   const passages = Object.freeze({
     alandWest:baltic('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
     alandEast:baltic('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9',aland,[1600679,6962920]),
-    oland:baltic('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1219237,6628270],[1234791,6629184]),
+    oland:baltic('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1217227,6629836],[1239052,6629824]),
     // Gameplay link across the Strait of Messina, not a physical land border.
     messina: Object.freeze({ id:'messina', name:'Strait of Messina crossing', countries:Object.freeze(['ITA','ITA']),
       seaZoneId:'sea-15-18', projected:Object.freeze([1341029.9385,4718722.2279]),
@@ -42,7 +42,8 @@
     return Object.values(passages).find(p => a !== b && (p.districtOnly ? [shores[p.id]] : [p.countries, shores[p.id]]).some(pair => pair.includes(a) && pair.includes(b))) || null;
   }
   function exists(state, passage) {
-    if (passage?.districtOnly) return !!state.provinces?.SWE_oland && shores[passage.id].every((id,i) => state.provinces[id]?.countryId === passage.countries[i]);
+    if (passage?.districtOnly) return shores[passage.id].every((id,i) => state.provinces?.[id]?.countryId === passage.countries[i]) &&
+      (passage.id !== 'alandWest' || !!state.provinces.SWE.cityId || !!state.provinces.SWE.city);
     if (passage === passages.messina) return shores.messina.every(id => state.provinces?.[id]?.countryId === 'ITA');
     return !!passage && passage.countries.every(id => state.provinces?.[id]?.countryId === id);
   }
