@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preload" as="fetch" href="/assets/provinces-8857.json" crossorigin>
   <meta charset="UTF-8">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23122028'/%3E%3Cpath fill='%23f1ce7c' d='M16 3 19 12 29 12 21 18 24 28 16 22 8 28 11 18 3 12 13 12Z'/%3E%3C/svg%3E">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1217,9 +1218,9 @@
         if (typeof province.name !== 'string' || !province.name) continue;
         const local = province.city && viewport.scale >= 5;
         if (viewport.scale < 3 && id !== inspectedProvinceId && province.playable === false) continue;
-        if (!local && province.capital === false) continue;
+        if (!local && province.capital === false && !(province.rural && viewport.scale >= 16)) continue;
         const label = local ? province.city : province.name.toUpperCase();
-        ctx.font = `${(viewport.scale < 3 ? 12 : local && !province.capital ? 15 : 17) * size}px Georgia, serif`;
+        ctx.font = `${(province.rural && !province.capital ? 11 : viewport.scale < 3 ? 12 : local && !province.capital ? 15 : 17) * size}px Georgia, serif`;
         const measured = ctx.measureText(label);
         const width = Number.isFinite(measured?.width) ? measured.width * viewport.scale : label.length * 7 * factor;
         const selected = local ? !!selectedCityId && province.cityId === selectedCityId : id === inspectedProvinceId;
@@ -1958,7 +1959,7 @@
         const refreshedState = await state.json();
         if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
         if (route.endsWith('/move')) targetedUnitId = null;
-        const action = route.endsWith('/upgrade') ? 'Construction' : route.endsWith('/focus') ? 'City production' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
+        const action = route.endsWith('/upgrade') ? 'Construction' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
         const rejected = failures.length - unconfirmed - notSent;
         message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();
@@ -2008,7 +2009,12 @@
         updateTraining();
         try {
           const pollGameId = gameState.id;
-          const response = await fetch('/api/game');
+          const version = `${pollGameId}:${gameState.revision}:${gameState.economy?.dayLengthMs}`;
+          const response = await fetch('/api/game', { headers:{'X-Game-Version':version} });
+          if (response.status === 204) {
+            if (version === `${gameState.id}:${gameState.revision}:${gameState.economy?.dayLengthMs}`) syncClock(response);
+            return;
+          }
           if (!response.ok) throw new Error('Unable to poll game state');
           const newGameState = await response.json();
           if (StateVersion.isObsolete(gameState, newGameState, pollGameId)) return;

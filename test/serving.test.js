@@ -7,9 +7,9 @@ const path = require('path');
 
 let child, dir, port;
 
-function request(route) {
+function request(route, headers = {}) {
   return new Promise((resolve, reject) => {
-    const req = http.get({ hostname: '127.0.0.1', port, path: route }, res => {
+    const req = http.get({ hostname: '127.0.0.1', port, path: route, headers }, res => {
       let body = '';
       res.on('data', chunk => { body += chunk; });
       res.on('end', () => resolve({ status: res.statusCode, body }));
@@ -61,6 +61,15 @@ test('serves the active country-map page and its required files', async () => {
 test('does not expose source, saved games, or git files through static hosting', async () => {
   for (const route of ['/server.js', '/game-state.json', '/country-game-state.json', '/.git/config']) {
     expect((await request(route)).status).toBe(404);
+  }
+});
+
+test('only an exact game, revision and clock match skips the snapshot', async () => {
+  const {id,revision,economy} = JSON.parse((await request('/api/game')).body);
+  const poll = version => request('/api/game',{'X-Game-Version':version});
+  expect(await poll(`${id}:${revision}:${economy.dayLengthMs}`)).toEqual({status:204,body:''});
+  for (const version of [`other:${revision}:${economy.dayLengthMs}`,`${id}:-1:${economy.dayLengthMs}`,`${id}:${revision}:1`]) {
+    expect(JSON.parse((await poll(version)).body).id).toBe(id);
   }
 });
 

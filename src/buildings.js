@@ -59,7 +59,7 @@ function upgrade(state, player, cityId, type, target, now, definitions = catalog
   for (const [name, amount] of costs) {
     const balance = name === 'cash' ? player.cash : player.stockpile[name];
     if (!focuses.includes(name) || !Number.isSafeInteger(amount) || amount < 0 || !Number.isFinite(balance) || balance < amount) {
-      return { error: `Insufficient or invalid ${name}` };
+      return { error: `Insufficient or invalid ${name === 'cash' ? 'Money' : name}` };
     }
   }
   for (const [name, amount] of costs) {
