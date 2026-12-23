@@ -705,7 +705,9 @@
       previewPaths = paths;
       previewFit = fit;
       for (const group of groups) {
-        if (!group.neighbor) continue;
+        // Border groups cover every asset feature; skip subdivided
+        // provinces absent from a state saved before the subdivision.
+        if (!group.neighbor || !diplomaticBorders[group.id]) continue;
         const path = new Path2D();
         for (const [a, b] of group.segments) {
           const start = MapGeometry.projectedToScreen(fit, ...a), end = MapGeometry.projectedToScreen(fit, ...b);
