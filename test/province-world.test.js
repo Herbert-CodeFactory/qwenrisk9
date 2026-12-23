@@ -53,7 +53,9 @@ test('Sicily is divided and the only mainland access is the Messina crossing', (
 
 test('every playable country has a capital and eight distinct city provinces with reciprocal edges', () => {
   const world = createProvinceWorld();
-  const features = require('../assets/provinces-8857.json').features;
+  const asset = require('../assets/provinces-8857.json');
+  expect(asset.crs).toBe('EPSG:8857'); // prepareGeographicPreview rejects the asset without it
+  const features = asset.features;
   expect(features.map(f => f.code).sort()).toEqual(Object.keys(world).sort());
   for (const country of getCountryCatalog()) {
     const group = Object.values(world).filter(p => p.countryId === country.code);
