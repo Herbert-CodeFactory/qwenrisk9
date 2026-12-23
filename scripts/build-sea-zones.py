@@ -78,7 +78,25 @@ for _code, _name, _lon, _box in [
 _union = shape(_halves[0]['geometry']).union(shape(_halves[1]['geometry']))
 assert shape(_halves[0]['geometry']).intersection(shape(_halves[1]['geometry'])).area == 0
 assert abs(_union.area - _cell.area) < _cell.area * 1e-4  # set_precision rounding only
-zones = [h for z in zones for h in (_halves if z['id'] == 'baltic-7' else [z])]
+# The western half still contains a disconnected component west/north of
+# Norway (lon 11.3-15.8, lat 65.1-68.7) that leaked around the north cape
+# into the Baltic seed's Voronoi cell. Split it off by connected component:
+# the component holding the western anchor stays Western Bothnian Sea, the
+# rest becomes the Norwegian Sea (region Ocean, like Skagerrak/North Sea).
+_west_geom = shape(_halves[0]['geometry'])
+_west_parts = list(_west_geom.geoms) if _west_geom.geom_type == 'MultiPolygon' else [_west_geom]
+_west_anchor_pt = s.Point(_halves[0]['anchor'])
+_kept = [p for p in _west_parts if p.contains(_west_anchor_pt)]
+_leaked = [p for p in _west_parts if not p.contains(_west_anchor_pt)]
+assert _kept and _leaked, 'expected a leaked component in the western half'
+_halves[0]['geometry'] = mapping(s.MultiPolygon(_kept) if len(_kept) > 1 else _kept[0])
+_leaked_geom = _leaked[0] if len(_leaked) == 1 else s.union_all(_leaked)
+_norwegian_anchor = s.Point(project(13.2, 67.0))
+assert _leaked_geom.contains(_norwegian_anchor)
+_norwegian = dict(id='norwegian-sea', name='Norwegian Sea', region='Ocean',
+                  anchor=list(_norwegian_anchor.coords[0]),
+                  geometry=mapping(_leaked_geom), neighbors=[])
+zones = [h for z in zones for h in ((_halves[0], _norwegian, _halves[1]) if z['id'] == 'baltic-7' else [z])]
 # Recompute neighbour lists from the final geometries with the same
 # shared-water-edge rule as above (unchanged zones keep the same lists).
 _geoms = [shape(z['geometry']) for z in zones]

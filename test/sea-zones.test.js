@@ -6,7 +6,7 @@ test('sea zones have unique offshore anchors, ten Baltic sectors and reciprocal 
   const land = require('../assets/provinces-8857.json').features;
   const baltic = zones.filter(z => z.region === 'Baltic');
   expect(baltic).toHaveLength(10);
-  expect(zones).toHaveLength(438);
+  expect(zones).toHaveLength(439);
   expect(zones.length).toBeGreaterThan(100);
   const ids = new Map(zones.map(z => [z.id,z]));
   expect(ids.size).toBe(zones.length);
@@ -30,12 +30,23 @@ test('sea zones have unique offshore anchors, ten Baltic sectors and reciprocal 
   expect(west.neighbors).toContain('baltic-7-east');
   expect(east.neighbors).toContain('baltic-7');
   for (const half of [west, east]) {
-    expect(half.neighbors).toContain('baltic-8');
     expect(half.neighbors).toContain('baltic-9');
-    expect(ids.get('baltic-8').neighbors).toContain(half.id);
     expect(ids.get('baltic-9').neighbors).toContain(half.id);
   }
-  // Only the western half keeps the Skagerrak / open-sea (T18) edges.
-  expect(west.neighbors).toContain('skagerrak');
+  expect(east.neighbors).toContain('baltic-8');
+  expect(ids.get('baltic-8').neighbors).toContain(east.id);
+  expect(west.neighbors).not.toContain('baltic-8');
   expect(east.neighbors).not.toContain('skagerrak');
+  // The western half's disconnected component west/north of Norway (lon
+  // 11.3-15.8, lat 65.1-68.7) is now its own province, not Bothnian Sea.
+  // The kept Western Bothnian Sea is a single polygon inside the Gulf.
+  expect(west.geometry.type).toBe('Polygon');
+  const norwegian = ids.get('norwegian-sea');
+  expect(norwegian.name).toBe('Norwegian Sea');
+  expect(norwegian.region).toBe('Ocean');
+  expect(norwegian.geometry.type).toBe('Polygon');
+  expect(norwegian.anchor[0]).toBeLessThan(west.anchor[0]);
+  expect(norwegian.anchor[1]).toBeGreaterThan(west.anchor[1]);
+  expect(norwegian.neighbors).toEqual(['baltic-8', 'skagerrak', 'sea-19-17']);
+  expect(west.neighbors).toEqual(['baltic-7-east', 'baltic-9']);
 });
