@@ -54,6 +54,41 @@ for i, cell in enumerate(cells):
         if cell.intersects(cells[j]) and cell.intersection(cells[j]).intersection(ocean).length > 100:
             zones[i]['neighbors'].append(zones[j]['id'])
             zones[j]['neighbors'].append(zones[i]['id'])
+# Split the Bothnian Sea (baltic-7, labelled "Gulf of Bothnia" on the
+# atlas) vertically: clip its cell by the north-south line through its
+# own anchor (the former single seed at 19.4°E). Adding a second Voronoi
+# seed instead would also steal water from neighbouring zones, whose
+# cells are not subsets of the original one; clipping keeps the union of
+# the two halves exactly the original cell and leaves every other zone
+# untouched. Anchors stay at 61.6°N, east and west of the split line.
+_orig = next(z for z in zones if z['id'] == 'baltic-7')
+_cell = shape(_orig['geometry'])
+_split_x = _orig['anchor'][0]
+_minx, _miny, _maxx, _maxy = _cell.bounds
+_halves = []
+for _code, _name, _lon, _box in [
+        ('baltic-7', 'Western Bothnian Sea', 18.3, s.box(_minx - 1, _miny - 1, _split_x, _maxy + 1)),
+        ('baltic-7-east', 'Eastern Bothnian Sea', 20.5, s.box(_split_x, _miny - 1, _maxx + 1, _maxy + 1))]:
+    _half = s.set_precision(_cell.intersection(_box), 1)
+    assert _half.is_valid and _half.area > 0, _code
+    _anchor = s.Point(project(_lon, 61.6))
+    assert _half.contains(_anchor), _code
+    _halves.append(dict(id=_code, name=_name, region=_orig['region'],
+                        anchor=list(_anchor.coords[0]), geometry=mapping(_half), neighbors=[]))
+_union = shape(_halves[0]['geometry']).union(shape(_halves[1]['geometry']))
+assert shape(_halves[0]['geometry']).intersection(shape(_halves[1]['geometry'])).area == 0
+assert abs(_union.area - _cell.area) < _cell.area * 1e-4  # set_precision rounding only
+zones = [h for z in zones for h in (_halves if z['id'] == 'baltic-7' else [z])]
+# Recompute neighbour lists from the final geometries with the same
+# shared-water-edge rule as above (unchanged zones keep the same lists).
+_geoms = [shape(z['geometry']) for z in zones]
+for z in zones:
+    z['neighbors'] = []
+for i, geom in enumerate(_geoms):
+    for j in range(i):
+        if geom.intersection(_geoms[j]).length > 100:
+            zones[i]['neighbors'].append(zones[j]['id'])
+            zones[j]['neighbors'].append(zones[i]['id'])
 with open(sys.argv[1], 'x') as out:
     json.dump(zones, out, separators=(',', ':'), ensure_ascii=False)
 print(len(zones), 'zones;', [z['name'] for z in zones if z['region']=='Baltic'])
