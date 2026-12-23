@@ -62,15 +62,24 @@ test('every playable country has a capital and eight distinct city provinces wit
       expect(world[country.code].ownerId).toBe(`ai_${country.code}`);
       continue;
     }
-    expect(group).toHaveLength(9);
-    expect(group.find(p => p.capital).population).toBe(5);
-    expect(group.filter(p => !p.capital).map(p => p.population).sort()).toEqual([3,3,3,3,3,4,4,4]);
-    expect(new Set(group.map(p => p.city)).size).toBe(9);
+    const cityProvinces = group.filter(p => p.city);
+    expect(cityProvinces).toHaveLength(9);
+    expect(cityProvinces.find(p => p.capital).population).toBe(5);
+    expect(cityProvinces.filter(p => !p.capital).map(p => p.population).sort()).toEqual([3, 3, 3, 3, 3, 4, 4, 4]);
+    expect(new Set(cityProvinces.map(p => p.city)).size).toBe(9);
     expect(group.filter(p => p.capital).map(p => p.provinceId)).toEqual([country.code]);
     for (const p of group) {
-      expect(p.city).toBeTruthy();
+      if (p.city) expect(Number.isSafeInteger(p.population) && p.population >= 0).toBe(true);
+      else expect(p).not.toHaveProperty('population');
       for (const n of p.neighbors) expect(world[n].neighbors).toContain(p.provinceId);
     }
+  }
+  // Large countries are subdivided: at least 50 more provinces than the
+  // original nine, while every playable country keeps its nine cities.
+  for (const code of ['RUS', 'USA', 'CAN', 'CHN', 'IND', 'BRA', 'AUS', 'ARG', 'KAZ', 'COD', 'DZA', 'MEX', 'SAU']) {
+    const group = Object.values(world).filter(p => p.countryId === code);
+    expect(group).toHaveLength(72);
+    expect(group.filter(p => p.city)).toHaveLength(9);
   }
   expect(world.SWE.city).toBe('Stockholm');
   expect(world.SWE_1.city).toBe('Malmö');
