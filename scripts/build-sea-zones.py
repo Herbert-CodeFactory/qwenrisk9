@@ -118,6 +118,35 @@ for _code, _name, _lat, _box in [
 assert shape(_ska_halves[0]['geometry']).intersection(shape(_ska_halves[1]['geometry'])).area == 0
 assert abs(shape(_ska_halves[0]['geometry']).union(shape(_ska_halves[1]['geometry'])).area - _ska_cell.area) < _ska_cell.area * 1e-4
 zones = [h for z in zones for h in (_ska_halves if z['id'] == 'skagerrak' else [z])]
+# Split Northern Skagerrak into coastal segments along Norway's west
+# coast: clip it by east-west lines at 60/64/66 deg N. The northern
+# half otherwise spans from the Skagerrak mouth to Troms as a single
+# tile whose straight Voronoi edge cuts across coastal land provinces;
+# horizontal cuts keep every segment a coastal strip hugging the water,
+# and clipping keeps the union exactly the northern half. (A 62 deg
+# cut was tried first but a peninsula interrupts it, leaving the
+# 62-64 band a dead end touching only the band north of it.) The
+# 64-66 deg band keeps the skagerrak-north id; the others get -1..-3.
+_north = next(z for z in zones if z['id'] == 'skagerrak-north')
+_north_cell = shape(_north['geometry'])
+_north_anchors = [(5.5, 59.0), (7.0, 63.2), (9.2, 64.4), (10.0, 66.2)]
+_north_bands = []
+_edges = [-1e7] + [project(9.2, lat)[1] for lat in (60.0, 64.0, 66.0)] + [1e7]
+_n = 0
+for _i, (_lo, _hi) in enumerate(zip(_edges, _edges[1:])):
+    _band = s.set_precision(_north_cell.intersection(s.box(-1e7, _lo, 1e7, _hi)), 1)
+    assert _band.is_valid and _band.area > 0, f'skagerrak-north band {_i}'
+    _anchor = s.Point(project(*_north_anchors[_i]))
+    assert _band.contains(_anchor), f'skagerrak-north band {_i} anchor'
+    if _i == 2:
+        _band_id, _band_name = 'skagerrak-north', 'Northern Skagerrak'
+    else:
+        _n += 1
+        _band_id, _band_name = f'skagerrak-north-{_n}', f'Northern Skagerrak {_n}'
+    _north_bands.append(dict(id=_band_id, name=_band_name, region=_north['region'],
+                             anchor=list(_anchor.coords[0]), geometry=mapping(_band), neighbors=[]))
+assert abs(s.union_all([shape(b['geometry']) for b in _north_bands]).area - _north_cell.area) < _north_cell.area * 1e-4
+zones = [b for z in zones for b in (_north_bands if z['id'] == 'skagerrak-north' else [z])]
 # Recompute neighbour lists from the final geometries with the same
 # shared-water-edge rule as above (unchanged zones keep the same lists).
 _geoms = [shape(z['geometry']) for z in zones]

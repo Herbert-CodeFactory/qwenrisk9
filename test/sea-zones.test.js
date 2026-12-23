@@ -6,7 +6,8 @@ test('sea zones have unique offshore anchors, ten Baltic sectors and reciprocal 
   const land = require('../assets/provinces-8857.json').features;
   const baltic = zones.filter(z => z.region === 'Baltic');
   expect(baltic).toHaveLength(10);
-  expect(zones).toHaveLength(440);
+  expect(zones).toHaveLength(443);
+  expect(zones.map(z => z.id)).toEqual(expect.arrayContaining(['skagerrak-north', 'skagerrak-north-1', 'skagerrak-north-2', 'skagerrak-north-3']));
   expect(zones.length).toBeGreaterThan(100);
   const ids = new Map(zones.map(z => [z.id,z]));
   expect(ids.size).toBe(zones.length);
@@ -47,25 +48,30 @@ test('sea zones have unique offshore anchors, ten Baltic sectors and reciprocal 
   expect(norwegian.geometry.type).toBe('Polygon');
   expect(norwegian.anchor[0]).toBeLessThan(west.anchor[0]);
   expect(norwegian.anchor[1]).toBeGreaterThan(west.anchor[1]);
-  expect(norwegian.neighbors).toEqual(['baltic-8', 'skagerrak-north', 'sea-19-17']);
+  expect(ids.get('norwegian-sea').neighbors).toEqual(['baltic-8', 'skagerrak-north', 'skagerrak-north-3', 'sea-19-17']);
   expect(west.neighbors).toEqual(['baltic-7-east', 'baltic-9']);
   // Skagerrak is split horizontally by the east-west line through its
   // anchor (58.0°N): Southern (57.0°N) and Northern (64.0°N) at the same
-  // longitude, sharing a border, both still reaching Kattegat/North Sea.
+  // longitude. The northern half is further split into coastal bands
+  // along Norway's west coast at 60/64/66°N: -1 (58-60) reaches
+  // Kattegat/North Sea, -2 (60-64) reaches North Sea/sea-18-17,
+  // skagerrak-north (64-66) reaches the Norwegian Sea, and -3 (66+)
+  // reaches the Norwegian Sea/sea-19-17; the bands chain in that order.
   const south = ids.get('skagerrak'), north = ids.get('skagerrak-north');
   expect(south.name).toBe('Southern Skagerrak');
   expect(north.name).toBe('Northern Skagerrak');
   expect(Math.abs(south.anchor[0] - north.anchor[0])).toBeLessThan(60000); // same longitude, projected x varies with latitude
   expect(south.anchor[1]).toBeLessThan(north.anchor[1]);
   expect(south.geometry.type).toBe('Polygon');
-  expect(south.neighbors).toContain('skagerrak-north');
-  expect(north.neighbors).toContain('skagerrak');
-  for (const half of [south, north]) {
-    expect(half.neighbors).toContain('kattegat');
-    expect(half.neighbors).toContain('north-sea');
-  }
+  expect(south.neighbors).toContain('skagerrak-north-1');
+  expect(south.neighbors).toContain('kattegat');
+  expect(south.neighbors).toContain('north-sea');
   expect(south.neighbors).toContain('oresund');
   expect(south.neighbors).not.toContain('sea-18-17');
-  expect(north.neighbors).toContain('sea-18-17');
-  expect(north.neighbors).toContain('norwegian-sea');
+  const bands = ['skagerrak-north-1', 'skagerrak-north-2', 'skagerrak-north', 'skagerrak-north-3'];
+  for (const id of bands) expect(['Polygon', 'MultiPolygon']).toContain(ids.get(id).geometry.type);
+  expect(ids.get('skagerrak-north-1').neighbors).toEqual(['kattegat', 'skagerrak', 'skagerrak-north-2', 'north-sea']);
+  expect(ids.get('skagerrak-north-2').neighbors).toEqual(['skagerrak-north-1', 'skagerrak-north', 'north-sea', 'sea-18-17']);
+  expect(north.neighbors).toEqual(['norwegian-sea', 'skagerrak-north-2', 'skagerrak-north-3']);
+  expect(ids.get('skagerrak-north-3').neighbors).toEqual(['norwegian-sea', 'skagerrak-north', 'sea-19-17']);
 });
