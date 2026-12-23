@@ -291,7 +291,7 @@ def main():
         assert len(cities) == 9, f'{code} city count changed: {len(cities)}'
 
     with open(out_dir / 'provinces-8857.json', 'x') as fh:
-        json.dump({'type': 'FeatureCollection', 'features': final_features}, fh)
+        json.dump({'crs': 'EPSG:8857', 'type': 'FeatureCollection', 'features': final_features}, fh)
     with open(out_dir / 'city-districts.json', 'x') as fh:
         json.dump(final_districts, fh, indent=2)
     print(f'Wrote {len(final_features)} provinces ({len(final_districts)} districts) to {out_dir}')
