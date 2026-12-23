@@ -97,6 +97,27 @@ _norwegian = dict(id='norwegian-sea', name='Norwegian Sea', region='Ocean',
                   anchor=list(_norwegian_anchor.coords[0]),
                   geometry=mapping(_leaked_geom), neighbors=[])
 zones = [h for z in zones for h in ((_halves[0], _norwegian, _halves[1]) if z['id'] == 'baltic-7' else [z])]
+# Split Skagerrak horizontally: clip its cell by the east-west line
+# through its own anchor (the former single seed at 58.0°N). Clipping
+# keeps the union exactly the original cell; the halves share an
+# east-west border along 58°N. Anchors stay at 9.2°E,
+# north and south of the split line.
+_ska = next(z for z in zones if z['id'] == 'skagerrak')
+_ska_cell = shape(_ska['geometry'])
+_ska_split_y = _ska['anchor'][1]
+_ska_halves = []
+for _code, _name, _lat, _box in [
+        ('skagerrak', 'Southern Skagerrak', 57.0, s.box(-1e7, -1e7, 1e7, _ska_split_y)),
+        ('skagerrak-north', 'Northern Skagerrak', 64.0, s.box(-1e7, _ska_split_y, 1e7, 1e7))]:
+    _half = s.set_precision(_ska_cell.intersection(_box), 1)
+    assert _half.is_valid and _half.area > 0, _code
+    _anchor = s.Point(project(9.2, _lat))
+    assert _half.contains(_anchor), _code
+    _ska_halves.append(dict(id=_code, name=_name, region=_ska['region'],
+                            anchor=list(_anchor.coords[0]), geometry=mapping(_half), neighbors=[]))
+assert shape(_ska_halves[0]['geometry']).intersection(shape(_ska_halves[1]['geometry'])).area == 0
+assert abs(shape(_ska_halves[0]['geometry']).union(shape(_ska_halves[1]['geometry'])).area - _ska_cell.area) < _ska_cell.area * 1e-4
+zones = [h for z in zones for h in (_ska_halves if z['id'] == 'skagerrak' else [z])]
 # Recompute neighbour lists from the final geometries with the same
 # shared-water-edge rule as above (unchanged zones keep the same lists).
 _geoms = [shape(z['geometry']) for z in zones]
