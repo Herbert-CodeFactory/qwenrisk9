@@ -40,9 +40,12 @@ test('Sicily is divided and the only mainland access is the Messina crossing', (
   const { neighbors, canTraverse } = require('../public/js/unit-routing');
   expect(provinces.ITA_7.city).toBe('Palermo');
   expect(provinces.ITA_8.city).toMatch(/Reggio/);
-  expect(provinces.ITA_2.neighbors).toEqual(['ITA_7']);
-  expect(provinces.ITA_7.neighbors).toEqual(['ITA_2']);
-  expect(provinces.ITA_8.neighbors).toContain('ITA_3');
+  const sicily = ['ITA_2', 'ITA_2a', 'ITA_7', 'ITA_7a'];
+  // Land borders stay inside Sicily; mainland access is only the strait.
+  for (const id of sicily) {
+    expect(provinces[id].neighbors.every(n => sicily.includes(n))).toBe(true);
+  }
+  expect(provinces.ITA_8.neighbors).toEqual(['ITA_8a']);
   expect(neighbors({provinces},'ITA_2')).toContain('ITA_8');
   expect(canTraverse({provinces},'player','ITA_8','ITA_2')).toBe(true);
   const units = [{typeId:'destroyer', ownerId:'enemy', hp:10, status:'idle',
@@ -76,12 +79,17 @@ test('every playable country has a capital and eight distinct city provinces wit
       for (const n of p.neighbors) expect(world[n].neighbors).toContain(p.provinceId);
     }
   }
-  // Large countries are subdivided: at least 50 more provinces than the
-  // original nine, while every playable country keeps its nine cities.
-  for (const code of ['RUS', 'USA', 'CAN', 'CHN', 'IND', 'BRA', 'AUS', 'ARG', 'KAZ', 'COD', 'DZA', 'MEX', 'SAU']) {
-    const group = Object.values(world).filter(p => p.countryId === code);
-    expect(group).toHaveLength(72);
+  // Every playable country is subdivided beyond its nine cities: at
+  // least 18 provinces (two per city province), scaled by area up to
+  // the 100-province cap for the largest nations.
+  for (const country of getCountryCatalog().filter(c => c.playable)) {
+    const group = Object.values(world).filter(p => p.countryId === country.code);
+    expect(group.length).toBeGreaterThanOrEqual(18);
+    expect(group.length).toBeGreaterThan(9);
     expect(group.filter(p => p.city)).toHaveLength(9);
+  }
+  for (const code of ['RUS', 'USA', 'CAN', 'CHN', 'IND', 'BRA', 'AUS', 'ARG', 'KAZ']) {
+    expect(Object.values(world).filter(p => p.countryId === code)).toHaveLength(100);
   }
   expect(world.SWE.city).toBe('Stockholm');
   expect(world.SWE_1.city).toBe('Malmö');
