@@ -4,7 +4,9 @@
 
 Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. Check `dev` for current implementation status.
 
-Worldwide terrain and political rendering: **complete and approved**. The `dev2` preview adds [seven city buildings and population economics](docs/city-management.md) and [rural routes and natural barriers](docs/map-direction.md). Aircraft operations, naval production and separate rural upgrades remain future work.
+The former `dev2` work is integrated into `dev`: [seven city buildings and population economics](docs/city-management.md), [rural routes and natural barriers](docs/map-direction.md), map updates and unchanged-snapshot polling. Aircraft operations, naval production and separate rural upgrades remain future work.
+
+**Local deployment caveat:** the existing port-3000 save predates the new city-growth and expanded-province schemas. A disposable startup on a copy failed city validation; the old live server must not be restarted onto the integrated revision until a safe state transition is explicitly resolved. The 3001 preview has stopped and its separate save is preserved. Neither save has been reset. An integrated branch is not, by itself, evidence that the new game is deployed or that every gameplay path is verified.
 
 ## Historical milestone: country-level world
 

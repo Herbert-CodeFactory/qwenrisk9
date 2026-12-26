@@ -2,6 +2,8 @@
 
 This brief records decisions, not a release manifest. Check `dev` for implementation status. It supplements the [military plan](semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md).
 
+The former `dev2` branch is integrated into `dev`. Its expanded province map and city growth/building rules are not compatible with the existing port-3000 game as-is: a disposable copy failed startup validation. Preserve the active game and the separate former preview save until a safe state transition is chosen and tested. The code merge does not imply live deployment.
+
 ## Working agreement
 
 - Retire `development` after integrating it into `main`. Work on `dev` thereafter, using isolated task worktrees based on it for parallel changes. Integrate and verify on `dev`. Mew must explicitly approve any merge into `main`; approval for documentation alone is not approval for gameplay or graphics.
