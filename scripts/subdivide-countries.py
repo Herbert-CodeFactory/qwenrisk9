@@ -1206,12 +1206,25 @@ def main():
     produced_by_country = {}
     for country, fs in targets.items():
         _t0 = time.time()
+        _district_keys_before = set(new_districts)
         produced = []
         subdivide_country(country, fs, desired[country], [
             (gadm_trees.get(country), gadm_by_code.get(country, [])),
             (admin1_trees.get(country), admin1_by_code.get(country, [])),
         ], produced, new_districts, districts, used)
         produced_by_country[country] = produced
+        # Shard progress to disk: the final write happens once, after
+        # every country, so a kill during it would otherwise lose a
+        # multi-hour run. Shards let a later recovery reassemble.
+        shard_dir = out_dir / 'shards'
+        shard_dir.mkdir(exist_ok=True)
+        with open(shard_dir / f'{country}.json', 'w') as fh:
+            json.dump({
+                'features': [{k: v for k, v in p.items() if k != '_parent'}
+                             for p in produced],
+                'districts': {c: new_districts[c] for c in new_districts
+                              if c not in _district_keys_before},
+            }, fh)
         print(f'  {country}: {len(produced)} pieces in {time.time() - _t0:.1f}s',
               flush=True)
     # Emit produced features at the position of each country's first
