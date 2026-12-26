@@ -282,6 +282,7 @@
               <h3>Buildings <button id="buildMenu" type="button" aria-controls="constructionOptions" aria-expanded="false" hidden>Build</button></h3><div id="cityBuildings"></div>
               <div id="constructionQueue" hidden>
                 <strong id="constructionStatus"></strong>
+                <button id="cancelConstructionActive" type="button">Cancel · 50% refund</button>
                 <progress id="constructionProgress" max="1" aria-label="Construction progress"></progress>
                 <div id="waitingBuildings"></div>
               </div>
@@ -1722,6 +1723,11 @@
       document.getElementById('constructionStatus').textContent = `${constructionLabel(job)} · ${remaining ? time : 'Finishing…'}`;
       document.getElementById('constructionProgress').value = Math.max(0, Math.min(1, (now - job.startedAt) / (job.readyAt - job.startedAt)));
     }
+    function cancelConstruction(job) {
+      return sendUnitOrder('/api/cities/cancel-construction', {
+        gameId: gameState.id, cityId: job.cityId, type: job.type
+      });
+    }
     function renderConstruction(city) {
       const built = Object.values(gameState.buildings || {}).filter(b => b.cityId === city.id);
       const queue = (gameState.construction || []).filter(b => b.cityId === city.id);
@@ -1729,11 +1735,32 @@
       document.getElementById('cityBuildings').textContent = built.map(constructionLabel).join('\n') ||
         (catalog.length ? 'No completed buildings' : 'No building types available');
       document.getElementById('constructionQueue').hidden = !queue.length;
-      document.getElementById('waitingBuildings').textContent = queue.slice(1).map(job => `Queued: ${constructionLabel(job)}`).join('\n');
+      const player = currentPlayer();
+      const canCancel = !!player && !!sessionToken() && city.ownerId === player.ownerId;
+      const activeCancel = document.getElementById('cancelConstructionActive');
+      activeCancel.hidden = !queue.length || !canCancel;
+      if (queue.length) activeCancel.setAttribute('aria-label', `Cancel ${constructionLabel(queue[0])} for a 50% refund`);
+      activeCancel.onclick = () => queue[0] && cancelConstruction(queue[0]);
+      const waiting = document.getElementById('waitingBuildings');
+      waiting.replaceChildren();
+      for (const job of queue.slice(1)) {
+        const row = document.createElement('div');
+        const label = document.createElement('span');
+        label.textContent = `Queued: ${constructionLabel(job)} `;
+        row.appendChild(label);
+        if (canCancel) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = 'Cancel · 50% refund';
+          button.setAttribute('aria-label', `Cancel queued ${constructionLabel(job)} for a 50% refund`);
+          button.onclick = () => cancelConstruction(job);
+          row.appendChild(button);
+        }
+        waiting.appendChild(row);
+      }
       updateConstruction();
       const options = document.getElementById('constructionOptions');
       options.replaceChildren();
-      const player = currentPlayer();
       buildMenu.hidden = !catalog.length || !player || !sessionToken() || city.ownerId !== player.ownerId;
       if (buildMenu.hidden || buildingCity !== city.id) buildingCity = null;
       options.hidden = !buildingCity;
@@ -1959,7 +1986,7 @@
         const refreshedState = await state.json();
         if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
         if (route.endsWith('/move')) targetedUnitId = null;
-        const action = route.endsWith('/upgrade') ? 'Construction' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
+        const action = route.endsWith('/cancel-construction') ? 'Construction cancellation' : route.endsWith('/upgrade') ? 'Construction' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
         const rejected = failures.length - unconfirmed - notSent;
         message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();

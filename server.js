@@ -777,6 +777,19 @@ app.post('/api/cities/upgrade', requireWorldPlayer, (req, res) => {
   res.json(result);
 });
 
+app.post('/api/cities/cancel-construction', requireWorldPlayer, (req, res) => {
+  const { gameId, cityId, type } = req.body || {};
+  if (typeof gameId !== 'string' || gameId !== gameState.id || typeof cityId !== 'string' || typeof type !== 'string') {
+    return res.status(400).json({ error: 'Invalid construction cancellation' });
+  }
+  const now = Date.now();
+  advanceWorld(now);
+  const result = Cities.cancelConstruction(gameState, req.worldPlayer.ownerId, cityId, type, now);
+  if (result.error) return res.status(400).json(result);
+  if (result.changed) saveGameState();
+  return res.json(result);
+});
+
 app.post('/api/units/garrison', requireWorldPlayer, (req, res) => {
   advanceWorld();
   const result = WorldOperations.setGarrison(gameState, req.worldPlayer.ownerId, req.body?.unitId, req.body?.active);
