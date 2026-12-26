@@ -216,19 +216,26 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
             if merged is not None:
                 break
         if merged is None:  # no hole-free neighbour anywhere
-            source = min((i for i in alive if smallest_ok(geoms[i])),
-                         key=lambda i: geoms[i].area)
-            # Join the nearest disjoint piece on the same large
-            # landmass (any piece for small islands). Never join two
-            # different large landmasses, and never fall back to a
-            # cross-landmass merge just to hit the target count.
-            disjoint = [j for j in alive if j != source
-                        and geoms[source].distance(geoms[j]) > 0.0
-                        and (not macro
-                             or _macro_compatible(macro[source], macro[j]))
-                        and (pair_ok is None
-                             or pair_ok(geoms[source], geoms[j]))]
-            if not disjoint:
+            # Try sources smallest-first; the smallest piece may be a
+            # singleton island with no same-landmass partner, but a
+            # larger piece elsewhere may still merge legally.
+            for source in sorted((i for i in alive if smallest_ok(geoms[i])),
+                                 key=lambda i: geoms[i].area):
+                # Join the nearest disjoint piece on the same large
+                # landmass (any piece for small islands). Never join two
+                # different large landmasses, and never fall back to a
+                # cross-landmass merge just to hit the target count.
+                disjoint = [j for j in alive if j != source
+                            and geoms[source].distance(geoms[j]) > 0.0
+                            and (not macro
+                                 or _macro_compatible(macro[source], macro[j]))
+                            and (pair_ok is None
+                                 or pair_ok(geoms[source], geoms[j]))]
+                if disjoint:
+                    best = min(disjoint,
+                               key=lambda j: geoms[source].distance(geoms[j]))
+                    merged = clean(unary_union([geoms[source], geoms[best]]))
+                    break
                 # No disjoint partner on this landmass: merge the
                 # nearest compatible piece even though the union may
                 # enclose a third piece -- repair_holes fixes donuts
@@ -239,14 +246,13 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                                    or _macro_compatible(macro[source], macro[j]))
                               and (pair_ok is None
                                    or pair_ok(geoms[source], geoms[j]))]
-                if not compatible:
+                if compatible:
+                    best = min(compatible,
+                               key=lambda j: geoms[source].distance(geoms[j]))
+                    merged = clean(unary_union([geoms[source], geoms[best]]))
                     break
-                best = min(compatible,
-                           key=lambda j: geoms[source].distance(geoms[j]))
-            else:
-                best = min(disjoint,
-                           key=lambda j: geoms[source].distance(geoms[j]))
-            merged = clean(unary_union([geoms[source], geoms[best]]))
+            if merged is None:
+                break  # no legal merge remains anywhere
         smallest = source
         assert merged is not None and best is not None and smallest is not None
         touched = set(adj.get(smallest, {})) | set(adj.get(best, {}))
@@ -1142,7 +1148,13 @@ def geometry_dict(geom):
             rounded.append(coords)
         try:
             rebuilt = Polygon(rounded[0], rounded[1:])
-            if rebuilt.is_valid and rebuilt.area > 0:
+            # Rounding long fractal coasts (e.g. Canada's arctic
+            # islands) accumulates area error; only accept the rounded
+            # form when it preserves the piece's area to 1 m^2 or
+            # 1e-8 relative (per-piece errors sum across a country),
+            # else fall through to unrounded emission.
+            area_ok = lambda g: abs(g.area - poly.area) <= max(1.0, poly.area * 1e-8)
+            if rebuilt.is_valid and rebuilt.area > 0 and area_ok(rebuilt):
                 # Rounding can also collapse a thin interior ring to
                 # zero area; drop those from the rounded form and
                 # re-validate before emitting.
@@ -1151,7 +1163,7 @@ def geometry_dict(geom):
                 if len(kept) == len(rounded):
                     return rounded
                 trimmed = Polygon(kept[0], kept[1:])
-                if trimmed.is_valid and trimmed.area > 0:
+                if trimmed.is_valid and trimmed.area > 0 and area_ok(trimmed):
                     return kept
         except Exception:
             pass
