@@ -792,6 +792,20 @@ def grow_pieces(pieces, target):
     return pieces
 
 
+def _candidate_parts(geom, floor=1e6):
+    """Split a MultiPolygon candidate into its parts, dropping
+    sub-km2 fragments (coastal slivers, micro-islands) so they fall
+    into the remainder and join a touching/nearest piece instead of
+    riding along as detached specks on a mainland province. A
+    candidate whose parts are ALL sub-km2 (a micro island nation) is
+    kept whole."""
+    if geom.geom_type != 'MultiPolygon':
+        return [geom]
+    parts = list(geom.geoms)
+    kept = [p for p in parts if p.area >= floor]
+    return kept if kept else [geom]
+
+
 def initial_candidates(province, base_shapes, tree, components=None):
     """Base-unit intersections plus any uncovered remainder.
 
@@ -864,13 +878,14 @@ def initial_candidates(province, base_shapes, tree, components=None):
                     piece = clean(inter.intersection(comp))
                     if not piece.is_empty and piece.area > min_piece:
                         big.append(piece)
-                pieces.extend(big)
+                for piece in big:
+                    pieces.extend(_candidate_parts(piece))
                 rest = clean(inter.difference(unary_union(big))) if big else inter
                 if not rest.is_empty and rest.area > min_piece:
-                    pieces.append(rest)
+                    pieces.extend(_candidate_parts(rest))
                 accepted.append(base_shapes[hit])
                 continue
-        pieces.append(inter)
+        pieces.extend(_candidate_parts(inter))
         accepted.append(base_shapes[hit])
     if not pieces:
         return [province]
@@ -1185,8 +1200,13 @@ def main():
 
 def geometry_dict(geom):
     def unrounded(poly):
+        # Drop degenerate zero-area interior rings (slits left by
+        # unions/cuts) on every emission path -- the rounded path
+        # already filters them; emitting them unrounded bloats the
+        # file with hundreds of invisible rings.
         return [[[x, y] for x, y in ring.coords]
-                for ring in [poly.exterior, *poly.interiors]]
+                for ring in [poly.exterior, *[r for r in poly.interiors
+                                              if Polygon(r.coords).area > 1.0]]]
 
     def rings(poly):
         """Ring list for one Polygon, rounded to 0.1 m when the rounded
