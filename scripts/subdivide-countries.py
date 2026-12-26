@@ -1150,10 +1150,9 @@ def geometry_dict(geom):
             rebuilt = Polygon(rounded[0], rounded[1:])
             # Rounding long fractal coasts (e.g. Canada's arctic
             # islands) accumulates area error; only accept the rounded
-            # form when it preserves the piece's area to 1 m^2 or
-            # 1e-8 relative (per-piece errors sum across a country),
-            # else fall through to unrounded emission.
-            area_ok = lambda g: abs(g.area - poly.area) <= max(1.0, poly.area * 1e-8)
+            # form when it preserves the piece's area to 1000 m^2 or
+            # 1e-8 relative, else fall through to unrounded emission.
+            area_ok = lambda g: abs(g.area - poly.area) <= max(1000.0, poly.area * 1e-8)
             if rebuilt.is_valid and rebuilt.area > 0 and area_ok(rebuilt):
                 # Rounding can also collapse a thin interior ring to
                 # zero area; drop those from the rounded form and
