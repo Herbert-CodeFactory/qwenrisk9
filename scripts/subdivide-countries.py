@@ -533,7 +533,10 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
     while len(pieces) > target:
         reduced = merge_smallest(
             pieces, len(pieces) - 1, components=components,
-            smallest_ok=lambda p: not covers_anchor(p))
+            smallest_ok=lambda p: not covers_anchor(p),
+            # Enclosure absorption can add a third piece to a merge;
+            # never let that unite two city anchors.
+            pair_ok=lambda a, b: not (covers_anchor(a) and covers_anchor(b)))
         if len(reduced) == len(pieces) and anchor_pts:
             # Fall back to city-into-non-city merges (one anchor per
             # piece preserved), but never two city pieces together.
@@ -1315,7 +1318,10 @@ def separate_cities(pieces, anchors, total, components=None, bound=None):
     while len(pieces) > total:
         reduced = merge_smallest(
             pieces, len(pieces) - 1, components=components,
-            smallest_ok=lambda p: not covers_anchor(p))
+            smallest_ok=lambda p: not covers_anchor(p),
+            # Enclosure absorption can add a third piece to a merge;
+            # never let that unite two city anchors.
+            pair_ok=lambda a, b: not (covers_anchor(a) and covers_anchor(b)))
         if len(reduced) == len(pieces):
             # No non-city piece left to merge: allow city pieces to
             # merge into non-city neighbours (still one anchor per
