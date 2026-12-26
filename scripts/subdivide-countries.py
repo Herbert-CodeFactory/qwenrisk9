@@ -465,7 +465,11 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
                                      _macro_label(b, components)))
 
     def absorb(i, others):
-        """Merge pieces[others] into pieces[i]; False if degenerate."""
+        """Merge pieces[others] into pieces[i]; False if degenerate
+        or if it would unite two anchored pieces."""
+        if anchor_pts and anchored(pieces[i]) and any(
+                anchored(pieces[j]) for j in others):
+            return False
         merged = clean(unary_union([pieces[i], *(pieces[j] for j in others)]))
         if merged.is_empty or merged.area <= 0:
             return False
@@ -475,10 +479,16 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
         return True
 
     def unwind(i, j):
-        """Split holed piece i; give the second half to piece j."""
+        """Split holed piece i; give the second half to piece j.
+
+        If j is anchored, give it the half that does not carry i's
+        anchor, so the unwind never unites two anchors."""
         extra = split_two(pieces[i])
         if len(extra) != 2:
             return False
+        if anchor_pts and anchored(pieces[j]) and any(
+                extra[1].covers(pt) for _, pt in anchor_pts):
+            extra[0], extra[1] = extra[1], extra[0]
         grown = clean(unary_union([pieces[j], extra[1]]))
         if grown.is_empty or grown.area <= 0:
             return False
@@ -544,6 +554,13 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
                 break
             grown = clean(unary_union([piece, inside]))
             if grown.is_empty or grown.area <= 0:
+                continue
+            if anchor_pts and anchored(piece) and anchored(pieces[j]) and any(
+                    hole_poly.covers(pt) for _, pt in anchor_pts
+                    if pieces[j].covers(pt)):
+                # Transferring `inside` would move j's anchor into
+                # the (already anchored) holed piece; leave this
+                # neighbour alone.
                 continue
             pieces[j] = rest
             pieces[i] = grown
@@ -1444,8 +1461,18 @@ def subdivide_country(country, parents, k, sources, new_features, new_districts,
     # Merging during city separation can re-enclose pieces; repair
     # again and re-separate (a repair restore-split may reunite two
     # anchors) until both invariants hold.
-    for _ in range(4):
-        if not _hole_encloses_land(pieces, country_geom, components):
+    def _anchors_separated(pls):
+        hosts = set()
+        for _code, _pt in anchor_pts:
+            host = next((p for p in pls if p.covers(_pt)), None)
+            if host is None or host in hosts:
+                return False
+            hosts.add(host)
+        return True
+
+    for _ in range(6):
+        if _anchors_separated(pieces) and \
+                not _hole_encloses_land(pieces, country_geom, components):
             break
         pieces = repair_holes(pieces, k, bound=country_geom, anchor_pts=anchor_pts,
                               components=components)
