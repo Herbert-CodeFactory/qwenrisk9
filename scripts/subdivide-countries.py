@@ -135,7 +135,12 @@ def interior_point(geom):
 
 
 def shared_border(a, b):
-    return a.boundary.intersection(b.boundary).length
+    # Boundary intersections can return None for invalid/degenerate
+    # rings (seen in USA gap filling); treat as no shared border.
+    if a.is_empty or b.is_empty or not a.is_valid or not b.is_valid:
+        return 0.0
+    inter = a.boundary.intersection(b.boundary)
+    return inter.length if inter is not None else 0.0
 
 
 def _macro_label(geom, components):
