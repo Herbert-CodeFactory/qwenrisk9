@@ -135,11 +135,18 @@ def interior_point(geom):
 
 
 def shared_border(a, b):
-    # Boundary intersections can return None for invalid/degenerate
-    # rings (seen in USA gap filling); treat as no shared border.
+    # Boundary intersections can return None, and .boundary itself is
+    # None for non-polygon geometries (GeometryCollections from
+    # difference); treat any of that as no shared border.
+    if a.geom_type not in ('Polygon', 'MultiPolygon') \
+            or b.geom_type not in ('Polygon', 'MultiPolygon'):
+        return 0.0
     if a.is_empty or b.is_empty or not a.is_valid or not b.is_valid:
         return 0.0
-    inter = a.boundary.intersection(b.boundary)
+    ba, bb = a.boundary, b.boundary
+    if ba is None or bb is None:
+        return 0.0
+    inter = ba.intersection(bb)
     return inter.length if inter is not None else 0.0
 
 
@@ -981,6 +988,19 @@ def union_all(geoms):
     return acc
 
 
+def _poly_parts(geom):
+    """Polygon parts of any geometry, exploding MultiPolygons and
+    GeometryCollections (GEOS difference can return either)."""
+    if geom.geom_type == 'Polygon':
+        return [geom]
+    if geom.geom_type in ('MultiPolygon', 'GeometryCollection'):
+        out = []
+        for g in geom.geoms:
+            out.extend(_poly_parts(g))
+        return out
+    return []
+
+
 def _fill_gaps(pieces, province, components=None, force=False):
     """Safety net: if the pieces do not tile `province`, absorb the
     missing parts into their longest-shared-border neighbour.
@@ -1003,7 +1023,7 @@ def _fill_gaps(pieces, province, components=None, force=False):
     gaps = province.difference(ua)
     if gaps.is_empty or gaps.area <= 1e6:
         return pieces
-    parts = list(gaps.geoms) if gaps.geom_type == 'MultiPolygon' else [gaps]
+    parts = _poly_parts(gaps)
     parts.sort(key=lambda p: -p.area)
     labels = [_macro_label(p, components) for p in pieces]
     ptree = STRtree(pieces)
