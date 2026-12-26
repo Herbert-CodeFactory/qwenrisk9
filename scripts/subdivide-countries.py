@@ -150,6 +150,29 @@ def shared_border(a, b):
     return inter.length if inter is not None else 0.0
 
 
+def _large_hits(geom, components):
+    """Indices of >=10,000 km2 components `geom` occupies.
+
+    GEOS overlay can return a degenerate LineString (area 0) for a
+    valid polygon strictly inside a component when the two share
+    collinear boundary stretches, so intersection area alone is not
+    reliable. A part whose representative point lies in a component
+    counts as occupying it even when the overlay degenerates.
+    """
+    hits = set()
+    for i, comp in enumerate(components or []):
+        if comp.area < 1e10:
+            continue
+        if geom.intersection(comp).area > 1.0:
+            hits.add(i)
+        else:
+            for part in _parts(geom):
+                if comp.covers(part.representative_point()):
+                    hits.add(i)
+                    break
+    return hits
+
+
 def _macro_label(geom, components):
     """Index of the >=10,000 km2 country component containing `geom`,
     or -1 for pieces on smaller islands. Merges may not join two
@@ -162,7 +185,16 @@ def _macro_label(geom, components):
             a = geom.intersection(comp).area
             if a > best_area:
                 best, best_area = i, a
-    return best
+    if best >= 0:
+        return best
+    # Degenerate-overlay fallback: label by the largest part's
+    # representative point instead of reporting -1 (which would let
+    # the piece merge with any landmass).
+    for part in sorted(_parts(geom), key=lambda p: -p.area):
+        for i, comp in enumerate(components or []):
+            if comp.area >= 1e10 and comp.covers(part.representative_point()):
+                return i
+    return -1
 
 
 def _macro_compatible(a, b):
@@ -179,8 +211,9 @@ def _absorb_enclosed(trial, alive, geoms, consumed, macro, pair_ok):
     encloses someone) and pushed the merge into a disjoint fallback
     that chained distant fragments into MultiPolygons. Caps keep the
     absorption local: at most 4 enclosed pieces, combined area at most
-    3x the running union, and every absorbed piece must be
-    macro-compatible and pair_ok-compatible with the seed pieces.
+    3x the running union, the whole resulting union must lie on at
+    most one large landmass, and pair_ok must hold for every pair
+    involving a newly absorbed piece.
     """
     seen = set()
     while any(part.interiors for part in _parts(trial)):
@@ -208,14 +241,20 @@ def _absorb_enclosed(trial, alive, geoms, consumed, macro, pair_ok):
             return None
         if sum(geoms[j].area for j in seen) > 3.0 * trial.area:
             return None
-        for j in enclosed:
-            if macro and any(not _macro_compatible(macro[j], macro[k])
-                             for k in consumed):
-                return None
-            if pair_ok is not None and any(
-                    not pair_ok(geoms[j], geoms[k]) for k in consumed):
-                return None
-        consumed = set(consumed) | set(enclosed)
+        batch = set(consumed) | set(enclosed)
+        # All pieces in the resulting union must share at most one
+        # large landmass. Checking each enclosed piece only against
+        # the seeds is not enough: two enclosed pieces on different
+        # large landmasses are each compatible with a -1 (small
+        # island) seed, but absorbing both spans two landmasses.
+        if macro and len({macro[i] for i in batch if macro.get(i, -1) >= 0}) > 1:
+            return None
+        for a in enclosed:
+            for b in batch:
+                if a != b and pair_ok is not None \
+                        and not pair_ok(geoms[a], geoms[b]):
+                    return None
+        consumed = batch
         trial = clean(unary_union([trial] + [geoms[j] for j in enclosed]))
     return trial, consumed
 
@@ -1393,8 +1432,7 @@ def subdivide_country(country, parents, k, sources, new_features, new_districts,
     assert len(pieces) == k, f'{country}: {len(pieces)} pieces, expected {k}'
     assert not _hole_encloses_land(pieces, country_geom, components), \
         f'{country}: hole survived repair'
-    assert all(sum(1 for comp in components
-                   if comp.area >= 1e10 and piece.intersection(comp).area > 1.0) <= 1
+    assert all(len(_large_hits(piece, components)) <= 1
                for piece in pieces), f'{country}: piece spans two large landmasses'
     assert union_all(pieces).symmetric_difference(country_geom).area < 1e6, \
         f'{country} pieces do not tile country'
@@ -1422,8 +1460,7 @@ def subdivide_country(country, parents, k, sources, new_features, new_districts,
         assert _host is not None, f'{country}: anchor {_code} outside all pieces'
         assert _host not in _owners, f'{country}: anchors {_owners[_host]} and {_code} share a piece'
         _owners[_host] = _code
-    assert all(sum(1 for comp in components
-                   if comp.area >= 1e10 and piece.intersection(comp).area > 1.0) <= 1
+    assert all(len(_large_hits(piece, components)) <= 1
                for piece in pieces), f'{country}: piece spans two large landmasses after city separation'
 
     def piece_of(pt):
