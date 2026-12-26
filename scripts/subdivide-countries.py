@@ -157,6 +157,57 @@ def _macro_compatible(a, b):
     return a < 0 or b < 0 or a == b
 
 
+def _absorb_enclosed(trial, alive, geoms, consumed, macro, pair_ok):
+    """Absorb pieces enclosed by `trial`'s hole rings until hole-free.
+
+    Returns (geom, consumed_set) or None. Merging two neighbours that
+    ring a third piece is not fatal -- absorbing the enclosed piece
+    into the same union keeps one connected Polygon, whereas the old
+    hole-free rejection deadlocked late in a merge (every neighbour
+    encloses someone) and pushed the merge into a disjoint fallback
+    that chained distant fragments into MultiPolygons. Caps keep the
+    absorption local: at most 4 enclosed pieces, combined area at most
+    3x the running union, and every absorbed piece must be
+    macro-compatible and pair_ok-compatible with the seed pieces.
+    """
+    seen = set()
+    while any(part.interiors for part in _parts(trial)):
+        enclosed = []
+        for part in _parts(trial):
+            for ring in part.interiors:
+                hole = Polygon(ring)
+                hb = hole.bounds
+                for j in alive:
+                    if j in consumed or j in seen:
+                        continue
+                    g = geoms[j]
+                    if g.area >= hole.area:
+                        continue
+                    if (g.bounds[2] < hb[0] or g.bounds[0] > hb[2]
+                            or g.bounds[3] < hb[1] or g.bounds[1] > hb[3]):
+                        continue
+                    if hole.covers(g.centroid) or hole.intersection(g).area > 0.5 * g.area:
+                        enclosed.append(j)
+        enclosed = sorted(set(enclosed))
+        if not enclosed:
+            return None
+        seen.update(enclosed)
+        if len(seen) > 4:
+            return None
+        if sum(geoms[j].area for j in seen) > 3.0 * trial.area:
+            return None
+        for j in enclosed:
+            if macro and any(not _macro_compatible(macro[j], macro[k])
+                             for k in consumed):
+                return None
+            if pair_ok is not None and any(
+                    not pair_ok(geoms[j], geoms[k]) for k in consumed):
+                return None
+        consumed = set(consumed) | set(enclosed)
+        trial = clean(unary_union([trial] + [geoms[j] for j in enclosed]))
+    return trial, consumed
+
+
 def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=None):
     """Merge smallest pieces into their longest-shared-border sibling.
 
@@ -190,13 +241,12 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
     next_idx = len(geoms)
     failed_pairs = set()  # (source, cand) unions already tried and rejected
     while len(alive) > target:
-        # Smallest first, but never merge into a union with a hole:
-        # if the smallest piece encloses a neighbour with every
-        # candidate, defer to the next-smallest piece that has a
-        # hole-free neighbour. Only when no alive piece has one do
-        # we merge the smallest into a disjoint piece (a MultiPolygon
-        # union cannot enclose anything).
-        merged = best = source = None
+        # Smallest first. A neighbour union that would enclose a
+        # third piece is not rejected outright: the enclosed pieces
+        # are absorbed into the same union, keeping one connected
+        # Polygon. Only when no alive piece has a mergeable neighbour
+        # do isolated (degree-0) pieces join a disjoint one.
+        merged = consume = None
         for source in sorted((i for i in alive if smallest_ok(geoms[i])),
                              key=lambda i: geoms[i].area):
             for cand in sorted(adj.get(source, {}),
@@ -210,37 +260,46 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                     continue
                 trial = clean(unary_union([geoms[source], geoms[cand]]))
                 if not any(part.interiors for part in _parts(trial)):
-                    merged, best = trial, cand
+                    merged, consume = trial, {source, cand}
+                    break
+                # A union that rings a third piece can still merge:
+                # absorb the enclosed pieces into the same union so
+                # the result stays one connected Polygon.
+                absorbed = _absorb_enclosed(trial, alive, geoms,
+                                            {source, cand}, macro, pair_ok)
+                if absorbed is not None:
+                    merged, consume = absorbed
                     break
                 failed_pairs.add((source, cand))
             if merged is not None:
                 break
         if merged is None:  # no hole-free neighbour anywhere
-            # Try sources smallest-first; the smallest piece may be a
-            # singleton island with no same-landmass partner, but a
-            # larger piece elsewhere may still merge legally.
+            # Disjoint merges are reserved for truly isolated pieces
+            # (degree 0 -- offshore islands with no land neighbour).
+            # Merging a mainland piece into a distant one just to hit
+            # the count is what shredded provinces into MultiPolygons.
             for source in sorted((i for i in alive if smallest_ok(geoms[i])),
                                  key=lambda i: geoms[i].area):
-                # Join the nearest disjoint piece on the same large
-                # landmass (any piece for small islands). Never join two
-                # different large landmasses, and never fall back to a
-                # cross-landmass merge just to hit the target count.
-                disjoint = [j for j in alive if j != source
-                            and geoms[source].distance(geoms[j]) > 0.0
-                            and (not macro
-                                 or _macro_compatible(macro[source], macro[j]))
-                            and (pair_ok is None
-                                 or pair_ok(geoms[source], geoms[j]))]
-                if disjoint:
-                    best = min(disjoint,
-                               key=lambda j: geoms[source].distance(geoms[j]))
-                    merged = clean(unary_union([geoms[source], geoms[best]]))
-                    break
-                # No disjoint partner on this landmass: merge the
-                # nearest compatible piece even though the union may
-                # enclose a third piece -- repair_holes fixes donuts
-                # downstream. Only stop when every other piece is a
-                # different large landmass.
+                # Disjoint joins only for isolated pieces (degree 0).
+                # A piece with land neighbours that all ring a third
+                # piece falls through to the touching merge below.
+                if not adj.get(source):
+                    disjoint = [j for j in alive if j != source
+                                and geoms[source].distance(geoms[j]) > 0.0
+                                and (not macro
+                                     or _macro_compatible(macro[source], macro[j]))
+                                and (pair_ok is None
+                                     or pair_ok(geoms[source], geoms[j]))]
+                    if disjoint:
+                        best = min(disjoint,
+                                   key=lambda j: geoms[source].distance(geoms[j]))
+                        merged = clean(unary_union([geoms[source], geoms[best]]))
+                        consume = {source, best}
+                        break
+                # Last resort: merge the nearest compatible piece even
+                # though the union may enclose a third piece --
+                # repair_holes fixes donuts downstream. Only stop when
+                # every other piece is a different large landmass.
                 compatible = [j for j in alive if j != source
                               and (not macro
                                    or _macro_compatible(macro[source], macro[j]))
@@ -250,31 +309,32 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                     best = min(compatible,
                                key=lambda j: geoms[source].distance(geoms[j]))
                     merged = clean(unary_union([geoms[source], geoms[best]]))
+                    consume = {source, best}
                     break
             if merged is None:
                 break  # no legal merge remains anywhere
-        smallest = source
-        assert merged is not None and best is not None and smallest is not None
-        touched = set(adj.get(smallest, {})) | set(adj.get(best, {}))
-        touched.discard(smallest)
-        touched.discard(best)
-        alive.discard(smallest)
-        alive.discard(best)
-        adj.pop(smallest, None)
-        adj.pop(best, None)
+        assert merged is not None and consume is not None
+        touched = set()
+        for idx in consume:
+            touched.update(adj.get(idx, {}))
+        touched -= set(consume)
+        for idx in consume:
+            alive.discard(idx)
+            adj.pop(idx, None)
         failed_pairs = {pair for pair in failed_pairs
-                        if smallest not in pair and best not in pair}
+                        if not (set(pair) & consume)}
         geoms[next_idx] = merged
         if macro:
-            macro[next_idx] = macro[smallest] if macro[smallest] >= 0 else macro[best]
+            macro[next_idx] = next((macro[i] for i in consume
+                                    if macro[i] >= 0), -1)
         adj[next_idx] = {}
         for j in touched:
             length = shared_border(merged, geoms[j])
             if length > 1.0:
                 adj[next_idx][j] = length
                 adj[j][next_idx] = length
-            adj[j].pop(smallest, None)
-            adj[j].pop(best, None)
+            for idx in consume:
+                adj[j].pop(idx, None)
         alive.add(next_idx)
         next_idx += 1
     return [geoms[i] for i in alive]
