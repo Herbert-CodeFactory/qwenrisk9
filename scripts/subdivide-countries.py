@@ -44,6 +44,7 @@ import json
 import math
 import os
 import sys
+import time
 from pathlib import Path
 
 from pyproj import Transformer
@@ -76,19 +77,39 @@ def letters(n):
     return out
 
 
+def _drop_degenerate(geom):
+    """Remove parts with area <= 1 m2: degenerate out-and-back slivers.
+
+    Such parts are valid per OGC, but their long rings act as barriers in
+    GEOS union and can 'close' gaps between unrelated polygons, fabricating
+    area on another landmass. They must never survive. (1 m2 is below every
+    tolerance used elsewhere, including _fill_gaps' gap threshold.)
+    """
+    if geom.is_empty or geom.geom_type == 'Polygon':
+        return geom if geom.geom_type == 'Polygon' and geom.area > 1.0 else Polygon()
+    if geom.geom_type == 'MultiPolygon':
+        parts = [p for p in geom.geoms if p.geom_type == 'Polygon' and p.area > 1.0]
+        if not parts:
+            return Polygon()
+        return parts[0] if len(parts) == 1 else unary_union(parts)
+    return Polygon()
+
+
 def clean(geom):
     if geom.is_empty:
         return geom
     if geom.is_valid:  # buffer(0) re-nodes every ring; skip when valid
-        if geom.geom_type == 'MultiPolygon':
-            parts = [p for p in geom.geoms if not p.is_empty and p.area > 0]
-            return unary_union(parts) if len(parts) > 1 else (parts[0] if parts else Polygon())
-        return geom if geom.geom_type == 'Polygon' else Polygon()
+        return _drop_degenerate(geom)
     geom = geom.buffer(0)
-    if geom.geom_type == 'MultiPolygon':
-        parts = [p for p in geom.geoms if not p.is_empty and p.area > 0]
-        return unary_union(parts) if len(parts) > 1 else (parts[0] if parts else Polygon())
-    return geom if geom.geom_type == 'Polygon' else Polygon()
+    out = _drop_degenerate(geom)
+    # A union inside _drop_degenerate can mint fresh degenerate parts; re-run.
+    for _ in range(3):
+        if out.geom_type != 'MultiPolygon':
+            break
+        if all(p.area > 1.0 for p in out.geoms):
+            break
+        out = _drop_degenerate(out)
+    return out
 
 
 def largest_part(geom):
@@ -123,17 +144,20 @@ def _macro_label(geom, components):
     different large landmasses: that is how a province came to straddle
     the Strait of Messina (Sicily + Calabria toe), bypassing the
     passage blockade. Small islands are free to merge anywhere."""
+    best, best_area = -1, 1.0
     for i, comp in enumerate(components or []):
-        if comp.area >= 1e10 and geom.intersection(comp).area > 1.0:
-            return i
-    return -1
+        if comp.area >= 1e10:
+            a = geom.intersection(comp).area
+            if a > best_area:
+                best, best_area = i, a
+    return best
 
 
 def _macro_compatible(a, b):
     return a < 0 or b < 0 or a == b
 
 
-def merge_smallest(pieces, target, smallest_ok=None, components=None):
+def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=None):
     """Merge smallest pieces into their longest-shared-border sibling.
 
     Adjacency-cached: after each merge only the merged piece's former
@@ -182,6 +206,8 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None):
                     continue
                 if macro and not _macro_compatible(macro[source], macro[cand]):
                     continue
+                if pair_ok is not None and not pair_ok(geoms[source], geoms[cand]):
+                    continue
                 trial = clean(unary_union([geoms[source], geoms[cand]]))
                 if not any(part.interiors for part in _parts(trial)):
                     merged, best = trial, cand
@@ -199,7 +225,9 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None):
             disjoint = [j for j in alive if j != source
                         and geoms[source].distance(geoms[j]) > 0.0
                         and (not macro
-                             or _macro_compatible(macro[source], macro[j]))]
+                             or _macro_compatible(macro[source], macro[j]))
+                        and (pair_ok is None
+                             or pair_ok(geoms[source], geoms[j]))]
             if not disjoint:
                 # No disjoint partner on this landmass: merge the
                 # nearest compatible piece even though the union may
@@ -208,7 +236,9 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None):
                 # different large landmass.
                 compatible = [j for j in alive if j != source
                               and (not macro
-                                   or _macro_compatible(macro[source], macro[j]))]
+                                   or _macro_compatible(macro[source], macro[j]))
+                              and (pair_ok is None
+                                   or pair_ok(geoms[source], geoms[j]))]
                 if not compatible:
                     break
                 best = min(compatible,
@@ -251,20 +281,32 @@ def _parts(geom):
 def strip_holes(geom):
     """Same area except interior rings dropped (fills every hole)."""
     out = [Polygon(p.exterior) for p in _parts(geom)]
-    return clean(unary_union(out)) if len(out) > 1 else out[0]
+    return clean(unary_union(out)) if len(out) > 1 else clean(out[0])
 
 
-def _hole_encloses_land(pieces, bound):
+def _hole_encloses_land(pieces, bound, components=None):
     """True if any piece hole covers land inside the country bound.
 
     Holes lying entirely outside the bound are enclave topology
-    inherited from the input parents and are allowed through.
+    inherited from the input parents and are allowed through. When
+    `components` is given, a ring around land on a *different* large
+    landmass is also allowed: that is legitimate ring-around-an-island
+    topology, and absorbing it would span the piece across landmasses.
     """
-    return any(Polygon(ring).intersection(bound).area > 1.0
-               for p in pieces for part in _parts(p) for ring in part.interiors)
+    for p in pieces:
+        for part in _parts(p):
+            for ring in part.interiors:
+                land = Polygon(ring).intersection(bound)
+                if land.area <= 1.0:
+                    continue
+                if components:
+                    if _macro_label(p, components) != _macro_label(land, components):
+                        continue
+                return True
+    return False
 
 
-def repair_holes(pieces, target, bound=None, anchor_pts=None):
+def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
     """Return pieces tiling the same union, count == target, with no
     hole enclosing country land.
 
@@ -298,6 +340,12 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None):
 
     def anchored(g):
         return anchor_pts is not None and any(g.covers(pt) for _, pt in anchor_pts)
+
+    def compatible(a, b):
+        """Merges may not join two different large landmasses."""
+        return (not components
+                or _macro_compatible(_macro_label(a, components),
+                                     _macro_label(b, components)))
 
     def absorb(i, others):
         """Merge pieces[others] into pieces[i]; False if degenerate."""
@@ -343,6 +391,12 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None):
         enclosed = [j for j in hits
                     if pieces[j].intersection(hole_poly).area > 0.5 * pieces[j].area]
         if enclosed:
+            enclosed = [j for j in enclosed if compatible(piece, pieces[j])]
+            if not enclosed:
+                # Ring around land on another large landmass: absorbing
+                # would span the piece; leave the ring as-is.
+                accepted.add(id(piece))
+                continue
             if anchored(piece) and any(anchored(pieces[j]) for j in enclosed):
                 if unwind(i, next(j for j in enclosed if anchored(pieces[j]))):
                     continue
@@ -354,10 +408,14 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None):
         # inside-the-ring part, if cutting it out leaves the neighbour
         # hole-free; otherwise absorb that neighbour whole.
         handled = False
+        saw_land = False
         for j in hits:
             inside = pieces[j].intersection(hole_poly)
             if inside.area <= 1.0:
                 continue
+            saw_land = True
+            if not compatible(piece, pieces[j]):
+                continue  # ring around another landmass; leave as-is
             rest = clean(pieces[j].difference(hole_poly))
             if rest.is_empty or any(p.interiors for p in _parts(rest)):
                 if anchored(piece) and anchored(pieces[j]):
@@ -375,6 +433,11 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None):
             handled = True
             break
         if handled:
+            continue
+        if saw_land:
+            # Every neighbour inside the ring is on another large
+            # landmass; filling would duplicate land and span the piece.
+            accepted.add(id(piece))
             continue
         # Empty gap inside the country: fill in place, clipped to bound.
         filled = strip_holes(piece)
@@ -398,11 +461,19 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None):
                 break
         else:
             raise ValueError('Cannot restore piece count after hole repair')
+    def covers_anchor(p):
+        return bool(anchor_pts) and any(p.covers(pt) for _, pt in anchor_pts)
+
     while len(pieces) > target:
         reduced = merge_smallest(
-            pieces, len(pieces) - 1,
-            smallest_ok=lambda p: not (anchor_pts and any(
-                p.covers(pt) for _, pt in anchor_pts)))
+            pieces, len(pieces) - 1, components=components,
+            smallest_ok=lambda p: not covers_anchor(p))
+        if len(reduced) == len(pieces) and anchor_pts:
+            # Fall back to city-into-non-city merges (one anchor per
+            # piece preserved), but never two city pieces together.
+            reduced = merge_smallest(
+                pieces, len(pieces) - 1, components=components,
+                pair_ok=lambda a, b: not (covers_anchor(a) and covers_anchor(b)))
         if len(reduced) == len(pieces):
             raise ValueError('Cannot restore piece count after hole repair')
         pieces = reduced
@@ -546,7 +617,8 @@ def path_cut(piece, axis, min_area, t_override=None):
         largest_idx = max(range(len(parts)), key=lambda i: parts[i].area)
         boundaries.extend(p.boundary for i, p in enumerate(parts) if i != largest_idx)
     noded = unary_union(boundaries + [LineString(path)])
-    polys = [clean(g) for g in polygonize(noded) if g.geom_type == 'Polygon' and not g.is_empty]
+    polys = [p for p in (clean(g) for g in polygonize(noded))
+             if p.geom_type == 'Polygon' and not p.is_empty and p.area > 1.0]
     below = clean(unary_union([p for p in polys if p.centroid.coords[0][idx] < t]))
     above = clean(unary_union([p for p in polys if p.centroid.coords[0][idx] >= t]))
     if below.is_empty or above.is_empty:
@@ -564,9 +636,17 @@ def equal_area_cut(piece, axis, min_area):
     """Split at the equal-area cut along one axis; return (below, above) or None.
 
     Prefers a boundary-following path cut; falls back to a straight
-    half-plane cut when no organic path exists."""
+    half-plane cut when no organic path exists. A path cut is only
+    trusted when the two halves reassemble the piece to within 1 m2:
+    polygonize can invent a sub-km2 phantom polygon over water (e.g.
+    between two parts of a MultiPolygon), which would otherwise put a
+    sliver of a second large landmass into one half.
+    """
+    def _ok(cut):
+        return bool(cut) and clean(unary_union(cut)).symmetric_difference(piece).area <= 1.0
+
     cut = path_cut(piece, axis, min_area)
-    if cut:
+    if _ok(cut):
         return cut
     # Retry with the target line shifted either way: a line through a
     # neck, bay or island chain can fail while a nearby one crosses cleanly.
@@ -574,7 +654,7 @@ def equal_area_cut(piece, axis, min_area):
     base = _target_offset(piece, axis)
     for shift in (0.08 * extent, -0.08 * extent):
         cut = path_cut(piece, axis, min_area, t_override=base + shift)
-        if cut:
+        if _ok(cut):
             return cut
     minx, miny, maxx, maxy = piece.bounds
     lo, hi = (miny, maxy) if axis == 'y' else (minx, maxx)
@@ -658,41 +738,112 @@ def initial_candidates(province, base_shapes, tree, components=None):
     min_piece = max(0.5e6, 0.0001 * province.area)  # 0.5 km2 or 0.01%
     hits = sorted(tree.query(province, predicate='intersects'),
                   key=lambda h: -base_shapes[h].area)
+    comp_tree = STRtree(components) if components else None
     pieces = []
     accepted = []  # base shapes already accepted, for overlap checks
+    accepted_tree = None
+    tree_at = 0  # accepted[:tree_at] is covered by accepted_tree
     for hit in hits:
-        inter = clean(province.intersection(base_shapes[hit]))
+        if comp_tree is not None:
+            assert components is not None
+            # Clip against only the landmasses this base shape touches;
+            # intersecting against the whole (often 100+ component)
+            # country union per hit dominates candidate generation.
+            parts = [components[ci].intersection(base_shapes[hit])
+                     for ci in comp_tree.query(base_shapes[hit],
+                                               predicate='intersects')]
+            if not parts:
+                continue
+            inter = clean(unary_union(parts))
+        else:
+            inter = clean(province.intersection(base_shapes[hit]))
         if inter.is_empty or inter.area <= min_piece:
             continue
         # GADM units tile, so overlaps are rare: only pay the
         # difference against previously accepted pieces that actually
-        # touch this base shape, instead of a growing covered union.
-        for rival in [a for a in accepted if a.intersects(base_shapes[hit])]:
+        # touch this base shape. Query those through an STRtree
+        # rebuilt every 256 insertions plus a linear scan of the
+        # tail -- scanning the whole accepted list per hit is O(n^2)
+        # GEOS predicates (minutes for USA's ~3,100 counties).
+        if len(accepted) - tree_at >= 256:
+            accepted_tree = STRtree(accepted)
+            tree_at = len(accepted)
+        rivals = []
+        if accepted_tree is not None:
+            rivals.extend(accepted[j] for j in accepted_tree.query(
+                base_shapes[hit], predicate='intersects'))
+        rivals.extend(a for a in accepted[tree_at:]
+                      if a.intersects(base_shapes[hit]))
+        for rival in rivals:
             inter = clean(inter.difference(rival))
             if inter.is_empty or inter.area <= min_piece:
                 break
         if inter.is_empty or inter.area <= min_piece:
             continue
-        if components and inter.geom_type == 'MultiPolygon':
-            groups = {}
-            for part in inter.geoms:
-                if part.area > min_piece:
-                    groups.setdefault(_macro_label(part, components), []).append(part)
-            if len(groups) > 1:
-                for group in groups.values():
-                    merged = clean(unary_union(group))
-                    if not merged.is_empty and merged.area > min_piece:
-                        pieces.append(merged)
+        if comp_tree is not None:
+            assert components is not None
+            # Split intersections touching more than one large
+            # landmass. Grouping parts by label was not enough: parts
+            # from different components can touch at a bridge and
+            # union into a single polygon, bypassing the split.
+            # Sub-min_piece slivers (bridge decks in the source
+            # data) are left out so the remainder absorbs them into
+            # a same-landmass neighbour.
+            large_hits = [components[ci] for ci in comp_tree.query(
+                inter, predicate='intersects')
+                if components[ci].area >= 1e10]
+            if len(large_hits) > 1:
+                big = []
+                for comp in large_hits:
+                    piece = clean(inter.intersection(comp))
+                    if not piece.is_empty and piece.area > min_piece:
+                        big.append(piece)
+                pieces.extend(big)
+                rest = clean(inter.difference(unary_union(big))) if big else inter
+                if not rest.is_empty and rest.area > min_piece:
+                    pieces.append(rest)
                 accepted.append(base_shapes[hit])
                 continue
         pieces.append(inter)
         accepted.append(base_shapes[hit])
     if not pieces:
         return [province]
-    covered = union_all(pieces)
+    # Pieces are pairwise disjoint by construction (rival overlaps
+    # were subtracted above), so a batched union should conserve
+    # area exactly. Fall back to the sequential union_all if GEOS
+    # drops area on these re-cut borders.
+    expected = sum(p.area for p in pieces)
+    covered = unary_union(pieces)
+    if abs(covered.area - expected) > 1e-6 * max(expected, 1.0):
+        covered = union_all(pieces)
     remainder = clean(province.difference(covered))
     if not remainder.is_empty:
         parts = list(remainder.geoms) if remainder.geom_type == 'MultiPolygon' else [remainder]
+        if comp_tree is not None:
+            assert components is not None
+            # Partition parts touching more than one large landmass:
+            # absorbing a straddling gap part would carry a second
+            # landmass into its host piece. Each sub-part then has at
+            # most one large-component label and the compatibility
+            # check below is sound.
+            split_parts = []
+            for part in parts:
+                large_hits = [components[ci] for ci in comp_tree.query(
+                    part, predicate='intersects')
+                    if components[ci].area >= 1e10]
+                if len(large_hits) <= 1:
+                    split_parts.append(part)
+                    continue
+                kept = []
+                for comp in large_hits:
+                    sub = clean(part.intersection(comp))
+                    if not sub.is_empty:
+                        kept.append(sub)
+                rest = clean(part.difference(unary_union(kept))) if kept else part
+                split_parts.extend(kept)
+                if not rest.is_empty:
+                    split_parts.append(rest)
+            parts = split_parts
         # Most remainder parts are sub-km2 slivers along borders; a
         # linear scan over every piece per part (with a boundary
         # intersection each) is minutes. Query only touching pieces
@@ -726,7 +877,7 @@ def initial_candidates(province, base_shapes, tree, components=None):
             if labels[best] < 0:
                 labels[best] = label
             pieces[best] = clean(unary_union([pieces[best], part]))
-    return pieces
+    return _fill_gaps(pieces, province, components=components)
 
 
 def union_all(geoms):
@@ -739,6 +890,58 @@ def union_all(geoms):
     for g in geoms[1:]:
         acc = unary_union([acc, g])
     return acc
+
+
+def _fill_gaps(pieces, province, components=None, force=False):
+    """Safety net: if the pieces do not tile `province`, absorb the
+    missing parts into their longest-shared-border neighbour.
+
+    GEOS can drop whole parts from a difference against a batched
+    unary_union result; sequential union (union_all) does not. Merges
+    that would lose area are rejected and the part is kept as its own
+    piece (still tiles; the merge stage handles the count). With
+    force=False the cheap sum-of-areas check gates the expensive
+    union_all; with force=True the union_all symmetric difference is
+    always checked.
+    """
+    if not pieces:
+        return pieces
+    if not force and abs(sum(p.area for p in pieces) - province.area) <= 1e6:
+        return pieces
+    ua = union_all(pieces)
+    if ua.symmetric_difference(province).area <= 1e6:
+        return pieces
+    gaps = province.difference(ua)
+    if gaps.is_empty or gaps.area <= 1e6:
+        return pieces
+    parts = list(gaps.geoms) if gaps.geom_type == 'MultiPolygon' else [gaps]
+    parts.sort(key=lambda p: -p.area)
+    labels = [_macro_label(p, components) for p in pieces]
+    ptree = STRtree(pieces)
+    for part in parts:
+        if part.area <= 1.0:
+            continue
+        label = _macro_label(part, components)
+        best, best_len = None, 0.0
+        for hit in ptree.query(part, predicate='intersects'):
+            if components and not _macro_compatible(label, labels[hit]):
+                continue
+            length = shared_border(part, pieces[hit])
+            if length > best_len:
+                best, best_len = hit, length
+        if best is None or best_len <= 1.0:
+            pieces.append(part)
+            labels.append(label)
+            ptree = STRtree(pieces)
+            continue
+        merged = clean(unary_union([pieces[best], part]))
+        if merged.area < pieces[best].area + part.area - 1e-6 * max(part.area, 1.0):
+            pieces.append(part)
+            labels.append(label)
+        else:
+            pieces[best] = clean(merged)
+        ptree = STRtree(pieces)
+    return pieces
 
 
 def geojson_shapes(doc, strip_holes_flag=False):
@@ -837,12 +1040,15 @@ def main():
     used = {f['code'] for f in features}  # input codes plus produced siblings
     produced_by_country = {}
     for country, fs in targets.items():
+        _t0 = time.time()
         produced = []
         subdivide_country(country, fs, desired[country], [
             (gadm_trees.get(country), gadm_by_code.get(country, [])),
             (admin1_trees.get(country), admin1_by_code.get(country, [])),
         ], produced, new_districts, districts, used)
         produced_by_country[country] = produced
+        print(f'  {country}: {len(produced)} pieces in {time.time() - _t0:.1f}s',
+              flush=True)
     # Emit produced features at the position of each country's first
     # input feature, preserving the original feature order.
     for feature in features:
@@ -1012,14 +1218,25 @@ def separate_cities(pieces, anchors, total, components=None, bound=None):
         extra = split_two(colliding)
         pieces.remove(colliding)
         pieces.extend(extra)
+    def covers_anchor(p):
+        return any(p.covers(pt) for _, pt in anchors)
+
     while len(pieces) > total:
         reduced = merge_smallest(
             pieces, len(pieces) - 1, components=components,
-            smallest_ok=lambda p: not any(p.covers(pt) for _, pt in anchors))
+            smallest_ok=lambda p: not covers_anchor(p))
+        if len(reduced) == len(pieces):
+            # No non-city piece left to merge: allow city pieces to
+            # merge into non-city neighbours (still one anchor per
+            # piece), but never two city pieces together.
+            reduced = merge_smallest(
+                pieces, len(pieces) - 1, components=components,
+                pair_ok=lambda a, b: not (covers_anchor(a) and covers_anchor(b)))
         if len(reduced) == len(pieces):
             break  # no compatible merge left; the count assert will report
         pieces = reduced
-    return repair_holes(pieces, total, bound=bound, anchor_pts=anchors)
+    return repair_holes(pieces, total, bound=bound, anchor_pts=anchors,
+                        components=components)
 
 
 def subdivide_country(country, parents, k, sources, new_features, new_districts,
@@ -1039,15 +1256,20 @@ def subdivide_country(country, parents, k, sources, new_features, new_districts,
         candidates = initial_candidates(country_geom, base_shapes, tree,
                                         components=components)
         if len(candidates) >= 2:
-            pieces = repair_holes(candidates, len(candidates), bound=country_geom)
+            pieces = repair_holes(candidates, len(candidates), bound=country_geom,
+                                  components=components)
             break
     if len(pieces) > k:
         pieces = merge_smallest(pieces, k, components=components)
     else:
         pieces = grow_pieces(pieces, k)
-    pieces = repair_holes(pieces, k, bound=country_geom)
+    pieces = repair_holes(pieces, k, bound=country_geom, components=components)
+    pieces = _fill_gaps(pieces, country_geom, components=components, force=True)
+    if len(pieces) != k:
+        pieces = merge_smallest(pieces, k, components=components)
+        pieces = repair_holes(pieces, k, bound=country_geom, components=components)
     assert len(pieces) == k, f'{country}: {len(pieces)} pieces, expected {k}'
-    assert not _hole_encloses_land(pieces, country_geom), \
+    assert not _hole_encloses_land(pieces, country_geom, components), \
         f'{country}: hole survived repair'
     assert all(sum(1 for comp in components
                    if comp.area >= 1e10 and piece.intersection(comp).area > 1.0) <= 1
@@ -1063,13 +1285,14 @@ def subdivide_country(country, parents, k, sources, new_features, new_districts,
     # again and re-separate (a repair restore-split may reunite two
     # anchors) until both invariants hold.
     for _ in range(4):
-        if not _hole_encloses_land(pieces, country_geom):
+        if not _hole_encloses_land(pieces, country_geom, components):
             break
-        pieces = repair_holes(pieces, k, bound=country_geom, anchor_pts=anchor_pts)
+        pieces = repair_holes(pieces, k, bound=country_geom, anchor_pts=anchor_pts,
+                              components=components)
         pieces = separate_cities(pieces, anchor_pts, k, components=components,
                                  bound=country_geom)
     assert len(pieces) == k, f'{country}: {len(pieces)} pieces after city separation'
-    assert not _hole_encloses_land(pieces, country_geom), \
+    assert not _hole_encloses_land(pieces, country_geom, components), \
         f'{country}: hole survived final repair'
     _owners = {}
     for _code, _pt in anchor_pts:
