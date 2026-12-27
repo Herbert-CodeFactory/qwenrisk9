@@ -594,10 +594,9 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
       to `bound`.
 
     A hole lying entirely outside `bound` encloses a foreign enclave
-    cut out of the country union by candidate clipping. If no piece
-    occupies the ring, it is filled in place (the piece grows over the
-    enclave); if a neighbour sits inside the ring, the topology is
-    left as-is.
+    cut out of the country union by candidate clipping. Micro-holes
+    (< 1 km2 total) are filled in place; large ones are faithful
+    enclave topology and are left as-is.
     """
     pieces = list(pieces)
     accepted = set()  # id()s of pieces whose holes are all outside bound
@@ -620,6 +619,10 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
         merged = clean(unary_union([pieces[i], *(pieces[j] for j in others)]))
         if merged.is_empty or merged.area <= 0:
             return False
+        if _has_vertex_touch(merged) and not (
+                _has_vertex_touch(pieces[i])
+                or any(_has_vertex_touch(pieces[j]) for j in others)):
+            return False
         pieces[i] = merged
         for j in sorted(others, reverse=True):
             del pieces[j]
@@ -639,6 +642,9 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
         grown = clean(unary_union([pieces[j], extra[1]]))
         if grown.is_empty or grown.area <= 0:
             return False
+        if _has_vertex_touch(grown) and not (
+                _has_vertex_touch(pieces[j]) or _has_vertex_touch(extra[1])):
+            return False
         pieces[j] = grown
         pieces[i] = extra[0]
         return True
@@ -656,19 +662,21 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
                 Polygon(r).intersection(bound).area <= 1.0 for r in rings):
             # Rings enclose no country land: a GADM unit wrapping a
             # foreign enclave, clipped against the parent union, leaves
-            # an empty hole around the enclave. If no other piece
-            # occupies a ring, fill the holes in place (grows the piece
-            # over the enclave, keeping the tiling solid); if a
-            # neighbour sits inside a ring, leave the topology as-is.
-            tree = STRtree(pieces)
-            if all(not any(j != i and pieces[j].intersection(
-                    Polygon(r)).area > 1.0
-                    for j in tree.query(Polygon(r), predicate='intersects'))
-                   for r in rings):
-                filled = clean(strip_holes(piece))
-                if not filled.is_empty and filled.area > piece.area:
-                    pieces[i] = filled
-                    continue
+            # an empty hole around the enclave. Micro-holes (< 1 km2
+            # total, within the tiling tolerance) are filled in place;
+            # large ones are faithful enclave topology and are left
+            # as-is -- filling them would grow the piece over foreign
+            # territory and break exact area coverage.
+            if sum(Polygon(r).area for r in rings) < 1e6:
+                tree = STRtree(pieces)
+                if all(not any(j != i and pieces[j].intersection(
+                        Polygon(r)).area > 1.0
+                        for j in tree.query(Polygon(r), predicate='intersects'))
+                       for r in rings):
+                    filled = clean(strip_holes(piece))
+                    if not filled.is_empty and filled.area > piece.area:
+                        pieces[i] = filled
+                        continue
             accepted.add(id(piece))
             continue
         ring = next(r for r in rings
@@ -717,6 +725,9 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
             grown = clean(unary_union([piece, inside]))
             if grown.is_empty or grown.area <= 0:
                 continue
+            if _has_vertex_touch(grown) and not (
+                    _has_vertex_touch(piece) or _has_vertex_touch(pieces[j])):
+                continue  # union would point-touch; try the next neighbour
             if anchor_pts and anchored(piece) and anchored(pieces[j]) and any(
                     hole_poly.covers(pt) for _, pt in anchor_pts
                     if pieces[j].covers(pt)):
@@ -954,7 +965,14 @@ def equal_area_cut(piece, axis, min_area):
         if piece.geom_type == 'Polygon':
             return all(h.geom_type == 'Polygon' for h in cut)
         n_in = len(piece.geoms)
-        return all(len(_parts(h)) <= n_in for h in cut)
+        if any(len(_parts(h)) > n_in for h in cut):
+            return False
+        # A cut must not introduce a point touch between parts that the
+        # input did not already have: polygonize can shear a shared
+        # border into a single shared point, which then propagates
+        # through separate_cities as a vertex-touching province.
+        return all(not _has_vertex_touch(h) or _has_vertex_touch(piece)
+                   for h in cut)
 
     cut = path_cut(piece, axis, min_area)
     if _ok(cut):
