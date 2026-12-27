@@ -1414,10 +1414,12 @@ def geometry_dict(geom):
             return emit(clean(g))
         # MultiPolygon: round each part, then validate the whole --
         # per-part rounding can make parts cross each other. Drop
-        # sub-0.1 km2 sliver parts (differencing residues, invisible at
-        # world zoom) when a substantial part remains; dropping parts
-        # cannot invalidate the geometry.
-        parts = [p for p in g.geoms if p.area > 1e5] or list(g.geoms)
+        # sub-0.01 km2 sliver parts (differencing residues, invisible
+        # at world zoom) when a substantial part remains; dropping
+        # parts cannot invalidate the geometry. The threshold stays
+        # low on purpose: the per-country union assert allows only
+        # 1 km2 total, and archipelagos (USA) carry dozens of slivers.
+        parts = [p for p in g.geoms if p.area > 1e4] or list(g.geoms)
         coords = []
         for part in parts:
             r = rings(part)
