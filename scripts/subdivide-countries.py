@@ -360,6 +360,21 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                 if pair_ok is not None and not pair_ok(geoms[source], geoms[cand]):
                     continue
                 trial = clean(unary_union([geoms[source], geoms[cand]]))
+                # Adjacency can be phantom: a degenerate sliver part of a
+                # host can inflate shared_border while the real parts
+                # only point-touch. Reject unions that introduce a
+                # vertex touch the inputs didn't already have.
+                if _has_vertex_touch(trial) and not (
+                        _has_vertex_touch(geoms[source])
+                        or _has_vertex_touch(geoms[cand])):
+                    # Phantom adjacency (sliver-inflated border): drop
+                    # the entry so a source left with no real neighbours
+                    # falls through to the degree-0 disjoint handling
+                    # instead of stranding at the target count.
+                    failed_pairs.add((source, cand))
+                    adj.get(source, {}).pop(cand, None)
+                    adj.get(cand, {}).pop(source, None)
+                    continue
                 if not any(part.interiors for part in _parts(trial)):
                     merged, consume = trial, {source, cand}
                     break
@@ -418,10 +433,20 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                         and (pair_ok is None
                              or pair_ok(geoms[source], geoms[j]))]
                 if cand:
-                    best = max(cand, key=lambda j: adj[source][j])
-                    merged = clean(unary_union([geoms[source], geoms[best]]))
-                    consume = {source, best}
-                    break
+                    for best in sorted(cand, key=lambda j: adj[source][j],
+                                       reverse=True):
+                        trial = clean(unary_union([geoms[source],
+                                                   geoms[best]]))
+                        if _has_vertex_touch(trial) and not (
+                                _has_vertex_touch(geoms[source])
+                                or _has_vertex_touch(geoms[best])):
+                            adj.get(source, {}).pop(best, None)
+                            adj.get(best, {}).pop(source, None)
+                            continue
+                        merged, consume = trial, {source, best}
+                        break
+                    if merged is not None:
+                        break
         if merged is None:  # no edge-adjacent compatible neighbour
             # Last resort: merge the nearest compatible piece even
             # though the union may enclose a third piece --
@@ -433,7 +458,15 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                               and (not macro
                                    or _macro_compatible(macro[source], macro[j]))
                               and (pair_ok is None
-                                   or pair_ok(geoms[source], geoms[j]))]
+                                   or pair_ok(geoms[source], geoms[j]))
+                              # Never pure point contact: a zero-distance,
+                              # zero-border union makes a vertex-touching
+                              # MultiPolygon. Edge-sharing (any border
+                              # length) and strictly separated pairs are
+                              # both safe to union.
+                              and (geoms[source].distance(geoms[j]) > 0.0
+                                   or shared_border(geoms[source],
+                                                    geoms[j]) > 0.0)]
                 if compatible:
                     best = min(compatible,
                                key=lambda j: geoms[source].distance(geoms[j]))
@@ -471,6 +504,20 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
 
 def _parts(geom):
     return list(geom.geoms) if geom.geom_type == 'MultiPolygon' else [geom]
+
+
+def _has_vertex_touch(geom):
+    """True if any two parts of a MultiPolygon touch only at a point
+    (distance 0, no shared border). Such parts render as disconnected
+    provinces. A sliver part in a host can make `shared_border` report
+    a phantom edge, so adjacency alone cannot rule this out."""
+    if geom.geom_type != 'MultiPolygon':
+        return False
+    parts = list(geom.geoms)
+    return any(parts[i].distance(parts[j]) <= 1e-9
+               and parts[i].intersection(parts[j]).length == 0.0
+               for i in range(len(parts))
+               for j in range(i + 1, len(parts)))
 
 
 def strip_holes(geom):
@@ -1138,6 +1185,17 @@ def initial_candidates(province, base_shapes, tree, components=None):
                 continue
             if labels[best] < 0:
                 labels[best] = label
+            # Absorbing a speck that only point-touches its host makes
+            # a vertex-touching MultiPolygon (the "disconnected"
+            # provinces). Keep such a part as its own candidate instead;
+            # the merge stage absorbs it into a strictly separated piece.
+            # Only the distance fallback (best_len <= 1.0) can produce
+            # this; a shared-border host unions into one Polygon.
+            if best_len <= 1.0 and any(part.distance(p) <= 1e-9
+                                       for p in _parts(pieces[best])):
+                pieces.append(part)
+                labels.append(label)
+                continue
             pieces[best] = clean(unary_union([pieces[best], part]))
     return _fill_gaps(pieces, province, components=components)
 
