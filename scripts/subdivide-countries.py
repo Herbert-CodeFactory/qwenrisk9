@@ -325,6 +325,24 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
             if merged is not None:
                 break
         if merged is None:  # no hole-free neighbour anywhere
+            # Pass 1: merge the smallest source into its longest-
+            # shared-border compatible neighbour, accepting a donut
+            # that repair_holes fixes downstream. Picking by distance
+            # instead prefers point-touching giants (distance 0) and
+            # chains pieces into point-touching MultiPolygons.
+            for source in sorted((i for i in alive if smallest_ok(geoms[i])),
+                                 key=lambda i: geoms[i].area):
+                cand = [j for j in adj.get(source, {})
+                        if (not macro
+                            or _macro_compatible(macro[source], macro[j]))
+                        and (pair_ok is None
+                             or pair_ok(geoms[source], geoms[j]))]
+                if cand:
+                    best = max(cand, key=lambda j: adj[source][j])
+                    merged = clean(unary_union([geoms[source], geoms[best]]))
+                    consume = {source, best}
+                    break
+        if merged is None:  # no edge-adjacent compatible neighbour
             # Disjoint merges are reserved for truly isolated pieces
             # (degree 0 -- offshore islands with no land neighbour).
             # Merging a mainland piece into a distant one just to hit
@@ -780,7 +798,19 @@ def equal_area_cut(piece, axis, min_area):
     sliver of a second large landmass into one half.
     """
     def _ok(cut):
-        return bool(cut) and clean(unary_union(cut)).symmetric_difference(piece).area <= 1.0
+        if not cut or len(cut) != 2:
+            return False
+        if clean(unary_union(cut)).symmetric_difference(piece).area > 1.0:
+            return False
+        # A cut must not fragment a piece: a meandering path cut can
+        # leave one centroid-side disconnected, splitting one Polygon
+        # into two MultiPolygons -- the point-touching provinces seen
+        # after separate_cities. A MultiPolygon input may only lose
+        # parts, never gain them.
+        if piece.geom_type == 'Polygon':
+            return all(h.geom_type == 'Polygon' for h in cut)
+        n_in = len(piece.geoms)
+        return all(len(_parts(h)) <= n_in for h in cut)
 
     cut = path_cut(piece, axis, min_area)
     if _ok(cut):
@@ -805,11 +835,31 @@ def equal_area_cut(piece, axis, min_area):
             hi = mid
         else:
             break
-    below = clean(piece.intersection(_half_plane(piece, axis, mid, True)))
-    above = clean(piece.difference(below))
-    if below.is_empty or above.is_empty or below.area < min_area or above.area < min_area:
-        return None
-    return below, above
+
+    def _plane_cut(value):
+        below = clean(piece.intersection(_half_plane(piece, axis, value, True)))
+        if below.is_empty:
+            return None
+        above = clean(piece.difference(below))
+        return None if above.is_empty else (below, above)
+
+    def _plane_ok(cut):
+        return bool(cut) and _ok(cut) and min(cut[0].area, cut[1].area) >= min_area
+
+    equal = _plane_cut(mid)
+    if _plane_ok(equal):
+        return equal
+    # A half-plane clip of a concave piece can also disconnect a side;
+    # scan nearby cut lines for one whose halves are each connected.
+    for frac in (0.08, -0.08, 0.16, -0.16):
+        cut = _plane_cut(mid + frac * extent)
+        if _plane_ok(cut):
+            return cut
+    # Last resort: the unconstrained equal-area cut, so a pathological
+    # piece still splits rather than stranding two anchors together.
+    if equal and min(equal[0].area, equal[1].area) >= min_area:
+        return equal
+    return None
 
 
 def split_two(piece):
