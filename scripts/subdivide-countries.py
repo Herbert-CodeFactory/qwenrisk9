@@ -325,24 +325,6 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
             if merged is not None:
                 break
         if merged is None:  # no hole-free neighbour anywhere
-            # Pass 1: merge the smallest source into its longest-
-            # shared-border compatible neighbour, accepting a donut
-            # that repair_holes fixes downstream. Picking by distance
-            # instead prefers point-touching giants (distance 0) and
-            # chains pieces into point-touching MultiPolygons.
-            for source in sorted((i for i in alive if smallest_ok(geoms[i])),
-                                 key=lambda i: geoms[i].area):
-                cand = [j for j in adj.get(source, {})
-                        if (not macro
-                            or _macro_compatible(macro[source], macro[j]))
-                        and (pair_ok is None
-                             or pair_ok(geoms[source], geoms[j]))]
-                if cand:
-                    best = max(cand, key=lambda j: adj[source][j])
-                    merged = clean(unary_union([geoms[source], geoms[best]]))
-                    consume = {source, best}
-                    break
-        if merged is None:  # no edge-adjacent compatible neighbour
             # Disjoint merges are reserved for truly isolated pieces
             # (degree 0 -- offshore islands with no land neighbour).
             # Merging a mainland piece into a distant one just to hit
@@ -365,10 +347,31 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                         merged = clean(unary_union([geoms[source], geoms[best]]))
                         consume = {source, best}
                         break
-                # Last resort: merge the nearest compatible piece even
-                # though the union may enclose a third piece --
-                # repair_holes fixes donuts downstream. Only stop when
-                # every other piece is a different large landmass.
+        if merged is None:  # no isolated piece to absorb
+            # Merge the smallest source into its longest-shared-border
+            # compatible neighbour, accepting a donut that repair_holes
+            # fixes downstream. Picking by distance instead prefers
+            # point-touching giants (distance 0) and chains pieces into
+            # point-touching MultiPolygons.
+            for source in sorted((i for i in alive if smallest_ok(geoms[i])),
+                                 key=lambda i: geoms[i].area):
+                cand = [j for j in adj.get(source, {})
+                        if (not macro
+                            or _macro_compatible(macro[source], macro[j]))
+                        and (pair_ok is None
+                             or pair_ok(geoms[source], geoms[j]))]
+                if cand:
+                    best = max(cand, key=lambda j: adj[source][j])
+                    merged = clean(unary_union([geoms[source], geoms[best]]))
+                    consume = {source, best}
+                    break
+        if merged is None:  # no edge-adjacent compatible neighbour
+            # Last resort: merge the nearest compatible piece even
+            # though the union may enclose a third piece --
+            # repair_holes fixes donuts downstream. Only stop when
+            # every other piece is a different large landmass.
+            for source in sorted((i for i in alive if smallest_ok(geoms[i])),
+                                 key=lambda i: geoms[i].area):
                 compatible = [j for j in alive if j != source
                               and (not macro
                                    or _macro_compatible(macro[source], macro[j]))
@@ -1410,9 +1413,13 @@ def geometry_dict(geom):
                 return {'type': 'Polygon', 'coordinates': r}
             return emit(clean(g))
         # MultiPolygon: round each part, then validate the whole --
-        # per-part rounding can make parts cross each other.
+        # per-part rounding can make parts cross each other. Drop
+        # sub-0.1 km2 sliver parts (differencing residues, invisible at
+        # world zoom) when a substantial part remains; dropping parts
+        # cannot invalidate the geometry.
+        parts = [p for p in g.geoms if p.area > 1e5] or list(g.geoms)
         coords = []
-        for part in g.geoms:
+        for part in parts:
             r = rings(part)
             if r is None:
                 return emit(clean(g))
