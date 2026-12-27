@@ -39,6 +39,7 @@ geodata.ucdavis.edu/gadm/gadm4.1/json/); writes provinces-8857.json
 and city-districts.json into a fresh output_dir. SUBDIVIDE_ONLY=BLR,UKR
 restricts the run to a few countries for iteration.
 """
+import concurrent.futures
 import heapq
 import json
 import math
@@ -1372,29 +1373,63 @@ def main():
     new_districts = {}
     used = {f['code'] for f in features}  # input codes plus produced siblings
     produced_by_country = {}
-    for country, fs in targets.items():
-        _t0 = time.time()
-        _district_keys_before = set(new_districts)
-        produced = []
-        subdivide_country(country, fs, desired[country], [
-            (gadm_trees.get(country), gadm_by_code.get(country, [])),
-            (admin1_trees.get(country), admin1_by_code.get(country, [])),
-        ], produced, new_districts, districts, used)
-        produced_by_country[country] = produced
-        # Shard progress to disk: the final write happens once, after
-        # every country, so a kill during it would otherwise lose a
-        # multi-hour run. Shards let a later recovery reassemble.
-        shard_dir = out_dir / 'shards'
-        shard_dir.mkdir(exist_ok=True)
-        with open(shard_dir / f'{country}.json', 'w') as fh:
-            json.dump({
-                'features': [{k: v for k, v in p.items() if k != '_parent'}
-                             for p in produced],
-                'districts': {c: new_districts[c] for c in new_districts
-                              if c not in _district_keys_before},
-            }, fh)
-        print(f'  {country}: {len(produced)} pieces in {time.time() - _t0:.1f}s',
-              flush=True)
+    # Countries are independent given the shared read-only inputs, so
+    # subdivide them in a process pool. Within one country the merge
+    # loop is inherently sequential (smallest-first greedy), so this
+    # is the level where parallelism pays. SUBDIVIDE_WORKERS=1 (or a
+    # single target) keeps the sequential path.
+    try:
+        workers = int(os.environ.get('SUBDIVIDE_WORKERS', '8'))
+    except ValueError:
+        workers = 8
+    if workers > 1 and len(targets) > 1:
+        payloads = [
+            (country, fs, desired[country],
+             [gadm_by_code.get(country, []), admin1_by_code.get(country, [])],
+             districts, used)
+            for country, fs in targets.items()]
+        with concurrent.futures.ProcessPoolExecutor(
+                max_workers=workers) as pool:
+            futures = {pool.submit(_subdivide_country_worker, p): p[0]
+                       for p in payloads}
+            for fut in concurrent.futures.as_completed(futures):
+                country, produced, country_districts, elapsed = fut.result()
+                produced_by_country[country] = produced
+                new_districts.update(country_districts)
+                shard_dir = out_dir / 'shards'
+                shard_dir.mkdir(exist_ok=True)
+                with open(shard_dir / f'{country}.json', 'w') as fh:
+                    json.dump({
+                        'features': [{k: v for k, v in p.items()
+                                      if k != '_parent'} for p in produced],
+                        'districts': country_districts,
+                    }, fh)
+                print(f'  {country}: {len(produced)} pieces in {elapsed:.1f}s',
+                      flush=True)
+    else:
+        for country, fs in targets.items():
+            _t0 = time.time()
+            _district_keys_before = set(new_districts)
+            produced = []
+            subdivide_country(country, fs, desired[country], [
+                (gadm_trees.get(country), gadm_by_code.get(country, [])),
+                (admin1_trees.get(country), admin1_by_code.get(country, [])),
+            ], produced, new_districts, districts, used)
+            produced_by_country[country] = produced
+            # Shard progress to disk: the final write happens once, after
+            # every country, so a kill during it would otherwise lose a
+            # multi-hour run. Shards let a later recovery reassemble.
+            shard_dir = out_dir / 'shards'
+            shard_dir.mkdir(exist_ok=True)
+            with open(shard_dir / f'{country}.json', 'w') as fh:
+                json.dump({
+                    'features': [{k: v for k, v in p.items() if k != '_parent'}
+                                 for p in produced],
+                    'districts': {c: new_districts[c] for c in new_districts
+                                  if c not in _district_keys_before},
+                }, fh)
+            print(f'  {country}: {len(produced)} pieces in {time.time() - _t0:.1f}s',
+                  flush=True)
     # Emit produced features at the position of each country's first
     # input feature, preserving the original feature order.
     for feature in features:
@@ -1714,6 +1749,26 @@ def subdivide_country(country, parents, k, sources, new_features, new_districts,
                              'geometry': geometry_dict(piece)})
         new_districts[pid] = {'countryId': country, 'city': city,
                               'anchor': anchor, 'neighbors': []}
+
+
+def _subdivide_country_worker(payload):
+    """Process-pool worker: subdivide one country, return its results.
+
+    Receives shape lists (not STRtrees, which are not picklable) and
+    rebuilds them locally. `used` is seeded with the full input-code
+    set; generated pids derive from country-specific parent codes, so
+    workers never collide and results are identical to the sequential
+    path. Returns (country, produced, new_districts, elapsed_s).
+    """
+    country, parents, k, source_shapes, districts, used_seed = payload
+    _t0 = time.time()
+    produced = []
+    new_districts = {}
+    sources = [(STRtree(shapes) if shapes else None, shapes)
+               for shapes in source_shapes]
+    subdivide_country(country, parents, k, sources, produced,
+                      new_districts, districts, set(used_seed))
+    return country, produced, new_districts, time.time() - _t0
 
 
 if __name__ == '__main__':
