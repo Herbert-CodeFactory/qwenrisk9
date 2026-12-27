@@ -573,10 +573,11 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
     * An empty gap inside the country is filled in place, clipped
       to `bound`.
 
-    A hole lying entirely outside `bound` is enclave topology
-    inherited from the input parents (a neighbour's exclave cut out
-    of the country union) and is left as-is -- filling it would grow
-    the piece outside the country.
+    A hole lying entirely outside `bound` encloses a foreign enclave
+    cut out of the country union by candidate clipping. If no piece
+    occupies the ring, it is filled in place (the piece grows over the
+    enclave); if a neighbour sits inside the ring, the topology is
+    left as-is.
     """
     pieces = list(pieces)
     accepted = set()  # id()s of pieces whose holes are all outside bound
@@ -633,6 +634,21 @@ def repair_holes(pieces, target, bound=None, anchor_pts=None, components=None):
         rings = [ring for part in _parts(piece) for ring in part.interiors]
         if bound is not None and all(
                 Polygon(r).intersection(bound).area <= 1.0 for r in rings):
+            # Rings enclose no country land: a GADM unit wrapping a
+            # foreign enclave, clipped against the parent union, leaves
+            # an empty hole around the enclave. If no other piece
+            # occupies a ring, fill the holes in place (grows the piece
+            # over the enclave, keeping the tiling solid); if a
+            # neighbour sits inside a ring, leave the topology as-is.
+            tree = STRtree(pieces)
+            if all(not any(j != i and pieces[j].intersection(
+                    Polygon(r)).area > 1.0
+                    for j in tree.query(Polygon(r), predicate='intersects'))
+                   for r in rings):
+                filled = clean(strip_holes(piece))
+                if not filled.is_empty and filled.area > piece.area:
+                    pieces[i] = filled
+                    continue
             accepted.add(id(piece))
             continue
         ring = next(r for r in rings
