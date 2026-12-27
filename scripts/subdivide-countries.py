@@ -279,7 +279,11 @@ def _absorb_enclosed(trial, alive, geoms, consumed, macro, pair_ok):
                         and not pair_ok(geoms[a], geoms[b]):
                     return None
         consumed = batch
+        before = _has_vertex_touch(trial) or any(
+            _has_vertex_touch(geoms[j]) for j in enclosed)
         trial = clean(unary_union([trial] + [geoms[j] for j in enclosed]))
+        if _has_vertex_touch(trial) and not before:
+            return None
     return trial, consumed
 
 
@@ -330,24 +334,27 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                 # smallest-first discipline, instead of skipping it for
                 # every iteration and letting it survive to the target
                 # count as a micro-piece while edge-adjacent pieces feed
-                # giants. Parts stay water-separated (distance > 0), so
-                # this never creates point-touching parts.
-                nearest = None
-                for cand in alive:
-                    if cand == source or (source, cand) in failed_pairs:
+                # giants. A hairline separation is not water: clean()
+                # snaps near-touching parts into a vertex-touching
+                # MultiPolygon, so the union itself is checked.
+                ordered = sorted(
+                    (geoms[source].distance(geoms[c]), c) for c in alive
+                    if c != source and (source, c) not in failed_pairs
+                    and (not macro
+                         or _macro_compatible(macro[source], macro[c]))
+                    and (pair_ok is None
+                         or pair_ok(geoms[source], geoms[c]))
+                    and geoms[source].distance(geoms[c]) > 0.0)
+                for _, cand in ordered:
+                    trial = clean(unary_union([geoms[source], geoms[cand]]))
+                    if _has_vertex_touch(trial) and not (
+                            _has_vertex_touch(geoms[source])
+                            or _has_vertex_touch(geoms[cand])):
+                        failed_pairs.add((source, cand))
                         continue
-                    if macro and not _macro_compatible(macro[source], macro[cand]):
-                        continue
-                    if pair_ok is not None and not pair_ok(geoms[source], geoms[cand]):
-                        continue
-                    d = geoms[source].distance(geoms[cand])
-                    if d <= 0.0:
-                        continue
-                    if nearest is None or d < nearest[0]:
-                        nearest = (d, cand)
-                if nearest is not None:
-                    merged, consume = clean(unary_union([geoms[source],
-                                                          geoms[nearest[1]]])), {source, nearest[1]}
+                    merged, consume = trial, {source, cand}
+                    break
+                if merged is not None:
                     break
                 failed_pairs.add((source, -1))
                 continue
@@ -415,11 +422,18 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                                 and (pair_ok is None
                                      or pair_ok(geoms[source], geoms[j]))]
                     if disjoint:
-                        best = min(disjoint,
-                                   key=lambda j: geoms[source].distance(geoms[j]))
-                        merged = clean(unary_union([geoms[source], geoms[best]]))
-                        consume = {source, best}
-                        break
+                        for best in sorted(disjoint,
+                                           key=lambda j: geoms[source].distance(geoms[j])):
+                            trial = clean(unary_union([geoms[source], geoms[best]]))
+                            if _has_vertex_touch(trial) and not (
+                                    _has_vertex_touch(geoms[source])
+                                    or _has_vertex_touch(geoms[best])):
+                                continue
+                            merged = trial
+                            consume = {source, best}
+                            break
+                        if merged is not None:
+                            break
         if merged is None:  # no isolated piece to absorb
             # Merge the smallest source into its longest-shared-border
             # compatible neighbour, accepting a donut that repair_holes
@@ -469,11 +483,17 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                                    or shared_border(geoms[source],
                                                     geoms[j]) > 0.0)]
                 if compatible:
-                    best = min(compatible,
-                               key=lambda j: geoms[source].distance(geoms[j]))
-                    merged = clean(unary_union([geoms[source], geoms[best]]))
-                    consume = {source, best}
-                    break
+                    for best in sorted(compatible,
+                                       key=lambda j: geoms[source].distance(geoms[j])):
+                        trial = clean(unary_union([geoms[source], geoms[best]]))
+                        if _has_vertex_touch(trial) and not (
+                                _has_vertex_touch(geoms[source])
+                                or _has_vertex_touch(geoms[best])):
+                            continue
+                        merged, consume = trial, {source, best}
+                        break
+                    if merged is not None:
+                        break
             if merged is None:
                 break  # no legal merge remains anywhere
         assert merged is not None and consume is not None
