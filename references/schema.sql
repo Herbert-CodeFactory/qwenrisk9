@@ -1,4 +1,4 @@
--- QwenRisk9 Database Schema
+-- FossRisk Database Schema
 -- Supports multiple concurrent game sessions on VPS deployment
 
 -- Games table: Each game instance (persistent or temporary)

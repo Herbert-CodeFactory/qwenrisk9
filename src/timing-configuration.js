@@ -2,7 +2,7 @@
  * Game Loop Timing Configuration
  * 
  * This module defines the semi-real-time simulation timing parameters
- * for QwenRisk9. These values control:
+ * for FossRisk. These values control:
  * - Resource collection intervals (5 minutes per province)
  * - Research cooldowns (30 seconds)
  * - AI decision triggers (1 minute)

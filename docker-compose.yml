@@ -1,7 +1,7 @@
 version: '3.8'
 
 services:
-  qwenrisk9:
+  fossrisk:
     build: .
     ports:
       - "3000:3000"
@@ -20,7 +20,7 @@ services:
 # Optional debug container for shell access (uncomment if needed)
 # debug:
 #   image: node:20-alpine
-#   container_name: qwenrisk9-debug
+#   container_name: fossrisk-debug
 #   volumes:
 #     - .:/app
 #   command: ["node", "server.js"]

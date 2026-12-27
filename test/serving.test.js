@@ -20,7 +20,7 @@ function request(route, headers = {}) {
 }
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-serving-'));
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'fossrisk-serving-'));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
     socket.on('error', reject);
@@ -53,6 +53,7 @@ afterAll(async () => {
 test('serves the active country-map page and its required files', async () => {
   const page = await request('/');
   expect(page.status).toBe(200);
+  expect(page.body).toContain('<title>FossRisk - World Conquest Strategy Game</title>');
   expect(page.body).toBe(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'));
   for (const route of ['/public/js/map-viewport.js', '/public/js/map-geometry.js', '/assets/world-basemap-8857.json']) {
     expect((await request(route)).status).toBe(200);

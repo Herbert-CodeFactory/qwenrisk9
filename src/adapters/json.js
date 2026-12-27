@@ -1,5 +1,5 @@
 /**
- * JSON File Adapter - Fallback persistence for QwenRisk9
+ * JSON File Adapter - Fallback persistence for FossRisk
  * Maintains compatibility with existing single-file storage
  */
 

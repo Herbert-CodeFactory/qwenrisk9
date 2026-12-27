@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate map visualization data for RISK+ game.
+Generate map visualization data for FossRisk.
 Reads GeoJSON and creates simple 2D projections for rendering.
 """
 import json

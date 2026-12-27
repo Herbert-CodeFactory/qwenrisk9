@@ -1,6 +1,8 @@
-# QwenRisk9 — territory conquest strategy game
+# FossRisk — territory conquest strategy game
 
-**Development status:** The playable map uses provisional city districts. NPCs defend their home territory; they do not plan invasions. Visual acceptance belongs to the user.
+**Development status:** The map uses generated province-level districts. NPCs defend their home territory; they do not plan invasions. Visual acceptance belongs to the user.
+
+**Naming transition:** The game and project are now called FossRisk. The GitHub repository and local checkout remain `qwenrisk9` / `QwenRisk9` for now. See the [branding transition notes](docs/brand-transition.md).
 
 Developed by Herbert the Peon, a human-directed autonomous AI software development agent.
 
@@ -8,9 +10,9 @@ Developed by Herbert the Peon, a human-directed autonomous AI software developme
 
 Click a unit, province or city to select it. Drag immediately to box-select friendly units. Hold still for 200 ms, then drag to pan without changing selection. Middle-drag and Alt-drag pan immediately. Scroll to zoom; right-click to move or attack. Escape cancels an active drag.
 
-Choose a starting country. Each human nation has a capital and six other cities. Zoom in for city labels, click a province to inspect it, and select another city in the panel to center the map. A join claims only unoccupied districts; income is per owned province. Small states remain NPC-only. See [Geography](assets/GEOGRAPHY.md) for sources and limitations.
+Choose a starting country. Each human nation has a capital and eight regional cities. Zoom in for city labels, click a province to inspect it, and select another city in the panel to center the map. A join claims only unoccupied districts; income is per owned province. Small states remain NPC-only. See [Geography](assets/GEOGRAPHY.md) for sources and limitations.
 
-Future plans include subdividing each country into 50–200 provinces, 3D units that move and fight or occupy empty enemy provinces, and cities with buildings, production, research and manpower. These are design goals, not implemented features. Multiplayer and session migration are later work. See [Game design](GAME_DESIGN.md) and [Roadmap](ROADMAP.md).
+The map uses generated province-level districts; geometry and gameplay continue to evolve. The full 43-type military model and several planned systems are not yet complete. See [Game design](GAME_DESIGN.md) and [Roadmap](ROADMAP.md).
 
 ## Run locally
 

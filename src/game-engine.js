@@ -1,5 +1,5 @@
 /**
- * QwenRisk9 Game Engine - Core Combat, Turn Logic, and Player Actions
+ * FossRisk Game Engine - Core Combat, Turn Logic, and Player Actions
  * Phase 3: Units & Research Integration + Naval Support
  */
 

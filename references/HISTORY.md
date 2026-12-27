@@ -1,6 +1,6 @@
 # Historical reports and release notes
 
-This is a consolidated index of earlier QwenRisk9 reports. It is not an acceptance report. See [README](../README.md) for current evidence and [Roadmap](../ROADMAP.md) for next steps.
+This is a consolidated index of earlier reports, written when the project was called QwenRisk9. It is not an acceptance report. See [README](../README.md) for current evidence and [Roadmap](../ROADMAP.md) for next steps.
 
 ## What the earlier reports contained
 
