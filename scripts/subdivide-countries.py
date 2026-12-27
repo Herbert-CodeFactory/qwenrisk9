@@ -201,6 +201,29 @@ def _macro_compatible(a, b):
     return a < 0 or b < 0 or a == b
 
 
+def _fill_tiny_holes(geom, max_hole_area=1e4):
+    """Return `geom` with negligible interior rings filled, else None.
+
+    Rounding/cleaning can leave a zero-area sliver ring in a union of
+    two neighbours. Rejecting such unions deadlocks the merge for
+    pieces whose only neighbour produces one. A hole at most
+    0.01 km2 encloses no real land, so fill it; larger holes need
+    _absorb_enclosed instead.
+    """
+    parts = _parts(geom)
+    if not any(part.interiors for part in parts):
+        return geom
+    filled = []
+    for part in parts:
+        if not part.interiors:
+            filled.append(part)
+            continue
+        if any(Polygon(ring).area > max_hole_area for ring in part.interiors):
+            return None
+        filled.append(Polygon(part.exterior))
+    return filled[0] if len(filled) == 1 else MultiPolygon(filled)
+
+
 def _absorb_enclosed(trial, alive, geoms, consumed, macro, pair_ok):
     """Absorb pieces enclosed by `trial`'s hole rings until hole-free.
 
@@ -300,6 +323,33 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
         merged = consume = None
         for source in sorted((i for i in alive if smallest_ok(geoms[i])),
                              key=lambda i: geoms[i].area):
+            if not adj.get(source):
+                # Degree-0 piece (island / separated fragment): absorb it
+                # into its nearest compatible piece now, under the same
+                # smallest-first discipline, instead of skipping it for
+                # every iteration and letting it survive to the target
+                # count as a micro-piece while edge-adjacent pieces feed
+                # giants. Parts stay water-separated (distance > 0), so
+                # this never creates point-touching parts.
+                nearest = None
+                for cand in alive:
+                    if cand == source or (source, cand) in failed_pairs:
+                        continue
+                    if macro and not _macro_compatible(macro[source], macro[cand]):
+                        continue
+                    if pair_ok is not None and not pair_ok(geoms[source], geoms[cand]):
+                        continue
+                    d = geoms[source].distance(geoms[cand])
+                    if d <= 0.0:
+                        continue
+                    if nearest is None or d < nearest[0]:
+                        nearest = (d, cand)
+                if nearest is not None:
+                    merged, consume = clean(unary_union([geoms[source],
+                                                          geoms[nearest[1]]])), {source, nearest[1]}
+                    break
+                failed_pairs.add((source, -1))
+                continue
             for cand in sorted(adj.get(source, {}),
                                key=lambda j: (adj[source][j], geoms[j].area),
                                reverse=True):
@@ -312,6 +362,13 @@ def merge_smallest(pieces, target, smallest_ok=None, components=None, pair_ok=No
                 trial = clean(unary_union([geoms[source], geoms[cand]]))
                 if not any(part.interiors for part in _parts(trial)):
                     merged, consume = trial, {source, cand}
+                    break
+                # A zero-area sliver ring from rounding is not a real
+                # hole: fill it and take the union instead of
+                # deadlocking on the pair.
+                filled = _fill_tiny_holes(trial)
+                if filled is not None:
+                    merged, consume = filled, {source, cand}
                     break
                 # A union that rings a third piece can still merge:
                 # absorb the enclosed pieces into the same union so
