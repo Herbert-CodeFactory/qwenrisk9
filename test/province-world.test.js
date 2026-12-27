@@ -45,6 +45,16 @@ test('Baltic crossings support travel and blocking, while rivers cost time', () 
   expect(move('SWE_8').unit.movement.durationMs).toBe(1500);
 });
 
+test('Kaliningrad is one distinct Russian province with only local land borders', () => {
+  const provinces = createProvinceWorld();
+  const district = provinces.RUS_kaliningrad;
+  expect(district).toMatchObject({name:'Kaliningrad', countryId:'RUS', city:null});
+  expect([...new Set(district.neighbors.map(id => provinces[id].countryId))].sort()).toEqual(['LTU','POL']);
+  for (const p of Object.values(provinces).filter(p => p.countryId === 'RUS' && p !== district)) {
+    expect(p.neighbors.some(id => ['LTU','POL'].includes(provinces[id].countryId))).toBe(false);
+  }
+});
+
 test('small states never appear in the human roster', () => {
   const playable = getCountryCatalog().filter(c => c.playable).map(c => c.code);
   for (const id of ['VAT', 'MLT', 'CYP', 'CYN', 'LUX', 'BRN']) expect(playable.includes(id)).toBe(false);
@@ -89,7 +99,9 @@ test('every playable country has a capital and eight distinct city provinces wit
   }
   expect(world.SWE.city).toBe('Stockholm');
   expect(world.SWE_1.city).toBe('Malmö');
-  expect(Object.values(world).filter(p => p.countryId === 'USA')).toHaveLength(29);
+  for (const [country,count] of Object.entries({USA:39,RUS:39,DEU:26,SWE:32,IDN:38})) {
+    expect(Object.values(world).filter(p => p.countryId === country).length).toBe(count);
+  }
   expect(world.SWE.coastal).toBe(true);
   expect(world.AUT.coastal).toBe(false);
   const { neighbors } = require('../public/js/unit-routing');
