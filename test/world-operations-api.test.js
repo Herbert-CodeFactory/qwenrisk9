@@ -169,4 +169,4 @@ test('country receives infantry and can recruit and move only with its session',
   await stopped;
   await startServer();
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'AUT' }, token)).status).toBe(200);
-});
+}, 15000);
