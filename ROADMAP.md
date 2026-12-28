@@ -1,14 +1,17 @@
 # Roadmap
 
+## Verified development checkpoint — 2026-12-28
+
+- `dev` and `origin/dev` are at `97908634be17571a9e0ea1b6f2f1937d861c0aaa` (PR #38). The active province and city-district assets each contain 4,697 records, including `RUS_kaliningrad`.
+- The isolated suite passed 104 suites / 698 tests, `npm run lint` passed, and CI run `52308168686` for this exact SHA completed successfully. These checks do not establish user visual approval or complete gameplay.
+- PR #39 is still open and proposes two generated assets with 4,696 records, omitting `RUS_kaliningrad`. Its CI run `52330732025` failed the Test Suite and Test Coverage jobs (7 failed tests across 4 suites); Build, Lint and Server Start passed. Keep that candidate separate until its data and failures are reconciled.
+- The live port-3000 runtime serves this `dev` SHA from a separate worktree with a fresh save and `GAME_SPEED=20`; exact process and save details are in the current checkpoint in [the development handoff](docs/DEVELOPMENT_HANDOFF.md). Historical saves are not migrated; preserve existing snapshots.
+
 ## Active direction
 
-Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. Check `dev` for current implementation status.
+Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. The expanded district map, city buildings/economy, rural routes and special crossings are integrated in `dev`; they are not a claim that every route or gameplay system is complete. Aircraft operations, naval production/fleet movement, autonomous NPC play and the full 43-type military model remain unfinished.
 
-The former `dev2` work is integrated into `dev`: [seven city buildings and population economics](docs/city-management.md), [rural routes and natural barriers](docs/map-direction.md), map updates and unchanged-snapshot polling. Aircraft operations, naval production and separate rural upgrades remain future work.
-
-**Local deployment caveat:** the existing port-3000 save predates the new city-growth and expanded-province schemas. A disposable startup on a copy failed city validation; the old live server must not be restarted onto the integrated revision until a safe state transition is explicitly resolved. The 3001 preview has stopped and its separate save is preserved. Neither save has been reset. An integrated branch is not, by itself, evidence that the new game is deployed or that every gameplay path is verified.
-
-## Historical milestone: country-level world
+## Historical milestone: country-level world (superseded by the district map)
 
 - Use one locally projected real-world country or territory polygon per game territory; remove the legacy map from the served page.
 - Let players choose an available playable country. Keep a documented, curated list of small countries and city states NPC-only; review the list with the user.
@@ -16,14 +19,15 @@ The former `dev2` work is integrated into `dev`: [seven city buildings and popul
 - Verify map appearance with the user; test selection, zoom, pan, resize and player choice in an isolated browser. Resolve country-border and disputed-territory policy deliberately.
 - Validate the derived Natural Earth land-border graph and design sea routes. Attack submissions enforce land adjacency, but player authentication, other action validation, NPC behavior and a playable combat loop remain unfinished. Rendering and generated neighbors alone do not establish gameplay.
 
-## Later scope
+## Remaining work
 
-- Divide each country into approximately 50–200 provinces.
-- Move 3D-rendered units between provinces, attack units, and claim empty enemy provinces by occupying them.
-- Add cities, production, research points and manpower, improved through buildings.
-- Add multiplayer and game-session migration when those are explicitly designed.
-- Implement the server-authoritative semi-real-time clock and military capabilities in the dependency order in the [military implementation plan](docs/semi-real-time-military-plan.md), while preserving existing saves and gameplay until tested migration is approved.
+- Reconcile the open PR #39 dataset with the current 4,697-record map and repair its failing tests before changing the integrated asset set.
+- Finish mandatory actor authorization across legacy mutation routes; the current server still permits anonymous compatibility actions.
+- Replace or reconcile the duplicate `/api/actions/resource` handlers and define resource/research rules before enabling their broken success paths.
+- Connect the validated 43-type unit definitions to gameplay, then complete and verify timed movement, combat, capture, naval operations and autonomous NPC behavior in the military plan's dependency order.
+- Continue current-format persistence and recovery verification. Old-save migration is not a prerequisite: preserve historical saves and use fresh/disposable state for development.
+- Complete representative real-browser map and gameplay checks and obtain the user's visual approval; API/tests alone are not visual acceptance.
 
 ## Verification and delivery
 
-Repair existing test/CI failures rather than masking them. Use disposable state for mutating tests, review diffs, commit and push authorized work, and inspect every CI job for the exact commit. `npm run lint` currently checks only the country-world module. See [Architecture](ARCHITECTURE.md) for the regression policy.
+Use disposable state for mutating tests, review diffs, commit and push authorized work, and inspect every CI job for the exact commit. Do not restart or reset a live save as part of integration. Keep promotion to `main` separate and require explicit user approval. `npm run lint` currently checks only the country-world module. See [Architecture](ARCHITECTURE.md) for the regression policy.
