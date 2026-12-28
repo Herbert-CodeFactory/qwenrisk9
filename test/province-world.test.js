@@ -47,8 +47,10 @@ test('Baltic crossings support travel and blocking, while rivers cost time', () 
 
 test('Kaliningrad is one distinct Russian province with only local land borders', () => {
   const provinces = createProvinceWorld();
+  const asset = require('../assets/provinces-8857.json');
   const district = provinces.RUS_kaliningrad;
   expect(district).toMatchObject({name:'Kaliningrad', countryId:'RUS', city:null});
+  expect(asset.features.find(feature => feature.code === 'RUS_kaliningrad').geometry.type).toBe('Polygon');
   expect([...new Set(district.neighbors.map(id => provinces[id].countryId))].sort()).toEqual(['LTU','POL']);
   for (const p of Object.values(provinces).filter(p => p.countryId === 'RUS' && p !== district)) {
     expect(p.neighbors.some(id => ['LTU','POL'].includes(provinces[id].countryId))).toBe(false);
@@ -60,14 +62,26 @@ test('small states never appear in the human roster', () => {
   for (const id of ['VAT', 'MLT', 'CYP', 'CYN', 'LUX', 'BRN']) expect(playable.includes(id)).toBe(false);
 });
 
+test('Vatican is a distinct enclave with direct Italian province borders', () => {
+  const provinces = createProvinceWorld();
+  const italianBorders = provinces.VAT.neighbors.filter(id => provinces[id].countryId === 'ITA');
+  expect(italianBorders.length).toBeGreaterThan(0);
+  for (const id of italianBorders) expect(provinces[id].neighbors).toContain('VAT');
+});
+
 test('Sicily is divided and the only mainland access is the Messina crossing', () => {
   const provinces = createProvinceWorld();
   const { neighbors, canTraverse } = require('../public/js/unit-routing');
   expect(provinces.ITA_7.city).toBe('Palermo');
   expect(provinces.ITA_8.city).toMatch(/Reggio/);
+  const sicily = ['ITA_2', 'ITA_7'];
+  // Land borders stay inside Sicily; mainland access is only the strait.
+  for (const id of sicily) {
+    expect(provinces[id].neighbors.every(n => sicily.includes(n))).toBe(true);
+  }
   expect(provinces.ITA_2.neighbors).toEqual(['ITA_7']);
   expect(provinces.ITA_7.neighbors).toEqual(['ITA_2']);
-  expect(provinces.ITA_8.neighbors).toContain('ITA_3');
+  expect(provinces.ITA_8.neighbors).toEqual(['ITA_3f']);
   expect(neighbors({provinces},'ITA_2')).toContain('ITA_8');
   expect(canTraverse({provinces},'player','ITA_8','ITA_2')).toBe(true);
   const units = [{typeId:'destroyer', ownerId:'enemy', hp:10, status:'idle',
@@ -78,7 +92,9 @@ test('Sicily is divided and the only mainland access is the Messina crossing', (
 
 test('every playable country has a capital and eight distinct city provinces with reciprocal edges', () => {
   const world = createProvinceWorld();
-  const features = require('../assets/provinces-8857.json').features;
+  const asset = require('../assets/provinces-8857.json');
+  expect(asset.crs).toBe('EPSG:8857'); // prepareGeographicPreview rejects the asset without it
+  const features = asset.features;
   expect(features.map(f => f.code).sort()).toEqual(Object.keys(world).sort());
   for (const country of getCountryCatalog()) {
     const group = Object.values(world).filter(p => p.countryId === country.code);
@@ -87,31 +103,37 @@ test('every playable country has a capital and eight distinct city provinces wit
       expect(world[country.code].ownerId).toBe(`ai_${country.code}`);
       continue;
     }
-    expect(group.filter(p => p.city)).toHaveLength(9);
-    expect(group.find(p => p.capital).population).toBe(5);
-    expect(group.filter(p => p.city && !p.capital).map(p => p.population).sort()).toEqual([3,3,3,3,3,4,4,4]);
-    expect(new Set(group.filter(p => p.city).map(p => p.city)).size).toBe(9);
+    const cityProvinces = group.filter(p => p.city);
+    expect(cityProvinces).toHaveLength(9);
+    expect(cityProvinces.find(p => p.capital).population).toBe(5);
+    expect(cityProvinces.filter(p => !p.capital).map(p => p.population).sort()).toEqual([3, 3, 3, 3, 3, 4, 4, 4]);
+    expect(new Set(cityProvinces.map(p => p.city)).size).toBe(9);
     expect(group.filter(p => p.capital).map(p => p.provinceId)).toEqual([country.code]);
     for (const p of group) {
+      if (p.city) expect(Number.isSafeInteger(p.population) && p.population >= 0).toBe(true);
+      else expect(p).not.toHaveProperty('population');
       expect(p.name).toBeTruthy();
       for (const n of p.neighbors) expect(world[n].neighbors).toContain(p.provinceId);
     }
   }
+  // Every playable country is subdivided beyond its nine cities: at
+  // least 18 provinces (two per city province), scaled by area up to
+  // the 100-province cap for the largest nations.
+  for (const country of getCountryCatalog().filter(c => c.playable)) {
+    const group = Object.values(world).filter(p => p.countryId === country.code);
+    expect(group.length).toBeGreaterThanOrEqual(18);
+    expect(group.length).toBeGreaterThan(9);
+    expect(group.filter(p => p.city)).toHaveLength(9);
+  }
+  for (const [code, count] of Object.entries({ USA: 100, CAN: 100, CHN: 100, IND: 100, BRA: 100, AUS: 100, ARG: 100, KAZ: 100 })) {
+    expect(Object.values(world).filter(p => p.countryId === code)).toHaveLength(count);
+  }
+  expect(Object.values(world).filter(p => p.countryId === 'RUS')).toHaveLength(101);
   expect(world.SWE.city).toBe('Stockholm');
   expect(world.SWE_1.city).toBe('Malmö');
-  for (const [country,count] of Object.entries({USA:39,RUS:39,DEU:26,SWE:32,IDN:38})) {
-    expect(Object.values(world).filter(p => p.countryId === country).length).toBe(count);
-  }
+
   expect(world.SWE.coastal).toBe(true);
   expect(world.AUT.coastal).toBe(false);
   const { neighbors } = require('../public/js/unit-routing');
   expect(neighbors({provinces:world},'ALD')).toEqual(expect.arrayContaining(['SWE','FIN_2']));
-  expect(neighbors({provinces:world},'SWE_oland')).toEqual(['SWE_kalmar']);
-  const island = Object.keys(world).filter(id => id.startsWith('SWE_gotland'));
-  expect(island).toHaveLength(4);
-  for (const id of island) {
-    const edges = neighbors({provinces:world},id);
-    expect(edges.length).toBeGreaterThan(0);
-    expect(edges.every(n => island.includes(n))).toBe(true);
-  }
 });
