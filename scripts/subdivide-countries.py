@@ -1755,6 +1755,29 @@ def subdivide_country(country, parents, k, sources, new_features, new_districts,
         pieces = separate_cities(pieces, anchor_pts, k, components=components,
                                  bound=country_geom)
     assert len(pieces) == k, f'{country}: {len(pieces)} pieces after city separation'
+    # Final safety net: explode any piece whose parts only touch at a
+    # point, then rebuild with the guarded merge/repair/separate
+    # pipeline. Exploded parts are single Polygons, so guarded unions
+    # cannot reintroduce a touch the inputs did not have.
+    def _has_touch(pls):
+        return any(_has_vertex_touch(p) for p in pls)
+
+    for _ in range(6):
+        if not _has_touch(pieces):
+            break
+        exploded = []
+        for p in pieces:
+            if p.geom_type == 'MultiPolygon' and _has_vertex_touch(p):
+                exploded.extend(part for part in p.geoms if part.area > 1.0)
+            else:
+                exploded.append(p)
+        pieces = merge_smallest(exploded, k, components=components)
+        pieces = repair_holes(pieces, k, bound=country_geom, anchor_pts=anchor_pts,
+                              components=components)
+        pieces = separate_cities(pieces, anchor_pts, k, components=components,
+                                 bound=country_geom)
+    assert len(pieces) == k, f'{country}: {len(pieces)} pieces after de-touch pass'
+    assert not _has_touch(pieces), f'{country}: vertex-touch piece survived de-touch pass'
     assert not _hole_encloses_land(pieces, country_geom, components), \
         f'{country}: hole survived final repair'
     _owners = {}
