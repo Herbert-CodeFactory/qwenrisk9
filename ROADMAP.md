@@ -2,10 +2,10 @@
 
 ## Verified development checkpoint — 2026-12-28
 
-- `dev` and `origin/dev` are at `97908634be17571a9e0ea1b6f2f1937d861c0aaa` (PR #38). The active province and city-district assets each contain 4,697 records, including `RUS_kaliningrad`.
-- The isolated suite passed 104 suites / 698 tests, `npm run lint` passed, and CI run `52308168686` for this exact SHA completed successfully. These checks do not establish user visual approval or complete gameplay.
+- `dev` and `origin/dev` are at `32bc7619c6ea9d1eccaadd87b5a5472716ed7840` (PR #40), a documentation-only follow-up to the functional code integration at `97908634be17571a9e0ea1b6f2f1937d861c0aaa` (PR #38). The active province and city-district assets each contain 4,697 records, including `RUS_kaliningrad`.
+- The isolated suite passed 104 suites / 698 tests and `npm run lint` passed on the `32bc761` tree. Exact-SHA CI run `52342691567` completed successfully. These checks do not establish user visual approval or complete gameplay.
 - PR #39 is still open and proposes two generated assets with 4,696 records, omitting `RUS_kaliningrad`. Its CI run `52330732025` failed the Test Suite and Test Coverage jobs (7 failed tests across 4 suites); Build, Lint and Server Start passed. Keep that candidate separate until its data and failures are reconciled.
-- The live port-3000 runtime serves this `dev` SHA from a separate worktree with a fresh save and `GAME_SPEED=20`; exact process and save details are in the current checkpoint in [the development handoff](docs/DEVELOPMENT_HANDOFF.md). Historical saves are not migrated; preserve existing snapshots.
+- The live port-3000 runtime serves code snapshot `97908634` from a separate worktree, matching the functional code under latest `dev` (the later `32bc761` commit changed documentation only). It uses a fresh save and `GAME_SPEED=20`; exact process and save details are in the current checkpoint in [the development handoff](docs/DEVELOPMENT_HANDOFF.md). Historical saves are not migrated; preserve existing snapshots.
 
 ## Active direction
 
