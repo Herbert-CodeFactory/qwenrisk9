@@ -1,35 +1,22 @@
 # Unit Design
 
-> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains 39 proposed unit types with their source baseline values, roles, terrain effects and capabilities. The list is retained as a design proposal; it is not evidence that these units or mechanics work in the game. Numerical balance has not been independently verified. The older `references/military-unit-database.txt` remains an input to existing validation tooling; its data has not been reconciled with this reduced catalog, and the validator still reports a mismatch.
+> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains the 39 selected unit types, their roles, capabilities and generic Attack/Defense placeholders. The generic values have not yet been assigned or balanced. Legacy per-target-class combat values and terrain modifiers have been removed from the unit entries. The separate `../references/military-unit-database.txt` remains an input to existing validation tooling; it is not the current unit specification.
 
-Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). Values or mechanics copied from the old catalog remain **proposed** unless the root document marks them decided. Unspecified combat values default to zero and unspecified terrain modifiers to neutral.
+Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). The simplified defender-first Attack/Defense model is decided future design; generic numerical values and formation allocation remain unresolved. Do not infer missing generic stats from legacy source data.
 
-## Reference terms and target classes
+## Combat model and unit attributes
 
 | Term | Meaning |
 |---|---|
 | HP | Maximum hit points |
-| ATK | Offensive combat strength |
-| DEF | Defensive combat strength |
+| Attack | Generic damage value applied by the attacker after the defender's Defense step |
+| Defense | Generic damage value applied by the defender first each combat turn |
 | Speed | Base movement speed |
 | Sight | Visual detection radius |
 | Range | Direct attack range |
 | Radius | Aircraft operational radius |
 
-| Target class | Targets |
-|---|---|
-| Soft | Infantry and unarmoured ground units |
-| Hard | Armoured vehicles and ground support units |
-| Fixed | Fixed-wing aircraft |
-| Rotary | Helicopters |
-| Drone | Unmanned aerial vehicles |
-| Surface | Surface naval vessels |
-| Sub | Submarines |
-| Missile | Incoming missiles |
-| Building | Infrastructure |
-| Civilian | Civilian population |
-
-All combat statistics are expressed as ATK / DEF. Unspecified combat values default to zero. Unspecified terrain modifiers default to neutral. All units have independent research upgrade potential. Upgrade-gated capabilities are not baseline capabilities.
+Each unit has one generic Attack and one generic Defense placeholder. Exact numbers remain unresolved. Terrain, research, stacking and supply modifiers are not part of the current simplified combat rule unless separately decided later. Upgrade-gated capabilities are not baseline capabilities.
 
 ## Proposed unit roster
 
@@ -46,16 +33,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 48
 
 **Combat**
-- **Soft:** 6.0 / 7.6
-- **Hard:** 4.6 / 5.8
-- **Fixed:** 0.0 / 0.6
-- **Rotary:** 0.0 / 1.2
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Urban:     +35% DEF
-- Mountain:  -25% ATK
+- **Attack:** TBD (default infantry baseline)
+- **Defense:** TBD (default infantry baseline)
 
 **Capabilities**
 - Capture territory
@@ -65,8 +44,9 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - Maximum upgraded mortar range: 24
 
 **Role**
-- General-purpose infantry, occupation and urban defence.
+- Default, general-purpose infantry; it establishes the baseline infantry role and standard production duration.
 - Relatively inexpensive and versatile.
+- Its generic Attack and Defense values are the baseline for infantry comparison; exact values remain unresolved.
 
 
 
@@ -78,16 +58,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 48
 
 **Combat**
-- **Soft:** 11.0 / 7.2
-- **Hard:** 7.0 / 4.6
-- **Fixed:** 0.0 / 0.6
-- **Rotary:** 0.0 / 1.4
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Urban:     +25% DEF
-- Mountain:  -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Capture territory
@@ -111,15 +83,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 48
 
 **Combat**
-- **Soft:** 13.0 / 8.6
-- **Hard:** 7.0 / 4.6
-- **Fixed:** 0.0 / 1.4
-- **Rotary:** 0.0 / 2.6
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Mountain:  +50% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth movement
@@ -143,15 +108,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 3.0 / 5.2
-- **Hard:** 1.0 / 1.8
-- **Fixed:** 0.0 / 0.6
-- **Rotary:** 0.0 / 1.0
-- **Building:** 0.2 / 0.0
-- **Civilian:** 2.0 / 0.0
-
-**Terrain**
-- Plains:    +25% DEF
+- **Attack:** TBD (lower than Motorized Infantry)
+- **Defense:** TBD (lower than Motorized Infantry)
 
 **Capabilities**
 - Capture territory
@@ -162,7 +120,9 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - Recruitment health affected by city morale
 
 **Role**
-- Inexpensive defensive garrisons and occupation forces.
+- Last-line defensive garrisons and occupation forces.
+- Both generic Attack and Defense are lower than Motorized Infantry's.
+- Recruitment/deployment time is much shorter than Motorized Infantry's; exact values and duration remain unresolved. Its low cost can support mass-recruitment strategies.
 
 
 
@@ -178,15 +138,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 48
 
 **Combat**
-- **Soft:** 9.0 / 9.0
-- **Hard:** 3.0 / 3.0
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 3.0
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Scout enemy formations
@@ -208,16 +161,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 14.0 / 14.0
-- **Hard:** 11.6 / 11.6
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 2.0
-- **Building:** 0.6 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Desert:    +50% ATK
-- Jungle:    -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Strong anti-infantry combat
@@ -239,16 +184,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 14.0 / 14.0
-- **Hard:** 10.0 / 10.0
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 2.0
-- **Building:** 0.6 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Jungle:    +50% ATK
-- Mountain:  -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Amphibious deployment
@@ -271,16 +208,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 16.0 / 16.0
-- **Hard:** 16.0 / 16.0
-- **Fixed:** 0.0 / 1.0
-- **Rotary:** 0.0 / 2.0
-- **Building:** 1.0 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Plains:    +50% ATK
-- Mountain:  -50% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Heavy direct-fire combat
@@ -305,14 +234,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 6.0 / 6.0
-- **Hard:** 22.0 / 22.0
-- **Building:** 0.6 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Urban:     +50% DEF
-- Mountain:  -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Specialised anti-armour combat
@@ -339,15 +262,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 60
 
 **Combat**
-- **Soft:** 6.0 / 2.0
-- **Hard:** 3.0 / 1.0
-- **Surface:** 2.0 / 0.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Mountain:  +25% ATK
-- Forest:    -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Ranged bombardment
@@ -371,15 +287,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 78
 
 **Combat**
-- **Soft:** 3.0 / 2.0
-- **Hard:** 8.0 / 5.4
-- **Surface:** 3.0 / 0.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Mountain:  +25% ATK
-- Forest:    -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Mobile ranged bombardment
@@ -403,15 +312,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 90
 
 **Combat**
-- **Soft:** 8.0 / 2.6
-- **Hard:** 8.0 / 2.6
-- **Surface:** 6.0 / 0.0
-- **Building:** 3.0 / 0.0
-- **Civilian:** 8.0 / 0.0
-
-**Terrain**
-- Mountain:  +25% ATK
-- Forest:    -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range bombardment
@@ -440,17 +342,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 31
 
 **Combat**
-- **Soft:** 3.2 / 5.2
-- **Hard:** 2.0 / 3.4
-- **Fixed:** 6.0 / 10.0
-- **Rotary:** 7.0 / 11.6
-- **Drone:** 8.0 / 13.2
-- **Missile:** 1.2 / 2.0
-- **Building:** 0.4 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Mountain:  -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Mobile air defence
@@ -475,11 +368,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Fixed:** 16.0 / 16.0
-- **Missile:** 2.0 / 2.0
-
-**Terrain**
-- Jungle:    -25% DEF
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Area air defence
@@ -505,11 +395,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Fixed:** 4.0 / 4.0
-- **Missile:** 24.0 / 24.0
-
-**Terrain**
-- Jungle:    -25% DEF
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Strategic missile interception
@@ -533,11 +420,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 1.0 / 1.0
-- **Hard:** 1.0 / 1.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range radar surveillance
@@ -565,15 +449,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 60
 
 **Combat**
-- **Soft:** 14.0 / 0.0
-- **Hard:** 4.0 / 0.0
-- **Rotary:** 4.0 / 4.0
-- **Drone:** 4.0 / 4.0
-- **Surface:** 2.0 / 0.0
-- **Civilian:** 3.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Anti-infantry ground attack
@@ -595,15 +472,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 38
 
 **Combat**
-- **Soft:** 5.0 / 0.0
-- **Hard:** 17.0 / 0.0
-- **Rotary:** 8.0 / 8.0
-- **Surface:** 3.0 / 0.0
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Specialised anti-armour attacks
@@ -625,16 +495,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 38
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 2.0 / 0.0
-- **Rotary:** 3.0 / 3.0
-- **Drone:** 4.0 / 4.0
-- **Surface:** 7.0 / 0.0
-- **Sub:** 13.0 / 13.0
-- **Civilian:** 2.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Reveal stealth submarines
@@ -660,16 +522,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 3.0 / 0.0
-- **Fixed:** 13.0 / 13.0
-- **Rotary:** 17.0 / 17.0
-- **Drone:** 20.0 / 20.0
-- **Surface:** 2.0 / 0.0
-- **Civilian:** 2.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Air interception
@@ -690,16 +544,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 3.0 / 0.0
-- **Fixed:** 12.0 / 12.0
-- **Rotary:** 15.0 / 15.0
-- **Drone:** 20.0 / 20.0
-- **Surface:** 4.0 / 0.0
-- **Civilian:** 2.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Aircraft carrier operations
@@ -722,16 +568,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Radius:** 960
 
 **Combat**
-- **Soft:** 8.0 / 0.0
-- **Hard:** 7.0 / 0.0
-- **Fixed:** 42.0 / 42.0
-- **Rotary:** 30.0 / 30.0
-- **Drone:** 50.0 / 50.0
-- **Surface:** 5.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -756,17 +594,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 8.0 / 0.0
-- **Hard:** 8.0 / 0.0
-- **Fixed:** 4.0 / 4.0
-- **Rotary:** 6.0 / 6.0
-- **Drone:** 12.0 / 12.0
-- **Surface:** 4.0 / 0.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Ground attack
@@ -787,17 +616,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 8.8 / 0.0
-- **Hard:** 8.8 / 0.0
-- **Fixed:** 4.0 / 4.0
-- **Rotary:** 6.0 / 6.0
-- **Drone:** 12.0 / 12.0
-- **Surface:** 9.0 / 0.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Aircraft carrier operations
@@ -820,17 +640,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Radius:** 960
 
 **Combat**
-- **Soft:** 22.0 / 0.0
-- **Hard:** 22.0 / 0.0
-- **Fixed:** 14.0 / 14.0
-- **Rotary:** 17.0 / 17.0
-- **Drone:** 30.0 / 30.0
-- **Surface:** 10.0 / 0.0
-- **Building:** 3.0 / 0.0
-- **Civilian:** 8.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -852,12 +663,11 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 60
 
 **Combat**
-- No direct combat damage.
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
+- No direct combat damage
 - Aerial reconnaissance
 - Scout enemy formations
 - Reveal stealth ground units
@@ -885,11 +695,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Surface:** 14.0 / 0.0
-- **Sub:** 10.0 / 10.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range maritime patrol
@@ -912,12 +719,11 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Radius:** 1800
 
 **Combat**
-- No direct combat damage.
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
+- No direct combat damage
 - Long-range airborne radar
 - Early warning
 - Airborne surveillance
@@ -937,14 +743,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 11.0 / 0.0
-- **Hard:** 5.0 / 0.0
-- **Surface:** 5.0 / 0.0
-- **Building:** 10.0 / 0.0
-- **Civilian:** 10.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range strategic bombing
@@ -968,14 +768,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Radius:** 6000
 
 **Combat**
-- **Soft:** 22.0 / 0.0
-- **Hard:** 12.0 / 0.0
-- **Surface:** 10.0 / 0.0
-- **Building:** 20.0 / 0.0
-- **Civilian:** 14.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -1001,10 +795,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 42
 
 **Combat**
-- **Surface:** 4.0 / 4.0
-
-**Terrain**
-- High seas: -50% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Low radar signature
@@ -1029,18 +821,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 60
 
 **Combat**
-- **Soft:** 3.0 / 0.0
-- **Hard:** 2.0 / 0.0
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 3.0
-- **Drone:** 0.0 / 5.0
-- **Surface:** 11.0 / 11.0
-- **Sub:** 8.0 / 8.0
-- **Building:** 1.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Coastal bombardment
@@ -1064,18 +846,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 60
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 3.0 / 0.0
-- **Fixed:** 12.0 / 12.0
-- **Rotary:** 2.0 / 2.0
-- **Missile:** 5.0 / 5.0
-- **Surface:** 12.0 / 12.0
-- **Sub:** 6.0 / 6.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Naval area air defence
@@ -1099,18 +871,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 60
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 4.0 / 0.0
-- **Fixed:** 0.0 / 4.0
-- **Rotary:** 0.0 / 4.0
-- **Missile:** 0.0 / 2.0
-- **Surface:** 18.0 / 18.0
-- **Sub:** 13.0 / 13.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Anti-submarine warfare
@@ -1135,18 +897,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 90
 
 **Combat**
-- **Soft:** 6.0 / 0.0
-- **Hard:** 4.0 / 0.0
-- **Fixed:** 4.0 / 4.0
-- **Rotary:** 6.0 / 6.0
-- **Missile:** 2.0 / 2.0
-- **Surface:** 22.0 / 22.0
-- **Sub:** 4.0 / 4.0
-- **Building:** 3.0 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range surface warfare
@@ -1171,14 +923,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 48
 
 **Combat**
-- **Fixed:** 4.0 / 4.0
-- **Rotary:** 8.0 / 8.0
-- **Missile:** 6.0 / 6.0
-- **Surface:** 2.0 / 2.0
-- **Sub:** 4.0 / 4.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Mobile naval airbase
@@ -1206,14 +952,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Sight:** 48
 
 **Combat**
-- **Fixed:** 0.0 / 4.0
-- **Rotary:** 0.0 / 4.0
-- **Missile:** 0.0 / 3.0
-- **Surface:** 4.0 / 4.0
-- **Sub:** 4.0 / 4.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Mobile helicopter base
@@ -1241,13 +981,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 60
 
 **Combat**
-- **Surface:** 16.0 / 16.0
-- **Sub:** 10.0 / 10.0
-
-**Terrain**
-- High seas:      +25% ATK
-- Coastal waters: -25% ATK
-- Coastal waters: -50% effective maximum HP
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -1275,11 +1010,8 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - **Range:** 60
 
 **Combat**
-- **Surface:** 8.0 / 8.0
-- **Sub:** 8.0 / 8.0
-
-**Terrain**
-- Coastal waters: -50% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -1296,9 +1028,9 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 
 
 
-## Combat and operational rules
+## Additional proposed combat and operational rules
 
-The following source material is proposed design, not verified or implemented gameplay.
+> **[PROPOSED]** The simplified defender-first combat rule is defined in [Game Design](../GAME_DESIGN.md). Generic Attack and Defense values remain unresolved. Additional combat and operational mechanics below are proposals, not active rules, unless separately marked as decided.
 
 10. GENERAL COMBAT MECHANICS
 
@@ -1306,73 +1038,23 @@ The following source material is proposed design, not verified or implemented ga
 ### Target Classification
 
 
-Every unit belongs to a primary target class.
 
-Combat damage is determined by the attacking unit's strength
-against the defending unit's target class.
-
-Example:
-
-A Tank Destroyer has:
-Soft attack: 6
-Hard attack: 22
-
-It therefore performs significantly better against armoured
-vehicles than against infantry.
-
-Mixed formations distribute incoming damage according to
-their composition and applicable target classifications.
+Target classification does not change damage in the current combat model. Attack eligibility and sensor recognition may still use compatible target types; exact eligibility is defined by unit capabilities. Mixed-formation damage allocation remains unresolved.
 
 
 
 ### Attack And Defence
 
 
-Attack strength is used when initiating combat.
-
-Defence strength is used when responding to an attack.
-
-A unit may be considerably stronger in one role than the other.
-
-Example:
-
-National Guard:
-Soft ATK: 3.0
-Soft DEF: 5.2
-
-Special Forces:
-Soft ATK: 13.0
-Soft DEF: 8.6
-
-National Guard is primarily defensive.
-Special Forces are primarily offensive.
+The current model uses a single generic Attack and Defense value per unit. The defender applies Defense damage first; if the attacker survives, it applies Attack damage. Generic values remain unresolved. National Guard is a lower-stat defensive infantry unit; Special Forces are intended for specialized offensive roles.
 
 
 
 ### Health And Combat Effectiveness
 
 
-Maximum HP determines how much damage a unit can absorb.
 
-Proposed health-based effectiveness formula:
-
-HealthRatio = CurrentHP / MaximumHP
-
-CombatEfficiency = 0.25 + (0.75 * HealthRatio)
-
-EffectiveStrength = BaseStrength * CombatEfficiency
-
-Examples:
-
-100% HP = 100.00% combat effectiveness
-75% HP =  81.25% combat effectiveness
-50% HP =  62.50% combat effectiveness
-25% HP =  43.75% combat effectiveness
-
-At zero HP the unit is destroyed.
-
-Damaged units remain operational but gradually lose combat
-effectiveness.
+Maximum HP determines how much damage a unit can absorb. A unit at zero HP is destroyed. The current simplified combat model does not apply an HP-based Attack or Defense modifier.
 
 
 
@@ -1392,54 +1074,15 @@ Supported naval terrain:
 Coastal waters
 High seas
 
-Terrain can independently modify:
-Offensive combat strength
-Defensive combat strength
-Movement speed
-Effective maximum HP
-Visual detection
 
-Terrain modifiers apply to individual units, not indiscriminately
-to the entire formation.
-
-Example:
-
-A mixed formation contains:
-1 Main Battle Tank
-1 Motorized Infantry
-
-In urban terrain:
-Main Battle Tank receives neutral terrain modifiers.
-Motorized Infantry receives +35% DEF.
-
-Each unit calculates its modifiers independently.
+Terrain-based Attack and Defense modifiers are not part of the current simplified model. Other terrain effects, including movement or detection changes, require separate design decisions.
 
 
 
 ### Combat Modifier Calculation
 
 
-Proposed calculation:
-
-EffectiveCombatStrength =
-BaseCombatStrength
-* HealthEfficiency
-* TerrainModifier
-* ResearchModifier
-* StackingEfficiency
-* SupplyEfficiency
-
-Example:
-
-Main Battle Tank attacking hard targets in plains:
-
-Base attack:      16
-Terrain bonus:    +50%
-Health:           100%
-Other modifiers: Neutral
-
-Effective attack = 16 * 1.50
-= 24
+The current model applies the generic Attack and Defense values directly in defender-first order. Do not apply a strength formula or terrain, health, research, stacking or supply multiplier unless separately decided.
 
 
 
@@ -1856,8 +1499,7 @@ territory than in hostile territory.
 
 Every unit must have a meaningful battlefield role.
 
-More expensive units must not automatically be superior
-against every target classification.
+Cost alone should not determine a unit's role or make it automatically superior on both generic combat values.
 
 Infantry:
 Territory capture and occupation.
@@ -1924,6 +1566,6 @@ END OF MILITARY UNIT DATABASE
 
 ## Implementation status and unresolved decisions
 
-The playable game does not yet implement this complete 39-type military system. Existing infantry and limited legacy mechanics are separate from this proposed catalogue.
+The playable game does not yet implement this 39-type military system or the simplified defender-first combat rule. Existing infantry and limited legacy mechanics are separate from this proposed catalogue.
 
-Do not invent unspecified values or behavior. Decisions still needed include distance/time units; sensor ranges and cooldowns; omitted aircraft radii; damage-to-HP conversion and mixed-formation allocation; simultaneous resolution; research costs and tier modifiers; production, supply, morale, doctrine and logistics rules; and coastal submarine maximum-HP transitions. Preserve the supplied values and capability notes when implementing data-driven definitions.
+Do not invent unspecified values or behavior. Decisions still needed include generic Attack/Defense values; combat-turn cadence; mixed-formation damage allocation and simultaneous resolution; sensor ranges and cooldowns; omitted aircraft radii; research costs; unit production durations; supply, morale, doctrine and logistics rules; and coastal submarine maximum-HP transitions. Preserve legacy source data as reference, not as generic combat values.
