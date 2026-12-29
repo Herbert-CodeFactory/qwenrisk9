@@ -11,6 +11,8 @@
 
 Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. The expanded district map, city buildings/economy, rural routes and special crossings are integrated in `dev`; they are not a claim that every route or gameplay system is complete. Aircraft operations, naval production/fleet movement, autonomous NPC play and the full 43-type military model remain unfinished.
 
+Keep city design simple and comparable: cities with the same population and buildings should have the same baseline values, with buildings adding straightforward, predictable effects. Do not introduce a city-focus or focused-economy mechanic. Treat existing focus-related code as a transitional artifact to remove in a later cleanup. Location-based exceptions, such as river bonuses, can be specified later as explicit modifiers.
+
 ## Historical milestone: country-level world (superseded by the district map)
 
 - Use one locally projected real-world country or territory polygon per game territory; remove the legacy map from the served page.
