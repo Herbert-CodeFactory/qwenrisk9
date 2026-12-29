@@ -39,16 +39,16 @@ A decided rule may still be future work. “Implemented” describes the current
 
 **[IMPLEMENTED — PARTIAL]** The current game has basic infantry movement/capture and a separate limited direct-fire path. This is not the final movement or combat design; do not infer full military behavior from those existing actions.
 
-**[DECIDED — FUTURE]** Use one generic **Attack** and one generic **Defense** value per unit; do not use separate target-class attack/defense values. Each combat turn resolves in this order:
+**[DECIDED — FUTURE]** The default combat model uses one generic **Attack** and one generic **Defense** value per unit. Air units may have explicit domain-scoped air-to-air values and separately specified ground-attack modes; these are deliberate exceptions, not a return to the legacy per-target-class matrix. Each combat turn resolves in this order:
 
 1. The defender applies its Defense value as damage to the attacker.
 2. If the attacker survives, it applies its Attack value as damage to the defender.
 
-This defender-first sequence intentionally favors the defender. The exact numerical Attack and Defense values for the roster have not yet been assigned or rebalanced. Legacy target-class values and terrain modifiers have been removed from Unit Design; do not infer generic values from the separate legacy source database.
+This defender-first sequence intentionally favors the defender. For air-to-air combat, the applicable air Defense damages the attacker first; if it survives, the attacker's air Attack damages the defender. The default Level 1 Fighter Jet is an Air Superiority Fighter with 100 HP, 25 Attack and 25 Defense against air units. Its strafing attack against ground infantry deals 1 damage, not its 25 air Attack. The separate Multi-Purpose Fighter tree supports air-to-air combat and bombing; its air values and the bombing example are documented in [Unit Design](docs/UNIT_DESIGN.md). Values for other units and aircraft variants remain unresolved unless explicitly stated. Do not infer values from the separate legacy source database.
 
-**[UNRESOLVED]** Combat-turn cadence; which units engage in a mixed formation and how damage is assigned among them; how simultaneous engagements resolve; and any future terrain, research, supply, stacking or other modifiers. Do not silently restore the legacy target-class formula or infer generic values from the separate legacy source database.
+**[UNRESOLVED]** Combat-turn cadence; which units engage in a mixed formation and how damage is assigned among them; how simultaneous engagements resolve; how ground defenses or counterfire interact with aircraft strafing/bombing; and any future terrain, research, supply, stacking or other modifiers. Do not silently restore the legacy target-class formula or infer values from the separate legacy source database.
 
-See [Unit Design](docs/UNIT_DESIGN.md) for the 39 selected unit definitions, roles and generic Attack/Defense placeholders.
+See [Unit Design](docs/UNIT_DESIGN.md) for the 39 selected unit definitions, roles, generic combat placeholders and explicit aircraft exceptions.
 
 ## Victory and coalitions
 

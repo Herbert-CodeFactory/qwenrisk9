@@ -1,22 +1,22 @@
 # Unit Design
 
-> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains the 39 selected unit types, their roles, capabilities and generic Attack/Defense placeholders. The generic values have not yet been assigned or balanced. Legacy per-target-class combat values and terrain modifiers have been removed from the unit entries. The separate `../references/military-unit-database.txt` remains an input to existing validation tooling; it is not the current unit specification.
+> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains the 39 selected unit types, their roles, capabilities and combat values. Most generic Attack/Defense values remain unassigned. Explicit air-domain values and attack modes are documented where decided or proposed. Legacy per-target-class combat values and terrain modifiers have been removed from the unit entries. The separate `../references/military-unit-database.txt` remains an input to existing validation tooling; it is not the current unit specification.
 
-Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). The simplified defender-first Attack/Defense model is decided future design; generic numerical values and formation allocation remain unresolved. Do not infer missing generic stats from legacy source data.
+Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). The simplified defender-first Attack/Defense model is decided future design; most generic numerical values and formation allocation remain unresolved. Do not infer missing stats from legacy source data.
 
 ## Combat model and unit attributes
 
 | Term | Meaning |
 |---|---|
 | HP | Maximum hit points |
-| Attack | Generic damage value applied by the attacker after the defender's Defense step |
-| Defense | Generic damage value applied by the defender first each combat turn |
+| Attack | Damage applied by the attacker after the defender's applicable Defense step; generic unless the unit explicitly scopes it by domain |
+| Defense | Damage applied by the defender first each combat turn; generic unless the unit explicitly scopes it by domain |
 | Speed | Base movement speed |
 | Sight | Visual detection radius |
 | Range | Direct attack range |
 | Radius | Aircraft operational radius |
 
-Each unit has one generic Attack and one generic Defense placeholder. Exact numbers remain unresolved. Terrain, research, stacking and supply modifiers are not part of the current simplified combat rule unless separately decided later. Upgrade-gated capabilities are not baseline capabilities.
+The default is one generic Attack and one generic Defense per unit. Aircraft may instead have explicitly scoped air-to-air values and a separately defined ground-attack mode; do not apply an air value to ground targets. Unlisted values remain unresolved. Terrain, research, stacking and supply modifiers are not part of the simplified combat rule unless separately decided. Upgrade-gated capabilities are not baseline capabilities.
 
 ## Proposed unit roster
 
@@ -512,18 +512,21 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 
 ## Fighters And Multirole Aircraft
 
+**[DECIDED — FUTURE]** The default Level 1 Fighter Jet is the Air Superiority Fighter (ASF), focused on air-to-air dominance and protecting friendly aircraft. Multi-Purpose Fighters (MPF) are a completely separate research tree, not an upgrade path from the ASF tree. The existing **Strike Fighter** entry is the catalog's base MPF role.
+
 
 
 ### Air Superiority Fighter (Asf)
 
 - **Class:** Fixed
-- **HP:** 40
+- **HP:** 100 at Level 1
 - **Speed:** 14.40
 - **Sight:** 30
 
 **Combat**
-- **Attack:** TBD
-- **Defense:** TBD
+- **Attack vs air units:** 25 at Level 1
+- **Defense vs air attacks:** 25 at Level 1
+- **Attack vs ground infantry:** 1 damage at Level 1, delivered as strafing; the 25 air Attack does not apply to ground targets
 
 **Capabilities**
 - Air interception
@@ -533,6 +536,7 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 
 **Role**
 - Establishing air superiority and protecting friendly aircraft.
+- The default Level 1 Fighter Jet is this air-superiority role; its 100 HP and 25/25 air-to-air values do not automatically apply to naval or stealth variants.
 
 
 
@@ -580,6 +584,7 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 
 **Role**
 - Advanced late-game air superiority.
+- **[PROPOSED — DETAILS TBD]** This is an off-branch from Fighter Jet / Air Superiority Fighter research, available only after approximately Fighter Jet Level 6 is researched. The exact prerequisite level and other gates remain undecided.
 
 **Weakness**
 - High research, production and maintenance costs.
@@ -594,8 +599,9 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 - **Sight:** 30
 
 **Combat**
-- **Attack:** TBD
-- **Defense:** TBD
+- **Attack vs air units:** 20 (proposed; not final balance)
+- **Defense vs air attacks:** 20 (proposed; not final balance)
+- **Ground attack:** A bombing run can deal up to 20 damage to a base-Level-1 Motorized Infantry unit with no defensive bonuses
 
 **Capabilities**
 - Ground attack
@@ -605,6 +611,7 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 
 **Role**
 - General-purpose offensive air support.
+- Base unit for the separate Multi-Purpose Fighter research tree: air-to-air and air-to-ground, comparable in role to an F-16. The bombing example is not an extension of the ASF's strafing attack.
 
 
 
@@ -677,6 +684,7 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 
 **Role**
 - Persistent aerial intelligence gathering.
+- **[PROPOSED — DETAILS TBD]** The UAV is intended as a stealthy reconnaissance unit. Its baseline stealth, sensor package and the research level that grants each remain undecided.
 
 **Note**
 - This is a reusable aircraft, not an expendable deployable drone.
@@ -753,6 +761,7 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 
 **Role**
 - Strategic bombardment of cities and infrastructure.
+- **[PROPOSED — DETAILS TBD]** Strategic bombers should have longer range and inflict major damage on population centres and buildings. Exact range, damage, affected population/building rules and costs remain undecided.
 
 **Weakness**
 - Vulnerable to fighter interception.
@@ -779,6 +788,7 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 
 **Role**
 - Advanced strategic bombardment and power projection.
+- **[PROPOSED — DETAILS TBD]** This is an off-branch from Strategic Bomber research and requires approximately Strategic Bomber Level 6 before its research can start. The exact prerequisite level and other gates remain undecided.
 
 
 
@@ -1039,14 +1049,14 @@ Each unit has one generic Attack and one generic Defense placeholder. Exact numb
 
 
 
-Target classification does not change damage in the current combat model. Attack eligibility and sensor recognition may still use compatible target types; exact eligibility is defined by unit capabilities. Mixed-formation damage allocation remains unresolved.
+Target classification changes damage only where a unit explicitly defines a domain-scoped value or attack mode, such as air-to-air combat versus ground strafing or bombing. Do not create unlisted class multipliers. Attack eligibility and sensor recognition may still use compatible target types; exact eligibility is defined by unit capabilities. Mixed-formation damage allocation remains unresolved.
 
 
 
 ### Attack And Defence
 
 
-The current model uses a single generic Attack and Defense value per unit. The defender applies Defense damage first; if the attacker survives, it applies Attack damage. Generic values remain unresolved. National Guard is a lower-stat defensive infantry unit; Special Forces are intended for specialized offensive roles.
+The default model uses a single generic Attack and Defense value per unit. Explicit aircraft exceptions use the stated domain-specific values and attack modes. The defender applies the applicable Defense damage first; if the attacker survives, it applies the applicable Attack damage. Most generic values remain unresolved. National Guard is a lower-stat defensive infantry unit; Special Forces are intended for specialized offensive roles.
 
 
 
@@ -1082,7 +1092,7 @@ Terrain-based Attack and Defense modifiers are not part of the current simplifie
 ### Combat Modifier Calculation
 
 
-The current model applies the generic Attack and Defense values directly in defender-first order. Do not apply a strength formula or terrain, health, research, stacking or supply multiplier unless separately decided.
+The model applies generic values by default and explicitly scoped aircraft values or attack modes where defined, in defender-first order. Do not apply a strength formula or terrain, health, research, stacking or supply multiplier unless separately decided.
 
 
 
