@@ -16,13 +16,13 @@ Check `dev` for implementation status. This brief supplements the [military plan
 
 Land provinces are territories, not cities. Each playable country has one capital (population 5) and eight regional cities (3 or 4). [Rural subdivisions](../references/map-direction.md) do not create cities. Capture changes control, not population or buildings. Joining later does not reclaim conquered settlements.
 
-Make a city separately inspectable inside its province. A defender holding a city receives **1.66× defense** once, never an attacking bonus. Use this factor on defensive strength in combat rolls; for direct fire without a roll, divide damage by the defense factor without rounding simulation HP. Do not grant the benefit to open ground. Distinguish the garrison from other units if movement within a province becomes possible.
+Make a city separately inspectable inside its province. A defender holding a city receives **1.66× Defense damage** once, never an attacking bonus. Apply it to the defender's first, Defense-based damage step; do not grant it to open ground. Distinguish the garrison from other units if movement within a province becomes possible.
 
 See [city management](../references/city-management.md) for all seven buildings, their effects and server checks. Map houses illustrate population, not purchased upgrades.
 
 ## Production
 
-Queue infantry at a completed Army Base. Deduct 1 Money at acceptance, never on a retry or at completion. Use a serial queue per production site and independent queues between sites. Reserve the unit ID on acceptance and deploy after one game day. Persist deadlines and retry receipts. Resolve completion before movement at equal timestamps. A lost site cancels the previous owner's pending production without refund.
+Queue infantry at a completed Army Base. The current basic infantry path charges 1 Money at acceptance; per-unit costs for the proposed roster remain unresolved. Use a serial queue per production site and independent queues between sites. Motorized Infantry sets the standard recruitment/deployment duration; National Guard's duration is much shorter. Exact per-unit durations remain unresolved, and the current one-game-day implementation is not yet this design. Persist deadlines and retry receipts. Resolve completion before movement at equal timestamps. A lost site cancels the previous owner's pending production without refund.
 
 ## Seas and presentation
 

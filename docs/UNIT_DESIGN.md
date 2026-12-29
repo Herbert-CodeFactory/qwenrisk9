@@ -1,22 +1,22 @@
 # Unit Design
 
-> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains 39 proposed unit types with their source baseline values, roles, terrain effects and capabilities. The list is retained as a design proposal; it is not evidence that these units or mechanics work in the game. Numerical balance has not been independently verified. The older `references/military-unit-database.txt` remains an input to existing validation tooling; its data has not been reconciled with this reduced catalog, and the validator still reports a mismatch.
+> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains the 39 selected unit types, their roles, capabilities and legacy source data. The current combat design uses one generic Attack and Defense value per unit; those generic values have not yet been assigned or balanced. The old per-target-class combat matrices below are retained for reference only and are not current stats. The older `references/military-unit-database.txt` remains an input to existing validation tooling; its data has not been reconciled with this selection, and the validator still reports a mismatch.
 
-Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). Values or mechanics copied from the old catalog remain **proposed** unless the root document marks them decided. Unspecified combat values default to zero and unspecified terrain modifiers to neutral.
+Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). The simplified defender-first Attack/Defense model is decided future design; generic numerical values and formation allocation remain unresolved. Legacy source values below must not be used to infer missing generic stats.
 
-## Reference terms and target classes
+## Current combat model and legacy target-class terms
 
 | Term | Meaning |
 |---|---|
 | HP | Maximum hit points |
-| ATK | Offensive combat strength |
-| DEF | Defensive combat strength |
+| Attack | Generic damage value applied by the attacker after the defender's Defense step |
+| Defense | Generic damage value applied by the defender first each combat turn |
 | Speed | Base movement speed |
 | Sight | Visual detection radius |
 | Range | Direct attack range |
 | Radius | Aircraft operational radius |
 
-| Target class | Targets |
+| Legacy target class | Targets in the preserved source data; does not change current damage |
 |---|---|
 | Soft | Infantry and unarmoured ground units |
 | Hard | Armoured vehicles and ground support units |
@@ -29,7 +29,7 @@ Shared combat and progression rules are governed by the root [Game Design](../GA
 | Building | Infrastructure |
 | Civilian | Civilian population |
 
-All combat statistics are expressed as ATK / DEF. Unspecified combat values default to zero. Unspecified terrain modifiers default to neutral. All units have independent research upgrade potential. Upgrade-gated capabilities are not baseline capabilities.
+Each unit will have one generic Attack and one generic Defense value, with no target-class-specific damage values. Exact numbers remain unresolved. The per-target-class Combat blocks in this catalog are legacy source references only. Terrain, research, stacking and supply modifiers are not part of the current simplified combat rule unless separately decided later. Upgrade-gated capabilities are not baseline capabilities.
 
 ## Proposed unit roster
 
@@ -65,8 +65,9 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - Maximum upgraded mortar range: 24
 
 **Role**
-- General-purpose infantry, occupation and urban defence.
+- Default, general-purpose infantry; it establishes the baseline infantry role and standard production duration.
 - Relatively inexpensive and versatile.
+- Its generic Attack and Defense values are the baseline for infantry comparison; exact values remain unresolved.
 
 
 
@@ -162,7 +163,9 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 - Recruitment health affected by city morale
 
 **Role**
-- Inexpensive defensive garrisons and occupation forces.
+- Last-line defensive garrisons and occupation forces.
+- Both generic Attack and Defense are lower than Motorized Infantry's.
+- Recruitment/deployment time is much shorter than Motorized Infantry's; exact values and duration remain unresolved. Its low cost can support mass-recruitment strategies.
 
 
 
@@ -1296,9 +1299,9 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 
 
 
-## Combat and operational rules
+## Legacy combat and operational source notes
 
-The following source material is proposed design, not verified or implemented gameplay.
+> **LEGACY REFERENCE — NOT CURRENT COMBAT RULES.** The detailed target-class stats, modifiers and combat mechanics in this preserved source material are superseded by the simple defender-first Attack/Defense rule above and in [Game Design](../GAME_DESIGN.md). Generic numerical values remain unresolved. Other special capabilities below are proposals unless separately marked as decided.
 
 10. GENERAL COMBAT MECHANICS
 
@@ -1306,10 +1309,7 @@ The following source material is proposed design, not verified or implemented ga
 ### Target Classification
 
 
-Every unit belongs to a primary target class.
-
-Combat damage is determined by the attacking unit's strength
-against the defending unit's target class.
+The legacy source assigned target classes and different Attack/Defense pairs by target class. The current combat model does not use target class to change damage; any remaining target restrictions are eligibility rules, not damage multipliers.
 
 Example:
 
@@ -1328,11 +1328,7 @@ their composition and applicable target classifications.
 ### Attack And Defence
 
 
-Attack strength is used when initiating combat.
-
-Defence strength is used when responding to an attack.
-
-A unit may be considerably stronger in one role than the other.
+The legacy source tables below contain target-specific Attack/Defense pairs. They are not the current generic values. The current model uses a single Attack and Defense value per unit, with the defender's Defense damage applied first; generic values still need to be assigned.
 
 Example:
 
@@ -1856,8 +1852,7 @@ territory than in hostile territory.
 
 Every unit must have a meaningful battlefield role.
 
-More expensive units must not automatically be superior
-against every target classification.
+Cost alone should not determine a unit's role or make it automatically superior on both generic combat values.
 
 Infantry:
 Territory capture and occupation.
@@ -1924,6 +1919,6 @@ END OF MILITARY UNIT DATABASE
 
 ## Implementation status and unresolved decisions
 
-The playable game does not yet implement this complete 39-type military system. Existing infantry and limited legacy mechanics are separate from this proposed catalogue.
+The playable game does not yet implement this 39-type military system or the simplified defender-first combat rule. Existing infantry and limited legacy mechanics are separate from this proposed catalogue.
 
-Do not invent unspecified values or behavior. Decisions still needed include distance/time units; sensor ranges and cooldowns; omitted aircraft radii; damage-to-HP conversion and mixed-formation allocation; simultaneous resolution; research costs and tier modifiers; production, supply, morale, doctrine and logistics rules; and coastal submarine maximum-HP transitions. Preserve the supplied values and capability notes when implementing data-driven definitions.
+Do not invent unspecified values or behavior. Decisions still needed include generic Attack/Defense values; combat-turn cadence; mixed-formation damage allocation and simultaneous resolution; sensor ranges and cooldowns; omitted aircraft radii; research costs; unit production durations; supply, morale, doctrine and logistics rules; and coastal submarine maximum-HP transitions. Preserve legacy source data as reference, not as generic combat values.

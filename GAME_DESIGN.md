@@ -39,15 +39,16 @@ A decided rule may still be future work. “Implemented” describes the current
 
 **[IMPLEMENTED — PARTIAL]** The current game has basic infantry movement/capture and a separate limited direct-fire path. This is not the final movement or combat design; do not infer full military behavior from those existing actions.
 
-**[PROPOSED — shared combat calculation]** The legacy 43-unit proposal suggests calculating each unit's effective strength as:
+**[DECIDED — FUTURE]** Use one generic **Attack** and one generic **Defense** value per unit; do not use separate target-class attack/defense values. Each combat turn resolves in this order:
 
-`base strength × health efficiency × terrain modifier × research modifier × stacking efficiency × supply efficiency`
+1. The defender applies its Defense value as damage to the attacker.
+2. If the attacker survives, it applies its Attack value as damage to the defender.
 
-Its proposed health efficiency is `0.25 + 0.75 × (current HP / maximum HP)` for a surviving unit; a zero-HP unit is destroyed. Apply a unit's own attack or defense value against the target's class, with terrain effects applied to each unit and role. These are proposed rules copied from the earlier unit design, not confirmed or implemented game rules.
+This defender-first sequence intentionally favors the defender. The exact numerical Attack and Defense values for the roster have not yet been assigned or rebalanced. The older target-class matrices in Unit Design are retained as source reference only, not as current combat values.
 
-**[UNRESOLVED]** Distance and speed units, attack eligibility/range, combat timing, randomness or deterministic resolution, converting strength into HP loss, distributing damage across mixed formations, simultaneous attacks, rounding, and how legacy troop counts map to the proposed units. Do not use the proposed strength equation as an implementation contract until those decisions are settled.
+**[UNRESOLVED]** Combat-turn cadence; which units engage in a mixed formation and how damage is assigned among them; how simultaneous engagements resolve; and any future terrain, research, supply, stacking or other modifiers. Do not silently restore the legacy target-class formula or infer generic values from its matrices.
 
-See [Unit Design](docs/UNIT_DESIGN.md) for the 39 selected proposed unit definitions and their supplied baseline values.
+See [Unit Design](docs/UNIT_DESIGN.md) for the 39 selected unit definitions, roles and legacy source data.
 
 ## Victory and coalitions
 
@@ -66,7 +67,7 @@ The controller's score includes the populations of its controlled provinces and 
 ## Design-document boundaries
 
 - Keep shared rules and cross-system formulas here.
-- Keep each unit's identity, stats, target matchups and special abilities in [Unit Design](docs/UNIT_DESIGN.md).
+- Keep each unit's identity, generic Attack/Defense values, movement and special abilities in [Unit Design](docs/UNIT_DESIGN.md).
 - Keep resource generation, balances and spending details in [Economy Design](docs/ECONOMY_DESIGN.md).
 - Keep building catalog entries and building-specific effects in [Building Design](docs/BUILDING_DESIGN.md).
 - Older implementation notes may describe current code or unapproved proposals. They do not override a status-tagged rule here; migrate useful material into these canonical documents without turning an implementation detail into a design decision.

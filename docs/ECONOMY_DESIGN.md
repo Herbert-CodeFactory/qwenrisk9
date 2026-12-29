@@ -24,6 +24,10 @@ This document is the focused home for resource balances, income, spending, popul
 
 **[IMPLEMENTED — PARTIAL]** Infantry recruitment currently costs 1 Money and trains for one game day at a completed Army Base. This is the current infantry path, not a price/time rule for the proposed 39-type roster. See `../references/INFANTRY_ECONOMY.md` for current movement and recruitment behavior.
 
+## Infantry recruitment direction
+
+**[DECIDED — FUTURE]** Motorized Infantry is the default infantry and establishes the standard recruitment/deployment duration. National Guard has lower generic Attack and Defense than Motorized Infantry and a much shorter recruitment/deployment time; this supports last-line defense and mass-recruitment strategies. Exact Attack/Defense values, durations and cost differences remain unresolved. The current one-game-day implementation does not yet reflect this per-unit timing direction.
+
 ## Research and spending direction
 
 **[DECIDED — FUTURE]** Research items have a cost and a minimum eligible game day. Research is not an accumulating research-points currency or a per-unit tier progression. See [Research and day gates](../GAME_DESIGN.md#research-and-day-gates) for the shared rule.
