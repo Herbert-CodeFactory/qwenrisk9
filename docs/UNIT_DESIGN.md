@@ -46,16 +46,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 48
 
 **Combat**
-- **Soft:** 6.0 / 7.6
-- **Hard:** 4.6 / 5.8
-- **Fixed:** 0.0 / 0.6
-- **Rotary:** 0.0 / 1.2
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Urban:     +35% DEF
-- Mountain:  -25% ATK
+- **Attack:** TBD (default infantry baseline)
+- **Defense:** TBD (default infantry baseline)
 
 **Capabilities**
 - Capture territory
@@ -79,16 +71,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 48
 
 **Combat**
-- **Soft:** 11.0 / 7.2
-- **Hard:** 7.0 / 4.6
-- **Fixed:** 0.0 / 0.6
-- **Rotary:** 0.0 / 1.4
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Urban:     +25% DEF
-- Mountain:  -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Capture territory
@@ -112,15 +96,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 48
 
 **Combat**
-- **Soft:** 13.0 / 8.6
-- **Hard:** 7.0 / 4.6
-- **Fixed:** 0.0 / 1.4
-- **Rotary:** 0.0 / 2.6
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Mountain:  +50% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth movement
@@ -144,15 +121,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 3.0 / 5.2
-- **Hard:** 1.0 / 1.8
-- **Fixed:** 0.0 / 0.6
-- **Rotary:** 0.0 / 1.0
-- **Building:** 0.2 / 0.0
-- **Civilian:** 2.0 / 0.0
-
-**Terrain**
-- Plains:    +25% DEF
+- **Attack:** TBD (lower than Motorized Infantry)
+- **Defense:** TBD (lower than Motorized Infantry)
 
 **Capabilities**
 - Capture territory
@@ -1299,9 +1269,9 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 
 
 
-## Legacy combat and operational source notes
+## Additional proposed combat and operational rules
 
-> **LEGACY REFERENCE — NOT CURRENT COMBAT RULES.** The detailed target-class stats, modifiers and combat mechanics in this preserved source material are superseded by the simple defender-first Attack/Defense rule above and in [Game Design](../GAME_DESIGN.md). Generic numerical values remain unresolved. Other special capabilities below are proposals unless separately marked as decided.
+> **[PROPOSED]** The simplified defender-first combat rule is defined in [Game Design](../GAME_DESIGN.md). Generic Attack and Defense values remain unresolved. Additional combat and operational mechanics below are proposals, not active rules, unless separately marked as decided.
 
 10. GENERAL COMBAT MECHANICS
 
@@ -1309,66 +1279,23 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 ### Target Classification
 
 
-The legacy source assigned target classes and different Attack/Defense pairs by target class. The current combat model does not use target class to change damage; any remaining target restrictions are eligibility rules, not damage multipliers.
 
-Example:
-
-A Tank Destroyer has:
-Soft attack: 6
-Hard attack: 22
-
-It therefore performs significantly better against armoured
-vehicles than against infantry.
-
-Mixed formations distribute incoming damage according to
-their composition and applicable target classifications.
+Target classification does not change damage in the current combat model. Attack eligibility and sensor recognition may still use compatible target types; exact eligibility is defined by unit capabilities. Mixed-formation damage allocation remains unresolved.
 
 
 
 ### Attack And Defence
 
 
-The legacy source tables below contain target-specific Attack/Defense pairs. They are not the current generic values. The current model uses a single Attack and Defense value per unit, with the defender's Defense damage applied first; generic values still need to be assigned.
-
-Example:
-
-National Guard:
-Soft ATK: 3.0
-Soft DEF: 5.2
-
-Special Forces:
-Soft ATK: 13.0
-Soft DEF: 8.6
-
-National Guard is primarily defensive.
-Special Forces are primarily offensive.
+The current model uses a single generic Attack and Defense value per unit. The defender applies Defense damage first; if the attacker survives, it applies Attack damage. Generic values remain unresolved. National Guard is a lower-stat defensive infantry unit; Special Forces are intended for specialized offensive roles.
 
 
 
 ### Health And Combat Effectiveness
 
 
-Maximum HP determines how much damage a unit can absorb.
 
-Proposed health-based effectiveness formula:
-
-HealthRatio = CurrentHP / MaximumHP
-
-CombatEfficiency = 0.25 + (0.75 * HealthRatio)
-
-EffectiveStrength = BaseStrength * CombatEfficiency
-
-Examples:
-
-100% HP = 100.00% combat effectiveness
-75% HP =  81.25% combat effectiveness
-50% HP =  62.50% combat effectiveness
-25% HP =  43.75% combat effectiveness
-
-At zero HP the unit is destroyed.
-
-Damaged units remain operational but gradually lose combat
-effectiveness.
+Maximum HP determines how much damage a unit can absorb. A unit at zero HP is destroyed. The current simplified combat model does not apply an HP-based Attack or Defense modifier.
 
 
 
@@ -1388,54 +1315,15 @@ Supported naval terrain:
 Coastal waters
 High seas
 
-Terrain can independently modify:
-Offensive combat strength
-Defensive combat strength
-Movement speed
-Effective maximum HP
-Visual detection
 
-Terrain modifiers apply to individual units, not indiscriminately
-to the entire formation.
-
-Example:
-
-A mixed formation contains:
-1 Main Battle Tank
-1 Motorized Infantry
-
-In urban terrain:
-Main Battle Tank receives neutral terrain modifiers.
-Motorized Infantry receives +35% DEF.
-
-Each unit calculates its modifiers independently.
+Terrain-based Attack and Defense modifiers are not part of the current simplified model. Other terrain effects, including movement or detection changes, require separate design decisions.
 
 
 
 ### Combat Modifier Calculation
 
 
-Proposed calculation:
-
-EffectiveCombatStrength =
-BaseCombatStrength
-* HealthEfficiency
-* TerrainModifier
-* ResearchModifier
-* StackingEfficiency
-* SupplyEfficiency
-
-Example:
-
-Main Battle Tank attacking hard targets in plains:
-
-Base attack:      16
-Terrain bonus:    +50%
-Health:           100%
-Other modifiers: Neutral
-
-Effective attack = 16 * 1.50
-= 24
+The current model applies the generic Attack and Defense values directly in defender-first order. Do not apply a strength formula or terrain, health, research, stacking or supply multiplier unless separately decided.
 
 
 

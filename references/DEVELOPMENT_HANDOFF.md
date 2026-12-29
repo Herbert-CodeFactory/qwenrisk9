@@ -220,7 +220,7 @@ The checklist below was written against an earlier checkout; retain its design r
 
 ## Units, movement and combat
 
-31. **Use the current 39-type selection.** Treat `docs/UNIT_DESIGN.md` as the selected roster and `references/military-unit-database.txt` as a legacy source baseline until its validation tooling is reconciled. Verify every supplied value and capability for selected units; report missing or mismatched entries instead of restoring excluded units or inventing values. Unspecified combat values are zero and unspecified terrain is neutral.
+31. **Use the current 39-type selection.** Treat `docs/UNIT_DESIGN.md` as the selected roster. Each unit uses one generic Attack and Defense value; unresolved values are TBD, not zero defaults or inferred values. Preserve the selected roles and capabilities, and do not restore excluded unit types.
 32. **Separate identity from units.** Design explicit unit instances, owner IDs, HP, formations, locations and orders rather than encoding rosters in `ownerId`. Do not migrate existing saves until a reversible, user-approved mapping and disposable migration/rollback tests exist.
 33. **Define geography units first.** Agree the distance and time units for speed, sight, range and operational radius; projected canvas pixels are not automatically geographic distances. Use tested geographic libraries and cover the antimeridian, islands and coastlines.
 34. **Implement legal ground movement.** Represent routes, departure/arrival times and interruption; derive timing from server-owned distance and speed. Use the slowest unit in a formation and reject invalid routes without changing state.
