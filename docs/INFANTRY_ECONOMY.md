@@ -1,6 +1,6 @@
-# Infantry and basic economy
+# Infantry and basic economy: current implementation notes
 
-See [city management](city-management.md) for population production, construction costs and bonuses.
+> **[IMPLEMENTED — PARTIAL REFERENCE]** This file records current game-clock, infantry recruitment and movement behavior; it is not the canonical design for general movement, victory or economy. Use the root [Game Design](../GAME_DESIGN.md) and [Economy Design](ECONOMY_DESIGN.md) for status-tagged rules. Current code may differ from future design.
 
 The server advances the world continuously, even with no browser connected. Set `GAME_SPEED` at startup for all players: `1` (default, 24 hours per day), `4` (6 hours), or `20` (development, 72 minutes). For example, `GAME_SPEED=20 node server.js`. The HUD shows elapsed game days, time of day and speed. This clock uses `economy`, not the legacy turn counter or optional AI loop. `ECONOMY_DAY_MS` is a mutually exclusive test override with a wall-clock movement minimum.
 

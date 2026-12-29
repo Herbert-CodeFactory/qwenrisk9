@@ -1,6 +1,8 @@
-# World design and implementation decisions
+# World design and implementation notes
 
-This brief records decisions, not a release manifest. Check `dev` for implementation status. It supplements the [military plan](semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md).
+> **[MIXED: PRODUCT DECISIONS AND IMPLEMENTATION NOTES]** The root [Game Design](../GAME_DESIGN.md) is the canonical home for shared world rules and their current status. This file preserves world-specific implementation decisions, operational guidance and acceptance checks; it is not a release manifest, and statements here do not imply that the complete rules are implemented.
+
+Check `dev` for implementation status. This brief supplements the [military plan](semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md).
 
 The former `dev2` work is integrated into `dev`. As of 2026-12-28, the port-3000 runtime serves integrated commit `97908634` from a separate fresh state file; historical saves are not migrated and remain outside the active runtime. This is a local runtime snapshot, not release readiness. See the [development handoff](DEVELOPMENT_HANDOFF.md) for exact runtime and pending-asset details. A code merge does not authorize restarting or migrating a live game.
 

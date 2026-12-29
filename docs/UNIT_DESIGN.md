@@ -1,6 +1,8 @@
-# Military Unit Wiki
+# Unit Design
 
-> **Status:** Proposed design; the full system is not implemented. This document consolidates all 43 proposed unit definitions and the accompanying combat and operations design. Unspecified combat values are zero; unspecified terrain modifiers are neutral. These proposals are not verified balance or current gameplay.
+> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains 43 proposed unit types with their source baseline values, roles, terrain effects and capabilities. The list is retained as a design proposal; it is not evidence that these units or mechanics work in the game. Numerical balance has not been independently verified. The older `military-unit-database.txt` remains an input to existing validation tooling, which currently reports a mismatch; this Markdown catalog does not fix that tooling issue.
+
+Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). Values or mechanics copied from the old catalog remain **proposed** unless the root document marks them decided. Unspecified combat values default to zero and unspecified terrain modifiers to neutral.
 
 ## Reference terms and target classes
 

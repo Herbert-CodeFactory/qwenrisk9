@@ -1,6 +1,8 @@
-# Military units and semi-real-time simulation plan
+# Military implementation plan
 
-**Status: future design, not implemented.** The consolidated proposed unit names, baseline statistics, capabilities, roles, limitations and mechanics are documented in the [Military Unit Wiki](units.md). This plan translates that design into implementation milestones; it does not change or rebalance the supplied values. The legacy plain-text catalogue remains available as validator input until tooling is migrated. The existing `src/unit-system.js` and `src/game-engine.js` implement different, limited mechanics and must not be presented as this system. The country map, existing saves, current actions and previous acceptance criteria remain intact until an explicitly designed migration is tested.
+**[PROPOSED IMPLEMENTATION PLAN — NOT CANONICAL GAME DESIGN]** This document is an engineering checklist for a future military simulation. The root [Game Design](../GAME_DESIGN.md) is authoritative for shared game rules. Every military rule or formula in this plan or the unit catalog remains proposed until promoted there with an appropriate status. In particular, this plan's older per-unit research-tier proposal is superseded by the root document's day-gated, cost-based research direction. This plan does not change or rebalance the supplied unit values. The legacy plain-text catalog remains available to validation tooling, which currently reports a mismatch. Existing limited mechanics must not be presented as this proposed system.
+
+The consolidated proposed unit definitions are in [Unit Design](UNIT_DESIGN.md).
 
 ## Product intent
 
