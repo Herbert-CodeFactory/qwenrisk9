@@ -1,6 +1,6 @@
 # Unit Design
 
-> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains 43 proposed unit types with their source baseline values, roles, terrain effects and capabilities. The list is retained as a design proposal; it is not evidence that these units or mechanics work in the game. Numerical balance has not been independently verified. The older `references/military-unit-database.txt` remains an input to existing validation tooling, which currently reports a mismatch; this Markdown catalog does not fix that tooling issue.
+> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains 39 proposed unit types with their source baseline values, roles, terrain effects and capabilities. The list is retained as a design proposal; it is not evidence that these units or mechanics work in the game. Numerical balance has not been independently verified. The older `references/military-unit-database.txt` remains an input to existing validation tooling; its data has not been reconciled with this reduced catalog, and the validator still reports a mismatch.
 
 Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). Values or mechanics copied from the old catalog remain **proposed** unless the root document marks them decided. Unspecified combat values default to zero and unspecified terrain modifiers to neutral.
 
@@ -67,69 +67,6 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 **Role**
 - General-purpose infantry, occupation and urban defence.
 - Relatively inexpensive and versatile.
-
-
-
-### Mechanized Infantry
-
-- **Class:** Soft
-- **HP:** 44
-- **Speed:** 1.20
-- **Sight:** 48
-
-**Combat**
-- **Soft:** 6.0 / 7.6
-- **Hard:** 11.0 / 13.8
-- **Fixed:** 0.0 / 2.6
-- **Rotary:** 0.0 / 3.8
-- **Drone:** 0.0 / 1.0
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Plains:    +50% ATK
-- Mountain:  -35% ATK
-
-**Capabilities**
-- Capture territory
-- Strong anti-armour capabilities
-- Low radar signature
-- Upgraded NBC protection
-- Upgraded strategic airlift
-
-**Role**
-- Heavy infantry supporting armoured formations.
-- Particularly effective against enemy armour.
-
-
-
-### Naval Infantry
-
-- **Class:** Soft
-- **HP:** 42
-- **Speed:** 1.32
-- **Sight:** 48
-
-**Combat**
-- **Soft:** 10.0 / 6.0
-- **Hard:** 9.0 / 5.4
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 2.4
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Urban:     +50% ATK
-- Mountain:  -50% ATK
-
-**Capabilities**
-- Capture territory
-- Amphibious landing
-- Embark and disembark without harbours
-- Low radar signature
-
-**Role**
-- Coastal invasions and offensive urban warfare.
 
 
 
@@ -226,65 +163,6 @@ All combat statistics are expressed as ATK / DEF. Unspecified combat values defa
 
 **Role**
 - Inexpensive defensive garrisons and occupation forces.
-
-
-
-### Mercenary
-
-- **Class:** Soft
-- **HP:** 30
-- **Speed:** 1.20
-- **Sight:** 30
-
-**Combat**
-- **Soft:** 9.0 / 4.6
-- **Hard:** 2.0 / 1.0
-- **Fixed:** 0.0 / 0.6
-- **Rotary:** 0.0 / 1.0
-- **Building:** 1.0 / 0.0
-- **Civilian:** 10.0 / 0.0
-
-**Terrain**
-- Plains:    -25% DEF
-
-**Capabilities**
-- Rapid recruitment
-- Primarily money-based recruitment
-- Recruitment from mercenary outposts
-- Cannot capture territory
-
-**Role**
-- Rapidly recruited auxiliary offensive infantry.
-
-
-
-### Mountain Infantry
-
-- **Class:** Soft
-- **HP:** 30
-- **Speed:** 1.20
-- **Sight:** 30
-
-**Combat**
-- **Soft:** 6.0 / 7.6
-- **Hard:** 4.0 / 5.0
-- **Fixed:** 0.0 / 0.6
-- **Rotary:** 0.0 / 1.2
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Mountain:  +50% DEF
-- Jungle:    -50% ATK
-
-**Capabilities**
-- Capture territory
-- Specialised mountain warfare
-- Low radar signature
-- Upgraded strategic airlift
-
-**Role**
-- Mountain warfare and defensive operations.
 
 
 
@@ -1528,11 +1406,11 @@ Example:
 
 A mixed formation contains:
 1 Main Battle Tank
-1 Mountain Infantry
+1 Motorized Infantry
 
-In mountainous terrain:
-Main Battle Tank receives -50% ATK.
-Mountain Infantry receives +50% DEF.
+In urban terrain:
+Main Battle Tank receives neutral terrain modifiers.
+Motorized Infantry receives +35% DEF.
 
 Each unit calculates its modifiers independently.
 
@@ -1662,11 +1540,8 @@ ownership of provinces and cities.
 Capture-capable units:
 
 Motorized Infantry
-Mechanized Infantry
-Naval Infantry
 Airmobile Infantry
 National Guard
-Mountain Infantry
 
 Armour, artillery, aircraft, naval vessels and special forces
 cannot independently capture territory.
@@ -1876,7 +1751,6 @@ coastal locations without developed naval infrastructure.
 
 Amphibious-capable units:
 
-Naval Infantry
 Amphibious Combat Vehicle
 Upgraded Special Forces
 
@@ -2050,6 +1924,6 @@ END OF MILITARY UNIT DATABASE
 
 ## Implementation status and unresolved decisions
 
-The playable game does not yet implement this complete 43-type military system. Existing infantry and limited legacy mechanics are separate from this proposed catalogue.
+The playable game does not yet implement this complete 39-type military system. Existing infantry and limited legacy mechanics are separate from this proposed catalogue.
 
 Do not invent unspecified values or behavior. Decisions still needed include distance/time units; sensor ranges and cooldowns; omitted aircraft radii; damage-to-HP conversion and mixed-formation allocation; simultaneous resolution; research costs and tier modifiers; production, supply, morale, doctrine and logistics rules; and coastal submarine maximum-HP transitions. Preserve the supplied values and capability notes when implementing data-driven definitions.

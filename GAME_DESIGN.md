@@ -13,7 +13,7 @@ A decided rule may still be future work. “Implemented” describes the current
 
 ## Current game versus intended design
 
-**[IMPLEMENTED — PARTIAL]** The repository contains a district/province map, cities, a shared game clock, city income and construction, and basic infantry orders. Existing attack code is a legacy/limited path; it is not the complete 43-type combat system. Full military operations, autonomous NPC play, and a complete multiplayer experience are not implemented. See [Roadmap](ROADMAP.md) for development progress and [Geography](assets/GEOGRAPHY.md) for map-data facts.
+**[IMPLEMENTED — PARTIAL]** The repository contains a district/province map, cities, a shared game clock, city income and construction, and basic infantry orders. Existing attack code is a legacy/limited path; it is not the complete proposed military system. Full military operations, autonomous NPC play, and a complete multiplayer experience are not implemented. See [Roadmap](ROADMAP.md) for development progress and [Geography](assets/GEOGRAPHY.md) for map-data facts.
 
 ## World, provinces and cities
 
@@ -47,7 +47,7 @@ Its proposed health efficiency is `0.25 + 0.75 × (current HP / maximum HP)` for
 
 **[UNRESOLVED]** Distance and speed units, attack eligibility/range, combat timing, randomness or deterministic resolution, converting strength into HP loss, distributing damage across mixed formations, simultaneous attacks, rounding, and how legacy troop counts map to the proposed units. Do not use the proposed strength equation as an implementation contract until those decisions are settled.
 
-See [Unit Design](docs/UNIT_DESIGN.md) for the 43 proposed unit definitions and their supplied baseline values.
+See [Unit Design](docs/UNIT_DESIGN.md) for the 39 selected proposed unit definitions and their supplied baseline values.
 
 ## Victory and coalitions
 
