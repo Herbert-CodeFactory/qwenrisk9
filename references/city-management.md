@@ -1,4 +1,6 @@
-# City management and economy
+# City management and economy: current implementation notes
+
+> **[IMPLEMENTED — PARTIAL REFERENCE]** This file records current city-management behavior and server details; it is not the canonical place for shared design decisions. Use [Economy Design](../docs/ECONOMY_DESIGN.md), [Building Design](../docs/BUILDING_DESIGN.md), and the root [Game Design](../GAME_DESIGN.md) for status-tagged design rules. Current code may differ from future design.
 
 ## What the player decides
 
