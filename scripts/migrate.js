@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Migration Script for QwenRisk9 Database
+ * Migration Script for FossRisk Database
  * Handles schema upgrades and data transformations
  */
 
@@ -41,7 +41,7 @@ function createMigrationLog(migration) {
  * Main migration runner
  */
 async function runMigrations() {
-  console.log('🔍 Running QwenRisk9 Database Migrations');
+  console.log('🔍 Running FossRisk Database Migrations');
   console.log('=========================================');
   
   const dbType = detectDatabase();

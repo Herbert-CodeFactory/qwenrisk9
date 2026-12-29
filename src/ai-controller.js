@@ -1,5 +1,5 @@
 /**
- * QwenRisk9 AI Controller - Manages AI opponent behavior
+ * FossRisk AI Controller - Manages AI opponent behavior
  */
 
 // Import resource generation module for resource-aware AI decisions
@@ -56,7 +56,7 @@ function getBestResourceForStrategy(currentStrategy) {
 }
 
 /**
- * QwenRisk9 AI Controller - Manages AI opponent behavior with resource awareness
+ * FossRisk AI Controller - Manages AI opponent behavior with resource awareness
  */
 
 const gameEngine = require('../src/game-engine.js');

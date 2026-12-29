@@ -248,7 +248,7 @@ app.use('/api', (req, _res, next) => {
 });
 
 function loadGameState() {
-  console.log('QwenRisk9 server starting at http://localhost:3000');
+  console.log('FossRisk server starting at http://localhost:3000');
   let loadedExisting = false;
   
   // Check if state file exists and load it
@@ -1490,7 +1490,7 @@ function advanceWorld(now = Date.now()) {
 }
 
 function startGame() {
-console.log(`QwenRisk9 server starting at http://localhost:${PORT}`);
+console.log(`FossRisk server starting at http://localhost:${PORT}`);
 const loadedExisting = loadGameState();
 const savedDayLength = gameState.economy?.dayLengthMs;
 setInterval(() => {
@@ -1593,7 +1593,7 @@ app.use((error, req, res, next) => {
 });
 
 app.listen(PORT, process.env.HOST || undefined, () => {
-  console.log(`QwenRisk9 HTTP server running at http://localhost:${PORT}`);
+  console.log(`FossRisk HTTP server running at http://localhost:${PORT}`);
   console.log('API endpoints available:');
   console.log('  - GET /api/game - Full game state');
   console.log('  - GET /api/map - Province data for rendering');

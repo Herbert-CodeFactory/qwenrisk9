@@ -1,5 +1,5 @@
 /**
- * QwenRisk9 Research System
+ * FossRisk Research System
  * Phase 2: Technology Progression for Unit Unlocking
  */
 

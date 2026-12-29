@@ -1,5 +1,5 @@
 /**
- * QwenRisk9 Unit System Constants - Exported for both browser and Node.js
+ * FossRisk Unit System Constants - Exported for both browser and Node.js
  * Phase 3: Added naval units (CORVETTE, DESTROYER, CARRIER)
  */
 
@@ -544,8 +544,17 @@ exports = {
 
 // Make available globally for browser use
 if (typeof window !== 'undefined') {
-  window.QwenRisk9 = window.QwenRisk9 || {};
-  window.QwenRisk9.Units = exports;
+  const legacyNamespace = window.QwenRisk9 || {};
+  const fossNamespace = window.FossRisk || legacyNamespace;
+  if (legacyNamespace !== fossNamespace) {
+    Object.keys(legacyNamespace).forEach(key => {
+      if (!(key in fossNamespace)) fossNamespace[key] = legacyNamespace[key];
+    });
+  }
+  window.FossRisk = fossNamespace;
+  // Keep the historical global as an alias until its compatibility window closes.
+  window.QwenRisk9 = fossNamespace;
+  window.FossRisk.Units = exports;
 }
 
 // Module.exports for Node.js require()

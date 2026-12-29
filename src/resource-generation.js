@@ -1,5 +1,5 @@
 /**
- * QwenRisk9 Resource Generation Module
+ * FossRisk Resource Generation Module
  * Phase 2: Economic Resources affecting spawn rates and actions
  */
 

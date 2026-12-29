@@ -69,7 +69,7 @@ test.each([undefined, 0, 1.5])('a saved cash balance of %j still starts without 
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] } } });
   fs.writeFileSync(stateFile, original);
   const result = start(stateFile);
-  expect(result.stdout).toContain('QwenRisk9 HTTP server running');
+  expect(result.stdout).toContain('FossRisk HTTP server running');
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(original);
 });
 
@@ -114,7 +114,7 @@ test.each([
       child.once('exit', code => { clearTimeout(timer); reject(new Error(`server exited: ${code}`)); });
       child.stdout.on('data', chunk => {
         output += chunk;
-        if (output.includes('QwenRisk9 HTTP server running')) {
+        if (output.includes('FossRisk HTTP server running')) {
           clearTimeout(timer);
           if (output.includes('Loaded game state from disk. Turn: 8')) resolve();
           else reject(new Error('expected save was not loaded'));
