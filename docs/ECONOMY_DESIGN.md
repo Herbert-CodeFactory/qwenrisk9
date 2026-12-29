@@ -1,6 +1,6 @@
 # Economy Design
 
-This document is the focused home for resource balances, income, spending, population growth and economic timing. Shared world rules and research-day eligibility live in the root [Game Design](../GAME_DESIGN.md); construction costs and per-building effects live in [Building Design](BUILDING_DESIGN.md).
+This document is the focused home for resource balances, income, spending, population growth and economic timing. Shared world rules and research timing/day eligibility live in the root [Game Design](../GAME_DESIGN.md); construction costs and per-building effects live in [Building Design](BUILDING_DESIGN.md).
 
 ## Status labels
 
@@ -30,11 +30,11 @@ This document is the focused home for resource balances, income, spending, popul
 
 ## Research and spending direction
 
-**[DECIDED — FUTURE]** Research items have a cost and a minimum eligible game day. Research is not an accumulating research-points currency or a per-unit tier progression. See [Research and day gates](../GAME_DESIGN.md#research-and-day-gates) for the shared rule.
+**[DECIDED — FUTURE]** Each technology/level has resource costs and its own research duration in game time; an earliest eligible game day applies where specified. These durations use the shared global in-game clock multiplier. Research is not an accumulating research-points currency or one global cooldown, and a tier progression must not be assumed for every unit. See [Research and day gates](../GAME_DESIGN.md#research-and-day-gates) for the shared rule.
 
-**[PROPOSED examples, not final balance]** Infantry is an example of a cheap Day 1 unlock; nuclear bombs are an example of a technology unavailable before Day 45.
+**[DECIDED — FUTURE examples]** Motorized Infantry L1 and Fighter Jet L1 each require resources and take 1 game-time minute to research. Tanks L1 requires resources, takes 24 game-time hours and is available from Day 3 onward. No additional prerequisites were specified for the first two examples. The Fighter Jet note “air dominance yet” needs clarification before assigning any further effect or gate. Existing examples such as a cheap Day 1 infantry unlock and nuclear bombs unavailable before Day 45 remain proposals, not final balance.
 
-**[UNRESOLVED]** Exact item costs, the resource or resource mix charged, the complete day-gate schedule, and any limits on how many unlocks a player can purchase at once. Do not invent a separate research-point income or timer.
+**[UNRESOLVED]** Exact item costs and resource mix, the complete duration/day-gate schedule beyond the examples above, and any limits on how many unlocks a player can research at once. The current research action is immediate; the per-item costs, timers and gates are future design and are not implemented yet.
 
 ## Principles and open economy work
 

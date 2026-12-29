@@ -27,11 +27,11 @@ A decided rule may still be future work. “Implemented” describes the current
 
 ## Research and day gates
 
-**[DECIDED — FUTURE]** Research is a cost-based unlock with an earliest eligible game day. It is not a separate accumulating research-points currency or an assumed per-unit tier tree. Once an item is eligible and its cost is paid, it unlocks; no extra research timer is part of this current design.
+**[DECIDED — FUTURE]** Research is defined per technology/level: each item has resource costs, a game-time research duration and, where specified, an earliest eligible game day. Research is not an accumulating research-points currency or an assumed universal tier tree; define each technology/level and its dependencies explicitly. An item unlocks after its cost is paid, its day gate is met and its duration elapses. Research durations use the same global in-game clock multiplier as other timed gameplay systems; they are not governed by one global research cooldown. See [Economy Design](docs/ECONOMY_DESIGN.md#research-and-spending-direction) for the current technology-specific examples.
 
 **[PROPOSED examples, not final balance]** Infantry could be a low-cost item available from Day 1; nuclear bombs could be unavailable until Day 45. These illustrate early versus late access, not approved costs or a complete research list.
 
-**[UNRESOLVED]** Exact costs, which existing resource or resources pay for them, the complete day-gate list, and how an unlock applies to units/buildings or is displayed in the UI. Unit-specific unlocks and effects belong in [Unit Design](docs/UNIT_DESIGN.md); shared timing and world rules remain here.
+**[UNRESOLVED]** Exact resource types and amounts, the complete duration and day-gate schedule beyond the decided examples, research prerequisites, and how an unlock applies to units/buildings or is displayed in the UI. Unit-specific unlocks and effects belong in [Unit Design](docs/UNIT_DESIGN.md); shared timing and world rules remain here.
 
 ## Movement and attacks
 
