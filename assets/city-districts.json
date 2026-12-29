@@ -14,11 +14,11 @@
       "ZWE_1g",
       "ZWE_4i"
     ],
-    "coastal": false,
     "crossings": [
       "ZMB_3",
       "ZMB_3n"
-    ]
+    ],
+    "coastal": false
   },
   "ZWE": {
     "countryId": "ZWE",
@@ -104,6 +104,7 @@
       "ZWE_2",
       "ZWE_3",
       "ZWE_4i",
+      "ZWE_6",
       "ZWE_6h"
     ],
     "coastal": false
@@ -224,14 +225,16 @@
     "neighbors": [
       "ZMB",
       "ZMB_3n",
-      "ZWE_6h"
+      "ZWE_4i",
+      "ZWE_6h",
+      "ZWE_7"
     ],
-    "coastal": false,
     "crossings": [
       "ZWE_6h",
       "ZMB",
       "ZMB_3n"
-    ]
+    ],
+    "coastal": false
   },
   "ZWE_6h": {
     "countryId": "ZWE",
@@ -286,6 +289,7 @@
       "ZWE_1",
       "ZWE_1g",
       "ZWE_4",
+      "ZWE_6",
       "ZWE_7"
     ],
     "crossings": [
@@ -375,11 +379,11 @@
       "ZMB_5m",
       "ZWE_4"
     ],
-    "coastal": false,
     "crossings": [
       "ZWE_4",
       "NAM_2"
-    ]
+    ],
+    "coastal": false
   },
   "ZMBd": {
     "countryId": "ZMB",
@@ -481,7 +485,8 @@
     "neighbors": [
       "ZMB_1",
       "ZMB_4c",
-      "ZMB_4o"
+      "ZMB_4o",
+      "ZMB_8"
     ],
     "crossings": [
       "ZMB_4c",
@@ -564,11 +569,11 @@
       "ZWE_6",
       "ZWE_6h"
     ],
-    "coastal": false,
     "crossings": [
       "ZWE_6",
       "ZWE_6h"
-    ]
+    ],
+    "coastal": false
   },
   "ZMB_5k": {
     "countryId": "ZMB",
@@ -604,11 +609,11 @@
       "ZMB_5k",
       "ZMB_5m"
     ],
-    "coastal": false,
     "crossings": [
       "ZMB_5i",
       "ZMB_5j"
-    ]
+    ],
+    "coastal": false
   },
   "ZMB_4l": {
     "countryId": "ZMB",
@@ -716,7 +721,8 @@
       "COD_1d",
       "ZMB_1",
       "ZMB_4c",
-      "ZMB_4q"
+      "ZMB_4q",
+      "ZMB_8g"
     ],
     "coastal": false
   },
@@ -795,11 +801,11 @@
       "ZMB_8",
       "ZMB_8g"
     ],
-    "coastal": false,
     "crossings": [
       "ZMB_8g",
       "COD_1bf"
-    ]
+    ],
+    "coastal": false
   },
   "ZMB_7": {
     "countryId": "ZMB",
@@ -956,7 +962,6 @@
     ],
     "neighbors": [
       "YEM_1",
-      "YEM_4g",
       "YEM_6f",
       "YEM_7i",
       "YEM_8",
@@ -1041,7 +1046,6 @@
       "YEM",
       "YEM_4",
       "YEM_6f",
-      "YEM_8d",
       "YEM_8e"
     ]
   },
@@ -1084,8 +1088,7 @@
       13.606397999999995
     ],
     "neighbors": [
-      "YEM_2h",
-      "YEM_7"
+      "YEM_2h"
     ],
     "coastal": false
   },
@@ -1097,7 +1100,6 @@
       13.966670000000004
     ],
     "neighbors": [
-      "YEM_2",
       "YEM_2h",
       "YEM_6f",
       "YEM_7i"
@@ -1211,11 +1213,11 @@
       "VNM_6",
       "VNM_7d"
     ],
-    "coastal": false,
     "crossings": [
       "VNM_6",
       "KHM"
-    ]
+    ],
+    "coastal": false
   },
   "VNM_6b": {
     "countryId": "VNM",
@@ -1241,12 +1243,12 @@
       "VNM_1",
       "VNM_6b"
     ],
-    "coastal": true,
     "crossings": [
       "VNM_1",
       "KHM_7",
       "KHM"
-    ]
+    ],
+    "coastal": true
   },
   "VNM_4": {
     "countryId": "VNM",
@@ -1606,7 +1608,6 @@
     ],
     "neighbors": [
       "COL_4ae",
-      "COLag",
       "VEN_7",
       "VEN_7d",
       "VEN_7e"
@@ -1718,12 +1719,13 @@
       "VEN_2j",
       "VEN_2n",
       "VEN_2p",
+      "VEN_2s",
       "VEN_2z"
     ],
-    "coastal": false,
     "crossings": [
       "VEN_2p"
-    ]
+    ],
+    "coastal": false
   },
   "VEN_7": {
     "countryId": "VEN",
@@ -1742,14 +1744,14 @@
       "VEN_7i",
       "VEN_7r"
     ],
-    "coastal": false,
     "crossings": [
       "VEN_5k",
       "VEN_7r",
       "VEN_2q",
       "VEN_6u",
       "COL_4ae"
-    ]
+    ],
+    "coastal": false
   },
   "VEN_8o": {
     "countryId": "VEN",
@@ -1815,10 +1817,10 @@
       "COL_1r",
       "VEN_4w"
     ],
-    "coastal": true,
     "crossings": [
       "COL_1"
-    ]
+    ],
+    "coastal": true
   },
   "VEN_7r": {
     "countryId": "VEN",
@@ -1863,6 +1865,7 @@
       7.174499964741497
     ],
     "neighbors": [
+      "VEN_2",
       "VEN_2a",
       "VEN_2f",
       "VEN_2j",
@@ -1904,6 +1907,7 @@
       "VEN",
       "VEN_3aa",
       "VEN_5k",
+      "VEN_6",
       "VEN_7",
       "VEN_7r",
       "VEN_7t"
@@ -2038,7 +2042,8 @@
     "neighbors": [
       "VEN",
       "VEN_3aa",
-      "VEN_3v"
+      "VEN_3v",
+      "VEN_6u"
     ],
     "coastal": false
   },
@@ -2055,10 +2060,10 @@
       "VEN_6",
       "VEN_6u"
     ],
-    "coastal": true,
     "crossings": [
       "VEN_6u"
-    ]
+    ],
+    "coastal": true
   },
   "VEN_3aa": {
     "countryId": "VEN",
@@ -2329,10 +2334,10 @@
       "UZB_8",
       "UZB_8a"
     ],
-    "coastal": false,
     "crossings": [
       "KAZ_7ex"
-    ]
+    ],
+    "coastal": false
   },
   "UZB_4": {
     "countryId": "UZB",
@@ -2416,7 +2421,6 @@
     ],
     "neighbors": [
       "URY",
-      "URY_2e",
       "URY_5",
       "URY_7",
       "URY_7g"
@@ -2479,6 +2483,7 @@
       "URY_2e",
       "URY_2h",
       "URY_3",
+      "URY_5",
       "URY_8"
     ]
   },
@@ -2558,7 +2563,6 @@
       "URY_2",
       "URY_2h",
       "URY_5",
-      "URY_5a",
       "URY_7",
       "URY_8c"
     ]
@@ -2575,7 +2579,8 @@
       "URY_2e",
       "URY_3",
       "URY_3d",
-      "URY_5a"
+      "URY_5a",
+      "URY_8c"
     ],
     "coastal": false
   },
@@ -2851,12 +2856,13 @@
     "neighbors": [
       "USA_4ah",
       "USA_4b",
+      "USA_4o",
       "USA_6c"
     ],
-    "coastal": false,
     "crossings": [
       "USA_6c"
-    ]
+    ],
+    "coastal": false
   },
   "USA_5t": {
     "countryId": "USA",
@@ -2889,10 +2895,10 @@
       "USA_6e",
       "USA_6y"
     ],
-    "coastal": false,
     "crossings": [
       "USA_6d"
-    ]
+    ],
+    "coastal": false
   },
   "USA_3": {
     "countryId": "USA",
@@ -2908,10 +2914,10 @@
       "USA_3l",
       "USA_3m"
     ],
-    "coastal": false,
     "crossings": [
       "USA_3d"
-    ]
+    ],
+    "coastal": false
   },
   "USA_3i": {
     "countryId": "USA",
@@ -2941,8 +2947,10 @@
       41.38380482470608
     ],
     "neighbors": [
+      "USA_1d",
       "USA_3j",
       "USA_3kq",
+      "USA_5c",
       "USA_5e",
       "USA_5pz",
       "USA_5u"
@@ -2964,7 +2972,9 @@
       "CAN_3",
       "USA_8a",
       "USA_8aw",
-      "USAa"
+      "USAa",
+      "USAb",
+      "USAg"
     ],
     "crossings": [
       "USA_8aw",
@@ -2999,6 +3009,7 @@
       "USA",
       "USA_4i",
       "USA_8a",
+      "USA_8af",
       "USAa"
     ]
   },
@@ -3031,6 +3042,7 @@
       64.64307221262341
     ],
     "neighbors": [
+      "USA_5fx",
       "USA_5gi",
       "USA_5gl",
       "USA_5h",
@@ -3175,7 +3187,8 @@
     "neighbors": [
       "USA_5f",
       "USA_5fx",
-      "USA_5q"
+      "USA_5q",
+      "USA_5s"
     ],
     "crossings": [
       "USA_5f"
@@ -3297,10 +3310,14 @@
       43.01199038978134
     ],
     "neighbors": [
+      "USA_4",
       "USA_4a",
       "USA_4ah",
+      "USA_4b",
+      "USA_4d",
       "USA_4eab",
-      "USA_4k"
+      "USA_4k",
+      "USAb"
     ]
   },
   "USA_3kp": {
@@ -3394,6 +3411,7 @@
     "neighbors": [
       "CAN_4",
       "CAN_7b",
+      "USA_4eab",
       "USA_4eu",
       "USA_4g"
     ],
@@ -3485,6 +3503,7 @@
     "neighbors": [
       "USA_4",
       "USA_4c",
+      "USA_4o",
       "USA_6c",
       "USA_6e",
       "USAb"
@@ -3524,6 +3543,7 @@
     "neighbors": [
       "USA_1c",
       "USA_1f",
+      "USA_5a",
       "USA_5aac",
       "USA_5c",
       "USA_5u"
@@ -3583,6 +3603,8 @@
       "USA_4c",
       "USA_4d",
       "USA_4i",
+      "USA_4o",
+      "USA_8af",
       "USAa"
     ],
     "crossings": [
@@ -3679,6 +3701,7 @@
       "USA_1c",
       "USA_1d",
       "USA_5cr",
+      "USA_5d",
       "USA_5u"
     ],
     "crossings": [
@@ -3774,9 +3797,7 @@
       -164.02527733448323,
       54.72565607774502
     ],
-    "neighbors": [
-      "USA_5m"
-    ]
+    "neighbors": []
   },
   "USA_1e": {
     "countryId": "USA",
@@ -3799,10 +3820,10 @@
     "neighbors": [
       "USA_2a"
     ],
-    "coastal": true,
     "crossings": [
       "USA_2a"
-    ]
+    ],
+    "coastal": true
   },
   "USA_2a": {
     "countryId": "USA",
@@ -3885,8 +3906,7 @@
     "neighbors": [
       "USA_3f",
       "USA_6a",
-      "USA_6c",
-      "USA_6y"
+      "USA_6c"
     ],
     "crossings": [
       "USA_6c",
@@ -3964,6 +3984,7 @@
     ],
     "neighbors": [
       "CAN_3br",
+      "USA_4d",
       "USA_4eab",
       "USA_4o"
     ],
@@ -3981,6 +4002,7 @@
     "neighbors": [
       "CAN_7b",
       "USA_4g",
+      "USA_5p",
       "USA_5pz"
     ],
     "crossings": [
@@ -3997,6 +4019,7 @@
     ],
     "neighbors": [
       "USA_5aac",
+      "USA_5cr",
       "USA_5t",
       "USA_5u"
     ]
@@ -4104,8 +4127,7 @@
       56.145792428497664
     ],
     "neighbors": [
-      "USA_5fx",
-      "USA_5l"
+      "USA_5fx"
     ],
     "crossings": [
       "USA_5fx"
@@ -4137,7 +4159,8 @@
       61.20102211511302
     ],
     "neighbors": [
-      "USA_5q"
+      "USA_5q",
+      "USA_5r"
     ],
     "crossings": [
       "USA_5q"
@@ -4173,6 +4196,7 @@
     "neighbors": [
       "CAN_7b",
       "USA_3k",
+      "USA_4f",
       "USA_5o",
       "USA_5pz"
     ],
@@ -4193,7 +4217,8 @@
       "USA_1c",
       "USA_1fad",
       "USA_3j",
-      "USA_5c"
+      "USA_5c",
+      "USA_5d"
     ]
   },
   "USA_5e": {
@@ -4223,6 +4248,7 @@
     ],
     "neighbors": [
       "USA_5f",
+      "USA_5g",
       "USA_5gi",
       "USA_5m",
       "USA_5r"
@@ -4244,7 +4270,6 @@
       "USA_2a",
       "USA_6",
       "USA_6a",
-      "USA_6b",
       "USA_6d"
     ],
     "crossings": [
@@ -4313,6 +4338,7 @@
       "CAN_3br",
       "CAN_4",
       "USA_4a",
+      "USA_4e",
       "USA_4eu",
       "USA_4k",
       "USA_4o"
@@ -4489,14 +4515,14 @@
       "USA_5t",
       "USA_5u"
     ],
-    "coastal": true,
     "crossings": [
       "USA_5b",
       "USA_5o",
       "USA_5t",
       "USA_5u",
       "CAN_7b"
-    ]
+    ],
+    "coastal": true
   },
   "USA_3h": {
     "countryId": "USA",
@@ -4555,6 +4581,8 @@
     "neighbors": [
       "CAN_3a",
       "CAN_3br",
+      "USA_4k",
+      "USA_4o",
       "USAb"
     ],
     "crossings": [
@@ -4800,7 +4828,6 @@
     ],
     "neighbors": [
       "GBR_1g",
-      "GBR_8",
       "GBR_8e"
     ],
     "crossings": [
@@ -4815,14 +4842,12 @@
       57.143689999999985
     ],
     "neighbors": [
-      "GBR_1d",
-      "GBR_1g",
-      "GBR_8e"
+      "GBR_1g"
     ],
-    "coastal": true,
     "crossings": [
       "GBR_1d"
-    ]
+    ],
+    "coastal": true
   },
   "GBR_8e": {
     "countryId": "GBR",
@@ -4832,8 +4857,7 @@
       58.12834735768218
     ],
     "neighbors": [
-      "GBR_1d",
-      "GBR_8"
+      "GBR_1d"
     ]
   },
   "GBRf": {
@@ -4891,12 +4915,12 @@
       "IRL_8",
       "IRL_8d"
     ],
-    "coastal": true,
     "crossings": [
       "IRL_6",
       "IRL_8",
       "IRL_8d"
-    ]
+    ],
+    "coastal": true
   },
   "GBR_1": {
     "countryId": "GBR",
@@ -5141,8 +5165,7 @@
     "neighbors": [
       "ARE_1d",
       "ARE_5f",
-      "ARE_5g",
-      "ARE_5h"
+      "ARE_5g"
     ],
     "coastal": true
   },
@@ -5204,7 +5227,6 @@
       "ARE_1d",
       "ARE_4",
       "ARE_4i",
-      "ARE_5",
       "ARE_5f",
       "ARE_5g",
       "OMN_8"
@@ -5330,6 +5352,7 @@
       "BLR_7h",
       "RUSa",
       "UKR",
+      "UKR_8",
       "UKRi"
     ],
     "crossings": [
@@ -5362,7 +5385,8 @@
     "neighbors": [
       "RUS_6aa",
       "UKR_1",
-      "UKR_5l"
+      "UKR_5l",
+      "UKR_7"
     ],
     "crossings": [
       "UKR_5l",
@@ -5413,6 +5437,7 @@
       "UKR_4",
       "UKR_5",
       "UKR_7",
+      "UKR_8",
       "UKRi"
     ],
     "crossings": [
@@ -5463,15 +5488,17 @@
     "neighbors": [
       "UKR",
       "UKR_5",
+      "UKR_7j",
       "UKR_8d",
       "UKR_8n",
+      "UKRe",
       "UKRi"
     ],
-    "coastal": false,
     "crossings": [
       "UKRi",
       "UKR"
-    ]
+    ],
+    "coastal": false
   },
   "UKR": {
     "countryId": "UKR",
@@ -5488,12 +5515,12 @@
       "UKRe",
       "UKRh"
     ],
-    "coastal": false,
     "crossings": [
       "UKR_8",
       "UKRe",
       "BLR_7h"
-    ]
+    ],
+    "coastal": false
   },
   "UKR_2": {
     "countryId": "UKR",
@@ -5584,10 +5611,10 @@
       "UKR_7",
       "UKR_7g"
     ],
-    "coastal": false,
     "crossings": [
       "UKR_7"
-    ]
+    ],
+    "coastal": false
   },
   "UKR_8n": {
     "countryId": "UKR",
@@ -5627,11 +5654,11 @@
       "UKR_8",
       "UKR_8d"
     ],
-    "coastal": false,
     "crossings": [
       "UKR_7",
       "UKR_7j"
-    ]
+    ],
+    "coastal": false
   },
   "UKR_7": {
     "countryId": "UKR",
@@ -5645,14 +5672,15 @@
       "UKR_4",
       "UKR_5",
       "UKR_5l",
+      "UKR_7g",
       "UKR_7j"
     ],
-    "coastal": false,
     "crossings": [
       "UKR_5l",
       "UKR_1",
       "UKR_5"
-    ]
+    ],
+    "coastal": false
   },
   "UKR_3": {
     "countryId": "UKR",
@@ -5673,12 +5701,12 @@
       "UKR_5l",
       "UKR_8n"
     ],
-    "coastal": true,
     "crossings": [
       "ROU_6",
       "ROU_4",
       "MDA_2"
-    ]
+    ],
+    "coastal": true
   },
   "UGA_4": {
     "countryId": "UGA",
@@ -5695,11 +5723,11 @@
       "UGA_5",
       "UGA_8"
     ],
-    "coastal": false,
     "crossings": [
       "RWA_3",
       "COD_4"
-    ]
+    ],
+    "coastal": false
   },
   "UGA": {
     "countryId": "UGA",
@@ -5716,12 +5744,12 @@
       "UGA_8",
       "UGAd"
     ],
-    "coastal": false,
     "crossings": [
       "UGA_6",
       "TZA_2p",
       "TZA_2x"
-    ]
+    ],
+    "coastal": false
   },
   "UGA_6": {
     "countryId": "UGA",
@@ -5738,14 +5766,14 @@
       "UGA_3e",
       "UGA_7g"
     ],
-    "coastal": false,
     "crossings": [
       "UGA",
       "UGA_7g",
       "UGA_3e",
       "TZA_2x",
       "KENl"
-    ]
+    ],
+    "coastal": false
   },
   "UGA_1": {
     "countryId": "UGA",
@@ -5759,13 +5787,14 @@
       "SDS",
       "SDS_3",
       "UGA_1f",
-      "UGA_3b"
+      "UGA_3b",
+      "UGA_7"
     ],
-    "coastal": false,
     "crossings": [
       "UGA_1f",
       "UGA_3b"
-    ]
+    ],
+    "coastal": false
   },
   "UGA_7a": {
     "countryId": "UGA",
@@ -5831,13 +5860,14 @@
       "KEN_2m",
       "KENl",
       "UGA_2h",
+      "UGA_3e",
       "UGA_3i",
       "UGA_6"
     ],
-    "coastal": false,
     "crossings": [
       "KENl"
-    ]
+    ],
+    "coastal": false
   },
   "UGAd": {
     "countryId": "UGA",
@@ -5863,6 +5893,7 @@
     "neighbors": [
       "COD_7",
       "COD_7e",
+      "UGA_1",
       "UGA_3",
       "UGA_3b",
       "UGA_5",
@@ -5871,13 +5902,13 @@
       "UGA_8",
       "UGAd"
     ],
-    "coastal": false,
     "crossings": [
       "UGA_3b",
       "UGA_3",
       "COD_7",
       "COD_7e"
-    ]
+    ],
+    "coastal": false
   },
   "UGA_3e": {
     "countryId": "UGA",
@@ -5887,6 +5918,8 @@
       1.501449999896808
     ],
     "neighbors": [
+      "UGA_2",
+      "UGA_3",
       "UGA_3i",
       "UGA_6",
       "UGA_7a",
@@ -5909,15 +5942,16 @@
       "UGA_1f",
       "UGA_3b",
       "UGA_3c",
+      "UGA_3e",
       "UGA_3i",
       "UGA_7",
       "UGA_7a"
     ],
-    "coastal": false,
     "crossings": [
       "UGA_7",
       "UGA_7a"
-    ]
+    ],
+    "coastal": false
   },
   "UGA_8": {
     "countryId": "UGA",
@@ -5935,10 +5969,10 @@
       "UGA_7",
       "UGAd"
     ],
-    "coastal": false,
     "crossings": [
       "TZA_2p"
-    ]
+    ],
+    "coastal": false
   },
   "UGA_1f": {
     "countryId": "UGA",
@@ -6028,16 +6062,15 @@
       "COD_4",
       "COD_7",
       "COD_7c",
-      "COD_7cq",
       "UGA_4",
       "UGA_7",
       "UGA_8"
     ],
-    "coastal": false,
     "crossings": [
       "COD_7cq",
       "COD_4"
-    ]
+    ],
+    "coastal": false
   },
   "TKM_5a": {
     "countryId": "TKM",
@@ -6061,7 +6094,6 @@
       38.97553999999999
     ],
     "neighbors": [
-      "TKM_2",
       "TKM_3",
       "TKM_5a",
       "TKM_5b",
@@ -6339,7 +6371,6 @@
     "neighbors": [
       "TKM",
       "TKM_2g",
-      "TKM_5",
       "TKM_5b",
       "TKM_5c",
       "UZB_1",
@@ -6494,12 +6525,13 @@
       "TUR_2d",
       "TUR_2l",
       "TUR_3r",
-      "TUR_3u"
+      "TUR_3u",
+      "TUR_8s"
     ],
-    "coastal": false,
     "crossings": [
       "TUR_3r"
-    ]
+    ],
+    "coastal": false
   },
   "TUR_4i": {
     "countryId": "TUR",
@@ -6525,14 +6557,15 @@
     ],
     "neighbors": [
       "TUR_3r",
+      "TUR_6",
       "TUR_6p",
       "TUR_8s"
     ],
-    "coastal": false,
     "crossings": [
       "TUR_6p",
       "TUR_3r"
-    ]
+    ],
+    "coastal": false
   },
   "TURj": {
     "countryId": "TUR",
@@ -6563,7 +6596,8 @@
       "TURb",
       "TURc",
       "TURg",
-      "TURj"
+      "TURj",
+      "TURq"
     ]
   },
   "TUR_5": {
@@ -6649,6 +6683,7 @@
     "neighbors": [
       "TUR_3",
       "TUR_3r",
+      "TUR_6",
       "TUR_6v",
       "TUR_8"
     ],
@@ -6671,7 +6706,8 @@
       "TUR_4h",
       "TUR_4i",
       "TURe",
-      "TURj"
+      "TURj",
+      "TURk"
     ]
   },
   "TUR_7": {
@@ -6726,6 +6762,7 @@
       "SYR_4",
       "SYR_5f",
       "SYR_7c",
+      "TUR_2",
       "TUR_3r",
       "TUR_6",
       "TUR_8"
@@ -6770,11 +6807,11 @@
       "TUR_6p",
       "TUR_6v"
     ],
-    "coastal": true,
     "crossings": [
       "TUR_3r",
       "TUR_6p"
-    ]
+    ],
+    "coastal": true
   },
   "TUR_3u": {
     "countryId": "TUR",
@@ -6808,15 +6845,18 @@
       "IRQ_1d",
       "IRQ_7",
       "SYR_4",
+      "TUR_6p",
+      "TUR_6v",
+      "TUR_8",
       "TUR_8s"
     ],
-    "coastal": false,
     "crossings": [
       "TUR_8s",
       "SYR_4",
       "IRQ_7",
       "IRN_3av"
-    ]
+    ],
+    "coastal": false
   },
   "TUR_1": {
     "countryId": "TUR",
@@ -6850,6 +6890,7 @@
       "GEO_7",
       "IRN_3w",
       "TUR_3",
+      "TUR_6",
       "TUR_6p"
     ]
   },
@@ -7101,7 +7142,6 @@
       31.506296033466924
     ],
     "neighbors": [
-      "DZA_4b",
       "DZA_4had",
       "DZA_4j",
       "LBYbd",
@@ -7252,7 +7292,6 @@
     ],
     "neighbors": [
       "BEN_6",
-      "BEN_6f",
       "TGO_3f",
       "TGO_5c",
       "TGO_7"
@@ -7642,10 +7681,8 @@
       -8.72806
     ],
     "neighbors": [
-      "TLS",
       "TLS_4",
       "TLS_4b",
-      "TLS_5",
       "TLS_6",
       "TLS_8e"
     ],
@@ -7660,8 +7697,7 @@
     ],
     "neighbors": [
       "TLS",
-      "TLS_6",
-      "TLS_8"
+      "TLS_6"
     ],
     "coastal": true
   },
@@ -7674,7 +7710,6 @@
     ],
     "neighbors": [
       "TLS_5",
-      "TLS_8",
       "TLS_8e"
     ],
     "coastal": true
@@ -7825,10 +7860,10 @@
       "THA_7b",
       "THA_7i"
     ],
-    "coastal": false,
     "crossings": [
       "LAOf"
-    ]
+    ],
+    "coastal": false
   },
   "THA_4f": {
     "countryId": "THA",
@@ -7975,13 +8010,13 @@
       "THA_7a",
       "THA_7b"
     ],
-    "coastal": false,
     "crossings": [
       "LAOf",
       "LAO_7",
       "MMRh",
       "MMRm"
-    ]
+    ],
+    "coastal": false
   },
   "THA_1l": {
     "countryId": "THA",
@@ -8030,12 +8065,12 @@
       "THA_5c",
       "THA_5j"
     ],
-    "coastal": false,
     "crossings": [
       "THA_4f",
       "LAO_3",
       "LAO_3g"
-    ]
+    ],
+    "coastal": false
   },
   "THA_8": {
     "countryId": "THA",
@@ -8081,11 +8116,11 @@
       "THA_3",
       "THA_4f"
     ],
-    "coastal": false,
     "crossings": [
       "LAO",
       "LAO_3"
-    ]
+    ],
+    "coastal": false
   },
   "TZA_8a": {
     "countryId": "TZA",
@@ -8110,6 +8145,7 @@
       -6.038099964185792
     ],
     "neighbors": [
+      "TZA_5",
       "TZA_5o",
       "TZA_7aa",
       "TZA_7u"
@@ -8216,7 +8252,10 @@
       -2.5200149999999994
     ],
     "neighbors": [
-      "TZA_2v"
+      "TZA_2p",
+      "TZA_2q",
+      "TZA_2v",
+      "TZA_2x"
     ],
     "coastal": false
   },
@@ -8247,6 +8286,7 @@
       "TZA_2v",
       "TZA_2x",
       "TZA_3n",
+      "TZA_7m",
       "TZAy"
     ]
   },
@@ -8306,6 +8346,7 @@
     ],
     "neighbors": [
       "TZA_2v",
+      "TZA_3k",
       "TZA_4z",
       "TZA_7",
       "TZA_7u",
@@ -8342,10 +8383,10 @@
       "TZAj",
       "TZAy"
     ],
-    "coastal": false,
     "crossings": [
       "KENl"
-    ]
+    ],
+    "coastal": false
   },
   "TZA_4": {
     "countryId": "TZA",
@@ -8360,14 +8401,15 @@
       "TZA_4ac",
       "TZA_4c",
       "TZA_4z",
+      "TZA_5",
       "TZA_7aa",
       "ZMB_1e",
       "ZMB_1s"
     ],
-    "coastal": false,
     "crossings": [
       "MWI_5g"
-    ]
+    ],
+    "coastal": false
   },
   "TZA_5o": {
     "countryId": "TZA",
@@ -8397,6 +8439,8 @@
       "RWA_5a",
       "RWA_5c",
       "RWA_7",
+      "TZA_2",
+      "TZA_2q",
       "TZA_2x",
       "UGA",
       "UGA_8"
@@ -8422,6 +8466,8 @@
       "BDI_2",
       "BDI_2g",
       "RWA_5c",
+      "TZA_2",
+      "TZA_2p",
       "TZA_2v",
       "TZA_5i",
       "TZA_7",
@@ -8445,12 +8491,13 @@
       "COD_4c",
       "COD_4e",
       "COD_4f",
+      "TZA_4",
+      "TZA_5b",
       "TZA_5o",
       "TZA_7aa",
       "ZMB_1e",
       "ZMB_1h"
     ],
-    "coastal": false,
     "crossings": [
       "TZA_7aa",
       "ZMB_1e",
@@ -8460,7 +8507,8 @@
       "COD_1b",
       "COD_4e",
       "BDI_3"
-    ]
+    ],
+    "coastal": false
   },
   "TZA_7r": {
     "countryId": "TZA",
@@ -8569,6 +8617,7 @@
     ],
     "neighbors": [
       "KENl",
+      "TZA_2",
       "TZA_2p",
       "TZA_2v",
       "TZA_3k",
@@ -8684,12 +8733,12 @@
       "TZA_8t",
       "TZAs"
     ],
-    "coastal": false,
     "crossings": [
       "MWI_2a",
       "MWI_2b",
       "MWI_5g"
-    ]
+    ],
+    "coastal": false
   },
   "TZA_4ac": {
     "countryId": "TZA",
@@ -8943,10 +8992,10 @@
       "TJK_1",
       "TJK_4"
     ],
-    "coastal": false,
     "crossings": [
       "TJK_1"
-    ]
+    ],
+    "coastal": false
   },
   "TJK_4": {
     "countryId": "TJK",
@@ -8957,6 +9006,7 @@
     ],
     "neighbors": [
       "KGZ_7d",
+      "TJK_1",
       "TJK_8",
       "UZB_2e",
       "UZB_7f"
@@ -8972,6 +9022,7 @@
     ],
     "neighbors": [
       "KGZ_7",
+      "TJK_4",
       "TJK_6",
       "TJK_8",
       "UZB",
@@ -8979,11 +9030,11 @@
       "UZB_7f",
       "UZBg"
     ],
-    "coastal": false,
     "crossings": [
       "TJK_8",
       "UZB_7f"
-    ]
+    ],
+    "coastal": false
   },
   "TJK_8h": {
     "countryId": "TJK",
@@ -9316,14 +9367,14 @@
       "SYR_7",
       "SYR_7c"
     ],
-    "coastal": false,
     "crossings": [
       "SYR_5",
       "SYR_5f",
       "SYR_7",
       "SYR_7c",
       "IRQ_7"
-    ]
+    ],
+    "coastal": false
   },
   "SYR_7": {
     "countryId": "SYR",
@@ -9338,11 +9389,11 @@
       "SYR_4",
       "SYR_7c"
     ],
-    "coastal": false,
     "crossings": [
       "SYR_2",
       "IRQ_7"
-    ]
+    ],
+    "coastal": false
   },
   "SYR_5": {
     "countryId": "SYR",
@@ -9355,14 +9406,15 @@
       "SYR_1i",
       "SYR_2",
       "SYR_3a",
+      "SYR_5d",
       "SYR_5f"
     ],
-    "coastal": false,
     "crossings": [
       "SYR_2",
       "SYR_5f",
       "SYR_1i"
-    ]
+    ],
+    "coastal": false
   },
   "SYR_2b": {
     "countryId": "SYR",
@@ -9409,6 +9461,7 @@
     "neighbors": [
       "SYR_1i",
       "SYR_3a",
+      "SYR_5",
       "SYR_8h"
     ]
   },
@@ -9543,11 +9596,11 @@
       "TUR_6",
       "TUR_8s"
     ],
-    "coastal": false,
     "crossings": [
       "TUR_6",
       "IRQ_7"
-    ]
+    ],
+    "coastal": false
   },
   "SYR_1i": {
     "countryId": "SYR",
@@ -9666,12 +9719,12 @@
       "DEU_1b",
       "LIE"
     ],
-    "coastal": false,
     "crossings": [
       "DEU_1b",
       "LIE",
       "AUT_6"
-    ]
+    ],
+    "coastal": false
   },
   "CHE_6": {
     "countryId": "CHE",
@@ -9690,10 +9743,10 @@
       "CHE_6i",
       "CHEb"
     ],
-    "coastal": false,
     "crossings": [
       "CHE_3"
-    ]
+    ],
+    "coastal": false
   },
   "CHE_6c": {
     "countryId": "CHE",
@@ -9762,11 +9815,11 @@
       "CHE_7e",
       "DEU_1b"
     ],
-    "coastal": false,
     "crossings": [
       "CHE_3",
       "DEU_1b"
-    ]
+    ],
+    "coastal": false
   },
   "CHE_3": {
     "countryId": "CHE",
@@ -9782,14 +9835,14 @@
       "DEU_1b",
       "FRA_6"
     ],
-    "coastal": false,
     "crossings": [
       "CHE_2",
       "CHE_5h",
       "CHE_6",
       "DEU_1b",
       "FRA_6"
-    ]
+    ],
+    "coastal": false
   },
   "CHE_4f": {
     "countryId": "CHE",
@@ -9824,13 +9877,12 @@
       "CHE_4f",
       "CHE_6a",
       "CHE_6i",
-      "ITA_1",
-      "ITA_6"
+      "ITA_1"
     ],
-    "coastal": false,
     "crossings": [
       "CHE_6i"
-    ]
+    ],
+    "coastal": false
   },
   "CHE_7g": {
     "countryId": "CHE",
@@ -9862,9 +9914,11 @@
     ],
     "neighbors": [
       "CHE",
+      "CHE_5",
       "CHE_6i",
       "CHEb",
       "FRA_5p",
+      "ITA_1",
       "ITA_6"
     ],
     "coastal": false
@@ -9877,16 +9931,15 @@
       46.210008000000016
     ],
     "neighbors": [
-      "CHE_5h",
       "FRA_5",
       "FRA_5p",
       "FRA_6"
     ],
-    "coastal": false,
     "crossings": [
       "CHE_5h",
       "FRA_6"
-    ]
+    ],
+    "coastal": false
   },
   "CHE_5": {
     "countryId": "CHE",
@@ -9897,13 +9950,14 @@
     ],
     "neighbors": [
       "CHE_5h",
+      "CHE_8",
       "CHEb",
       "FRA_5p"
     ],
-    "coastal": false,
     "crossings": [
       "FRA_5p"
-    ]
+    ],
+    "coastal": false
   },
   "CHE_5h": {
     "countryId": "CHE",
@@ -9913,7 +9967,6 @@
       47.07051205897641
     ],
     "neighbors": [
-      "CHE_1",
       "CHE_3",
       "CHE_5",
       "CHE_6",
@@ -9938,7 +9991,7 @@
       "CHE_6",
       "CHE_6a",
       "CHE_8",
-      "ITA_6"
+      "ITA_1"
     ],
     "crossings": [
       "CHE_4"
@@ -10016,11 +10069,11 @@
       "SWE_5",
       "SWE_8i"
     ],
-    "coastal": true,
     "crossings": [
       "SWE",
       "SWE_5"
-    ]
+    ],
+    "coastal": true
   },
   "SWE_2": {
     "countryId": "SWE",
@@ -10048,6 +10101,8 @@
       "NOR_6",
       "NOR_8",
       "SWE_3b",
+      "SWE_3d",
+      "SWE_3g",
       "SWE_4"
     ],
     "crossings": [
@@ -10067,7 +10122,8 @@
       "SWE_3b",
       "SWE_3f",
       "SWE_3g",
-      "SWE_3h"
+      "SWE_3h",
+      "SWE_4c"
     ],
     "crossings": [
       "SWE_3b",
@@ -10096,14 +10152,15 @@
       59.32069930272919
     ],
     "neighbors": [
+      "SWE_5",
       "SWE_7",
       "SWE_8"
     ],
-    "coastal": true,
     "crossings": [
       "SWE_7",
       "SWE_8"
-    ]
+    ],
+    "coastal": true
   },
   "SWE_5": {
     "countryId": "SWE",
@@ -10115,17 +10172,19 @@
     "neighbors": [
       "NOR",
       "NOR_2f",
+      "SWE",
       "SWE_2",
+      "SWE_7",
       "SWE_8",
       "SWE_8i"
     ],
-    "coastal": false,
     "crossings": [
       "SWE_8",
       "SWE_8i",
       "NOR",
       "NOR_2f"
-    ]
+    ],
+    "coastal": false
   },
   "SWE_4": {
     "countryId": "SWE",
@@ -10144,14 +10203,14 @@
       "SWE_6",
       "SWE_8i"
     ],
-    "coastal": false,
     "crossings": [
       "SWE_4c",
       "SWE_8i",
       "NOR_2",
       "NOR_2c",
       "NOR_8"
-    ]
+    ],
+    "coastal": false
   },
   "SWE_3f": {
     "countryId": "SWE",
@@ -10184,7 +10243,8 @@
       "SWE_3",
       "SWE_3d",
       "SWE_3e",
-      "SWE_4"
+      "SWE_4",
+      "SWE_4c"
     ],
     "crossings": [
       "SWE_3d"
@@ -10199,13 +10259,15 @@
     ],
     "neighbors": [
       "SWE",
+      "SWE_1",
       "SWE_2",
+      "SWE_5",
       "SWE_7a"
     ],
-    "coastal": false,
     "crossings": [
       "SWE"
-    ]
+    ],
+    "coastal": false
   },
   "SWE_1": {
     "countryId": "SWE",
@@ -10216,6 +10278,7 @@
     ],
     "neighbors": [
       "SWE_2",
+      "SWE_7",
       "SWE_7a"
     ],
     "coastal": true
@@ -10282,8 +10345,7 @@
       "SWZ_1",
       "SWZ_3e",
       "SWZ_3g",
-      "SWZ_5",
-      "SWZ_8"
+      "SWZ_5"
     ]
   },
   "SWZ_4c": {
@@ -10343,7 +10405,6 @@
       -26.960814999999997
     ],
     "neighbors": [
-      "SWZ_1",
       "SWZ_5d",
       "SWZ_5f",
       "SWZ_5i",
@@ -10364,10 +10425,10 @@
       "SWZ_8",
       "ZAF_8s"
     ],
-    "coastal": false,
     "crossings": [
       "ZAF_8s"
-    ]
+    ],
+    "coastal": false
   },
   "SWZ_5f": {
     "countryId": "SWZ",
@@ -10415,13 +10476,12 @@
       "SWZ_4c",
       "SWZ_4h",
       "SWZa",
-      "ZAF_6",
-      "ZAF_8f"
+      "ZAF_6"
     ],
-    "coastal": false,
     "crossings": [
       "ZAF_8f"
-    ]
+    ],
+    "coastal": false
   },
   "SWZ_8": {
     "countryId": "SWZ",
@@ -10435,7 +10495,6 @@
       "SWZ_3g",
       "SWZ_5",
       "SWZ_5f",
-      "SWZ_8b",
       "ZAF_8s"
     ],
     "coastal": false
@@ -10481,7 +10540,6 @@
       "SWZ",
       "SWZ_3",
       "SWZ_3e",
-      "SWZ_5",
       "SWZ_5i",
       "SWZ_6",
       "SWZ_8b",
@@ -10536,10 +10594,10 @@
       "SWZ_5i",
       "ZAF_8f"
     ],
-    "coastal": false,
     "crossings": [
       "ZAF_8f"
-    ]
+    ],
+    "coastal": false
   },
   "SWZ_5i": {
     "countryId": "SWZ",
@@ -10571,14 +10629,15 @@
       "BRA_8bah",
       "FRA_2",
       "SUR_1b",
+      "SUR_3",
       "SUR_3c",
       "SUR_3i",
       "SUR_4e"
     ],
-    "coastal": false,
     "crossings": [
       "SUR_3i"
-    ]
+    ],
+    "coastal": false
   },
   "SUR_8a": {
     "countryId": "SUR",
@@ -10624,7 +10683,8 @@
     "neighbors": [
       "SUR_1",
       "SUR_1b",
-      "SUR_3f"
+      "SUR_3f",
+      "SUR_3i"
     ]
   },
   "SUR_3d": {
@@ -10694,8 +10754,10 @@
     ],
     "neighbors": [
       "SUR_1b",
+      "SUR_3",
       "SUR_3c",
       "SUR_3d",
+      "SUR_3i",
       "SUR_6g"
     ]
   },
@@ -10738,7 +10800,10 @@
       4.574349996749272
     ],
     "neighbors": [
-      "SUR_1"
+      "SUR_1",
+      "SUR_3",
+      "SUR_3c",
+      "SUR_3f"
     ],
     "crossings": [
       "SUR_1"
@@ -10798,7 +10863,10 @@
     ],
     "neighbors": [
       "SUR",
+      "SUR_1",
       "SUR_3d",
+      "SUR_3f",
+      "SUR_3i",
       "SUR_4e",
       "SUR_7"
     ],
@@ -10812,7 +10880,6 @@
       5.630003999999999
     ],
     "neighbors": [
-      "FRA_2",
       "SUR",
       "SUR_4e"
     ],
@@ -10849,11 +10916,11 @@
       "SDS_8",
       "SDSo"
     ],
-    "coastal": false,
     "crossings": [
       "SDS_8",
       "SDS_2d"
-    ]
+    ],
+    "coastal": false
   },
   "SDS_1": {
     "countryId": "SDS",
@@ -10922,11 +10989,11 @@
       "SDSm",
       "SDSo"
     ],
-    "coastal": false,
     "crossings": [
       "SDS_6",
       "SDSo"
-    ]
+    ],
+    "coastal": false
   },
   "SDS_8c": {
     "countryId": "SDS",
@@ -10989,7 +11056,6 @@
     ],
     "neighbors": [
       "CAF_1b",
-      "SDS_1h",
       "SDS_4",
       "SDS_4g",
       "SDS_5j"
@@ -11021,8 +11087,7 @@
       "CAF_1b",
       "CAF_6a",
       "SDN_1j",
-      "SDS_4",
-      "SDS_4f"
+      "SDS_4"
     ]
   },
   "SDS_4": {
@@ -11122,7 +11187,6 @@
       "SDS_2p",
       "SDS_6a"
     ],
-    "coastal": false,
     "crossings": [
       "SDS_2d",
       "SDS_6a",
@@ -11130,7 +11194,8 @@
       "SDN_6",
       "SDN_4ac",
       "SDN_4al"
-    ]
+    ],
+    "coastal": false
   },
   "SDS_7": {
     "countryId": "SDS",
@@ -11146,10 +11211,10 @@
       "UGA_1f",
       "UGA_3b"
     ],
-    "coastal": false,
     "crossings": [
       "SDS"
-    ]
+    ],
+    "coastal": false
   },
   "SDS_7l": {
     "countryId": "SDS",
@@ -11231,7 +11296,6 @@
       4.094439999999999
     ],
     "neighbors": [
-      "COD_7d",
       "COD_7e",
       "SDS",
       "SDS_5i",
@@ -11256,12 +11320,12 @@
       "UGA_1",
       "UGA_1f"
     ],
-    "coastal": false,
     "crossings": [
       "SDS_7",
       "SDSm",
       "UGA_1f"
-    ]
+    ],
+    "coastal": false
   },
   "SDS_2p": {
     "countryId": "SDS",
@@ -11740,12 +11804,12 @@
       "SDN_8ap",
       "SDN_8bj"
     ],
-    "coastal": false,
     "crossings": [
       "SDN_8aa",
       "SDN_8ap",
       "SDN_8bj"
-    ]
+    ],
+    "coastal": false
   },
   "SDN_4z": {
     "countryId": "SDN",
@@ -11800,12 +11864,12 @@
       "SDS_2",
       "SDS_2p"
     ],
-    "coastal": false,
     "crossings": [
       "SDN_6ba",
       "SDS_2",
       "SDS_2p"
-    ]
+    ],
+    "coastal": false
   },
   "SDN_5ab": {
     "countryId": "SDN",
@@ -12079,14 +12143,15 @@
       "SDN_5av",
       "SDN_5aw",
       "SDN_5ax",
+      "SDN_5ay",
       "SDN_6aj",
       "SDN_6ba",
       "SDS_2p"
     ],
-    "coastal": false,
     "crossings": [
       "SDN_5ax"
-    ]
+    ],
+    "coastal": false
   },
   "SDN_4aq": {
     "countryId": "SDN",
@@ -12252,6 +12317,7 @@
     "neighbors": [
       "ETH_2aj",
       "ETH_8o",
+      "SDN_5",
       "SDN_5av",
       "SDN_5aw",
       "SDN_5ax"
@@ -12570,7 +12636,6 @@
       "SDNbl",
       "SDNd"
     ],
-    "coastal": false,
     "crossings": [
       "SDN_4x",
       "SDN_6as",
@@ -12578,7 +12643,8 @@
       "SDNbd",
       "SDNbl",
       "SDNd"
-    ]
+    ],
+    "coastal": false
   },
   "SDNbm": {
     "countryId": "SDN",
@@ -12615,10 +12681,10 @@
       "LKA_5",
       "LKA_6"
     ],
-    "coastal": false,
     "crossings": [
       "LKA_6"
-    ]
+    ],
+    "coastal": false
   },
   "LKA_1": {
     "countryId": "LKA",
@@ -12771,12 +12837,12 @@
       "LKA_7a",
       "LKA_8"
     ],
-    "coastal": false,
     "crossings": [
       "LKA_3",
       "LKA_2g",
       "LKA_7"
-    ]
+    ],
+    "coastal": false
   },
   "LKA_5h": {
     "countryId": "LKA",
@@ -12813,7 +12879,6 @@
     ],
     "neighbors": [
       "LKA_2e",
-      "LKA_2i",
       "LKA_4"
     ],
     "coastal": false
@@ -12847,10 +12912,10 @@
       "LKA_7a",
       "LKA_8"
     ],
-    "coastal": true,
     "crossings": [
       "LKA_6"
-    ]
+    ],
+    "coastal": true
   },
   "LKA_2i": {
     "countryId": "LKA",
@@ -12862,7 +12927,6 @@
     "neighbors": [
       "LKA_1",
       "LKA_1d",
-      "LKA_2",
       "LKA_2b",
       "LKA_2e"
     ]
@@ -13473,6 +13537,7 @@
       "ZAF_3ag",
       "ZAF_4b",
       "ZAF_4e",
+      "ZAF_4i",
       "ZAF_4r"
     ],
     "crossings": [
@@ -13513,6 +13578,7 @@
     ],
     "neighbors": [
       "BWA_4",
+      "ZAF_4ah",
       "ZAF_4h",
       "ZAF_4r",
       "ZAF_7g",
@@ -13563,7 +13629,6 @@
       -26.6062499873359
     ],
     "neighbors": [
-      "SWZ_4",
       "SWZ_4c",
       "SWZ_5d",
       "SWZ_5i",
@@ -13637,6 +13702,7 @@
       "ZAF_2u",
       "ZAF_2w",
       "ZAF_3ag",
+      "ZAF_4a",
       "ZAF_4e"
     ]
   },
@@ -13701,7 +13767,6 @@
       -23.825249987982982
     ],
     "neighbors": [
-      "MOZ",
       "MOZr",
       "ZAF_5",
       "ZAF_5j",
@@ -13909,7 +13974,6 @@
       "LSO_4",
       "LSO_7",
       "LSO_7d",
-      "LSO_8a",
       "ZAF_2",
       "ZAF_2ak",
       "ZAF_2w"
@@ -14142,6 +14206,7 @@
     ],
     "neighbors": [
       "ZAF_4",
+      "ZAF_4c",
       "ZAF_4e",
       "ZAF_4r",
       "ZAF_7k",
@@ -14211,10 +14276,10 @@
       "ZAF_8v",
       "ZAF_8y"
     ],
-    "coastal": false,
     "crossings": [
       "ZAF_8f"
-    ]
+    ],
+    "coastal": false
   },
   "ZAF_3al": {
     "countryId": "ZAF",
@@ -14506,7 +14571,6 @@
       11.280021000000001
     ],
     "neighbors": [
-      "SOL_1h",
       "SOM_7",
       "SOM_8"
     ],
@@ -14539,11 +14603,11 @@
       "SOM_2i",
       "SOM_4"
     ],
-    "coastal": true,
     "crossings": [
       "SOM_2i",
       "SOM_4"
-    ]
+    ],
+    "coastal": true
   },
   "SOM_4": {
     "countryId": "SOM",
@@ -14564,10 +14628,10 @@
       "SOM_5g",
       "SOM_6j"
     ],
-    "coastal": false,
     "crossings": [
       "SOM_2"
-    ]
+    ],
+    "coastal": false
   },
   "SOM_8": {
     "countryId": "SOM",
@@ -14617,7 +14681,6 @@
       8.561465294203012
     ],
     "neighbors": [
-      "ETH_7",
       "SOL_3",
       "SOL_3b",
       "SOL_8",
@@ -14791,9 +14854,7 @@
       11.052903532799164
     ],
     "neighbors": [
-      "SOL_1",
       "SOL_1g",
-      "SOM_1",
       "SOM_8"
     ]
   },
@@ -14822,7 +14883,6 @@
     "neighbors": [
       "SOL_1d",
       "SOL_1g",
-      "SOL_1h",
       "SOL_6",
       "SOL_8c"
     ],
@@ -14850,7 +14910,6 @@
       9.560022
     ],
     "neighbors": [
-      "ETH_3u",
       "ETH_7c",
       "SOL_5",
       "SOL_7",
@@ -14964,11 +15023,11 @@
       "SVK_4c",
       "SVKf"
     ],
-    "coastal": false,
     "crossings": [
       "HUN_6",
       "AUT_8b"
-    ]
+    ],
+    "coastal": false
   },
   "SVK_6a": {
     "countryId": "SVK",
@@ -15019,8 +15078,7 @@
       "SVK",
       "SVK_4",
       "SVK_6a",
-      "SVK_6b",
-      "SVKf"
+      "SVK_6b"
     ],
     "crossings": [
       "HUN",
@@ -15086,8 +15144,7 @@
       "AUTd",
       "CZE_7",
       "SVK",
-      "SVK_4",
-      "SVK_4c"
+      "SVK_4"
     ]
   },
   "SVK_8": {
@@ -15113,11 +15170,9 @@
       48.583739000000016
     ],
     "neighbors": [
-      "SVK_3",
       "SVK_6a",
       "SVK_6b",
-      "SVK_6g",
-      "SVK_7i"
+      "SVK_6g"
     ],
     "coastal": false
   },
@@ -15130,7 +15185,6 @@
     ],
     "neighbors": [
       "SVK_2",
-      "SVK_6",
       "SVK_6b",
       "SVK_7i"
     ],
@@ -15197,7 +15251,6 @@
       "POL_1",
       "SVK_2",
       "SVK_3",
-      "SVK_6",
       "SVK_6g",
       "SVK_7",
       "SVK_7d"
@@ -15798,11 +15851,11 @@
       "SRB_4d",
       "SRB_6e"
     ],
-    "coastal": false,
     "crossings": [
       "SRB",
       "SRB_4"
-    ]
+    ],
+    "coastal": false
   },
   "SRB_5b": {
     "countryId": "SRB",
@@ -15885,14 +15938,14 @@
       "SRBa",
       "SRBi"
     ],
-    "coastal": false,
     "crossings": [
       "SRB_4",
       "SRB_6",
       "SRBa",
       "SRBi",
       "ROU_1"
-    ]
+    ],
+    "coastal": false
   },
   "SRB_6e": {
     "countryId": "SRB",
@@ -15924,11 +15977,11 @@
       "SRB_4d",
       "SRB_6e"
     ],
-    "coastal": false,
     "crossings": [
       "HRV_2c",
       "HRV_2"
-    ]
+    ],
+    "coastal": false
   },
   "SRB_5": {
     "countryId": "SRB",
@@ -16048,14 +16101,14 @@
       "SRB_5",
       "SRB_6"
     ],
-    "coastal": false,
     "crossings": [
       "SRB",
       "SRB_4d",
       "SRB_6",
       "HRV_2",
       "BIH_2f"
-    ]
+    ],
+    "coastal": false
   },
   "SRB_1h": {
     "countryId": "SRB",
@@ -16159,9 +16212,7 @@
       15.003949985042535
     ],
     "neighbors": [
-      "MRT_7",
       "MRT_7ab",
-      "MRT_7t",
       "SEN_2",
       "SEN_2i",
       "SEN_8",
@@ -16244,7 +16295,6 @@
       12.907299968302295
     ],
     "neighbors": [
-      "GMB",
       "GMB_2",
       "GMB_2i",
       "GMB_7",
@@ -16307,13 +16357,13 @@
       "SEN_8b",
       "SEN_8c"
     ],
-    "coastal": false,
     "crossings": [
       "MRTv",
       "MRT_7",
       "MRT_7ad",
       "MRT_7ae"
-    ]
+    ],
+    "coastal": false
   },
   "SEN_4": {
     "countryId": "SEN",
@@ -16330,12 +16380,12 @@
       "SEN_7a",
       "SEN_8"
     ],
-    "coastal": false,
     "crossings": [
       "MRTv",
       "MRT_3",
       "MRTaf"
-    ]
+    ],
+    "coastal": false
   },
   "SEN": {
     "countryId": "SEN",
@@ -16359,7 +16409,6 @@
     ],
     "neighbors": [
       "SEN",
-      "SEN_3",
       "SEN_7"
     ],
     "coastal": false
@@ -16372,17 +16421,16 @@
       14.862290000000003
     ],
     "neighbors": [
-      "MRT_3",
       "SEN",
       "SEN_3",
       "SEN_4",
       "SEN_6",
       "SEN_7a"
     ],
-    "coastal": false,
     "crossings": [
       "MRT_3"
-    ]
+    ],
+    "coastal": false
   },
   "SEN_2i": {
     "countryId": "SEN",
@@ -16416,7 +16464,6 @@
       "GMB_6g",
       "GMBh",
       "SEN_2h",
-      "SEN_6",
       "SEN_7",
       "SEN_7a"
     ],
@@ -16685,7 +16732,6 @@
     "neighbors": [
       "SAU_4b",
       "SAU_4h",
-      "SAU_4i",
       "SAUf",
       "SAUh",
       "SAUn"
@@ -16852,7 +16898,6 @@
       "SAU_3c",
       "SAU_3f",
       "SAU_3h",
-      "SAU_4a",
       "SAU_4aa",
       "SAUa",
       "SAUf",
@@ -16909,7 +16954,6 @@
       19.988748146284358
     ],
     "neighbors": [
-      "SAU_3g",
       "SAU_4aa",
       "SAU_4b",
       "SAU_4k",
@@ -16926,9 +16970,7 @@
     ],
     "neighbors": [
       "SAU_4b",
-      "SAU_4h",
-      "SAU_4k",
-      "SAUg"
+      "SAU_4h"
     ]
   },
   "SAU_4b": {
@@ -17020,7 +17062,6 @@
       "SAU_4aa",
       "SAU_4b",
       "SAU_4h",
-      "SAU_4i",
       "SAU_4j",
       "SAU_4l",
       "YEM_4g",
@@ -17742,10 +17783,10 @@
       "UGA_4",
       "UGA_8"
     ],
-    "coastal": false,
     "crossings": [
       "TZA_2p"
-    ]
+    ],
+    "coastal": false
   },
   "RWA_4b": {
     "countryId": "RWA",
@@ -17798,10 +17839,10 @@
       "RWA_6d",
       "RWA_8h"
     ],
-    "coastal": false,
     "crossings": [
       "RWA_8h"
-    ]
+    ],
+    "coastal": false
   },
   "RWA_6": {
     "countryId": "RWA",
@@ -17894,10 +17935,10 @@
       "RWA_3",
       "RWA_8h"
     ],
-    "coastal": false,
     "crossings": [
       "COD_4"
-    ]
+    ],
+    "coastal": false
   },
   "RWA_1g": {
     "countryId": "RWA",
@@ -17928,11 +17969,11 @@
       "RWA_4",
       "UGA_4"
     ],
-    "coastal": false,
     "crossings": [
       "UGA_4",
       "COD_4"
-    ]
+    ],
+    "coastal": false
   },
   "RWA_1": {
     "countryId": "RWA",
@@ -17942,7 +17983,6 @@
       -2.3495870000000005
     ],
     "neighbors": [
-      "BDI_2i",
       "RWA",
       "RWA_1e",
       "RWA_1g",
@@ -18326,6 +18366,9 @@
       "KAZ_2",
       "KAZ_2a",
       "KAZ_2c",
+      "RUS_3hw",
+      "RUS_7a",
+      "RUS_7az",
       "RUS_8b"
     ],
     "crossings": [
@@ -18658,6 +18701,7 @@
       60.24089836006073
     ],
     "neighbors": [
+      "RUS_3c",
       "RUS_3hw",
       "RUS_8",
       "RUS_8d",
@@ -18704,12 +18748,13 @@
       "CHN_6",
       "CHN_6d",
       "PRK_1d",
+      "RUS_1g",
       "RUS_1gj"
     ],
-    "coastal": true,
     "crossings": [
       "RUS_1gj"
-    ]
+    ],
+    "coastal": true
   },
   "RUS_5": {
     "countryId": "RUS",
@@ -18724,16 +18769,17 @@
       "MNG_5l",
       "MNG_5r",
       "RUS_5b",
+      "RUS_5c",
       "RUS_5l",
       "RUS_5mx"
     ],
-    "coastal": false,
     "crossings": [
       "RUS_5mx",
       "MNG_5r",
       "MNG_4az",
       "MNG_4bb"
-    ]
+    ],
+    "coastal": false
   },
   "RUS_5d": {
     "countryId": "RUS",
@@ -18744,6 +18790,7 @@
     ],
     "neighbors": [
       "CHN_6c",
+      "RUS_1a",
       "RUS_5e",
       "RUS_5h",
       "RUS_5qn",
@@ -18774,6 +18821,9 @@
       60.58179819567563
     ],
     "neighbors": [
+      "RUS",
+      "RUS_4a",
+      "RUS_4b",
       "RUS_8daa",
       "RUSb"
     ],
@@ -18792,8 +18842,7 @@
     "neighbors": [
       "RUS",
       "RUS_4a",
-      "RUSa",
-      "RUSb"
+      "RUSa"
     ]
   },
   "RUS": {
@@ -18806,12 +18855,13 @@
     "neighbors": [
       "RUS_4a",
       "RUSb",
+      "RUSbu",
       "RUSc"
     ],
-    "coastal": false,
     "crossings": [
       "RUS_4a"
-    ]
+    ],
+    "coastal": false
   },
   "RUS_1dv": {
     "countryId": "RUS",
@@ -18893,9 +18943,7 @@
     "neighbors": [
       "RUS_1a",
       "RUS_1h",
-      "RUS_5d",
-      "RUS_5h",
-      "RUS_5j"
+      "RUS_5d"
     ],
     "crossings": [
       "RUS_5h"
@@ -19049,10 +19097,10 @@
       "RUS_3gt",
       "RUS_3h"
     ],
-    "coastal": false,
     "crossings": [
       "RUS_3b"
-    ]
+    ],
+    "coastal": false
   },
   "RUS_4": {
     "countryId": "RUS",
@@ -19066,14 +19114,16 @@
       "FIN_6a",
       "FIN_8",
       "FIN_8i",
+      "RUS_4a",
+      "RUS_4b",
       "RUS_4br"
     ],
-    "coastal": true,
     "crossings": [
       "RUS_4br",
       "FIN_6a",
       "FIN_3"
-    ]
+    ],
+    "coastal": true
   },
   "RUS_4b": {
     "countryId": "RUS",
@@ -19083,8 +19133,10 @@
       62.15529772292687
     ],
     "neighbors": [
+      "RUS_4",
       "RUS_4a",
-      "RUS_4br"
+      "RUS_4br",
+      "RUSbu"
     ],
     "crossings": [
       "RUS_4br",
@@ -19219,7 +19271,9 @@
       "KAZ_2a",
       "KAZ_2aj",
       "KAZ_2daa",
-      "RUS_6a"
+      "RUS_6a",
+      "RUS_7az",
+      "RUS_8c"
     ],
     "crossings": [
       "RUS_6a"
@@ -19254,17 +19308,16 @@
     ],
     "neighbors": [
       "RUS_3e",
-      "RUS_3hw",
       "RUS_8b",
       "RUS_8daa",
       "RUSb"
     ],
-    "coastal": false,
     "crossings": [
       "RUS_8b",
       "RUSb",
       "RUS_3hw"
-    ]
+    ],
+    "coastal": false
   },
   "RUS_1g": {
     "countryId": "RUS",
@@ -19275,6 +19328,7 @@
     ],
     "neighbors": [
       "CHN_6d",
+      "RUS_1",
       "RUS_1a",
       "RUS_1c",
       "RUS_1gj"
@@ -19297,8 +19351,8 @@
       "RUS_3c",
       "RUS_3e",
       "RUS_3h",
-      "RUS_8",
-      "RUS_8b"
+      "RUS_8b",
+      "RUS_8c"
     ],
     "crossings": [
       "RUS_3e",
@@ -19339,13 +19393,14 @@
     ],
     "neighbors": [
       "RUS_2a",
+      "RUS_2e",
       "RUS_2g",
       "RUS_2h"
     ],
-    "coastal": false,
     "crossings": [
       "RUS_2a"
-    ]
+    ],
+    "coastal": false
   },
   "RUS_2m": {
     "countryId": "RUS",
@@ -19385,8 +19440,10 @@
       "LVA_3g",
       "LVA_6h",
       "RUS",
+      "RUS_4",
       "RUS_4b",
       "RUSa",
+      "RUSbu",
       "RUSc"
     ],
     "crossings": [
@@ -19413,6 +19470,7 @@
       "RUS_1gj",
       "RUS_1h",
       "RUS_1i",
+      "RUS_5d",
       "RUS_5e",
       "RUS_5j"
     ],
@@ -19434,6 +19492,7 @@
       "KAZ_4g",
       "KAZ_4jl",
       "KAZjo",
+      "RUS_2",
       "RUS_2a",
       "RUS_2d",
       "RUS_2f",
@@ -19482,6 +19541,7 @@
       "RUS_5c",
       "RUS_5l",
       "RUS_5m",
+      "RUS_5n",
       "RUS_5o",
       "RUS_5pk",
       "RUS_5q"
@@ -19533,7 +19593,6 @@
       "RUS_8daa",
       "RUSa",
       "RUSbu",
-      "RUSc",
       "UKR_4",
       "UKR_4m"
     ],
@@ -19627,7 +19686,9 @@
       "RUS_6",
       "RUS_6a",
       "RUS_7",
+      "RUS_7a",
       "RUS_8b",
+      "RUS_8c",
       "RUSb",
       "UKR_4m"
     ]
@@ -19657,6 +19718,7 @@
     "neighbors": [
       "MNG_4az",
       "MNGaa",
+      "RUS_5",
       "RUS_5cs",
       "RUS_5mx",
       "RUS_5q",
@@ -19695,7 +19757,6 @@
     ],
     "neighbors": [
       "RUS_5d",
-      "RUS_5e",
       "RUS_5g",
       "RUS_5hy",
       "RUS_5i",
@@ -19773,6 +19834,7 @@
       "RUS_2m",
       "RUS_5a",
       "RUS_5m",
+      "RUS_5mx",
       "RUS_5o"
     ]
   },
@@ -19830,7 +19892,6 @@
       "RUS_1b",
       "RUS_1h",
       "RUS_1i",
-      "RUS_5e",
       "RUS_5h",
       "RUS_5i",
       "RUS_5jm",
@@ -19853,6 +19914,7 @@
       "RUS_2d",
       "RUS_3",
       "RUS_3a",
+      "RUS_3e",
       "RUS_3f",
       "RUS_3g",
       "RUS_3gt",
@@ -19897,11 +19959,11 @@
       "ROU_7",
       "ROUh"
     ],
-    "coastal": false,
     "crossings": [
       "BGR_3h",
       "BGR_3"
-    ]
+    ],
+    "coastal": false
   },
   "ROU_2b": {
     "countryId": "ROU",
@@ -19963,11 +20025,11 @@
       "ROU_7i",
       "ROUh"
     ],
-    "coastal": false,
     "crossings": [
       "BGR_7",
       "BGR_5"
-    ]
+    ],
+    "coastal": false
   },
   "ROU_3d": {
     "countryId": "ROU",
@@ -20002,12 +20064,12 @@
       "ROU_7",
       "UKR_3"
     ],
-    "coastal": false,
     "crossings": [
       "UKR_3",
       "ROU_4",
       "BGR_3h"
-    ]
+    ],
+    "coastal": false
   },
   "ROU_8e": {
     "countryId": "ROU",
@@ -20073,11 +20135,11 @@
       "ROU_6",
       "UKR_3"
     ],
-    "coastal": true,
     "crossings": [
       "ROU_6",
       "UKR_3"
-    ]
+    ],
+    "coastal": true
   },
   "ROU_2": {
     "countryId": "ROU",
@@ -20120,10 +20182,10 @@
       "SRB_6e",
       "SRBa"
     ],
-    "coastal": false,
     "crossings": [
       "SRB"
-    ]
+    ],
+    "coastal": false
   },
   "ROU_7": {
     "countryId": "ROU",
@@ -20553,7 +20615,6 @@
       "POL_5h",
       "POL_7a"
     ],
-    "coastal": false,
     "crossings": [
       "POL_5",
       "POL_1g",
@@ -20561,7 +20622,8 @@
       "POL_4i",
       "POL_4",
       "POL_1"
-    ]
+    ],
+    "coastal": false
   },
   "POL_8": {
     "countryId": "POL",
@@ -20580,10 +20642,10 @@
       "POL_8c",
       "POLf"
     ],
-    "coastal": false,
     "crossings": [
       "POL_8c"
-    ]
+    ],
+    "coastal": false
   },
   "POL": {
     "countryId": "POL",
@@ -20616,11 +20678,11 @@
       "POL_5h",
       "RUS_kaliningrad"
     ],
-    "coastal": true,
     "crossings": [
       "RUS_kaliningrad",
       "POL_2"
-    ]
+    ],
+    "coastal": true
   },
   "POL_5": {
     "countryId": "POL",
@@ -20636,10 +20698,10 @@
       "POL_7",
       "POLe"
     ],
-    "coastal": false,
     "crossings": [
       "POL_7"
-    ]
+    ],
+    "coastal": false
   },
   "POLe": {
     "countryId": "POL",
@@ -20684,12 +20746,12 @@
       "POL_4",
       "POL_4i"
     ],
-    "coastal": true,
     "crossings": [
       "POL_3",
       "POL_4",
       "POL_4i"
-    ]
+    ],
+    "coastal": true
   },
   "POL_1g": {
     "countryId": "POL",
@@ -20787,12 +20849,12 @@
       "POL_5h",
       "POL_7"
     ],
-    "coastal": false,
     "crossings": [
       "POL_2",
       "POL_4i",
       "POL_7"
-    ]
+    ],
+    "coastal": false
   },
   "POL_1": {
     "countryId": "POL",
@@ -20816,14 +20878,14 @@
       "SVK_7",
       "SVK_7i"
     ],
-    "coastal": false,
     "crossings": [
       "POL_4i",
       "POL_7",
       "POL_7a",
       "CZE_6",
       "CZE_5i"
-    ]
+    ],
+    "coastal": false
   },
   "PHL_1": {
     "countryId": "PHL",
@@ -20916,10 +20978,10 @@
       "PHL_4",
       "PHLb"
     ],
-    "coastal": true,
     "crossings": [
       "PHL_4"
-    ]
+    ],
+    "coastal": true
   },
   "PHL_2e": {
     "countryId": "PHL",
@@ -21028,10 +21090,10 @@
     "neighbors": [
       "PHL"
     ],
-    "coastal": true,
     "crossings": [
       "PHL"
-    ]
+    ],
+    "coastal": true
   },
   "PHL_1i": {
     "countryId": "PHL",
@@ -21218,14 +21280,14 @@
       "PER_2i",
       "PER_2m"
     ],
-    "coastal": false,
     "crossings": [
       "PER_2c",
       "PER_2m",
       "COL_5",
       "COL_5w",
       "COL_5ai"
-    ]
+    ],
+    "coastal": false
   },
   "PER_5j": {
     "countryId": "PER",
@@ -21319,12 +21381,12 @@
       "PER_4d",
       "PER_4u"
     ],
-    "coastal": false,
     "crossings": [
       "PER_2m",
       "PER_4d",
       "BRA_3a"
-    ]
+    ],
+    "coastal": false
   },
   "PER_3n": {
     "countryId": "PER",
@@ -21623,13 +21685,13 @@
       "PER_8p",
       "PERl"
     ],
-    "coastal": false,
     "crossings": [
       "PER_5ab",
       "PER_8ag",
       "PER_8p",
       "PERl"
-    ]
+    ],
+    "coastal": false
   },
   "PER_5ac": {
     "countryId": "PER",
@@ -21971,7 +22033,6 @@
       -20.14509922554097
     ],
     "neighbors": [
-      "BOL_2",
       "BOL_7o",
       "PRY_7a",
       "PRY_7c"
@@ -22062,14 +22123,14 @@
       "PRY",
       "PRY_1"
     ],
-    "coastal": false,
     "crossings": [
       "PRY_1",
       "PRY",
       "ARG_3b",
       "ARG_3a",
       "ARG_3d"
-    ]
+    ],
+    "coastal": false
   },
   "PRY_4": {
     "countryId": "PRY",
@@ -22087,12 +22148,12 @@
       "PRY_8",
       "PRYi"
     ],
-    "coastal": false,
     "crossings": [
       "PRY_4d",
       "PRY_7h",
       "PRYi"
-    ]
+    ],
+    "coastal": false
   },
   "PRY_5f": {
     "countryId": "PRY",
@@ -22148,13 +22209,13 @@
       "PRY_5f",
       "PRY_6"
     ],
-    "coastal": false,
     "crossings": [
       "PRY_6",
       "ARG_3",
       "ARG_3a",
       "ARG_3w"
-    ]
+    ],
+    "coastal": false
   },
   "PRY_2": {
     "countryId": "PRY",
@@ -22172,13 +22233,13 @@
       "PRY_5f",
       "PRY_5g"
     ],
-    "coastal": false,
     "crossings": [
       "BRA_4a",
       "BRA_1a",
       "BRA_1b",
       "ARG_3w"
-    ]
+    ],
+    "coastal": false
   },
   "PRY": {
     "countryId": "PRY",
@@ -22195,13 +22256,13 @@
       "PRY_6",
       "PRYi"
     ],
-    "coastal": false,
     "crossings": [
       "PRY_6",
       "PRYi",
       "ARG_3d",
       "ARG_3bae"
-    ]
+    ],
+    "coastal": false
   },
   "PRY_5": {
     "countryId": "PRY",
@@ -22217,10 +22278,10 @@
       "PRY_5g",
       "PRYi"
     ],
-    "coastal": false,
     "crossings": [
       "PRYi"
-    ]
+    ],
+    "coastal": false
   },
   "PRY_8": {
     "countryId": "PRY",
@@ -22236,10 +22297,10 @@
       "PRY_5g",
       "PRYi"
     ],
-    "coastal": false,
     "crossings": [
       "PRYi"
-    ]
+    ],
+    "coastal": false
   },
   "PRY_3": {
     "countryId": "PRY",
@@ -22309,7 +22370,6 @@
       -8.40784982043567
     ],
     "neighbors": [
-      "PNG_8c",
       "PNG_8f"
     ]
   },
@@ -22350,7 +22410,6 @@
     "neighbors": [
       "IDN_7bg",
       "PNG_4h",
-      "PNG_8a",
       "PNG_8b",
       "PNG_8f"
     ]
@@ -22578,10 +22637,10 @@
       "PAN_3",
       "PAN_4"
     ],
-    "coastal": false,
     "crossings": [
       "PAN_3"
-    ]
+    ],
+    "coastal": false
   },
   "PAN_7b": {
     "countryId": "PAN",
@@ -22749,10 +22808,10 @@
       "PAN_3",
       "PAN_8"
     ],
-    "coastal": true,
     "crossings": [
       "PAN_3"
-    ]
+    ],
+    "coastal": true
   },
   "PAN_8": {
     "countryId": "PAN",
@@ -22762,14 +22821,12 @@
       9.050319999999997
     ],
     "neighbors": [
-      "PAN",
-      "PAN_3",
-      "PAN_8h"
+      "PAN"
     ],
-    "coastal": true,
     "crossings": [
       "PAN_3"
-    ]
+    ],
+    "coastal": true
   },
   "PAN_8h": {
     "countryId": "PAN",
@@ -22781,7 +22838,6 @@
     "neighbors": [
       "PAN_3",
       "PAN_7e",
-      "PAN_8",
       "PAN_8f"
     ]
   },
@@ -22796,16 +22852,15 @@
       "PAN",
       "PAN_4",
       "PAN_5",
-      "PAN_8",
       "PAN_8f",
       "PAN_8h"
     ],
-    "coastal": true,
     "crossings": [
       "PAN",
       "PAN_5",
       "PAN_8"
-    ]
+    ],
+    "coastal": true
   },
   "PAN_6i": {
     "countryId": "PAN",
@@ -22878,7 +22933,6 @@
       "PAK_1r",
       "PAK_3",
       "PAK_3q",
-      "PAK_3x",
       "PAK_6c",
       "PAK_6f"
     ]
@@ -22891,7 +22945,6 @@
       27.021348983423806
     ],
     "neighbors": [
-      "PAK_1",
       "PAK_1r",
       "PAK_6b",
       "PAK_6f",
@@ -22971,13 +23024,13 @@
       "PAK_6f",
       "PAK_6v"
     ],
-    "coastal": false,
     "crossings": [
       "PAK_6f",
       "PAK_6v",
       "PAK_4w",
       "IND_5d"
-    ]
+    ],
+    "coastal": false
   },
   "PAK_4g": {
     "countryId": "PAK",
@@ -23011,11 +23064,11 @@
       "PAK_8",
       "PAKy"
     ],
-    "coastal": false,
     "crossings": [
       "PAK_5",
       "PAK_8"
-    ]
+    ],
+    "coastal": false
   },
   "PAK_5": {
     "countryId": "PAK",
@@ -23031,11 +23084,11 @@
       "PAK_8",
       "PAKy"
     ],
-    "coastal": false,
     "crossings": [
       "PAK",
       "PAKy"
-    ]
+    ],
+    "coastal": false
   },
   "PAK_4h": {
     "countryId": "PAK",
@@ -23088,10 +23141,10 @@
       "PAK_4w",
       "PAK_7z"
     ],
-    "coastal": false,
     "crossings": [
       "PAK_4w"
-    ]
+    ],
+    "coastal": false
   },
   "PAK_3j": {
     "countryId": "PAK",
@@ -23142,11 +23195,11 @@
       "PAK_7",
       "PAK_7z"
     ],
-    "coastal": false,
     "crossings": [
       "PAK",
       "PAK_7z"
-    ]
+    ],
+    "coastal": false
   },
   "PAK_6l": {
     "countryId": "PAK",
@@ -23196,7 +23249,6 @@
       "IRN_4e",
       "IRN_4o",
       "IRN_8s",
-      "PAK_1r",
       "PAK_1t",
       "PAK_3x"
     ]
@@ -23251,11 +23303,11 @@
       "PAK_7z",
       "PAK_8"
     ],
-    "coastal": false,
     "crossings": [
       "PAK_4h",
       "PAK_7z"
-    ]
+    ],
+    "coastal": false
   },
   "PAK_3q": {
     "countryId": "PAK",
@@ -23267,7 +23319,6 @@
     "neighbors": [
       "PAK_3",
       "PAK_3i",
-      "PAK_3x",
       "PAK_6b"
     ]
   },
@@ -23279,8 +23330,6 @@
       27.016749704103947
     ],
     "neighbors": [
-      "PAK_1",
-      "PAK_1n",
       "PAK_1t",
       "PAK_3x",
       "PAK_6b",
@@ -23371,17 +23420,15 @@
     ],
     "neighbors": [
       "PAK_1e",
-      "PAK_1r",
       "PAK_1s",
       "PAK_1t",
-      "PAK_6c",
       "PAK_6v"
     ],
-    "coastal": true,
     "crossings": [
       "PAK_1s",
       "PAK_6v"
-    ]
+    ],
+    "coastal": true
   },
   "PAK_4w": {
     "countryId": "PAK",
@@ -23424,9 +23471,7 @@
       "IRN_4e",
       "PAK_1n",
       "PAK_1r",
-      "PAK_3i",
-      "PAK_3q",
-      "PAK_6b"
+      "PAK_3i"
     ]
   },
   "PAKy": {
@@ -23713,8 +23758,7 @@
     "neighbors": [
       "ARE_2",
       "OMN_4e",
-      "OMN_7",
-      "OMN_8"
+      "OMN_7"
     ],
     "coastal": true
   },
@@ -23731,8 +23775,7 @@
       "ARE_4",
       "ARE_4i",
       "ARE_5f",
-      "ARE_5h",
-      "OMN_2"
+      "ARE_5h"
     ],
     "coastal": true
   },
@@ -23783,11 +23826,11 @@
       "SWE_4",
       "SWE_8i"
     ],
-    "coastal": true,
     "crossings": [
       "SWE_4",
       "SWE_8i"
-    ]
+    ],
+    "coastal": true
   },
   "NOR_1": {
     "countryId": "NOR",
@@ -23881,10 +23924,10 @@
       "NOR_6",
       "SWE_3f"
     ],
-    "coastal": true,
     "crossings": [
       "SWE_3f"
-    ]
+    ],
+    "coastal": true
   },
   "NOR": {
     "countryId": "NOR",
@@ -23899,11 +23942,11 @@
       "SWE_2",
       "SWE_5"
     ],
-    "coastal": true,
     "crossings": [
       "NOR_2f",
       "SWE_5"
-    ]
+    ],
+    "coastal": true
   },
   "NOR_6": {
     "countryId": "NOR",
@@ -23919,11 +23962,11 @@
       "SWE_3f",
       "SWE_4c"
     ],
-    "coastal": true,
     "crossings": [
       "SWE_3b",
       "SWE_4c"
-    ]
+    ],
+    "coastal": true
   },
   "NOR_7": {
     "countryId": "NOR",
@@ -23952,10 +23995,10 @@
       "SWE_4",
       "SWE_4c"
     ],
-    "coastal": true,
     "crossings": [
       "SWE_4"
-    ]
+    ],
+    "coastal": true
   },
   "NOR_2f": {
     "countryId": "NOR",
@@ -24336,7 +24379,6 @@
       10.05689983851069
     ],
     "neighbors": [
-      "BEN_2b",
       "BEN_8",
       "NGA",
       "NGA_2i",
@@ -24421,10 +24463,10 @@
       "NGA_3n",
       "NGA_7p"
     ],
-    "coastal": true,
     "crossings": [
       "NGA_7p"
-    ]
+    ],
+    "coastal": true
   },
   "NGA_4e": {
     "countryId": "NGA",
@@ -24456,11 +24498,11 @@
       "NGA_8t",
       "NGA_8v"
     ],
-    "coastal": false,
     "crossings": [
       "NGA_8t",
       "CMR_5"
-    ]
+    ],
+    "coastal": false
   },
   "NGA_5f": {
     "countryId": "NGA",
@@ -24744,10 +24786,10 @@
       "NGA_7p",
       "NGA_7x"
     ],
-    "coastal": false,
     "crossings": [
       "NGA_7x"
-    ]
+    ],
+    "coastal": false
   },
   "NGA_5r": {
     "countryId": "NGA",
@@ -24985,14 +25027,14 @@
       "NGA_7x",
       "NGAz"
     ],
-    "coastal": false,
     "crossings": [
       "NGA_2a",
       "NGA_2aa",
       "NGA_2i",
       "NGA_6m",
       "NGA_7x"
-    ]
+    ],
+    "coastal": false
   },
   "NER_1a": {
     "countryId": "NER",
@@ -25448,11 +25490,11 @@
       "NGA_5r",
       "NGA_6m"
     ],
-    "coastal": false,
     "crossings": [
       "NGA_6m",
       "BEN_7"
-    ]
+    ],
+    "coastal": false
   },
   "NERv": {
     "countryId": "NER",
@@ -25538,10 +25580,10 @@
       "NERi",
       "NERn"
     ],
-    "coastal": false,
     "crossings": [
       "NERi"
-    ]
+    ],
+    "coastal": false
   },
   "NERz": {
     "countryId": "NER",
@@ -25768,7 +25810,6 @@
       "NER_4ac",
       "NER_4ad",
       "NER_5ak",
-      "TCD_5a",
       "TCD_7d"
     ]
   },
@@ -25841,6 +25882,7 @@
     "neighbors": [
       "CRI_7g",
       "CRIb",
+      "NIC_5",
       "NIC_7"
     ]
   },
@@ -25899,6 +25941,7 @@
     ],
     "neighbors": [
       "NIC",
+      "NIC_5",
       "NIC_6i",
       "NIC_7",
       "NIC_7e"
@@ -25947,6 +25990,7 @@
     ],
     "neighbors": [
       "NIC_4",
+      "NIC_5",
       "NIC_7d",
       "NIC_7e",
       "NIC_7f"
@@ -25978,15 +26022,14 @@
       12.630378
     ],
     "neighbors": [
-      "NIC",
       "NIC_2",
       "NIC_5",
       "NIC_6"
     ],
-    "coastal": true,
     "crossings": [
       "NIC"
-    ]
+    ],
+    "coastal": true
   },
   "NIC": {
     "countryId": "NIC",
@@ -25996,14 +26039,14 @@
       12.154962
     ],
     "neighbors": [
-      "NIC_3",
       "NIC_4",
-      "NIC_5"
+      "NIC_5",
+      "NIC_6i"
     ],
-    "coastal": false,
     "crossings": [
       "NIC_3"
-    ]
+    ],
+    "coastal": false
   },
   "NIC_6": {
     "countryId": "NIC",
@@ -26032,14 +26075,17 @@
       "CRI_6f",
       "CRIb",
       "NIC",
-      "NIC_3"
+      "NIC_3",
+      "NIC_4",
+      "NIC_7",
+      "NIC_7d"
     ],
-    "coastal": true,
     "crossings": [
       "CRIb",
       "CRI_6f",
       "CRI_5"
-    ]
+    ],
+    "coastal": true
   },
   "NIC_6i": {
     "countryId": "NIC",
@@ -26049,6 +26095,7 @@
       13.111776342682665
     ],
     "neighbors": [
+      "NIC",
       "NIC_1b",
       "NIC_1g",
       "NIC_2",
@@ -26098,6 +26145,7 @@
       "NZL_1",
       "NZL_1a",
       "NZL_5",
+      "NZL_5g",
       "NZL_8"
     ],
     "crossings": [
@@ -26131,10 +26179,10 @@
       "NZL_2e",
       "NZL_3b"
     ],
-    "coastal": true,
     "crossings": [
       "NZL_2e"
-    ]
+    ],
+    "coastal": true
   },
   "NZL": {
     "countryId": "NZL",
@@ -26207,10 +26255,10 @@
       "NZL_3h",
       "NZL_3i"
     ],
-    "coastal": true,
     "crossings": [
       "NZL_2e"
-    ]
+    ],
+    "coastal": true
   },
   "NZL_5g": {
     "countryId": "NZL",
@@ -26222,7 +26270,8 @@
     "neighbors": [
       "NZL_5",
       "NZL_6",
-      "NZL_8"
+      "NZL_8",
+      "NZL_8c"
     ],
     "crossings": [
       "NZL_5"
@@ -26276,10 +26325,10 @@
       "NZL_2d",
       "NZL_2e"
     ],
-    "coastal": true,
     "crossings": [
       "NZL_2e"
-    ]
+    ],
+    "coastal": true
   },
   "NZL_3i": {
     "countryId": "NZL",
@@ -26306,11 +26355,11 @@
       "NZL_6",
       "NZL_8c"
     ],
-    "coastal": true,
     "crossings": [
       "NZL_5g",
       "NZL_8c"
-    ]
+    ],
+    "coastal": true
   },
   "NZL_8": {
     "countryId": "NZL",
@@ -26358,11 +26407,11 @@
       "NLD_6",
       "NLD_8"
     ],
-    "coastal": false,
     "crossings": [
       "NLD_6",
       "NLD_8"
-    ]
+    ],
+    "coastal": false
   },
   "NLD_6a": {
     "countryId": "NLD",
@@ -26429,7 +26478,8 @@
     "neighbors": [
       "NLD_4",
       "NLD_4b",
-      "NLD_5"
+      "NLD_5",
+      "NLD_6"
     ],
     "coastal": false
   },
@@ -26441,6 +26491,7 @@
       52.524
     ],
     "neighbors": [
+      "NLD",
       "NLD_5",
       "NLD_6a",
       "NLD_6c",
@@ -26448,13 +26499,13 @@
       "NLD_8i",
       "NLDg"
     ],
-    "coastal": false,
     "crossings": [
       "NLD_5",
       "NLD_8",
       "NLD_8i",
       "NLDg"
-    ]
+    ],
+    "coastal": false
   },
   "NLD_4d": {
     "countryId": "NLD",
@@ -26508,14 +26559,14 @@
       "NLD_6",
       "NLD_8i"
     ],
-    "coastal": false,
     "crossings": [
       "NLD_5",
       "NLD_4b",
       "NLD_6",
       "NLD_4d",
       "NLD_3"
-    ]
+    ],
+    "coastal": false
   },
   "NLD_7": {
     "countryId": "NLD",
@@ -26530,10 +26581,10 @@
       "NLD_6c",
       "NLD_8i"
     ],
-    "coastal": false,
     "crossings": [
       "NLD_8i"
-    ]
+    ],
+    "coastal": false
   },
   "NLD_2f": {
     "countryId": "NLD",
@@ -26564,12 +26615,12 @@
       "NLD_8",
       "NLD_8i"
     ],
-    "coastal": false,
     "crossings": [
       "NLD_8",
       "NLD_8i",
       "DEU_2"
-    ]
+    ],
+    "coastal": false
   },
   "NLDg": {
     "countryId": "NLD",
@@ -26610,13 +26661,12 @@
       52.080037
     ],
     "neighbors": [
-      "NLD_4",
       "NLD_4h"
     ],
-    "coastal": true,
     "crossings": [
       "NLD_4h"
-    ]
+    ],
+    "coastal": true
   },
   "NLD_4": {
     "countryId": "NLD",
@@ -26627,14 +26677,12 @@
     ],
     "neighbors": [
       "NLD",
-      "NLD_1",
-      "NLD_4b",
-      "NLD_4h"
+      "NLD_4b"
     ],
-    "coastal": false,
     "crossings": [
       "NLD_4h"
-    ]
+    ],
+    "coastal": false
   },
   "NLD_4h": {
     "countryId": "NLD",
@@ -26648,7 +26696,6 @@
       "BEL_3",
       "BEL_5",
       "NLD_1",
-      "NLD_4",
       "NLD_4b",
       "NLD_4d"
     ],
@@ -26713,10 +26760,10 @@
       "NPL_6",
       "NPL_7"
     ],
-    "coastal": false,
     "crossings": [
       "CHN_2fb"
-    ]
+    ],
+    "coastal": false
   },
   "NPL_5a": {
     "countryId": "NPL",
@@ -26811,10 +26858,10 @@
       "NPL_7",
       "NPL_8"
     ],
-    "coastal": false,
     "crossings": [
       "CHN_2fb"
-    ]
+    ],
+    "coastal": false
   },
   "NPL_6": {
     "countryId": "NPL",
@@ -27339,10 +27386,10 @@
       "NAM_4t",
       "ZAF_1ac"
     ],
-    "coastal": true,
     "crossings": [
       "ZAF_1ac"
-    ]
+    ],
+    "coastal": true
   },
   "NAM": {
     "countryId": "NAM",
@@ -27381,11 +27428,11 @@
       "ZMB_3",
       "ZMB_3p"
     ],
-    "coastal": false,
     "crossings": [
       "ZMB_3",
       "ZMB_3p"
-    ]
+    ],
+    "coastal": false
   },
   "NAM_4t": {
     "countryId": "NAM",
@@ -27756,11 +27803,11 @@
       "MOZ_4n",
       "MOZ_4u"
     ],
-    "coastal": true,
     "crossings": [
       "MOZ_3k",
       "MOZ_2"
-    ]
+    ],
+    "coastal": true
   },
   "MOZ_7m": {
     "countryId": "MOZ",
@@ -27887,7 +27934,6 @@
       "SWZ_3",
       "SWZ_3g",
       "SWZ_7",
-      "ZAF_5l",
       "ZAF_6",
       "ZAF_8s"
     ],
@@ -27943,10 +27989,10 @@
       "MOZ_7",
       "MOZ_7m"
     ],
-    "coastal": true,
     "crossings": [
       "MOZ_4"
-    ]
+    ],
+    "coastal": true
   },
   "MOZ_8": {
     "countryId": "MOZ",
@@ -28019,13 +28065,13 @@
       "ZWEa",
       "ZWEf"
     ],
-    "coastal": false,
     "crossings": [
       "MOZ_3k",
       "MOZ_3p",
       "MOZ_3w",
       "ZMBu"
-    ]
+    ],
+    "coastal": false
   },
   "MOZ_6v": {
     "countryId": "MOZ",
@@ -28081,12 +28127,12 @@
       "TZA_8a",
       "TZA_8t"
     ],
-    "coastal": false,
     "crossings": [
       "MWI_3d",
       "MWI_4",
       "MWIh"
-    ]
+    ],
+    "coastal": false
   },
   "MAR_8a": {
     "countryId": "MAR",
@@ -28488,10 +28534,10 @@
       "MNE_8",
       "MNEe"
     ],
-    "coastal": false,
     "crossings": [
       "MNE_8"
-    ]
+    ],
+    "coastal": false
   },
   "MNE_1": {
     "countryId": "MNE",
@@ -28671,10 +28717,10 @@
       "ALB_1a",
       "MNE_8"
     ],
-    "coastal": true,
     "crossings": [
       "ALB_1a"
-    ]
+    ],
+    "coastal": true
   },
   "MNE_4": {
     "countryId": "MNE",
@@ -28720,11 +28766,11 @@
       "MNE_5",
       "MNE_7"
     ],
-    "coastal": true,
     "crossings": [
       "MNE",
       "ALB_1a"
-    ]
+    ],
+    "coastal": true
   },
   "MNE_3i": {
     "countryId": "MNE",
@@ -28876,6 +28922,7 @@
       49.362349919300705
     ],
     "neighbors": [
+      "MNG_1at",
       "MNG_2ax",
       "MNG_5al",
       "RUS_5b"
@@ -28929,6 +28976,7 @@
     "neighbors": [
       "MNG_4bb",
       "MNG_5",
+      "MNG_5r",
       "RUS_5"
     ],
     "crossings": [
@@ -29042,6 +29090,7 @@
     "neighbors": [
       "MNG_5",
       "MNG_5k",
+      "MNG_5l",
       "RUS_5",
       "RUS_5b"
     ],
@@ -29182,10 +29231,10 @@
       "MNG_1s",
       "RUS_2i"
     ],
-    "coastal": false,
     "crossings": [
       "CHN_2jc"
-    ]
+    ],
+    "coastal": false
   },
   "MNG_3": {
     "countryId": "MNG",
@@ -29374,7 +29423,8 @@
       "MNG_1",
       "MNG_1at",
       "MNG_1s",
-      "MNG_2ah"
+      "MNG_2ah",
+      "MNG_2ax"
     ],
     "crossings": [
       "CHN_2jc"
@@ -29486,12 +29536,12 @@
       "MNG_5r",
       "MNG_5u"
     ],
-    "coastal": false,
     "crossings": [
       "MNG_5ak",
       "MNG_5k",
       "MNG_4bb"
-    ]
+    ],
+    "coastal": false
   },
   "MNG_6an": {
     "countryId": "MNG",
@@ -29633,6 +29683,7 @@
     ],
     "neighbors": [
       "MNG_1ai",
+      "MNG_1i",
       "MNG_1p",
       "MNG_1s",
       "MNG_2ax",
@@ -29702,6 +29753,7 @@
       47.663199459221495
     ],
     "neighbors": [
+      "MNG_1ai",
       "MNG_1at",
       "MNG_1i",
       "MNG_2",
@@ -29862,10 +29914,10 @@
       "ROU_6c",
       "UKR_3"
     ],
-    "coastal": false,
     "crossings": [
       "UKR_3"
-    ]
+    ],
+    "coastal": false
   },
   "MDA_5c": {
     "countryId": "MDA",
@@ -30032,8 +30084,7 @@
     "neighbors": [
       "MDA_1f",
       "MDA_1i",
-      "MDA_5c",
-      "MDA_8"
+      "MDA_5c"
     ],
     "coastal": false
   },
@@ -30045,7 +30096,6 @@
       48.156590000000016
     ],
     "neighbors": [
-      "MDA_1",
       "MDA_1f",
       "MDA_5c",
       "MDA_7d",
@@ -30105,10 +30155,7 @@
       -112.32474006632705,
       26.13758372003069
     ],
-    "neighbors": [
-      "MEX_6a",
-      "MEX_7h"
-    ]
+    "neighbors": []
   },
   "MEX_6db": {
     "countryId": "MEX",
@@ -30118,7 +30165,8 @@
       26.770725795024983
     ],
     "neighbors": [
-      "MEX_6d"
+      "MEX_6d",
+      "MEX_7c"
     ]
   },
   "MEX_5g": {
@@ -30187,6 +30235,7 @@
       20.671962
     ],
     "neighbors": [
+      "MEX_5b",
       "MEX_5c",
       "MEX_5d",
       "MEX_5h",
@@ -30341,10 +30390,10 @@
       "USA_1b",
       "USA_3l"
     ],
-    "coastal": false,
     "crossings": [
       "USA_3l"
-    ]
+    ],
+    "coastal": false
   },
   "MEX_5b": {
     "countryId": "MEX",
@@ -30354,6 +30403,7 @@
       18.975049994740605
     ],
     "neighbors": [
+      "MEX_5",
       "MEX_5f",
       "MEX_5g",
       "MEX_5h",
@@ -30403,8 +30453,7 @@
       "MEX_2g",
       "MEX_2l",
       "MEX_3b",
-      "MEX_3d",
-      "MEX_6c"
+      "MEX_3d"
     ]
   },
   "MEX_5d": {
@@ -30495,6 +30544,7 @@
     ],
     "neighbors": [
       "MEX_6d",
+      "MEX_6db",
       "MEX_7b",
       "MEX_7cf",
       "MEX_7dd"
@@ -30826,7 +30876,6 @@
       29.948685954285686
     ],
     "neighbors": [
-      "MEX_7",
       "MEX_7b",
       "MEX_7cf",
       "MEX_7i"
@@ -30840,9 +30889,7 @@
       29.08874000000001
     ],
     "neighbors": [
-      "MEX_7a",
-      "MEX_7b",
-      "MEX_7cf"
+      "MEX_7b"
     ],
     "coastal": false
   },
@@ -30884,7 +30931,6 @@
     "neighbors": [
       "MEX_1a",
       "MEX_6a",
-      "MEX_7fa",
       "MEX_7g"
     ]
   },
@@ -30963,7 +31009,6 @@
     ],
     "neighbors": [
       "MEX_5a",
-      "MEX_7fa",
       "MEX_7h"
     ]
   },
@@ -30994,7 +31039,6 @@
       "MEX_3d",
       "MEX_6c",
       "MEX_6d",
-      "MEX_7b",
       "MEX_7c",
       "MEX_7cf",
       "MEX_7d",
@@ -31050,7 +31094,6 @@
       "BLZ_2",
       "BLZ_3",
       "BLZ_8f",
-      "GTM_1g",
       "MEX_4",
       "MEX_4b",
       "MEX_4c",
@@ -31143,10 +31186,10 @@
       "MEX_8c",
       "MEXe"
     ],
-    "coastal": false,
     "crossings": [
       "GTM_2d"
-    ]
+    ],
+    "coastal": false
   },
   "MEXa": {
     "countryId": "MEX",
@@ -31191,7 +31234,6 @@
     ],
     "neighbors": [
       "MEX_3a",
-      "MEX_7",
       "MEX_7a",
       "MEX_7b",
       "MEX_7c",
@@ -31212,8 +31254,7 @@
       "MEX_7",
       "MEX_7a",
       "MEX_7c",
-      "MEX_7cf",
-      "MEX_7dd"
+      "MEX_7cf"
     ]
   },
   "MEX_2": {
@@ -31234,11 +31275,11 @@
       "MEX_2m",
       "USA_3n"
     ],
-    "coastal": false,
     "crossings": [
       "MEX_2k",
       "USA_3n"
-    ]
+    ],
+    "coastal": false
   },
   "MEX_6c": {
     "countryId": "MEX",
@@ -31249,7 +31290,6 @@
     ],
     "neighbors": [
       "MEX_2a",
-      "MEX_2h",
       "MEX_3d",
       "MEX_6d",
       "MEX_6e",
@@ -31630,7 +31670,6 @@
       16.263049965646132
     ],
     "neighbors": [
-      "MLI_6g",
       "MRT_1",
       "MRT_1b",
       "MRT_1j",
@@ -31710,7 +31749,6 @@
       15.892749896543528
     ],
     "neighbors": [
-      "MLI_4ah",
       "MLI_4u",
       "MRT_1j",
       "MRT_1x",
@@ -31729,8 +31767,7 @@
       "MRT_5z",
       "MRT_7ab",
       "MRT_7w",
-      "SEN_2i",
-      "SEN_8c"
+      "SEN_2i"
     ],
     "crossings": [
       "SEN_2i",
@@ -31804,7 +31841,6 @@
       15.963990546427395
     ],
     "neighbors": [
-      "MLI_4u",
       "MLI_6g",
       "MRT_1j",
       "MRT_1p",
@@ -31824,10 +31860,8 @@
       "MRT_7ae",
       "MRT_7k",
       "MRT_7w",
-      "SEN_8",
-      "SEN_8c"
+      "SEN_8"
     ],
-    "coastal": false,
     "crossings": [
       "MRT_7ab",
       "MRT_7ac",
@@ -31836,7 +31870,8 @@
       "MRT_7w",
       "SEN_8",
       "SEN_8c"
-    ]
+    ],
+    "coastal": false
   },
   "MRT_5y": {
     "countryId": "MRT",
@@ -31892,16 +31927,15 @@
     "neighbors": [
       "MRTaf",
       "MRTi",
-      "SEN_4",
-      "SEN_7"
+      "SEN_4"
     ],
-    "coastal": true,
     "crossings": [
       "MRTaf",
       "MRTi",
       "SEN_4",
       "SEN_7"
-    ]
+    ],
+    "coastal": true
   },
   "MRT_7ab": {
     "countryId": "MRT",
@@ -32164,7 +32198,6 @@
       "MLI_6n",
       "MLI_6x",
       "MLIs",
-      "MRT_1p",
       "MRT_1x",
       "MRT_8r"
     ],
@@ -32186,10 +32219,10 @@
       "MLI_8",
       "MLI_8b"
     ],
-    "coastal": false,
     "crossings": [
       "MLI_5d"
-    ]
+    ],
+    "coastal": false
   },
   "MLI_8h": {
     "countryId": "MLI",
@@ -32215,7 +32248,6 @@
     ],
     "neighbors": [
       "BFA_2e",
-      "BFA_4",
       "MLI_2",
       "MLI_2t",
       "MLI_2z",
@@ -32278,14 +32310,14 @@
       "MRT_7t",
       "SEN_2i"
     ],
-    "coastal": false,
     "crossings": [
       "MLI_4ah",
       "MLI_4l",
       "MRT_5o",
       "MRT_5z",
       "MRT_7t"
-    ]
+    ],
+    "coastal": false
   },
   "MLI_4l": {
     "countryId": "MLI",
@@ -32342,13 +32374,13 @@
       "MLIs",
       "MLIw"
     ],
-    "coastal": false,
     "crossings": [
       "MLIaj",
       "MLIm",
       "MLIq",
       "MLIw"
-    ]
+    ],
+    "coastal": false
   },
   "MLI_8": {
     "countryId": "MLI",
@@ -32405,14 +32437,14 @@
       "MLI_7af",
       "MLIag"
     ],
-    "coastal": false,
     "crossings": [
       "MLI_6ac",
       "MLI_6g",
       "MLI_6n",
       "MLI_6x",
       "MLIag"
-    ]
+    ],
+    "coastal": false
   },
   "MLI_3": {
     "countryId": "MLI",
@@ -32552,7 +32584,6 @@
       "MLI_4l",
       "MLI_4p",
       "MLI_6g",
-      "MRT_1x",
       "MRT_5s"
     ]
   },
@@ -32699,12 +32730,12 @@
       "MLI_2z",
       "MLI_5v"
     ],
-    "coastal": false,
     "crossings": [
       "MLI_2aa",
       "MLI_2r",
       "MLI_5v"
-    ]
+    ],
+    "coastal": false
   },
   "MLI_2ab": {
     "countryId": "MLI",
@@ -32825,8 +32856,7 @@
       "MLI_4l",
       "MLI_4u",
       "MRT_5o",
-      "MRT_5q",
-      "MRT_5s"
+      "MRT_5q"
     ],
     "crossings": [
       "MLI_4"
@@ -32952,10 +32982,10 @@
       "MLI_8ao",
       "MLI_8c"
     ],
-    "coastal": false,
     "crossings": [
       "MLI_5d"
-    ]
+    ],
+    "coastal": false
   },
   "MLI_8ao": {
     "countryId": "MLI",
@@ -33254,6 +33284,9 @@
     "neighbors": [
       "MOZ_5a",
       "MWI_2",
+      "MWI_2b",
+      "MWI_4",
+      "MWI_8",
       "TZA_8"
     ],
     "crossings": [
@@ -33271,6 +33304,9 @@
     ],
     "neighbors": [
       "MWI_2",
+      "MWI_2a",
+      "MWI_5f",
+      "MWI_5g",
       "TZA_8"
     ],
     "crossings": [
@@ -33303,14 +33339,16 @@
       "MOZ_5",
       "MOZ_5a",
       "MWI",
+      "MWI_2a",
       "MWI_4c",
-      "MWI_8"
+      "MWI_8",
+      "MWIh"
     ],
-    "coastal": false,
     "crossings": [
       "MOZ_5a",
       "MOZ_5"
-    ]
+    ],
+    "coastal": false
   },
   "MWI_3d": {
     "countryId": "MWI",
@@ -33322,7 +33360,8 @@
     "neighbors": [
       "MOZ_5",
       "MOZ_5h",
-      "MWI_3"
+      "MWI_3",
+      "MWIh"
     ],
     "crossings": [
       "MOZ_5h",
@@ -33355,13 +33394,15 @@
     "neighbors": [
       "MOZ_5h",
       "MWI_3d",
-      "MWI_7i"
+      "MWI_7",
+      "MWI_7i",
+      "MWIh"
     ],
-    "coastal": false,
     "crossings": [
       "MWI_3d",
       "MWI_7i"
-    ]
+    ],
+    "coastal": false
   },
   "MWI_1": {
     "countryId": "MWI",
@@ -33376,12 +33417,12 @@
       "MWI_7",
       "MWI_7i"
     ],
-    "coastal": false,
     "crossings": [
       "MOZ_3p",
       "MWI_6",
       "MWI_7i"
-    ]
+    ],
+    "coastal": false
   },
   "MWI_5f": {
     "countryId": "MWI",
@@ -33392,7 +33433,9 @@
     ],
     "neighbors": [
       "MWI_2",
+      "MWI_2b",
       "MWI_5",
+      "MWI_5g",
       "ZMB_1s"
     ]
   },
@@ -33404,7 +33447,9 @@
       -10.245749995234437
     ],
     "neighbors": [
+      "MWI_2b",
       "MWI_5",
+      "MWI_5f",
       "TZA_4",
       "TZA_4ac",
       "TZA_8"
@@ -33429,10 +33474,10 @@
       "TZA_4",
       "ZMB_1s"
     ],
-    "coastal": false,
     "crossings": [
       "MWI_5g"
-    ]
+    ],
+    "coastal": false
   },
   "MWIh": {
     "countryId": "MWI",
@@ -33444,6 +33489,9 @@
     "neighbors": [
       "MOZ_5",
       "MWI",
+      "MWI_3",
+      "MWI_3d",
+      "MWI_4",
       "MWI_4c",
       "MWI_7i"
     ],
@@ -33486,13 +33534,13 @@
       "MWI_1",
       "MWI_7"
     ],
-    "coastal": false,
     "crossings": [
       "MOZ_3k",
       "MOZ_4u",
       "MWI_1",
       "MWI_7"
-    ]
+    ],
+    "coastal": false
   },
   "MWI_8": {
     "countryId": "MWI",
@@ -33504,6 +33552,7 @@
     "neighbors": [
       "MWI",
       "MWI_2",
+      "MWI_2a",
       "MWI_4",
       "MWI_4c",
       "MWI_8e"
@@ -33526,11 +33575,11 @@
       "ZMB_1s",
       "ZMB_4o"
     ],
-    "coastal": false,
     "crossings": [
       "MWI_2a",
       "MWI_2b"
-    ]
+    ],
+    "coastal": false
   },
   "MWI_7": {
     "countryId": "MWI",
@@ -33543,14 +33592,15 @@
       "MOZ_4u",
       "MOZ_5h",
       "MWI_1",
+      "MWI_3",
       "MWI_6",
       "MWI_7i"
     ],
-    "coastal": false,
     "crossings": [
       "MWI_6",
       "MWI_7i"
-    ]
+    ],
+    "coastal": false
   },
   "MWI": {
     "countryId": "MWI",
@@ -33656,7 +33706,6 @@
     "neighbors": [
       "MDG",
       "MDG_6",
-      "MDG_6m",
       "MDG_6o",
       "MDG_7"
     ]
@@ -33728,7 +33777,6 @@
     ],
     "neighbors": [
       "MDG_3",
-      "MDG_3k",
       "MDG_4",
       "MDG_4l"
     ]
@@ -33863,8 +33911,7 @@
     "neighbors": [
       "MDG_2e",
       "MDG_3",
-      "MDG_3h",
-      "MDG_4f"
+      "MDG_3h"
     ]
   },
   "MDG_4l": {
@@ -33892,7 +33939,6 @@
       "MDG",
       "MDG_4l",
       "MDG_6",
-      "MDG_6b",
       "MDGd"
     ]
   },
@@ -34092,11 +34138,11 @@
       "MKD_4",
       "MKD_4g"
     ],
-    "coastal": false,
     "crossings": [
       "ALB_4d",
       "ALB_3"
-    ]
+    ],
+    "coastal": false
   },
   "MKD_2": {
     "countryId": "MKD",
@@ -34217,10 +34263,10 @@
       "MKD_7",
       "MKD_8a"
     ],
-    "coastal": false,
     "crossings": [
       "ALB_3"
-    ]
+    ],
+    "coastal": false
   },
   "LUX": {
     "countryId": "LUX",
@@ -34647,8 +34693,7 @@
     "neighbors": [
       "LBY_1",
       "LBY_1d",
-      "LBY_7ad",
-      "LBY_7ae"
+      "LBY_7ad"
     ]
   },
   "LBY_1": {
@@ -34980,8 +35025,6 @@
     "neighbors": [
       "LBY_2j",
       "LBY_5u",
-      "LBY_5v",
-      "LBY_5w",
       "TCD_5"
     ]
   },
@@ -35012,7 +35055,6 @@
       "LBY_2j",
       "LBY_5an",
       "LBY_5ao",
-      "LBY_5t",
       "LBY_5w"
     ]
   },
@@ -35027,7 +35069,6 @@
       "LBY_5",
       "LBY_5aj",
       "LBY_5ao",
-      "LBY_5t",
       "LBY_5u",
       "LBY_5v"
     ]
@@ -35152,7 +35193,6 @@
       30.44081858384658
     ],
     "neighbors": [
-      "LBY_1c",
       "LBY_1d",
       "LBY_3av",
       "LBY_3ax",
@@ -35360,7 +35400,6 @@
     ],
     "neighbors": [
       "LBY_2as",
-      "LBY_2at",
       "LBY_2au",
       "LBY_2az",
       "LBY_2bb",
@@ -35391,9 +35430,7 @@
     ],
     "neighbors": [
       "LBY_2",
-      "LBY_2ar",
       "LBY_2au",
-      "LBY_2bb",
       "LBY_2p"
     ]
   },
@@ -35529,7 +35566,6 @@
     "neighbors": [
       "LBY_2",
       "LBY_2ar",
-      "LBY_2at",
       "LBY_2az",
       "LBY_2ba"
     ]
@@ -35899,8 +35935,7 @@
       "LSO_5",
       "LSO_7c",
       "LSO_7d",
-      "ZAF_2w",
-      "ZAF_2x"
+      "ZAF_2w"
     ]
   },
   "LSO_6b": {
@@ -35927,8 +35962,6 @@
     "neighbors": [
       "LSO_5",
       "LSO_7",
-      "LSO_7d",
-      "LSO_7e",
       "LSO_8",
       "LSO_8a"
     ]
@@ -35941,8 +35974,6 @@
       -29.728288209631955
     ],
     "neighbors": [
-      "LSO_7",
-      "LSO_7c",
       "LSO_8a",
       "ZAF_2x"
     ]
@@ -35957,8 +35988,6 @@
     "neighbors": [
       "LSO_6",
       "LSO_6h",
-      "LSO_7",
-      "LSO_7c",
       "LSO_8",
       "LSOi"
     ]
@@ -35974,8 +36003,6 @@
       "LSO_4",
       "LSO_6h",
       "LSO_7c",
-      "LSO_7d",
-      "LSO_7e",
       "ZAF_2x"
     ],
     "coastal": false
@@ -36051,7 +36078,6 @@
     "neighbors": [
       "LSO_4",
       "LSO_4g",
-      "LSO_6",
       "LSO_6b",
       "LSO_7",
       "LSO_7e"
@@ -36081,7 +36107,6 @@
     "neighbors": [
       "LSO_2",
       "LSO_6b",
-      "LSO_6h",
       "LSO_7e",
       "LSOi",
       "ZAF_8af"
@@ -36572,10 +36597,10 @@
       "LVA_5e",
       "LVA_5f"
     ],
-    "coastal": false,
     "crossings": [
       "EST_3c"
-    ]
+    ],
+    "coastal": false
   },
   "LVA_4": {
     "countryId": "LVA",
@@ -36811,12 +36836,12 @@
       "THA_3",
       "THA_3d"
     ],
-    "coastal": false,
     "crossings": [
       "LAO_1i",
       "THA_3d",
       "KHM_2"
-    ]
+    ],
+    "coastal": false
   },
   "LAO_2e": {
     "countryId": "LAO",
@@ -36878,14 +36903,14 @@
       "THA_4f",
       "VNM_8g"
     ],
-    "coastal": false,
     "crossings": [
       "LAO_3",
       "LAO_5",
       "THA_4",
       "THA_4f",
       "VNM_8g"
-    ]
+    ],
+    "coastal": false
   },
   "LAO_3": {
     "countryId": "LAO",
@@ -36902,12 +36927,12 @@
       "VNM_4",
       "VNM_8g"
     ],
-    "coastal": false,
     "crossings": [
       "LAO",
       "THA_3",
       "THA_4"
-    ]
+    ],
+    "coastal": false
   },
   "LAO_3g": {
     "countryId": "LAO",
@@ -36984,14 +37009,14 @@
       "LAO_7",
       "LAOf"
     ],
-    "coastal": false,
     "crossings": [
       "LAO_2c",
       "LAO_2e",
       "LAO_5",
       "LAO_7",
       "LAOf"
-    ]
+    ],
+    "coastal": false
   },
   "LAO_5": {
     "countryId": "LAO",
@@ -37007,11 +37032,11 @@
       "LAO_4",
       "LAOf"
     ],
-    "coastal": false,
     "crossings": [
       "LAO",
       "LAO_2"
-    ]
+    ],
+    "coastal": false
   },
   "LAO_7": {
     "countryId": "LAO",
@@ -37028,13 +37053,13 @@
       "MMR_8",
       "THA_2"
     ],
-    "coastal": false,
     "crossings": [
       "LAO_2",
       "LAOf",
       "MMR_8",
       "THA_2"
-    ]
+    ],
+    "coastal": false
   },
   "KGZ_3a": {
     "countryId": "KGZ",
@@ -37063,7 +37088,9 @@
       "CHN_2l",
       "KGZ_2",
       "KGZ_3",
-      "KGZ_3a"
+      "KGZ_3a",
+      "KGZ_6",
+      "KGZ_8"
     ]
   },
   "KGZ_2": {
@@ -37076,7 +37103,8 @@
     "neighbors": [
       "CHN_2l",
       "KAZ_1q",
-      "KGZ_2b"
+      "KGZ_2b",
+      "KGZ_8"
     ],
     "coastal": false
   },
@@ -37104,6 +37132,7 @@
       42.456025
     ],
     "neighbors": [
+      "KGZ_2b",
       "KGZ_3",
       "KGZ_6e",
       "KGZ_8"
@@ -37284,6 +37313,8 @@
       "KAZ_1q",
       "KAZ_1r",
       "KGZ",
+      "KGZ_2",
+      "KGZ_2b",
       "KGZ_6",
       "KGZ_6e"
     ],
@@ -37305,10 +37336,10 @@
       "KGZ_5g",
       "UZB_7"
     ],
-    "coastal": false,
     "crossings": [
       "KGZ_4"
-    ]
+    ],
+    "coastal": false
   },
   "KGZ_4": {
     "countryId": "KGZ",
@@ -37328,10 +37359,10 @@
       "UZB_7",
       "UZBh"
     ],
-    "coastal": false,
     "crossings": [
       "KGZ_5"
-    ]
+    ],
+    "coastal": false
   },
   "KWT_7": {
     "countryId": "KWT",
@@ -37372,7 +37403,6 @@
     ],
     "neighbors": [
       "KWT_3",
-      "KWT_5f",
       "KWT_7",
       "KWT_8"
     ],
@@ -37401,11 +37431,8 @@
     ],
     "neighbors": [
       "IRQ_2",
-      "KWT_1",
       "KWT_1d",
-      "KWT_1h",
-      "KWT_1i",
-      "KWT_4"
+      "KWT_1h"
     ]
   },
   "KWT_6": {
@@ -37433,7 +37460,6 @@
       28.67561693830507
     ],
     "neighbors": [
-      "KWT_2g",
       "KWT_6",
       "SAU_3b"
     ]
@@ -37448,7 +37474,6 @@
     "neighbors": [
       "KWT_1d",
       "KWT_1e",
-      "KWT_1i",
       "SAU_7d"
     ]
   },
@@ -37460,10 +37485,8 @@
       29.39053188484043
     ],
     "neighbors": [
-      "KWT_1",
       "KWT_1c",
       "KWT_1e",
-      "KWT_1i",
       "KWT_4a"
     ]
   },
@@ -37475,7 +37498,6 @@
       28.990337998414244
     ],
     "neighbors": [
-      "KWT_1",
       "KWT_1c",
       "KWT_1d",
       "KWT_5f",
@@ -37492,10 +37514,6 @@
     ],
     "neighbors": [
       "KWT",
-      "KWT_1d",
-      "KWT_1e",
-      "KWT_1h",
-      "KWT_4a",
       "KWT_5f",
       "KWT_7"
     ],
@@ -37509,9 +37527,7 @@
       30.042190000000005
     ],
     "neighbors": [
-      "IRQ_2",
-      "KWT_1h",
-      "KWT_4a"
+      "IRQ_2"
     ],
     "coastal": false
   },
@@ -37523,7 +37539,6 @@
       29.076944999999984
     ],
     "neighbors": [
-      "KWT_2g",
       "KWT_5f",
       "KWT_8"
     ],
@@ -37555,7 +37570,6 @@
       "KWT_1e",
       "KWT_2",
       "KWT_2g",
-      "KWT_5",
       "KWT_6",
       "KWT_7",
       "KWT_8"
@@ -37569,10 +37583,8 @@
       28.93316675178716
     ],
     "neighbors": [
-      "KWT_2",
       "KWT_5f",
-      "KWT_6",
-      "KWT_6b"
+      "KWT_6"
     ]
   },
   "KWT_1h": {
@@ -37583,8 +37595,6 @@
       29.666839232401788
     ],
     "neighbors": [
-      "KWT_1",
-      "KWT_4",
       "KWT_4a"
     ]
   },
@@ -37597,10 +37607,6 @@
     ],
     "neighbors": [
       "IRQ_2",
-      "IRQ_5g",
-      "KWT_1c",
-      "KWT_1d",
-      "KWT_4a",
       "SAU_7d"
     ]
   },
@@ -37658,6 +37664,7 @@
     ],
     "neighbors": [
       "KEN_3o",
+      "KEN_7",
       "KEN_7f",
       "KEN_7k"
     ]
@@ -37793,7 +37800,9 @@
     ],
     "neighbors": [
       "KEN_2m",
+      "KEN_7b",
       "KEN_7f",
+      "KEN_7k",
       "KEN_7n",
       "UGA_2h"
     ],
@@ -37824,7 +37833,6 @@
     "neighbors": [
       "KEN",
       "KEN_3o",
-      "KEN_4",
       "KEN_5",
       "KEN_5d",
       "KEN_5i",
@@ -37844,7 +37852,9 @@
       "KEN_3e",
       "KEN_3h",
       "KEN_3o",
-      "KEN_7b"
+      "KEN_7",
+      "KEN_7b",
+      "KEN_7n"
     ],
     "crossings": [
       "ETH_6h"
@@ -37893,7 +37903,6 @@
       "KEN_2",
       "KEN_2m",
       "KEN_3o",
-      "KEN_5j",
       "KEN_6",
       "KEN_7f"
     ],
@@ -37909,7 +37918,8 @@
     "neighbors": [
       "KEN_2",
       "KEN_2m",
-      "KEN_6"
+      "KEN_6",
+      "KENl"
     ],
     "coastal": false
   },
@@ -37939,6 +37949,8 @@
       "KEN",
       "KEN_1c",
       "KEN_2m",
+      "KEN_6",
+      "KEN_8",
       "KENg",
       "TZA_2x",
       "TZA_3",
@@ -37982,6 +37994,7 @@
       "ETH_6h",
       "ETH_8j",
       "KEN_7",
+      "KEN_7k",
       "SDS_7l",
       "SDS_7n",
       "UGA_2h"
@@ -38016,7 +38029,8 @@
       "KEN",
       "KEN_2",
       "KEN_4",
-      "KEN_8"
+      "KEN_8",
+      "KENl"
     ],
     "coastal": false
   },
@@ -38031,6 +38045,7 @@
       "KAZ_5b",
       "KAZ_8a",
       "KAZ_8ag",
+      "KAZ_8b",
       "KAZ_8c",
       "KAZ_8d",
       "KAZ_8e",
@@ -38102,6 +38117,10 @@
       47.41849985506125
     ],
     "neighbors": [
+      "KAZ_1b",
+      "KAZ_1dd",
+      "KAZ_1f",
+      "KAZ_3e",
       "KAZ_4a",
       "KAZ_4bb",
       "KAZ_4h",
@@ -38171,7 +38190,8 @@
       "KAZ_1b",
       "KAZ_1bv",
       "KAZ_1r",
-      "KAZ_3e"
+      "KAZ_3e",
+      "KAZ_4i"
     ],
     "crossings": [
       "KAZ_3e"
@@ -38208,7 +38228,8 @@
       "KAZ_1b",
       "KAZ_1c",
       "KAZ_1d",
-      "KAZ_4bb"
+      "KAZ_4bb",
+      "KAZ_4i"
     ],
     "crossings": [
       "CHN_2m"
@@ -38278,7 +38299,8 @@
       "KAZ_1bv",
       "KAZ_1c",
       "KAZ_1dd",
-      "KAZ_1f"
+      "KAZ_1f",
+      "KAZ_4i"
     ]
   },
   "KAZ_8ag": {
@@ -38310,7 +38332,8 @@
       "KAZ_1d",
       "KAZ_4bb",
       "KAZ_4c",
-      "KAZ_4d"
+      "KAZ_4d",
+      "KAZ_4e"
     ]
   },
   "KAZ_2d": {
@@ -38321,6 +38344,7 @@
       48.870549981839794
     ],
     "neighbors": [
+      "KAZ_2aj",
       "KAZ_2b",
       "KAZ_2c",
       "KAZ_2daa",
@@ -38356,6 +38380,7 @@
     "neighbors": [
       "KAZ_2a",
       "KAZ_2c",
+      "KAZ_2d",
       "KAZ_2daa",
       "RUS_7a"
     ],
@@ -38425,6 +38450,7 @@
     ],
     "neighbors": [
       "KAZ_4c",
+      "KAZ_4e",
       "KAZ_4eh",
       "KAZ_4g"
     ],
@@ -38499,8 +38525,12 @@
       46.17884164493288
     ],
     "neighbors": [
+      "KAZ_7d",
+      "KAZ_7e",
       "KAZ_7ex",
       "KAZ_8c",
+      "KAZ_8d",
+      "KAZ_8j",
       "UZB_1"
     ],
     "crossings": [
@@ -38519,6 +38549,7 @@
       "KAZ_5b",
       "KAZ_5be",
       "KAZ_7d",
+      "KAZ_8b",
       "KAZ_8j"
     ]
   },
@@ -38597,6 +38628,7 @@
       43.326936
     ],
     "neighbors": [
+      "KAZ_1bv",
       "KAZ_1f",
       "KAZ_1q",
       "KAZ_1r"
@@ -38714,16 +38746,17 @@
     ],
     "neighbors": [
       "KAZ_5a",
+      "KAZ_5c",
       "KAZ_5e",
       "KAZ_5f",
       "RUS_3",
       "RUS_3b",
       "RUS_3gt"
     ],
-    "coastal": false,
     "crossings": [
       "RUS_3b"
-    ]
+    ],
+    "coastal": false
   },
   "KAZjo": {
     "countryId": "KAZ",
@@ -38734,6 +38767,7 @@
     ],
     "neighbors": [
       "KAZ_4jl",
+      "KAZew",
       "KAZj",
       "RUS_2d",
       "RUS_2e"
@@ -38776,11 +38810,11 @@
       "RUS_3hw",
       "RUS_8c"
     ],
-    "coastal": false,
     "crossings": [
       "KAZ_2b",
       "KAZ_2bu"
-    ]
+    ],
+    "coastal": false
   },
   "KAZf": {
     "countryId": "KAZ",
@@ -38852,7 +38886,6 @@
       "KAZ_1f",
       "KAZ_1q",
       "KAZ_3e",
-      "KAZ_3et",
       "KGZ",
       "KGZ_8"
     ]
@@ -38882,7 +38915,6 @@
     ],
     "neighbors": [
       "KAZ_1e",
-      "KAZ_1r",
       "KAZ_3",
       "KAZ_3d",
       "KAZ_3e",
@@ -38956,6 +38988,7 @@
     ],
     "neighbors": [
       "CHN_2it",
+      "KAZ_1",
       "KAZ_1b",
       "KAZ_1c",
       "KAZ_1f",
@@ -38984,8 +39017,12 @@
       53.442279297455
     ],
     "neighbors": [
+      "KAZe",
       "KAZf",
+      "KAZi",
+      "KAZiab",
       "KAZj",
+      "KAZjo",
       "RUS_2d"
     ],
     "crossings": [
@@ -39051,6 +39088,7 @@
       52.11192995908274
     ],
     "neighbors": [
+      "KAZew",
       "KAZiab",
       "KAZj"
     ]
@@ -39085,6 +39123,8 @@
     ],
     "neighbors": [
       "KAZ_1a",
+      "KAZ_4d",
+      "KAZ_4eh",
       "KAZ_4f",
       "KAZ_4g"
     ],
@@ -39193,6 +39233,7 @@
       "KAZ_3a",
       "KAZ_3d",
       "KAZ_3et",
+      "KAZ_4i",
       "KAZk"
     ],
     "crossings": [
@@ -39249,14 +39290,14 @@
       "KAZ_4jl",
       "RUS_2e"
     ],
-    "coastal": false,
     "crossings": [
       "KAZ_4b",
       "KAZ_4c",
       "KAZ_4g",
       "KAZ_4h",
       "KAZ_4j"
-    ]
+    ],
+    "coastal": false
   },
   "KAZ_6a": {
     "countryId": "KAZ",
@@ -39334,7 +39375,8 @@
     "neighbors": [
       "KAZ_7c",
       "KAZ_7d",
-      "KAZ_7ex"
+      "KAZ_7ex",
+      "KAZ_8b"
     ]
   },
   "KAZ_8": {
@@ -39477,6 +39519,7 @@
       "KAZbn",
       "KAZd",
       "KAZds",
+      "KAZew",
       "KAZf",
       "KAZiab"
     ],
@@ -39556,6 +39599,7 @@
       51.90403383048965
     ],
     "neighbors": [
+      "KAZ_5",
       "KAZ_5a",
       "KAZ_5b",
       "KAZ_5d",
@@ -39653,6 +39697,7 @@
       "KAZ_5be",
       "KAZ_7c",
       "KAZ_7e",
+      "KAZ_8b",
       "KAZ_8d"
     ]
   },
@@ -39698,6 +39743,7 @@
       "KAZ_4ak",
       "KAZc",
       "KAZe",
+      "KAZew",
       "KAZg",
       "KAZi",
       "KAZj"
@@ -39718,10 +39764,10 @@
       "KAZ_7f",
       "RUS_3b"
     ],
-    "coastal": false,
     "crossings": [
       "RUS_3b"
-    ]
+    ],
+    "coastal": false
   },
   "JOR_7": {
     "countryId": "JOR",
@@ -39740,10 +39786,10 @@
       "SYR_6",
       "SYRg"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_7"
-    ]
+    ],
+    "coastal": false
   },
   "JOR_4a": {
     "countryId": "JOR",
@@ -39961,7 +40007,6 @@
     ],
     "neighbors": [
       "JOR_4",
-      "JOR_6",
       "JOR_8",
       "JORg",
       "JORh"
@@ -39976,7 +40021,6 @@
       32.03919299999999
     ],
     "neighbors": [
-      "JOR",
       "JOR_2",
       "JOR_8",
       "JORg",
@@ -40229,7 +40273,6 @@
     ],
     "neighbors": [
       "JPN_1",
-      "JPN_2i",
       "JPN_8"
     ],
     "coastal": true
@@ -40259,8 +40302,7 @@
     ],
     "neighbors": [
       "JPN_1",
-      "JPN_2f",
-      "JPN_4"
+      "JPN_2f"
     ]
   },
   "JAM_3": {
@@ -40287,8 +40329,6 @@
       18.0368789174595
     ],
     "neighbors": [
-      "JAM_1",
-      "JAM_1b",
       "JAM_4",
       "JAM_6"
     ]
@@ -40302,7 +40342,6 @@
     ],
     "neighbors": [
       "JAM_1",
-      "JAM_4a",
       "JAM_5f",
       "JAM_5h",
       "JAM_6"
@@ -40373,8 +40412,7 @@
     "neighbors": [
       "JAM_1b",
       "JAM_1e",
-      "JAM_4",
-      "JAM_4a"
+      "JAM_4"
     ],
     "coastal": true
   },
@@ -40443,7 +40481,6 @@
     "neighbors": [
       "JAM_1b",
       "JAM_2i",
-      "JAM_5g",
       "JAM_5h"
     ]
   },
@@ -40458,9 +40495,7 @@
       "JAM_2i",
       "JAM_3",
       "JAM_5",
-      "JAM_5d",
-      "JAM_5f",
-      "JAM_5h"
+      "JAM_5d"
     ]
   },
   "JAM_5h": {
@@ -40473,8 +40508,7 @@
     "neighbors": [
       "JAM_1b",
       "JAM_5",
-      "JAM_5f",
-      "JAM_5g"
+      "JAM_5f"
     ]
   },
   "JAM_5": {
@@ -40524,13 +40558,26 @@
     "countryId": "ITA",
     "city": null,
     "anchor": [
-      13.511363736977048,
-      42.29232549354995
+      13.857604487026423,
+      42.28602921510391
     ],
     "neighbors": [
       "ITA",
       "ITA_3",
       "ITAh"
+    ]
+  },
+  "ITA_1b": {
+    "countryId": "ITA",
+    "city": null,
+    "anchor": [
+      11.729103636473035,
+      45.57464035493918
+    ],
+    "neighbors": [
+      "ITA_1",
+      "ITA_1i",
+      "ITA_4e"
     ]
   },
   "ITA": {
@@ -40549,21 +40596,17 @@
     ],
     "coastal": false
   },
-  "ITA_6": {
+  "ITA_4": {
     "countryId": "ITA",
-    "city": "Turin",
+    "city": "Florence",
     "anchor": [
-      7.6680150000000005,
-      45.07233300000001
+      11.25,
+      43.780001
     ],
     "neighbors": [
-      "CHE_4",
-      "CHE_6i",
-      "CHE_8",
-      "FRA_3",
-      "FRA_5p",
       "ITA_1",
-      "ITA_6g"
+      "ITA_4d",
+      "ITA_4e"
     ],
     "coastal": false
   },
@@ -40583,12 +40626,29 @@
     "countryId": "ITA",
     "city": null,
     "anchor": [
-      17.40880126058826,
-      40.52358417908662
+      17.386378216830963,
+      40.54814998065217
     ],
     "neighbors": [
+      "ITA_3",
       "ITA_3f"
     ]
+  },
+  "ITA_6": {
+    "countryId": "ITA",
+    "city": "Turin",
+    "anchor": [
+      7.6680150000000005,
+      45.07233300000001
+    ],
+    "neighbors": [
+      "CHE_8",
+      "FRA_3",
+      "FRA_5p",
+      "ITA_1",
+      "ITA_6g"
+    ],
+    "coastal": false
   },
   "ITA_8": {
     "countryId": "ITA",
@@ -40602,34 +40662,47 @@
     ],
     "coastal": true
   },
-  "ITA_1b": {
+  "ITA_4d": {
     "countryId": "ITA",
     "city": null,
     "anchor": [
-      11.490835089303324,
-      45.313263472731165
+      11.646735318372142,
+      43.00974990407794
     ],
     "neighbors": [
-      "ITA_1",
-      "ITA_1i",
-      "ITA_4e"
+      "ITA",
+      "ITA_4",
+      "ITA_4e",
+      "ITAh"
     ]
   },
   "ITA_4e": {
     "countryId": "ITA",
     "city": null,
     "anchor": [
-      11.240482294356845,
-      44.35481017239692
+      11.478597748045985,
+      44.44589990906743
     ],
     "neighbors": [
       "ITA_1",
       "ITA_1b",
       "ITA_4",
       "ITA_4d",
-      "ITA_6g",
       "ITAh",
       "SMR"
+    ]
+  },
+  "ITA_3f": {
+    "countryId": "ITA",
+    "city": null,
+    "anchor": [
+      15.87927673828439,
+      40.18995978734554
+    ],
+    "neighbors": [
+      "ITA_3",
+      "ITA_3c",
+      "ITA_8"
     ]
   },
   "ITA_7": {
@@ -40644,25 +40717,33 @@
     ],
     "coastal": true
   },
-  "ITA_1": {
+  "ITA_6g": {
     "countryId": "ITA",
-    "city": "Milan",
+    "city": null,
     "anchor": [
-      9.203062999999998,
-      45.47192100000001
+      8.603719622086178,
+      44.49254961406629
     ],
     "neighbors": [
-      "CHE_4",
-      "CHE_4d",
-      "CHE_4f",
-      "CHE_7g",
-      "ITA_1b",
-      "ITA_1i",
-      "ITA_4e",
-      "ITA_6",
-      "ITA_6g"
+      "FRA_3",
+      "ITA_1",
+      "ITA_6"
+    ]
+  },
+  "ITAh": {
+    "countryId": "ITA",
+    "city": null,
+    "anchor": [
+      13.184528951844205,
+      43.04520075848477
     ],
-    "coastal": false
+    "neighbors": [
+      "ITA",
+      "ITA_4d",
+      "ITA_4e",
+      "ITAa",
+      "SMR"
+    ]
   },
   "ITA_3": {
     "countryId": "ITA",
@@ -40673,6 +40754,7 @@
     ],
     "neighbors": [
       "ITA",
+      "ITA_3c",
       "ITA_3f",
       "ITAa"
     ],
@@ -40688,83 +40770,12 @@
     "neighbors": [],
     "coastal": true
   },
-  "ITA_3f": {
-    "countryId": "ITA",
-    "city": null,
-    "anchor": [
-      15.801080792335439,
-      40.73710099797999
-    ],
-    "neighbors": [
-      "ITA_3",
-      "ITA_3c",
-      "ITA_8"
-    ]
-  },
-  "ITA_6g": {
-    "countryId": "ITA",
-    "city": null,
-    "anchor": [
-      8.65562211537599,
-      44.600151093403845
-    ],
-    "neighbors": [
-      "FRA_3",
-      "ITA_1",
-      "ITA_4",
-      "ITA_4e",
-      "ITA_6"
-    ]
-  },
-  "ITA_4d": {
-    "countryId": "ITA",
-    "city": null,
-    "anchor": [
-      11.775682211683572,
-      43.0092041731094
-    ],
-    "neighbors": [
-      "ITA",
-      "ITA_4",
-      "ITA_4e",
-      "ITAh"
-    ]
-  },
-  "ITAh": {
-    "countryId": "ITA",
-    "city": null,
-    "anchor": [
-      12.968202636661069,
-      43.04481874304007
-    ],
-    "neighbors": [
-      "ITA",
-      "ITA_4d",
-      "ITA_4e",
-      "ITAa",
-      "SMR"
-    ]
-  },
-  "ITA_4": {
-    "countryId": "ITA",
-    "city": "Florence",
-    "anchor": [
-      11.25,
-      43.780001
-    ],
-    "neighbors": [
-      "ITA_4d",
-      "ITA_4e",
-      "ITA_6g"
-    ],
-    "coastal": false
-  },
   "ITA_1i": {
     "countryId": "ITA",
     "city": null,
     "anchor": [
-      11.98455051673725,
-      46.333682483837066
+      11.986978843178694,
+      46.33514966359049
     ],
     "neighbors": [
       "AUT_1",
@@ -40779,6 +40790,29 @@
       "SVN_5d",
       "SVN_7"
     ]
+  },
+  "ITA_1": {
+    "countryId": "ITA",
+    "city": "Milan",
+    "anchor": [
+      9.203062999999998,
+      45.47192100000001
+    ],
+    "neighbors": [
+      "CHE_4",
+      "CHE_4d",
+      "CHE_4f",
+      "CHE_6i",
+      "CHE_7g",
+      "CHE_8",
+      "ITA_1b",
+      "ITA_1i",
+      "ITA_4",
+      "ITA_4e",
+      "ITA_6",
+      "ITA_6g"
+    ],
+    "coastal": false
   },
   "ISR": {
     "countryId": "ISR",
@@ -40864,10 +40898,10 @@
       "GBR_6",
       "IRL_8d"
     ],
-    "coastal": true,
     "crossings": [
       "GBR_6"
-    ]
+    ],
+    "coastal": true
   },
   "IRL_3": {
     "countryId": "IRL",
@@ -40969,10 +41003,10 @@
       "IRL_7h",
       "IRL_8d"
     ],
-    "coastal": true,
     "crossings": [
       "GBR_6"
-    ]
+    ],
+    "coastal": true
   },
   "IRL_3g": {
     "countryId": "IRL",
@@ -41058,11 +41092,11 @@
       "IRL_4c",
       "IRL_7h"
     ],
-    "coastal": true,
     "crossings": [
       "IRL_4c",
       "IRL_7h"
-    ]
+    ],
+    "coastal": true
   },
   "IRL": {
     "countryId": "IRL",
@@ -41138,13 +41172,13 @@
       "SAU_8",
       "SAU_8b"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_4h",
       "IRQ_5g",
       "IRQe",
       "IRQ"
-    ]
+    ],
+    "coastal": false
   },
   "IRQ_5": {
     "countryId": "IRQ",
@@ -41154,15 +41188,16 @@
       31.04294900000001
     ],
     "neighbors": [
+      "IRQ_2",
       "IRQ_4h",
       "IRQ_5b",
       "IRQ_5g"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_5b",
       "IRQ_5g"
-    ]
+    ],
+    "coastal": false
   },
   "IRQ_8": {
     "countryId": "IRQ",
@@ -41178,11 +41213,11 @@
       "IRQ_6",
       "IRQi"
     ],
-    "coastal": false,
     "crossings": [
       "IRQi",
       "IRQ_1"
-    ]
+    ],
+    "coastal": false
   },
   "IRQ_5b": {
     "countryId": "IRQ",
@@ -41212,7 +41247,9 @@
       34.273099788493624
     ],
     "neighbors": [
+      "IRQ",
       "IRQ_1",
+      "IRQ_7",
       "IRQi"
     ],
     "crossings": [
@@ -41229,17 +41266,18 @@
     ],
     "neighbors": [
       "IRN_7",
+      "IRQ_5",
       "IRQ_5b",
       "IRQ_5g",
       "KWT_1i",
       "KWT_4",
       "KWT_4a"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_5b",
       "IRN_7"
-    ]
+    ],
+    "coastal": false
   },
   "IRQ_1d": {
     "countryId": "IRQ",
@@ -41314,7 +41352,6 @@
       "IRQ_4",
       "IRQ_4h",
       "IRQ_5",
-      "KWT_1i",
       "SAU_6c",
       "SAU_7d"
     ],
@@ -41339,7 +41376,6 @@
       "IRQ_8",
       "IRQi"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_1c",
       "IRQ_1d",
@@ -41347,7 +41383,8 @@
       "IRQ_7",
       "IRQ_8",
       "IRQi"
-    ]
+    ],
+    "coastal": false
   },
   "IRQ_4h": {
     "countryId": "IRQ",
@@ -41382,6 +41419,7 @@
     "neighbors": [
       "IRQ",
       "IRQ_1",
+      "IRQ_1c",
       "IRQ_1d",
       "IRQ_4",
       "IRQ_4a",
@@ -41394,7 +41432,6 @@
       "SYR_7",
       "TUR_6"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_1d",
       "IRQ_1",
@@ -41407,7 +41444,8 @@
       "SYR_7",
       "TUR_6",
       "IRQ"
-    ]
+    ],
+    "coastal": false
   },
   "IRQ": {
     "countryId": "IRQ",
@@ -41417,17 +41455,18 @@
       33.34059400000001
     ],
     "neighbors": [
+      "IRQ_1c",
       "IRQ_4",
       "IRQ_7",
       "IRQe",
       "IRQi"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_4",
       "IRQ_7",
       "IRQi"
-    ]
+    ],
+    "coastal": false
   },
   "IRQ_6": {
     "countryId": "IRQ",
@@ -41442,10 +41481,10 @@
       "IRQ_3",
       "IRQ_8"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_1"
-    ]
+    ],
+    "coastal": false
   },
   "IRQ_3": {
     "countryId": "IRQ",
@@ -41875,6 +41914,7 @@
     "neighbors": [
       "AZE_2",
       "IRN_3",
+      "IRN_3av",
       "IRN_3r",
       "TUR_6",
       "TUR_6v"
@@ -41939,11 +41979,11 @@
       "IRQ_2",
       "IRQ_5b"
     ],
-    "coastal": false,
     "crossings": [
       "IRQ_2",
       "IRQ_5b"
-    ]
+    ],
+    "coastal": false
   },
   "IRN_6aa": {
     "countryId": "IRN",
@@ -42230,7 +42270,6 @@
     ],
     "neighbors": [
       "ARM_7",
-      "ARM_7g",
       "AZE_2",
       "AZE_3",
       "AZE_4c",
@@ -42382,6 +42421,7 @@
       "IRN_3",
       "IRN_3r",
       "IRN_3u",
+      "IRN_3w",
       "IRN_6af",
       "IRQ_1d",
       "IRQ_3",
@@ -43115,6 +43155,7 @@
     ],
     "neighbors": [
       "IDN_1be",
+      "IDN_1bl",
       "IDN_1o",
       "IDN_1p"
     ],
@@ -43496,6 +43537,7 @@
       1.3594542200301374
     ],
     "neighbors": [
+      "IDN_1",
       "IDN_1o",
       "IDN_8as",
       "IDN_8bm",
@@ -43577,7 +43619,6 @@
       19.278799998435492
     ],
     "neighbors": [
-      "IND_2",
       "IND_2ap",
       "IND_4bh",
       "IND_4ed",
@@ -44630,8 +44671,7 @@
       "IND_2ap",
       "IND_2c",
       "IND_2d",
-      "IND_4bh",
-      "IND_4e"
+      "IND_4bh"
     ],
     "coastal": true
   },
@@ -44652,12 +44692,12 @@
       "INDde",
       "INDhs"
     ],
-    "coastal": false,
     "crossings": [
       "IND_6h",
       "IND_6o",
       "INDda"
-    ]
+    ],
+    "coastal": false
   },
   "INDb": {
     "countryId": "IND",
@@ -45129,11 +45169,11 @@
       "PAKp",
       "PAKy"
     ],
-    "coastal": false,
     "crossings": [
       "IND_8a",
       "PAKp"
-    ]
+    ],
+    "coastal": false
   },
   "IND_1": {
     "countryId": "IND",
@@ -45153,7 +45193,6 @@
       "IND_1g",
       "IND_1l"
     ],
-    "coastal": false,
     "crossings": [
       "IND_1f",
       "IND_1fq",
@@ -45164,7 +45203,8 @@
       "BGD_2f",
       "BGD_3",
       "BGDi"
-    ]
+    ],
+    "coastal": false
   },
   "IND_2a": {
     "countryId": "IND",
@@ -45443,7 +45483,6 @@
       64.143459
     ],
     "neighbors": [
-      "ISL_4",
       "ISL_6"
     ],
     "coastal": true
@@ -45512,7 +45551,6 @@
       63.933422
     ],
     "neighbors": [
-      "ISL",
       "ISL_4g",
       "ISL_5",
       "ISL_5b",
@@ -45628,13 +45666,13 @@
       "SVK_4c",
       "SVK_6a"
     ],
-    "coastal": false,
     "crossings": [
       "HUN_6",
       "HUN_8",
       "SVK_4c",
       "SVK_6a"
-    ]
+    ],
+    "coastal": false
   },
   "HUN_2f": {
     "countryId": "HUN",
@@ -45711,12 +45749,12 @@
       "SVK",
       "SVK_4c"
     ],
-    "coastal": false,
     "crossings": [
       "HUN",
       "SVK",
       "SVK_4c"
-    ]
+    ],
+    "coastal": false
   },
   "HUN_2": {
     "countryId": "HUN",
@@ -45787,10 +45825,10 @@
       "HUN_3h",
       "HUN_8"
     ],
-    "coastal": false,
     "crossings": [
       "HUN_2f"
-    ]
+    ],
+    "coastal": false
   },
   "HUN_4": {
     "countryId": "HUN",
@@ -45845,11 +45883,11 @@
       "HUN_6",
       "HUN_7g"
     ],
-    "coastal": false,
     "crossings": [
       "HUN",
       "HUN_7g"
-    ]
+    ],
+    "coastal": false
   },
   "HND_7a": {
     "countryId": "HND",
@@ -45923,7 +45961,6 @@
     ],
     "neighbors": [
       "GTM_4h",
-      "GTM_5",
       "HND_1d",
       "HND_5f",
       "HND_6"
@@ -46198,8 +46235,7 @@
       "DOM_3",
       "HTI",
       "HTI_4e",
-      "HTI_7",
-      "HTIg"
+      "HTI_7"
     ],
     "crossings": [
       "HTIg",
@@ -46322,8 +46358,7 @@
       "DOM_3",
       "DOM_3b",
       "HTI",
-      "HTI_5",
-      "HTId"
+      "HTI_5"
     ],
     "crossings": [
       "HTId"
@@ -47024,7 +47059,6 @@
     ],
     "neighbors": [
       "GIN_2",
-      "GIN_2h",
       "GIN_2i",
       "GIN_4",
       "GIN_8",
@@ -47044,14 +47078,13 @@
     ],
     "neighbors": [
       "GIN_2d",
-      "GIN_4",
       "GIN_8f"
     ],
-    "coastal": false,
     "crossings": [
       "GIN_8f",
       "GIN_4"
-    ]
+    ],
+    "coastal": false
   },
   "GIN_3": {
     "countryId": "GIN",
@@ -47068,10 +47101,10 @@
       "GIN_6",
       "GIN_8f"
     ],
-    "coastal": false,
     "crossings": [
       "GIN_8f"
-    ]
+    ],
+    "coastal": false
   },
   "GIN_3e": {
     "countryId": "GIN",
@@ -47117,18 +47150,17 @@
       "GIN_2d",
       "GIN_2i",
       "GIN_4b",
-      "GIN_8",
       "GIN_8f",
       "LBR_1",
       "SLE_4",
       "SLE_4c",
       "SLE_5"
     ],
-    "coastal": false,
     "crossings": [
       "GIN_8",
       "GIN_8f"
-    ]
+    ],
+    "coastal": false
   },
   "GIN_8f": {
     "countryId": "GIN",
@@ -47166,7 +47198,6 @@
     "neighbors": [
       "GIN_3",
       "GIN_3a",
-      "GIN_5",
       "GNB_4",
       "GNB_4i",
       "GNB_7",
@@ -47189,11 +47220,11 @@
       "MLIaj",
       "MLIw"
     ],
-    "coastal": false,
     "crossings": [
       "MLIw",
       "GIN_2"
-    ]
+    ],
+    "coastal": false
   },
   "GIN_2": {
     "countryId": "GIN",
@@ -47210,11 +47241,11 @@
       "GIN_7",
       "MLIw"
     ],
-    "coastal": false,
     "crossings": [
       "GIN_2h",
       "GIN_7"
-    ]
+    ],
+    "coastal": false
   },
   "GIN_2h": {
     "countryId": "GIN",
@@ -47225,7 +47256,6 @@
     ],
     "neighbors": [
       "GIN_2",
-      "GIN_2d",
       "GIN_3e",
       "GIN_7",
       "GIN_7c",
@@ -47250,7 +47280,6 @@
     "neighbors": [
       "GIN",
       "GIN_3",
-      "GIN_3g",
       "GIN_6",
       "GNB_2",
       "GNB_7",
@@ -47423,6 +47452,7 @@
       "GTM",
       "GTM_3",
       "GTM_4h",
+      "GTM_5",
       "GTM_6"
     ],
     "coastal": false
@@ -47436,11 +47466,9 @@
     ],
     "neighbors": [
       "BLZ_2",
-      "BLZ_7b",
       "GTM_1c",
       "GTM_1e",
       "GTM_1f",
-      "MEX_4a",
       "MEX_8a"
     ]
   },
@@ -47486,20 +47514,19 @@
       15.717495000000001
     ],
     "neighbors": [
-      "BLZ_7",
       "BLZ_7b",
       "BLZ_7g",
       "GTM_1",
       "GTM_3",
+      "GTM_4",
       "GTM_4h",
       "HND_1",
-      "HND_1d",
-      "HND_5"
+      "HND_1d"
     ],
-    "coastal": true,
     "crossings": [
       "GTM_3"
-    ]
+    ],
+    "coastal": true
   },
   "GTM_6i": {
     "countryId": "GTM",
@@ -47548,10 +47575,10 @@
       "GTM_6i",
       "MEX_8"
     ],
-    "coastal": false,
     "crossings": [
       "GTM_5"
-    ]
+    ],
+    "coastal": false
   },
   "GTM_6": {
     "countryId": "GTM",
@@ -47718,9 +47745,7 @@
       22.114195,
       37.038913999999984
     ],
-    "neighbors": [
-      "GRC_7f"
-    ],
+    "neighbors": [],
     "coastal": true
   },
   "GRC_2e": {
@@ -47741,8 +47766,7 @@
     ],
     "neighbors": [
       "GRC",
-      "GRC_3",
-      "GRC_7"
+      "GRC_3"
     ]
   },
   "GRC_2g": {
@@ -47879,6 +47903,8 @@
     "neighbors": [
       "GHA_1b",
       "GHA_6",
+      "GHA_6e",
+      "GHA_6g",
       "TGO_2i",
       "TGO_4",
       "TGO_6",
@@ -47928,9 +47954,12 @@
       7.7541498839590455
     ],
     "neighbors": [
+      "GHA_1",
       "GHA_1b",
       "GHA_2",
       "GHA_2d",
+      "GHA_6c",
+      "GHA_6g",
       "GHA_7"
     ],
     "crossings": [
@@ -47963,7 +47992,10 @@
     ],
     "neighbors": [
       "GHA",
-      "GHA_2"
+      "GHA_2",
+      "GHA_6",
+      "GHA_6c",
+      "GHA_6e"
     ]
   },
   "GHA_4h": {
@@ -47974,7 +48006,6 @@
       10.474699985670544
     ],
     "neighbors": [
-      "BFA_6",
       "BFA_6f",
       "GHA_1i",
       "GHA_4",
@@ -48007,12 +48038,13 @@
       "GHA_1b",
       "GHA_1i",
       "GHA_4",
+      "GHA_6e",
       "GHA_7"
     ],
-    "coastal": false,
     "crossings": [
       "GHA_7"
-    ]
+    ],
+    "coastal": false
   },
   "GHA_6": {
     "countryId": "GHA",
@@ -48023,7 +48055,9 @@
     ],
     "neighbors": [
       "GHA",
+      "GHA_2",
       "GHA_6c",
+      "GHA_6g",
       "TGO",
       "TGO_4"
     ],
@@ -48076,14 +48110,15 @@
     "neighbors": [
       "GHA",
       "GHA_2d",
+      "GHA_6",
       "GHA_6e",
       "GHA_6g",
       "GHA_8"
     ],
-    "coastal": false,
     "crossings": [
       "GHA_6e"
-    ]
+    ],
+    "coastal": false
   },
   "GHA_5": {
     "countryId": "GHA",
@@ -48134,10 +48169,10 @@
       "GHA_6e",
       "GHA_7f"
     ],
-    "coastal": false,
     "crossings": [
       "GHA_1"
-    ]
+    ],
+    "coastal": false
   },
   "DEU_3": {
     "countryId": "DEU",
@@ -48168,10 +48203,10 @@
       "DEU_7g",
       "DEU_8c"
     ],
-    "coastal": false,
     "crossings": [
       "DEU_5"
-    ]
+    ],
+    "coastal": false
   },
   "DEUa": {
     "countryId": "DEU",
@@ -48299,14 +48334,14 @@
       "NLD_7",
       "NLD_8i"
     ],
-    "coastal": false,
     "crossings": [
       "DEU_6",
       "NLD_3",
       "NLD_3e",
       "NLD_8i",
       "BEL_1"
-    ]
+    ],
+    "coastal": false
   },
   "DEU_5": {
     "countryId": "DEU",
@@ -48328,7 +48363,6 @@
       "DEU_7",
       "DEU_7g"
     ],
-    "coastal": false,
     "crossings": [
       "DEU_7",
       "DEU_7g",
@@ -48336,7 +48370,8 @@
       "CZE_3e",
       "CZE_4g",
       "AUT_2"
-    ]
+    ],
+    "coastal": false
   },
   "DEU_8": {
     "countryId": "DEU",
@@ -48390,11 +48425,11 @@
       "DEU_6",
       "DEU_7g"
     ],
-    "coastal": false,
     "crossings": [
       "DEU_5d",
       "DEU_6"
-    ]
+    ],
+    "coastal": false
   },
   "DEU_4": {
     "countryId": "DEU",
@@ -48410,10 +48445,10 @@
       "DEU_6",
       "DEU_7g"
     ],
-    "coastal": false,
     "crossings": [
       "DEU_6"
-    ]
+    ],
+    "coastal": false
   },
   "DEU_6": {
     "countryId": "DEU",
@@ -48432,14 +48467,14 @@
       "FRA_6",
       "LUX"
     ],
-    "coastal": false,
     "crossings": [
       "DEU_1b",
       "DEU_2",
       "DEU_1",
       "DEU_4",
       "DEU_4i"
-    ]
+    ],
+    "coastal": false
   },
   "DEU": {
     "countryId": "DEU",
@@ -48610,7 +48645,6 @@
     ],
     "neighbors": [
       "GEO_8a",
-      "GEO_8h",
       "RUS_6"
     ],
     "coastal": true
@@ -48754,7 +48788,6 @@
       42.82894995142497
     ],
     "neighbors": [
-      "GEO_2",
       "GEO_3",
       "GEO_3g",
       "GEO_8",
@@ -48995,8 +49028,7 @@
       "GMB_3c",
       "GMB_7",
       "GMB_8",
-      "SEN_1",
-      "SEN_5g"
+      "SEN_1"
     ],
     "coastal": true
   },
@@ -49083,7 +49115,6 @@
       -0.5733999953689694
     ],
     "neighbors": [
-      "COG_3",
       "COG_3h",
       "GAB_1",
       "GAB_1g",
@@ -49345,7 +49376,6 @@
       "BRA_8",
       "BRA_8bah",
       "SUR_1",
-      "SUR_4",
       "SUR_4e"
     ],
     "coastal": true
@@ -49592,10 +49622,10 @@
       "FRAb",
       "FRAf"
     ],
-    "coastal": false,
     "crossings": [
       "FRAf"
-    ]
+    ],
+    "coastal": false
   },
   "FRA_5": {
     "countryId": "FRA",
@@ -49630,13 +49660,13 @@
       "FRAj",
       "FRAl"
     ],
-    "coastal": false,
     "crossings": [
       "FRAf",
       "FRAg",
       "FRAj",
       "FRAl"
-    ]
+    ],
+    "coastal": false
   },
   "FRA_7n": {
     "countryId": "FRA",
@@ -49689,12 +49719,12 @@
       "FRAb",
       "LUX"
     ],
-    "coastal": false,
     "crossings": [
       "CHE_3",
       "CHE_1",
       "DEU_1b"
-    ]
+    ],
+    "coastal": false
   },
   "FRA_5o": {
     "countryId": "FRA",
@@ -49850,6 +49880,8 @@
     ],
     "neighbors": [
       "FIN_1",
+      "FIN_3",
+      "FIN_6",
       "RUS_4",
       "RUS_4br"
     ],
@@ -49866,14 +49898,17 @@
       62.599988999999994
     ],
     "neighbors": [
+      "FIN_6",
+      "FIN_6a",
+      "FIN_8",
       "FIN_8b",
       "RUS_4"
     ],
-    "coastal": false,
     "crossings": [
       "FIN_8b",
       "RUS_4"
-    ]
+    ],
+    "coastal": false
   },
   "FIN_6": {
     "countryId": "FIN",
@@ -49883,12 +49918,16 @@
       62.89428599999997
     ],
     "neighbors": [
-      "FIN_1"
+      "FIN_1",
+      "FIN_3",
+      "FIN_6a",
+      "FIN_7",
+      "FIN_8b"
     ],
-    "coastal": false,
     "crossings": [
       "FIN_1"
-    ]
+    ],
+    "coastal": false
   },
   "FIN_8b": {
     "countryId": "FIN",
@@ -49899,7 +49938,10 @@
     ],
     "neighbors": [
       "FIN_3",
-      "FIN_7"
+      "FIN_6",
+      "FIN_7",
+      "FIN_8",
+      "FIN_8i"
     ],
     "crossings": [
       "FIN_3",
@@ -49917,14 +49959,15 @@
       "FIN_2",
       "FIN_2d",
       "FIN_4e",
+      "FIN_5c",
       "FIN_7"
     ],
-    "coastal": false,
     "crossings": [
       "FIN_4e",
       "FIN_2d",
       "FIN_2"
-    ]
+    ],
+    "coastal": false
   },
   "FIN_5c": {
     "countryId": "FIN",
@@ -49935,6 +49978,7 @@
     ],
     "neighbors": [
       "FIN_2d",
+      "FIN_4",
       "FIN_5",
       "FIN_7"
     ]
@@ -49965,13 +50009,15 @@
       61.058710000000005
     ],
     "neighbors": [
+      "FIN_3",
+      "FIN_8b",
       "FIN_8i",
       "RUS_4"
     ],
-    "coastal": false,
     "crossings": [
       "FIN_8i"
-    ]
+    ],
+    "coastal": false
   },
   "FIN_4e": {
     "countryId": "FIN",
@@ -49983,7 +50029,8 @@
     "neighbors": [
       "FIN",
       "FIN_2",
-      "FIN_4"
+      "FIN_4",
+      "FIN_7"
     ],
     "crossings": [
       "FIN_4"
@@ -50045,7 +50092,9 @@
     ],
     "neighbors": [
       "FIN",
+      "FIN_7",
       "FIN_8",
+      "FIN_8b",
       "RUS_4"
     ],
     "crossings": [
@@ -50065,13 +50114,14 @@
       "FIN_5",
       "FIN_6",
       "FIN_6a",
+      "FIN_7",
       "RUS_4br"
     ],
-    "coastal": true,
     "crossings": [
       "FIN_6",
       "RUS_4br"
-    ]
+    ],
+    "coastal": true
   },
   "FIN_2": {
     "countryId": "FIN",
@@ -50086,12 +50136,12 @@
       "FIN_4",
       "FIN_4e"
     ],
-    "coastal": true,
     "crossings": [
       "FIN_2d",
       "FIN_4",
       "FIN"
-    ]
+    ],
+    "coastal": true
   },
   "FIN": {
     "countryId": "FIN",
@@ -50103,12 +50153,13 @@
     "neighbors": [
       "FIN_2",
       "FIN_4e",
+      "FIN_7",
       "FIN_8i"
     ],
-    "coastal": true,
     "crossings": [
       "FIN_2"
-    ]
+    ],
+    "coastal": true
   },
   "FIN_7": {
     "countryId": "FIN",
@@ -50118,15 +50169,20 @@
       62.24146999999998
     ],
     "neighbors": [
+      "FIN",
+      "FIN_1",
       "FIN_4",
+      "FIN_4e",
       "FIN_5",
       "FIN_5c",
-      "FIN_8b"
+      "FIN_6",
+      "FIN_8b",
+      "FIN_8i"
     ],
-    "coastal": false,
     "crossings": [
       "FIN_8b"
-    ]
+    ],
+    "coastal": false
   },
   "FIN_5": {
     "countryId": "FIN",
@@ -50199,7 +50255,6 @@
       "ETH_7c",
       "ETH_7f",
       "SOL_3",
-      "SOL_3a",
       "SOLi",
       "SOM_3"
     ],
@@ -50410,10 +50465,10 @@
       "ETH_5t",
       "ETHv"
     ],
-    "coastal": false,
     "crossings": [
       "ETH_2p"
-    ]
+    ],
+    "coastal": false
   },
   "ETH_2": {
     "countryId": "ETH",
@@ -50423,18 +50478,19 @@
       11.600053
     ],
     "neighbors": [
+      "ETH_2ag",
       "ETH_2aj",
       "ETH_2p",
       "ETH_2r",
       "ETHaf"
     ],
-    "coastal": false,
     "crossings": [
       "ETH_2aj",
       "ETH_2p",
       "ETH_2r",
       "ETHaf"
-    ]
+    ],
+    "coastal": false
   },
   "ETH_5m": {
     "countryId": "ETH",
@@ -50587,7 +50643,6 @@
       "ETH_3",
       "ETH_3g",
       "ETH_7c",
-      "SOL",
       "SOL_5",
       "SOL_7"
     ]
@@ -50716,6 +50771,7 @@
     ],
     "neighbors": [
       "ETH_4d",
+      "ETH_6",
       "ETH_6ae",
       "ETH_6h",
       "ETH_6k",
@@ -50801,6 +50857,7 @@
     ],
     "neighbors": [
       "ETH",
+      "ETH_6",
       "ETH_6aa",
       "ETH_6b",
       "ETH_6k",
@@ -50837,6 +50894,8 @@
       6.040004999999999
     ],
     "neighbors": [
+      "ETH_6aa",
+      "ETH_6ae",
       "ETH_6h",
       "ETH_8ab",
       "ETH_8z",
@@ -50857,6 +50916,8 @@
       "ETH_1s",
       "ETH_1x",
       "ETH_1y",
+      "ETH_2",
+      "ETH_2aj",
       "ETH_2r",
       "ETH_5t",
       "SDN_5ab",
@@ -50927,6 +50988,7 @@
     ],
     "neighbors": [
       "ETH_2",
+      "ETH_2ag",
       "ETH_8ah",
       "ETH_8n",
       "ETH_8o",
@@ -51016,10 +51078,10 @@
       "EST_7",
       "RUS_4a"
     ],
-    "coastal": true,
     "crossings": [
       "EST_1"
-    ]
+    ],
+    "coastal": true
   },
   "EST_3c": {
     "countryId": "EST",
@@ -51222,12 +51284,12 @@
       "EST_8f",
       "RUS_4a"
     ],
-    "coastal": false,
     "crossings": [
       "EST_2",
       "EST_4g",
       "RUS_4a"
-    ]
+    ],
+    "coastal": false
   },
   "ERI_1": {
     "countryId": "ERI",
@@ -51452,7 +51514,6 @@
       14.304269999999999
     ],
     "neighbors": [
-      "ERI_5",
       "ERI_6i",
       "ETH_1y",
       "ETH_2ag",
@@ -51470,7 +51531,6 @@
     "neighbors": [
       "ERI_5c",
       "ERI_6i",
-      "ERI_7",
       "SDN_3",
       "SDN_7ao"
     ],
@@ -51808,10 +51868,10 @@
       "SLV_7",
       "SLV_7e"
     ],
-    "coastal": false,
     "crossings": [
       "SLV_7e"
-    ]
+    ],
+    "coastal": false
   },
   "SLV_6b": {
     "countryId": "SLV",
@@ -51920,10 +51980,10 @@
       "SLV_8",
       "SLVd"
     ],
-    "coastal": false,
     "crossings": [
       "SLV_7e"
-    ]
+    ],
+    "coastal": false
   },
   "SLV_7e": {
     "countryId": "SLV",
@@ -51936,6 +51996,7 @@
       "HND_5f",
       "SLV_2",
       "SLV_4",
+      "SLV_7",
       "SLV_7c",
       "SLV_8",
       "SLVd"
@@ -52020,7 +52081,8 @@
       "SLV_4i",
       "SLV_5",
       "SLV_6b",
-      "SLV_7c"
+      "SLV_7c",
+      "SLV_7e"
     ],
     "coastal": false
   },
@@ -52187,8 +52249,7 @@
     ],
     "neighbors": [
       "EGY_1",
-      "EGY_8",
-      "EGYw"
+      "EGY_8"
     ]
   },
   "EGY_8h": {
@@ -52258,7 +52319,6 @@
     ],
     "neighbors": [
       "EGY_5ac",
-      "EGY_5x",
       "EGY_7k"
     ]
   },
@@ -52336,7 +52396,6 @@
       23.0110876111529
     ],
     "neighbors": [
-      "EGY_5t",
       "EGY_5u",
       "EGY_6r",
       "LBY_5n",
@@ -52388,8 +52447,6 @@
     ],
     "neighbors": [
       "EGY_3o",
-      "EGY_5q",
-      "EGY_5u",
       "LBY_5ak",
       "LBY_5o"
     ]
@@ -52406,7 +52463,6 @@
       "EGY_3o",
       "EGY_3p",
       "EGY_5q",
-      "EGY_5t",
       "EGY_6d",
       "EGY_6r",
       "EGY_6s"
@@ -52431,7 +52487,6 @@
       "SDN_8b",
       "SDN_8g"
     ],
-    "coastal": false,
     "crossings": [
       "EGY_6d",
       "EGY_6r",
@@ -52440,7 +52495,8 @@
       "SDN_8g",
       "EGY_2v",
       "EGY_2"
-    ]
+    ],
+    "coastal": false
   },
   "EGY_2v": {
     "countryId": "EGY",
@@ -52477,7 +52533,6 @@
       "EGY_3b",
       "EGY_3e",
       "EGY_8c",
-      "EGY_8g",
       "EGYad",
       "EGYz"
     ],
@@ -52500,12 +52555,12 @@
       "EGYad",
       "EGYz"
     ],
-    "coastal": false,
     "crossings": [
       "EGY_5x",
       "EGY_7k",
       "EGYad"
-    ]
+    ],
+    "coastal": false
   },
   "EGY_2": {
     "countryId": "EGY",
@@ -52521,13 +52576,13 @@
       "EGY_5ac",
       "EGY_6"
     ],
-    "coastal": false,
     "crossings": [
       "EGY_2v",
       "EGY_5",
       "EGY_5ac",
       "EGY_6"
-    ]
+    ],
+    "coastal": false
   },
   "EGY_5": {
     "countryId": "EGY",
@@ -52542,12 +52597,12 @@
       "EGY_5ac",
       "EGY_5x"
     ],
-    "coastal": false,
     "crossings": [
       "EGY_2",
       "EGY_5ac",
       "EGY_5x"
-    ]
+    ],
+    "coastal": false
   },
   "EGY_7": {
     "countryId": "EGY",
@@ -52581,7 +52636,6 @@
       "EGY_3p",
       "EGY_5",
       "EGY_5ac",
-      "EGY_5l",
       "EGY_7k"
     ],
     "crossings": [
@@ -52638,11 +52692,11 @@
       "EGY_8g",
       "EGYw"
     ],
-    "coastal": true,
     "crossings": [
       "EGY_4",
       "EGY"
-    ]
+    ],
+    "coastal": true
   },
   "EGY_7aa": {
     "countryId": "EGY",
@@ -52726,12 +52780,12 @@
       "EGYad",
       "EGYw"
     ],
-    "coastal": false,
     "crossings": [
       "EGY_1",
       "EGYad",
       "EGYw"
-    ]
+    ],
+    "coastal": false
   },
   "EGY_4": {
     "countryId": "EGY",
@@ -52745,10 +52799,10 @@
       "EGY_1",
       "EGY_4ae"
     ],
-    "coastal": true,
     "crossings": [
       "EGY_1"
-    ]
+    ],
+    "coastal": true
   },
   "EGY_4ae": {
     "countryId": "EGY",
@@ -53198,10 +53252,10 @@
       "HTId",
       "HTIg"
     ],
-    "coastal": true,
     "crossings": [
       "HTId"
-    ]
+    ],
+    "coastal": true
   },
   "DOM_8f": {
     "countryId": "DOM",
@@ -53381,7 +53435,6 @@
       "DJI_6a",
       "DJI_7e",
       "DJI_8",
-      "DJI_8i",
       "ETH_5e"
     ]
   },
@@ -53407,8 +53460,7 @@
     ],
     "neighbors": [
       "DJI_2d",
-      "DJI_7e",
-      "DJI_8i"
+      "DJI_7e"
     ],
     "coastal": true
   },
@@ -53421,7 +53473,6 @@
     ],
     "neighbors": [
       "DJI_2d",
-      "DJI_5h",
       "DJI_8i"
     ],
     "coastal": true
@@ -53481,7 +53532,6 @@
     "neighbors": [
       "DJI_1",
       "DJI_3",
-      "DJI_7",
       "DJI_7e"
     ]
   },
@@ -53494,7 +53544,6 @@
     ],
     "neighbors": [
       "DJI_1",
-      "DJI_7f",
       "DJI_7g"
     ],
     "coastal": true
@@ -53548,7 +53597,6 @@
       12.460288295666484
     ],
     "neighbors": [
-      "DJI_5",
       "DJI_8",
       "DJI_8i",
       "ERI_1"
@@ -53579,13 +53627,11 @@
       11.998149561307427
     ],
     "neighbors": [
-      "DJI_2",
       "DJI_2d",
       "DJI_5",
       "DJI_5h",
       "DJI_7e",
-      "DJI_8",
-      "DJI_8c"
+      "DJI_8"
     ]
   },
   "GRL": {
@@ -53871,12 +53917,12 @@
       "CZE_7c",
       "POL_1"
     ],
-    "coastal": false,
     "crossings": [
       "CZE_5i",
       "CZE_7",
       "CZE_7c"
-    ]
+    ],
+    "coastal": false
   },
   "CZE_5b": {
     "countryId": "CZE",
@@ -54034,11 +54080,11 @@
       "SVK_8",
       "SVKf"
     ],
-    "coastal": false,
     "crossings": [
       "CZE_1",
       "AUT_2i"
-    ]
+    ],
+    "coastal": false
   },
   "CZE_4": {
     "countryId": "CZE",
@@ -54105,10 +54151,10 @@
       "POL_1",
       "POL_4i"
     ],
-    "coastal": false,
     "crossings": [
       "POL_1"
-    ]
+    ],
+    "coastal": false
   },
   "CZE_8": {
     "countryId": "CZE",
@@ -54502,7 +54548,6 @@
       44.538149970366476
     ],
     "neighbors": [
-      "BIH_6",
       "HRV_3",
       "HRV_4",
       "HRV_4d"
@@ -54676,12 +54721,12 @@
       "SRB_4",
       "SRB_4d"
     ],
-    "coastal": false,
     "crossings": [
       "SRB_2",
       "SRB_4",
       "SRB_4d"
-    ]
+    ],
+    "coastal": false
   },
   "HRV_6": {
     "countryId": "HRV",
@@ -54857,6 +54902,7 @@
     "neighbors": [
       "CIV_1h",
       "CIV_4",
+      "CIV_5i",
       "CIV_6",
       "CIVf"
     ],
@@ -54876,10 +54922,10 @@
       "CIV_5i",
       "CIV_7"
     ],
-    "coastal": false,
     "crossings": [
       "CIV_5i"
-    ]
+    ],
+    "coastal": false
   },
   "CIV_3e": {
     "countryId": "CIV",
@@ -54890,6 +54936,7 @@
     ],
     "neighbors": [
       "CIV_3",
+      "CIV_5",
       "CIV_5d",
       "CIV_6",
       "CIVf"
@@ -54936,6 +54983,7 @@
     ],
     "neighbors": [
       "CIV_2g",
+      "CIV_3e",
       "CIV_5d",
       "CIV_5i",
       "CIV_6",
@@ -55020,6 +55068,7 @@
       8.425749999725738
     ],
     "neighbors": [
+      "CIV",
       "CIV_2",
       "CIV_2b",
       "CIV_2g",
@@ -55213,10 +55262,10 @@
       "CRIb",
       "NIC_5"
     ],
-    "coastal": false,
     "crossings": [
       "NIC_5"
-    ]
+    ],
+    "coastal": false
   },
   "CRI_6": {
     "countryId": "CRI",
@@ -55243,7 +55292,6 @@
     ],
     "neighbors": [
       "CRI",
-      "CRI_2",
       "CRI_2e",
       "CRI_7",
       "CRI_8",
@@ -55259,10 +55307,8 @@
       10.020019999999999
     ],
     "neighbors": [
-      "CRI",
       "CRI_2c",
       "CRI_2e",
-      "CRI_4",
       "CRI_5",
       "CRIb"
     ],
@@ -55276,7 +55322,6 @@
       9.930371000000001
     ],
     "neighbors": [
-      "CRI_2",
       "CRI_4",
       "CRI_7",
       "CRI_7g",
@@ -55565,7 +55610,8 @@
       "COD_6br",
       "COD_6bz",
       "COD_6h",
-      "CODb"
+      "CODb",
+      "CODbx"
     ],
     "crossings": [
       "COD_6h",
@@ -55658,8 +55704,8 @@
       -0.4894121239577171
     ],
     "neighbors": [
-      "COD_7c",
-      "UGA_5"
+      "COD_4",
+      "COD_7c"
     ],
     "crossings": [
       "UGA_5",
@@ -55679,7 +55725,8 @@
       "COD_6a",
       "COD_6b",
       "COD_6bz",
-      "COD_6c"
+      "COD_6c",
+      "CODbx"
     ],
     "crossings": [
       "COD_6b",
@@ -55740,11 +55787,11 @@
       "COD_3n",
       "COD_3o"
     ],
-    "coastal": false,
     "crossings": [
       "COD_3a",
       "COD_3eab"
-    ]
+    ],
+    "coastal": false
   },
   "CODa": {
     "countryId": "COD",
@@ -55883,6 +55930,7 @@
       "COD_4b",
       "COD_4d",
       "COD_7c",
+      "COD_7cq",
       "RWA_2",
       "RWA_3",
       "RWA_6",
@@ -55891,7 +55939,6 @@
       "UGA_4",
       "UGA_5"
     ],
-    "coastal": false,
     "crossings": [
       "COD_7c",
       "RWA_2",
@@ -55899,7 +55946,8 @@
       "RWA_8h",
       "UGA_4",
       "UGA_5"
-    ]
+    ],
+    "coastal": false
   },
   "COD_7d": {
     "countryId": "COD",
@@ -55913,7 +55961,6 @@
       "COD_3ib",
       "COD_7a",
       "COD_7e",
-      "SDS_3",
       "SDS_5",
       "SDS_5i",
       "SDS_5j",
@@ -55955,12 +56002,12 @@
       "CODv",
       "COG"
     ],
-    "coastal": false,
     "crossings": [
       "CODb",
       "CODv",
       "COG"
-    ]
+    ],
+    "coastal": false
   },
   "COD_2h": {
     "countryId": "COD",
@@ -56296,7 +56343,6 @@
       "COD_3fy",
       "COD_3g",
       "COD_3ha",
-      "COD_3i",
       "COD_3ib",
       "COD_3mp",
       "COD_3o"
@@ -56315,8 +56361,6 @@
     ],
     "neighbors": [
       "COD_3f",
-      "COD_3fy",
-      "COD_3h",
       "COD_3ib"
     ],
     "crossings": [
@@ -56458,7 +56502,8 @@
     ],
     "neighbors": [
       "COD_5",
-      "COD_5d"
+      "COD_5d",
+      "CODbx"
     ],
     "crossings": [
       "COD_5d",
@@ -56490,10 +56535,7 @@
       3.1833345230752292
     ],
     "neighbors": [
-      "COD_5e",
-      "COD_5ew",
-      "COD_5g",
-      "COD_5h"
+      "COD_5e"
     ]
   },
   "COD_7b": {
@@ -56527,11 +56569,11 @@
       "UGA_5",
       "UGA_7"
     ],
-    "coastal": false,
     "crossings": [
       "COD_7e",
       "UGA_7"
-    ]
+    ],
+    "coastal": false
   },
   "COD_8": {
     "countryId": "COD",
@@ -56547,11 +56589,11 @@
       "COD_8c",
       "COD_8d"
     ],
-    "coastal": false,
     "crossings": [
       "AGO_3f",
       "AGO_8s"
-    ]
+    ],
+    "coastal": false
   },
   "COD_8c": {
     "countryId": "COD",
@@ -56640,7 +56682,6 @@
       "CAF_4m",
       "CAFp",
       "COD_5e",
-      "COD_5f",
       "COD_5h",
       "COG_8"
     ],
@@ -56660,7 +56701,11 @@
       -1.8322121156795965
     ],
     "neighbors": [
+      "COD_5",
+      "COD_5b",
       "COD_5d",
+      "COD_6br",
+      "COD_6c",
       "CODb",
       "COG_3a",
       "COG_6",
@@ -56685,7 +56730,6 @@
       "COD_3d",
       "COD_3f",
       "COD_3h",
-      "COD_3i",
       "COD_3ib",
       "COD_3o",
       "COD_7a"
@@ -56765,7 +56809,6 @@
     "neighbors": [
       "COD_3j",
       "COD_5e",
-      "COD_5f",
       "COD_5h",
       "COD_5i",
       "COD_5s",
@@ -56833,7 +56876,6 @@
       "COD_3k",
       "COD_3l",
       "COD_5ew",
-      "COD_5f",
       "COD_5g"
     ],
     "crossings": [
@@ -56896,14 +56938,15 @@
       "COD_5b",
       "COD_5d",
       "COD_5s",
+      "CODbx",
       "COG_6"
     ],
-    "coastal": false,
     "crossings": [
       "COD_5b",
       "COD_5s",
       "COG_6"
-    ]
+    ],
+    "coastal": false
   },
   "COD_1aaa": {
     "countryId": "COD",
@@ -56937,7 +56980,6 @@
       -4.288849961446272
     ],
     "neighbors": [
-      "BDI_3",
       "BDI_7f",
       "COD_2h",
       "COD_4a",
@@ -57171,7 +57213,6 @@
       "COG_2",
       "COG_6"
     ],
-    "coastal": false,
     "crossings": [
       "COD_5s",
       "COD_5e",
@@ -57179,7 +57220,8 @@
       "COD_5g",
       "COG_6",
       "CAF"
-    ]
+    ],
+    "coastal": false
   },
   "COG_3a": {
     "countryId": "COG",
@@ -57230,11 +57272,11 @@
       "COG_7e",
       "COG_7f"
     ],
-    "coastal": false,
     "crossings": [
       "CODb",
       "CODbx"
-    ]
+    ],
+    "coastal": false
   },
   "COG_2c": {
     "countryId": "COG",
@@ -57314,7 +57356,6 @@
       "COG_3h",
       "COG_7e",
       "COG_7f",
-      "GAB_1c",
       "GAB_1g"
     ],
     "coastal": false
@@ -57384,10 +57425,10 @@
       "COG_4g",
       "COG_5i"
     ],
-    "coastal": false,
     "crossings": [
       "CODv"
-    ]
+    ],
+    "coastal": false
   },
   "COG": {
     "countryId": "COG",
@@ -57403,12 +57444,12 @@
       "COG_5i",
       "COG_7f"
     ],
-    "coastal": false,
     "crossings": [
       "CODb",
       "COD",
       "CODv"
-    ]
+    ],
+    "coastal": false
   },
   "COG_6": {
     "countryId": "COG",
@@ -57425,13 +57466,13 @@
       "COG_3a",
       "COG_8"
     ],
-    "coastal": false,
     "crossings": [
       "COD_5s",
       "CODbx",
       "COD_5",
       "COG_8"
-    ]
+    ],
+    "coastal": false
   },
   "COG_3h": {
     "countryId": "COG",
@@ -57749,11 +57790,11 @@
       "COL_6af",
       "COL_6x"
     ],
-    "coastal": false,
     "crossings": [
       "COL_3n",
       "COL_6af"
-    ]
+    ],
+    "coastal": false
   },
   "COL_3p": {
     "countryId": "COL",
@@ -57800,12 +57841,12 @@
       "PER_2",
       "PER_2c"
     ],
-    "coastal": false,
     "crossings": [
       "PER_2",
       "PER_2c",
       "BRA_3x"
-    ]
+    ],
+    "coastal": false
   },
   "COL_1r": {
     "countryId": "COL",
@@ -57830,7 +57871,6 @@
       3.419149999107439
     ],
     "neighbors": [
-      "COLag",
       "COLah",
       "COLf",
       "VEN_7e"
@@ -57932,10 +57972,10 @@
       "COL_7ac",
       "COL_7t"
     ],
-    "coastal": false,
     "crossings": [
       "COL"
-    ]
+    ],
+    "coastal": false
   },
   "COL_6x": {
     "countryId": "COL",
@@ -57981,13 +58021,13 @@
       "VEN_1",
       "VEN_4w"
     ],
-    "coastal": true,
     "crossings": [
       "COL_1r",
       "COL_7v",
       "VEN_1",
       "VEN_4w"
-    ]
+    ],
+    "coastal": true
   },
   "COL_8z": {
     "countryId": "COL",
@@ -58131,9 +58171,7 @@
       "COLad",
       "COLah",
       "COLq",
-      "COLs",
-      "VEN_7e",
-      "VEN_7i"
+      "VEN_7e"
     ],
     "crossings": [
       "COLah",
@@ -58237,10 +58275,10 @@
       "COL_8z",
       "VEN_4"
     ],
-    "coastal": false,
     "crossings": [
       "COL_2o"
-    ]
+    ],
+    "coastal": false
   },
   "COL_4": {
     "countryId": "COL",
@@ -58256,11 +58294,11 @@
       "VEN_4",
       "VEN_4w"
     ],
-    "coastal": false,
     "crossings": [
       "COL_2o",
       "COL_7v"
-    ]
+    ],
+    "coastal": false
   },
   "COL": {
     "countryId": "COL",
@@ -58279,12 +58317,12 @@
       "COLm",
       "COLq"
     ],
-    "coastal": false,
     "crossings": [
       "COL_2",
       "COL_2o",
       "COL_3u"
-    ]
+    ],
+    "coastal": false
   },
   "CHN_7ia": {
     "countryId": "CHN",
@@ -58294,10 +58332,10 @@
       28.960899898518285
     ],
     "neighbors": [
-      "BTN_1",
       "BTN_3a",
       "BTN_3c",
       "BTN_5i",
+      "CHN_2f",
       "CHN_2fb",
       "CHN_4d",
       "CHN_7i",
@@ -58445,6 +58483,7 @@
     "neighbors": [
       "CHN_2",
       "CHN_2c",
+      "CHN_2i",
       "CHN_2p"
     ]
   },
@@ -58572,6 +58611,9 @@
       "CHN_2bf",
       "CHN_2fb",
       "CHN_2fe",
+      "CHN_7c",
+      "CHN_7i",
+      "CHN_7ia",
       "CHN_7k"
     ],
     "crossings": [
@@ -58588,8 +58630,11 @@
     ],
     "neighbors": [
       "CHN_2b",
+      "CHN_2c",
       "CHN_2f",
-      "CHN_2fe"
+      "CHN_2fe",
+      "CHN_2r",
+      "CHN_7c"
     ],
     "crossings": [
       "CHN_2f",
@@ -58620,6 +58665,8 @@
     ],
     "neighbors": [
       "CHN_2b",
+      "CHN_2bf",
+      "CHN_2f",
       "CHN_7cg",
       "CHN_7e",
       "CHN_7j",
@@ -58664,7 +58711,6 @@
       30.90274999843176
     ],
     "neighbors": [
-      "CHN_2d",
       "CHN_2dv",
       "CHN_2e",
       "CHN_2fb",
@@ -58705,6 +58751,7 @@
       38.0384996594461
     ],
     "neighbors": [
+      "CHN_2bf",
       "CHN_2c",
       "CHN_2fe",
       "CHN_2i",
@@ -58725,6 +58772,7 @@
       "CHN_2it",
       "CHN_2j",
       "CHN_2l",
+      "CHN_2o",
       "CHN_2r"
     ]
   },
@@ -58981,13 +59029,14 @@
     "neighbors": [
       "CHN_1ae",
       "CHN_1b",
+      "CHN_1d",
       "HKG"
     ],
-    "coastal": true,
     "crossings": [
       "CHN_1ae",
       "HKG"
-    ]
+    ],
+    "coastal": true
   },
   "CHNr": {
     "countryId": "CHN",
@@ -59018,6 +59067,7 @@
     ],
     "neighbors": [
       "CHN_3a",
+      "CHN_5c",
       "CHN_8a"
     ],
     "coastal": true
@@ -59097,6 +59147,7 @@
       "CHN_2i",
       "CHN_2j",
       "CHN_2l",
+      "CHN_2m",
       "KAZ_1bv",
       "KAZ_1c",
       "KAZ_1dd",
@@ -59127,7 +59178,6 @@
       33.4553315121621
     ],
     "neighbors": [
-      "CHN_2d",
       "CHN_2fh",
       "CHN_2k",
       "CHN_2n",
@@ -59190,6 +59240,7 @@
       25.62244971815668
     ],
     "neighbors": [
+      "CHN_1",
       "CHN_1b",
       "CHN_3a"
     ]
@@ -59206,6 +59257,7 @@
       "CHN_5b",
       "CHN_5c",
       "CHN_8",
+      "CHN_8a",
       "CHNb",
       "CHNd"
     ],
@@ -59272,7 +59324,9 @@
     ],
     "neighbors": [
       "CHN_3",
-      "CHN_8"
+      "CHN_5c",
+      "CHN_8",
+      "CHN_8aw"
     ]
   },
   "CHNcx": {
@@ -59371,8 +59425,10 @@
     "neighbors": [
       "CHN_1a",
       "CHN_1b",
+      "CHN_4f",
       "CHN_4g",
-      "CHN_5"
+      "CHN_5",
+      "CHN_5c"
     ],
     "crossings": [
       "CHN_5"
@@ -59412,11 +59468,11 @@
       "CHN_7n",
       "CHN_7o"
     ],
-    "coastal": false,
     "crossings": [
       "CHN_7g",
       "CHN_7m"
-    ]
+    ],
+    "coastal": false
   },
   "CHN_7a": {
     "countryId": "CHN",
@@ -59466,7 +59522,8 @@
       "CHN_1ae",
       "CHN_1d",
       "CHN_3a",
-      "CHN_5a"
+      "CHN_5a",
+      "CHN_5c"
     ],
     "crossings": [
       "CHN_1ae"
@@ -59524,6 +59581,7 @@
       "CHN_7b",
       "CHN_7cg",
       "CHN_7e",
+      "CHN_7lac",
       "CHN_7mz"
     ],
     "crossings": [
@@ -59597,10 +59655,10 @@
       "CHN_8aw",
       "CHNd"
     ],
-    "coastal": true,
     "crossings": [
       "CHNd"
-    ]
+    ],
+    "coastal": true
   },
   "CHN_2a": {
     "countryId": "CHN",
@@ -59640,9 +59698,7 @@
       33.67523112568988
     ],
     "neighbors": [
-      "CHN_2dv",
-      "CHN_2e",
-      "CHN_2fh"
+      "CHN_2k"
     ],
     "crossings": [
       "CHN_2fh"
@@ -59656,7 +59712,6 @@
       33.7821499507396
     ],
     "neighbors": [
-      "CHN_2d",
       "CHN_2fe",
       "CHN_2fh",
       "CHN_2k"
@@ -59670,6 +59725,7 @@
       45.560506917725576
     ],
     "neighbors": [
+      "CHN_2it",
       "CHN_2j",
       "CHN_2jc",
       "KAZ_1a",
@@ -59742,13 +59798,13 @@
       "CHN_4e",
       "CHN_4f"
     ],
-    "coastal": false,
     "crossings": [
       "CHN_4a",
       "CHN_4ap",
       "CHN_4e",
       "CHN_4f"
-    ]
+    ],
+    "coastal": false
   },
   "CHN_4j": {
     "countryId": "CHN",
@@ -59782,6 +59838,7 @@
       "CHN_4f",
       "CHN_4j",
       "CHN_5",
+      "CHN_5c",
       "CHN_8aw",
       "CHNb"
     ],
@@ -59801,14 +59858,15 @@
       "CHN_4f",
       "CHN_5a",
       "CHN_5b",
+      "CHN_5c",
       "CHN_8aw"
     ],
-    "coastal": false,
     "crossings": [
       "CHN_5a",
       "CHN_8aw",
       "CHN_4f"
-    ]
+    ],
+    "coastal": false
   },
   "CHN_6a": {
     "countryId": "CHN",
@@ -59845,6 +59903,7 @@
       30.881889498976296
     ],
     "neighbors": [
+      "CHN_2f",
       "CHN_7ia",
       "CHN_7j",
       "CHN_7k"
@@ -59918,6 +59977,7 @@
     "neighbors": [
       "CHN_2a",
       "CHN_2b",
+      "CHN_2bf",
       "CHN_2i",
       "CHN_2o",
       "CHN_2p",
@@ -59936,6 +59996,7 @@
       "CHN_2a",
       "CHN_2b",
       "CHN_2c",
+      "CHN_7d",
       "CHN_7e",
       "CHN_7g",
       "CHN_7l",
@@ -59979,7 +60040,13 @@
       30.080899978921746
     ],
     "neighbors": [
+      "CHN_1b",
+      "CHN_3",
       "CHN_3a",
+      "CHN_5",
+      "CHN_5a",
+      "CHN_5b",
+      "CHN_8a",
       "CHN_8aw"
     ],
     "crossings": [
@@ -60054,6 +60121,7 @@
       37.344548959028145
     ],
     "neighbors": [
+      "CHN_2d",
       "CHN_2dv",
       "CHN_2e",
       "CHN_2fe",
@@ -60078,6 +60146,7 @@
       "CHN_4g",
       "CHN_4j",
       "CHN_5",
+      "CHN_5a",
       "CHN_5b"
     ],
     "crossings": [
@@ -60282,9 +60351,7 @@
       -52.008854373705226
     ],
     "neighbors": [
-      "ARG_4k",
-      "CHL_2",
-      "CHL_2p"
+      "ARG_4k"
     ]
   },
   "CHL_1d": {
@@ -60376,6 +60443,7 @@
     "neighbors": [
       "ARG_7cz",
       "CHL_5",
+      "CHL_5m",
       "CHL_7f"
     ],
     "crossings": [
@@ -60451,7 +60519,7 @@
       "ARG_7c",
       "ARG_7cz",
       "CHL_5",
-      "CHL_5s"
+      "CHL_5h"
     ],
     "crossings": [
       "ARG_7cz"
@@ -60514,7 +60582,6 @@
       "ARG_4ic",
       "ARG_4jag",
       "ARG_4k",
-      "CHL_2c",
       "CHL_2r"
     ],
     "crossings": [
@@ -60531,7 +60598,6 @@
     ],
     "neighbors": [
       "ARG_1b",
-      "CHL_4",
       "CHL_4e",
       "CHL_4g",
       "CHL_4l"
@@ -60546,9 +60612,7 @@
     ],
     "neighbors": [
       "CHL_4e",
-      "CHL_4n",
-      "CHL_4q",
-      "CHL_4t"
+      "CHL_4n"
     ],
     "coastal": true
   },
@@ -60563,10 +60627,10 @@
       "CHL_5h",
       "CHL_5m"
     ],
-    "coastal": true,
     "crossings": [
       "CHL_5h"
-    ]
+    ],
+    "coastal": true
   },
   "CHL_2r": {
     "countryId": "CHL",
@@ -60594,8 +60658,7 @@
       -53.164986000000006
     ],
     "neighbors": [
-      "ARG_4k",
-      "CHL_2c"
+      "ARG_4k"
     ],
     "coastal": true
   },
@@ -60610,8 +60673,7 @@
       "ARG_4b",
       "ARG_4h",
       "ARG_7c",
-      "CHL_5i",
-      "CHL_5m"
+      "CHL_5i"
     ],
     "crossings": [
       "ARG_4b"
@@ -60628,7 +60690,6 @@
       "BOL_5r",
       "BOL_8n",
       "CHL_1d",
-      "CHL_4",
       "CHL_4n"
     ]
   },
@@ -60662,10 +60723,10 @@
       "CHL_7f",
       "CHL_8"
     ],
-    "coastal": true,
     "crossings": [
       "ARG_7a"
-    ]
+    ],
+    "coastal": true
   },
   "CHL_8": {
     "countryId": "CHL",
@@ -60745,7 +60806,6 @@
       "LBY_8i",
       "NER_2af",
       "NER_4ad",
-      "NER_5al",
       "TCD_5",
       "TCD_7d"
     ]
@@ -61049,6 +61109,7 @@
       "TCD_7",
       "TCD_7ai",
       "TCD_7d",
+      "TCDae",
       "TCDy"
     ]
   },
@@ -61354,6 +61415,7 @@
     "neighbors": [
       "CMR_1",
       "TCD",
+      "TCD_7o",
       "TCDi",
       "TCDp",
       "TCDy"
@@ -61439,7 +61501,6 @@
     "neighbors": [
       "TCD_4aa",
       "TCD_4ab",
-      "TCD_4an",
       "TCD_4ao"
     ]
   },
@@ -61498,7 +61559,6 @@
       "TCD_3aj",
       "TCD_3s",
       "TCD_4ab",
-      "TCD_4ak",
       "TCD_4ao"
     ]
   },
@@ -61737,11 +61797,11 @@
       "COD_5ew",
       "COG_8"
     ],
-    "coastal": false,
     "crossings": [
       "COD_5ew",
       "COG_8"
-    ]
+    ],
+    "coastal": false
   },
   "CAF_2": {
     "countryId": "CAF",
@@ -61860,11 +61920,11 @@
       "COD_5ew",
       "COD_5h"
     ],
-    "coastal": false,
     "crossings": [
       "COD_5ew",
       "COD_5h"
-    ]
+    ],
+    "coastal": false
   },
   "CAF_4o": {
     "countryId": "CAF",
@@ -62222,7 +62282,9 @@
     "neighbors": [
       "CAN_6bab",
       "CAN_8a",
-      "CAN_8f"
+      "CAN_8f",
+      "CAN_8g",
+      "CANby"
     ],
     "crossings": [
       "CAN_6bab"
@@ -62289,8 +62351,10 @@
     ],
     "neighbors": [
       "CAN_5a",
+      "CAN_5d",
       "CAN_6bab",
-      "CAN_6d"
+      "CAN_6d",
+      "CAN_8a"
     ],
     "crossings": [
       "CAN_6d"
@@ -62304,7 +62368,10 @@
       58.05982770513919
     ],
     "neighbors": [
+      "CAN_2c",
       "CAN_2g",
+      "CAN_2m",
+      "CAN_2n",
       "CAN_2p",
       "CAN_4i"
     ],
@@ -62353,8 +62420,11 @@
     ],
     "neighbors": [
       "CAN_3",
+      "CAN_3a",
       "CAN_3b",
-      "CAN_4l"
+      "CAN_3br",
+      "CAN_4l",
+      "CANby"
     ],
     "crossings": [
       "CAN_3"
@@ -62385,8 +62455,11 @@
     ],
     "neighbors": [
       "CAN_4c",
+      "CAN_4d",
       "CAN_4n",
-      "CAN_4r"
+      "CAN_4o",
+      "CAN_4r",
+      "CAN_4rw"
     ],
     "crossings": [
       "CAN_4r"
@@ -62455,6 +62528,7 @@
     ],
     "neighbors": [
       "CAN_3b",
+      "CAN_3br",
       "CAN_4c",
       "CAN_4j",
       "CAN_4k",
@@ -62473,6 +62547,7 @@
     ],
     "neighbors": [
       "CAN_2b",
+      "CAN_4d",
       "CAN_4o"
     ],
     "crossings": [
@@ -62488,6 +62563,10 @@
     ],
     "neighbors": [
       "CAN_3a",
+      "CAN_4",
+      "CAN_4j",
+      "CAN_4l",
+      "CANc",
       "USA_4d",
       "USA_4eab",
       "USA_4k"
@@ -62507,6 +62586,7 @@
       48.335368404706884
     ],
     "neighbors": [
+      "CAN_6bab",
       "CAN_8",
       "CAN_8e",
       "CANb",
@@ -62538,8 +62618,10 @@
       67.50769043501032
     ],
     "neighbors": [
+      "CAN_2m",
       "CAN_2n",
-      "CAN_4a"
+      "CAN_4a",
+      "CAN_4d"
     ],
     "crossings": [
       "CAN_4a"
@@ -62555,6 +62637,7 @@
     "neighbors": [
       "CAN_3",
       "CAN_3br",
+      "CANc",
       "USA_4d",
       "USAb"
     ],
@@ -62574,6 +62657,7 @@
     "neighbors": [
       "CAN_4c",
       "CAN_4l",
+      "CANby",
       "CANc"
     ]
   },
@@ -62585,8 +62669,13 @@
       57.91393342299034
     ],
     "neighbors": [
+      "CAN_2c",
       "CAN_2i",
-      "CAN_4h"
+      "CAN_2n",
+      "CAN_4d",
+      "CAN_4g",
+      "CAN_4h",
+      "CAN_4rw"
     ]
   },
   "CAN_1ct": {
@@ -62619,7 +62708,9 @@
     ],
     "neighbors": [
       "CAN_2e",
-      "CAN_2f"
+      "CAN_2f",
+      "CAN_2g",
+      "CAN_2m"
     ],
     "crossings": [
       "CAN_2f",
@@ -62656,7 +62747,12 @@
       57.68517491738694
     ],
     "neighbors": [
+      "CAN_4h",
+      "CAN_4i",
+      "CAN_4k",
+      "CAN_4m",
       "CAN_4p",
+      "CAN_4q",
       "CAN_4r"
     ],
     "crossings": [
@@ -62676,11 +62772,11 @@
       "CAN_7av",
       "CAN_7b"
     ],
-    "coastal": true,
     "crossings": [
       "CAN_7av",
       "CAN_7b"
-    ]
+    ],
+    "coastal": true
   },
   "CAN_5dx": {
     "countryId": "CAN",
@@ -62705,6 +62801,7 @@
       "CAN_2a",
       "CAN_2d",
       "CAN_2f",
+      "CAN_2g",
       "CAN_2gu",
       "CAN_2h"
     ],
@@ -62723,8 +62820,12 @@
     ],
     "neighbors": [
       "CAN_3",
+      "CAN_3b",
+      "CAN_8e",
       "CAN_8f",
-      "CANb"
+      "CAN_8g",
+      "CANb",
+      "CANc"
     ],
     "crossings": [
       "CAN_8f",
@@ -62739,6 +62840,7 @@
       47.80538716397568
     ],
     "neighbors": [
+      "CAN",
       "CAN_3",
       "CAN_8",
       "CAN_8f",
@@ -62756,15 +62858,17 @@
       45.41864300000001
     ],
     "neighbors": [
+      "CAN_3",
       "CAN_8",
+      "CANb",
       "USA_8af",
       "USA_8aw"
     ],
-    "coastal": false,
     "crossings": [
       "USA_8af",
       "USA_8aw"
-    ]
+    ],
+    "coastal": false
   },
   "CAN_8": {
     "countryId": "CAN",
@@ -62779,10 +62883,10 @@
       "CANb",
       "USA_8aw"
     ],
-    "coastal": true,
     "crossings": [
       "USA_8aw"
-    ]
+    ],
+    "coastal": true
   },
   "CAN_1a": {
     "countryId": "CAN",
@@ -62835,7 +62939,6 @@
     ],
     "neighbors": [
       "CAN_2d",
-      "CAN_2k",
       "CAN_2lz"
     ]
   },
@@ -62896,8 +62999,10 @@
     ],
     "neighbors": [
       "CAN_2b",
+      "CAN_2i",
       "CAN_2m",
-      "CAN_4d"
+      "CAN_4d",
+      "CAN_4i"
     ],
     "crossings": [
       "CAN_2m"
@@ -62912,7 +63017,9 @@
     ],
     "neighbors": [
       "CAN_2c",
-      "CAN_4aa"
+      "CAN_4aa",
+      "CAN_4h",
+      "CAN_4i"
     ],
     "crossings": [
       "CAN_4aa"
@@ -62927,7 +63034,10 @@
     ],
     "neighbors": [
       "CAN_4aa",
-      "CAN_4i"
+      "CAN_4g",
+      "CAN_4i",
+      "CAN_4p",
+      "CAN_4rw"
     ],
     "crossings": [
       "CAN_4aa"
@@ -62941,6 +63051,9 @@
       50.339744338141564
     ],
     "neighbors": [
+      "CAN_3br",
+      "CAN_4",
+      "CAN_4k",
       "CAN_4l"
     ]
   },
@@ -62952,6 +63065,9 @@
       54.23901947457322
     ],
     "neighbors": [
+      "CAN_4",
+      "CAN_4aa",
+      "CAN_4h",
       "CAN_4q",
       "CAN_4rw"
     ],
@@ -62968,8 +63084,10 @@
       54.52289089064453
     ],
     "neighbors": [
+      "CAN_4",
       "CAN_4k",
-      "CAN_4p"
+      "CAN_4p",
+      "CAN_4rw"
     ],
     "crossings": [
       "CAN_4p",
@@ -63012,6 +63130,7 @@
       "CAN_5a",
       "CAN_5dx",
       "CAN_5e",
+      "CAN_6b",
       "CAN_6bab"
     ],
     "crossings": [
@@ -63040,7 +63159,8 @@
     ],
     "neighbors": [
       "CAN_5b",
-      "CAN_5h"
+      "CAN_5h",
+      "CAN_6c"
     ],
     "crossings": [
       "CAN_5b"
@@ -63069,10 +63189,10 @@
       "CAN_6a",
       "CAN_8s"
     ],
-    "coastal": true,
     "crossings": [
       "CAN_6a"
-    ]
+    ],
+    "coastal": true
   },
   "CAN_8a": {
     "countryId": "CAN",
@@ -63082,7 +63202,11 @@
       53.55011537075472
     ],
     "neighbors": [
-      "CAN_8e"
+      "CAN_6b",
+      "CAN_6bab",
+      "CAN_6d",
+      "CAN_8e",
+      "CAN_8g"
     ]
   },
   "CAN_6d": {
@@ -63095,6 +63219,7 @@
     "neighbors": [
       "CAN_5a",
       "CAN_6b",
+      "CAN_8a",
       "CAN_8g"
     ],
     "crossings": [
@@ -63136,10 +63261,7 @@
       63.48446841683215
     ],
     "neighbors": [
-      "CAN_2d",
-      "CAN_2j",
-      "CAN_2l",
-      "CAN_2lz"
+      "CAN_2j"
     ]
   },
   "CAN_7": {
@@ -63155,12 +63277,12 @@
       "CAN_7av",
       "CAN_7b"
     ],
-    "coastal": false,
     "crossings": [
       "CAN_2h",
       "CAN_7av",
       "CAN_2"
-    ]
+    ],
+    "coastal": false
   },
   "CAN_3": {
     "countryId": "CAN",
@@ -63170,6 +63292,7 @@
       43.66464500000001
     ],
     "neighbors": [
+      "CAN",
       "CAN_3a",
       "CANb",
       "CANby",
@@ -63177,14 +63300,14 @@
       "USA_8af",
       "USAb"
     ],
-    "coastal": false,
     "crossings": [
       "CANb",
       "CANby",
       "CANc",
       "USA_8af",
       "USAb"
-    ]
+    ],
+    "coastal": false
   },
   "CAN_6a": {
     "countryId": "CAN",
@@ -63212,9 +63335,11 @@
     "neighbors": [
       "CAN_4",
       "CAN_4c",
+      "CAN_4j",
       "CAN_4l",
       "CAN_4q",
-      "CAN_4r"
+      "CAN_4r",
+      "CAN_4rw"
     ],
     "crossings": [
       "CAN_4c",
@@ -63233,7 +63358,10 @@
     ],
     "neighbors": [
       "CAN_5a",
-      "CAN_6d"
+      "CAN_6d",
+      "CAN_8a",
+      "CAN_8e",
+      "CANby"
     ],
     "crossings": [
       "CAN_6d",
@@ -63253,7 +63381,6 @@
       "CAN_2e",
       "CAN_2f",
       "CAN_2j",
-      "CAN_2k",
       "CAN_2l",
       "CAN_2lz"
     ],
@@ -63275,12 +63402,12 @@
       "CAN_7",
       "CAN_7b"
     ],
-    "coastal": false,
     "crossings": [
       "CAN_2c",
       "CAN_7",
       "CAN_7b"
-    ]
+    ],
+    "coastal": false
   },
   "CAN_2c": {
     "countryId": "CAN",
@@ -63291,9 +63418,11 @@
     ],
     "neighbors": [
       "CAN_2",
+      "CAN_2i",
       "CAN_2p",
       "CAN_4aa",
       "CAN_4g",
+      "CAN_4i",
       "CAN_7b"
     ],
     "crossings": [
@@ -63327,6 +63456,7 @@
       64.21858881190163
     ],
     "neighbors": [
+      "CAN_5f",
       "CAN_5h"
     ]
   },
@@ -63341,7 +63471,6 @@
       "CAN_2d",
       "CAN_2f",
       "CAN_2j",
-      "CAN_2k",
       "CAN_2l",
       "USA_5kv"
     ],
@@ -63391,8 +63520,10 @@
     ],
     "neighbors": [
       "CAN_2c",
+      "CAN_4",
       "CAN_4g",
       "CAN_4h",
+      "CAN_4p",
       "CAN_7b"
     ],
     "crossings": [
@@ -63410,8 +63541,11 @@
       60.55139951524281
     ],
     "neighbors": [
+      "CAN_2e",
+      "CAN_2gu",
       "CAN_2h",
       "CAN_2i",
+      "CAN_2m",
       "CAN_2p"
     ],
     "crossings": [
@@ -63439,6 +63573,10 @@
       64.30018300179671
     ],
     "neighbors": [
+      "CAN_2b",
+      "CAN_2g",
+      "CAN_2gu",
+      "CAN_2i",
       "CAN_2n"
     ],
     "crossings": [
@@ -63475,7 +63613,9 @@
       "CAN_5d",
       "CAN_5dx",
       "CAN_6b",
-      "CAN_8e"
+      "CAN_8a",
+      "CAN_8e",
+      "CAN_8f"
     ],
     "crossings": [
       "CAN_5d",
@@ -63490,16 +63630,21 @@
       49.88298699999997
     ],
     "neighbors": [
+      "CAN_3br",
+      "CAN_4aa",
+      "CAN_4j",
       "CAN_4k",
+      "CAN_4p",
+      "CAN_4q",
       "CAN_7b",
       "USA_4e",
       "USA_4eab"
     ],
-    "coastal": false,
     "crossings": [
       "CAN_4k",
       "USA_4eab"
-    ]
+    ],
+    "coastal": false
   },
   "CAN_4o": {
     "countryId": "CAN",
@@ -63510,6 +63655,8 @@
     ],
     "neighbors": [
       "CAN_4a",
+      "CAN_4d",
+      "CAN_4m",
       "CAN_4n",
       "CANa"
     ],
@@ -63526,7 +63673,12 @@
       62.27707506250879
     ],
     "neighbors": [
-      "CAN_2n"
+      "CAN_2b",
+      "CAN_2n",
+      "CAN_4a",
+      "CAN_4i",
+      "CAN_4m",
+      "CAN_4o"
     ]
   },
   "CMR_3a": {
@@ -63578,10 +63730,10 @@
       "CMR_6g",
       "CMR_6j"
     ],
-    "coastal": false,
     "crossings": [
       "CMR_3h"
-    ]
+    ],
+    "coastal": false
   },
   "CMRc": {
     "countryId": "CMR",
@@ -63802,7 +63954,6 @@
       "TCD_3ag",
       "TCD_4ab"
     ],
-    "coastal": false,
     "crossings": [
       "CMR_3a",
       "CMR_3h",
@@ -63810,7 +63961,8 @@
       "NGA_8v",
       "TCD_4ab",
       "CMR_3"
-    ]
+    ],
+    "coastal": false
   },
   "CMR_2": {
     "countryId": "CMR",
@@ -63856,10 +64008,10 @@
       "CMR_5",
       "CMR_6"
     ],
-    "coastal": false,
     "crossings": [
       "CMR_5"
-    ]
+    ],
+    "coastal": false
   },
   "KHM_3a": {
     "countryId": "KHM",
@@ -63901,7 +64053,8 @@
     "neighbors": [
       "KHM_1h",
       "KHM_3a",
-      "KHM_4"
+      "KHM_4",
+      "KHM_5"
     ]
   },
   "KHM_6": {
@@ -63918,12 +64071,12 @@
       "KHM_5",
       "KHM_6e"
     ],
-    "coastal": false,
     "crossings": [
       "KHM_6e",
       "KHM",
       "KHM_2g"
-    ]
+    ],
+    "coastal": false
   },
   "KHM_8": {
     "countryId": "KHM",
@@ -63968,6 +64121,7 @@
       "KHM_3",
       "KHM_3a",
       "KHM_4c",
+      "KHM_5",
       "KHM_6",
       "KHM_7"
     ],
@@ -64051,10 +64205,10 @@
       "KHM_4",
       "VNM_6"
     ],
-    "coastal": false,
     "crossings": [
       "VNM_6"
-    ]
+    ],
+    "coastal": false
   },
   "KHM": {
     "countryId": "KHM",
@@ -64072,14 +64226,14 @@
       "VNM_1c",
       "VNM_6"
     ],
-    "coastal": false,
     "crossings": [
       "KHM_6",
       "KHM_6e",
       "VNM_1",
       "VNM_1c",
       "VNM_6"
-    ]
+    ],
+    "coastal": false
   },
   "KHM_2g": {
     "countryId": "KHM",
@@ -64118,13 +64272,13 @@
       "LAO_1i",
       "VNM_3i"
     ],
-    "coastal": false,
     "crossings": [
       "KHM_2g",
       "KHM_5",
       "LAO_1",
       "LAO_1i"
-    ]
+    ],
+    "coastal": false
   },
   "KHM_1h": {
     "countryId": "KHM",
@@ -64156,17 +64310,19 @@
       "KHM_1h",
       "KHM_2",
       "KHM_2g",
+      "KHM_4",
+      "KHM_4c",
       "KHM_5b",
       "KHM_5d",
       "KHM_6",
       "KHM_8",
       "LAO_1i"
     ],
-    "coastal": false,
     "crossings": [
       "KHM_2",
       "KHM_1h"
-    ]
+    ],
+    "coastal": false
   },
   "KHM_2i": {
     "countryId": "KHM",
@@ -64338,10 +64494,10 @@
       "MMR_7b",
       "MMR_7n"
     ],
-    "coastal": false,
     "crossings": [
       "MMR_2p"
-    ]
+    ],
+    "coastal": false
   },
   "MMR_3": {
     "countryId": "MMR",
@@ -64356,10 +64512,10 @@
       "THAe",
       "THAh"
     ],
-    "coastal": true,
     "crossings": [
       "THAe"
-    ]
+    ],
+    "coastal": true
   },
   "MMR_2i": {
     "countryId": "MMR",
@@ -64388,10 +64544,10 @@
       "MMRm",
       "MMRo"
     ],
-    "coastal": false,
     "crossings": [
       "MMRo"
-    ]
+    ],
+    "coastal": false
   },
   "MMRj": {
     "countryId": "MMR",
@@ -64449,14 +64605,14 @@
       "MMRh",
       "THA_2"
     ],
-    "coastal": false,
     "crossings": [
       "LAO_7d",
       "LAO_7",
       "CHN_4is",
       "MMR_8g",
       "MMRh"
-    ]
+    ],
+    "coastal": false
   },
   "MMR_4": {
     "countryId": "MMR",
@@ -64472,14 +64628,14 @@
       "MMR_4q",
       "MMR_8l"
     ],
-    "coastal": false,
     "crossings": [
       "CHN_4iy",
       "MMR_4k",
       "MMR_4q",
       "MMR_8l",
       "MMR_2p"
-    ]
+    ],
+    "coastal": false
   },
   "MMR_2": {
     "countryId": "MMR",
@@ -64497,11 +64653,11 @@
       "MMRh",
       "MMRj"
     ],
-    "coastal": false,
     "crossings": [
       "MMR_2d",
       "MMR_7n"
-    ]
+    ],
+    "coastal": false
   },
   "MMR_8l": {
     "countryId": "MMR",
@@ -64633,10 +64789,10 @@
       "THA_7i",
       "THAe"
     ],
-    "coastal": true,
     "crossings": [
       "THAe"
-    ]
+    ],
+    "coastal": true
   },
   "MMR_6": {
     "countryId": "MMR",
@@ -64649,11 +64805,11 @@
       "MMR_1",
       "MMRo"
     ],
-    "coastal": false,
     "crossings": [
       "MMRo",
       "MMR_1"
-    ]
+    ],
+    "coastal": false
   },
   "MMR_1": {
     "countryId": "MMR",
@@ -64667,11 +64823,11 @@
       "MMR_6",
       "MMRo"
     ],
-    "coastal": true,
     "crossings": [
       "MMR_6",
       "MMRo"
-    ]
+    ],
+    "coastal": true
   },
   "MMR_4q": {
     "countryId": "MMR",
@@ -64802,6 +64958,9 @@
     ],
     "neighbors": [
       "BDI",
+      "BDI_1",
+      "BDI_3",
+      "BDI_7",
       "COD_4b",
       "COD_4e"
     ],
@@ -64821,7 +64980,8 @@
     "neighbors": [
       "BDI",
       "BDI_3",
-      "BDI_7d"
+      "BDI_7d",
+      "BDI_7f"
     ],
     "coastal": false
   },
@@ -64863,11 +65023,11 @@
       "RWAi",
       "TZA_2q"
     ],
-    "coastal": false,
     "crossings": [
       "BDI_2g",
       "TZA_2q"
-    ]
+    ],
+    "coastal": false
   },
   "BDI_5": {
     "countryId": "BDI",
@@ -64885,10 +65045,10 @@
       "BDI_6",
       "BDI_7d"
     ],
-    "coastal": false,
     "crossings": [
       "BDI_5c"
-    ]
+    ],
+    "coastal": false
   },
   "BDI": {
     "countryId": "BDI",
@@ -64907,12 +65067,12 @@
       "BDI_7d",
       "BDI_7f"
     ],
-    "coastal": false,
     "crossings": [
       "BDI_4h",
       "BDI_5c",
       "BDI_7f"
-    ]
+    ],
+    "coastal": false
   },
   "BDI_4h": {
     "countryId": "BDI",
@@ -64966,15 +65126,15 @@
       "BDI_6",
       "BDI_7",
       "BDI_7d",
-      "COD_4e",
+      "BDI_7f",
       "TZA_5",
       "TZA_5o"
     ],
-    "coastal": false,
     "crossings": [
       "COD_4e",
       "TZA_5"
-    ]
+    ],
+    "coastal": false
   },
   "BDI_2i": {
     "countryId": "BDI",
@@ -64986,7 +65146,6 @@
     "neighbors": [
       "BDI_2",
       "BDI_4h",
-      "RWA_1",
       "RWA_1g",
       "RWAi"
     ]
@@ -65000,14 +65159,14 @@
     ],
     "neighbors": [
       "BDI",
-      "BDI_4",
       "BDI_4b",
+      "BDI_7f",
       "COD_4b"
     ],
-    "coastal": false,
     "crossings": [
       "COD_4b"
-    ]
+    ],
+    "coastal": false
   },
   "BDI_4": {
     "countryId": "BDI",
@@ -65017,7 +65176,6 @@
       -2.899998000000001
     ],
     "neighbors": [
-      "BDI_1",
       "BDI_4b",
       "BDI_4h",
       "BDI_8",
@@ -65025,10 +65183,10 @@
       "RWA_1f",
       "RWA_6"
     ],
-    "coastal": false,
     "crossings": [
       "BDI_4b"
-    ]
+    ],
+    "coastal": false
   },
   "BFA_1a": {
     "countryId": "BFA",
@@ -65073,7 +65231,6 @@
       "BFA_6f",
       "BFA_8g",
       "BFAh",
-      "GHA_4h",
       "GHA_5"
     ],
     "coastal": false
@@ -65257,14 +65414,13 @@
       "BFA_7",
       "BFA_8b",
       "MLI_1k",
-      "MLI_2i",
       "MLI_5d",
       "NERh"
     ],
-    "coastal": false,
     "crossings": [
       "MLI_1k"
-    ]
+    ],
+    "coastal": false
   },
   "BFA_3": {
     "countryId": "BFA",
@@ -65533,12 +65689,12 @@
       "ROU",
       "ROUh"
     ],
-    "coastal": false,
     "crossings": [
       "BGR_5",
       "ROU",
       "ROUh"
-    ]
+    ],
+    "coastal": false
   },
   "BGR_5i": {
     "countryId": "BGR",
@@ -65608,14 +65764,14 @@
       "SRB_1h",
       "SRBi"
     ],
-    "coastal": false,
     "crossings": [
       "BGRf",
       "ROU_5",
       "ROU_5f",
       "BGR_5",
       "BGR"
-    ]
+    ],
+    "coastal": false
   },
   "BGR_5": {
     "countryId": "BGR",
@@ -65632,13 +65788,13 @@
       "ROU_5",
       "ROUh"
     ],
-    "coastal": false,
     "crossings": [
       "BGR_3",
       "BGR_7",
       "ROU_5",
       "ROUh"
-    ]
+    ],
+    "coastal": false
   },
   "BGR": {
     "countryId": "BGR",
@@ -65655,10 +65811,10 @@
       "BGRe",
       "BGRf"
     ],
-    "coastal": false,
     "crossings": [
       "BGR_7"
-    ]
+    ],
+    "coastal": false
   },
   "BRN": {
     "countryId": "BRN",
@@ -65714,6 +65870,7 @@
       -17.70939996584353
     ],
     "neighbors": [
+      "BRA_6",
       "BRA_6a",
       "BRAi",
       "BRAj",
@@ -65761,7 +65918,6 @@
     ],
     "neighbors": [
       "BRA_3",
-      "BRA_3dad",
       "BRA_3g",
       "BRA_3h",
       "BRA_3k",
@@ -66028,7 +66184,6 @@
     ],
     "neighbors": [
       "BRA_3",
-      "BRA_3f",
       "BRA_3g",
       "BRA_3gaq",
       "BRA_3lc"
@@ -66054,10 +66209,10 @@
       "URY_3d",
       "URY_6f"
     ],
-    "coastal": true,
     "crossings": [
       "URY_6f"
-    ]
+    ],
+    "coastal": true
   },
   "BRA_3n": {
     "countryId": "BRA",
@@ -66102,7 +66257,8 @@
       "BRA_1a",
       "BRAb",
       "BRAbao",
-      "BRAiai"
+      "BRAiai",
+      "BRAiak"
     ]
   },
   "BRAc": {
@@ -66214,6 +66370,7 @@
     ],
     "neighbors": [
       "BRA_3k",
+      "BRA_3p",
       "BRA_8b",
       "BRA_8bah",
       "GUY_4a",
@@ -66307,12 +66464,13 @@
       "BRA_6a",
       "BRA_6b",
       "BRA_7a",
+      "BRAf",
       "BRAof"
     ],
-    "coastal": false,
     "crossings": [
       "BRA_6a"
-    ]
+    ],
+    "coastal": false
   },
   "BRA_3dad": {
     "countryId": "BRA",
@@ -66324,9 +66482,7 @@
     "neighbors": [
       "BRA_3d",
       "BRA_3g",
-      "BRA_3lc",
       "BRA_3n",
-      "BRA_3p",
       "BRAgal",
       "BRAn"
     ]
@@ -66363,7 +66519,6 @@
       "BRAc",
       "BRAh",
       "BRAk",
-      "BRAl",
       "BRAn"
     ],
     "crossings": [
@@ -66480,9 +66635,9 @@
       -4.635249921905865
     ],
     "neighbors": [
-      "BRA_3dad",
       "BRA_3e",
       "BRA_3k",
+      "BRA_3l",
       "BRA_3lc",
       "BRA_3m",
       "BRA_3n",
@@ -66501,6 +66656,7 @@
       -22.521999999981283
     ],
     "neighbors": [
+      "BRA_1",
       "BRA_1b",
       "BRAbaa",
       "BRAbao",
@@ -66649,7 +66805,6 @@
     "neighbors": [
       "BRAgal",
       "BRAh",
-      "BRAhae",
       "BRAm",
       "BRAn"
     ],
@@ -66689,6 +66844,8 @@
       "BRA_1",
       "BRA_1a",
       "BRA_6a",
+      "BRAbaa",
+      "BRAi",
       "BRAiai"
     ],
     "crossings": [
@@ -66704,6 +66861,8 @@
       -19.95289999765745
     ],
     "neighbors": [
+      "BRA_1",
+      "BRA_1c",
       "BRA_6",
       "BRA_7a",
       "BRAf",
@@ -66776,8 +66935,11 @@
     ],
     "neighbors": [
       "BRA_6a",
+      "BRAam",
       "BRAf",
-      "BRAiai"
+      "BRAiai",
+      "BRAiak",
+      "BRAj"
     ],
     "crossings": [
       "BRAf",
@@ -66792,7 +66954,7 @@
       -15.459349996245898
     ],
     "neighbors": [
-      "BRA",
+      "BRAi",
       "BRAiai",
       "BRAj",
       "BRAk",
@@ -66807,7 +66969,6 @@
       -15.781393999999995
     ],
     "neighbors": [
-      "BRAam",
       "BRAj",
       "BRAk"
     ],
@@ -66840,7 +67001,6 @@
     "neighbors": [
       "BRA_1",
       "BRA_1a",
-      "BRA_1d",
       "BRA_4a",
       "BRA_4b",
       "PRY_2"
@@ -66859,7 +67019,6 @@
     ],
     "neighbors": [
       "BRA_1",
-      "BRA_1b",
       "BRA_4b"
     ]
   },
@@ -66872,6 +67031,7 @@
     ],
     "neighbors": [
       "BRA_1",
+      "BRA_6a",
       "BRA_7",
       "BRA_7a"
     ]
@@ -66946,13 +67106,13 @@
       "BRA_3lc",
       "BRA_3z"
     ],
-    "coastal": false,
     "crossings": [
       "BRA_3f",
       "BRA_3gaq",
       "BRA_3lc",
       "BRA_3z"
-    ]
+    ],
+    "coastal": false
   },
   "BRA_3j": {
     "countryId": "BRA",
@@ -66962,7 +67122,6 @@
       -6.3539499997260664
     ],
     "neighbors": [
-      "BRA_3i",
       "BRA_3was"
     ]
   },
@@ -67108,7 +67267,6 @@
     ],
     "neighbors": [
       "BRA_3a",
-      "BRA_3j",
       "BRA_3was",
       "PER_2a",
       "PER_2m"
@@ -67140,6 +67298,7 @@
       "BRA",
       "BRAam",
       "BRAf",
+      "BRAi",
       "BRAjaj",
       "BRAk",
       "BRAo",
@@ -67198,8 +67357,7 @@
       "BRA_3t",
       "BRA_3v",
       "BRA_3was",
-      "BRA_3x",
-      "BRA_3z"
+      "BRA_3x"
     ],
     "crossings": [
       "BRA_3",
@@ -67442,9 +67600,11 @@
       -23.556733999999995
     ],
     "neighbors": [
+      "BRA_1a",
       "BRA_1b",
       "BRA_1c",
       "BRA_1d",
+      "BRA_6a",
       "BRAiak"
     ],
     "coastal": false
@@ -67901,7 +68061,6 @@
       "BIH_5",
       "HRV_3",
       "HRV_4d",
-      "HRV_4e",
       "HRV_7",
       "HRV_7i"
     ],
@@ -68199,10 +68358,10 @@
       "BOL_4i",
       "BOL_6h"
     ],
-    "coastal": false,
     "crossings": [
       "BOL_4i"
-    ]
+    ],
+    "coastal": false
   },
   "BOL_4b": {
     "countryId": "BOL",
@@ -68232,6 +68391,7 @@
     "neighbors": [
       "BOL_2",
       "BOL_2a",
+      "BOL_2s",
       "BOL_7",
       "BOL_7g",
       "BOL_7o"
@@ -68330,11 +68490,11 @@
       "BRAm",
       "PRY_7c"
     ],
-    "coastal": false,
     "crossings": [
       "BRAbao",
       "BRAm"
-    ]
+    ],
+    "coastal": false
   },
   "BOL_6h": {
     "countryId": "BOL",
@@ -68480,7 +68640,6 @@
       -18.89103641731623
     ],
     "neighbors": [
-      "BOL_2",
       "BOL_2c",
       "BOL_7",
       "PRY_7b",
@@ -68504,10 +68663,10 @@
       "BOL_4ah",
       "BOL_8"
     ],
-    "coastal": false,
     "crossings": [
       "BOL_3k"
-    ]
+    ],
+    "coastal": false
   },
   "BOL_1p": {
     "countryId": "BOL",
@@ -68530,6 +68689,7 @@
       -17.456425978419663
     ],
     "neighbors": [
+      "BOL_1ac",
       "BOL_8",
       "BOL_8ae",
       "CHL_1",
@@ -68566,6 +68726,7 @@
       "BOL_2",
       "BOL_2a",
       "BOL_2ag",
+      "BOL_2c",
       "BOL_2e",
       "BOL_4d"
     ],
@@ -68637,6 +68798,7 @@
       "BOL",
       "BOL_5ad",
       "BOL_8",
+      "BOL_8x",
       "BOLy"
     ],
     "crossings": [
@@ -68653,8 +68815,10 @@
     "neighbors": [
       "BOL_5ad",
       "BOL_5r",
+      "BOL_8",
       "BOL_8ae",
-      "BOL_8n"
+      "BOL_8n",
+      "BOL_8w"
     ]
   },
   "BOL_1": {
@@ -68702,10 +68866,10 @@
       "BOLy",
       "BOLz"
     ],
-    "coastal": false,
     "crossings": [
       "BOL_3aa"
-    ]
+    ],
+    "coastal": false
   },
   "BOLz": {
     "countryId": "BOL",
@@ -68795,6 +68959,7 @@
     "neighbors": [
       "BOL_1",
       "BOL_1p",
+      "BOL_1q",
       "BOL_1u",
       "BOL_8",
       "PER_1ao"
@@ -68837,14 +69002,15 @@
       "BOL_3aa",
       "BOL_4ah",
       "BOL_8ae",
-      "BOL_8w"
+      "BOL_8w",
+      "BOL_8x"
     ],
-    "coastal": false,
     "crossings": [
       "BOL_3aa",
       "BOL_1ac",
       "BOL_8w"
-    ]
+    ],
+    "coastal": false
   },
   "BOL_8ae": {
     "countryId": "BOL",
@@ -68894,12 +69060,9 @@
       "BOL_2s",
       "BOL_3aa",
       "BOL_5ab",
-      "BOL_7o",
       "BOLz",
-      "PRY_7a",
-      "PRY_7b"
+      "PRY_7a"
     ],
-    "coastal": false,
     "crossings": [
       "BOL_2c",
       "BOL_2s",
@@ -68908,7 +69071,8 @@
       "BOLz",
       "PRY_7a",
       "PRY_7b"
-    ]
+    ],
+    "coastal": false
   },
   "BOL_2ag": {
     "countryId": "BOL",
@@ -68979,8 +69143,7 @@
       "BTN",
       "BTN_3c",
       "BTN_5",
-      "BTN_5i",
-      "CHN_7ia"
+      "BTN_5i"
     ],
     "coastal": false
   },
@@ -69096,10 +69259,10 @@
       "IND_1a",
       "IND_1b"
     ],
-    "coastal": false,
     "crossings": [
       "IND_1b"
-    ]
+    ],
+    "coastal": false
   },
   "BTN_4": {
     "countryId": "BTN",
@@ -69274,7 +69437,6 @@
       "BEN_2a",
       "BEN_7",
       "BEN_8",
-      "NGA_2a",
       "NGA_6m"
     ]
   },
@@ -69331,7 +69493,6 @@
       7.956249239342687
     ],
     "neighbors": [
-      "BEN_1",
       "BEN_3",
       "BEN_4",
       "BEN_4g",
@@ -69354,7 +69515,6 @@
       "BEN_6",
       "BFA_3",
       "TGO_3",
-      "TGO_3d",
       "TGO_3f",
       "TGO_8"
     ]
@@ -69384,7 +69544,6 @@
     ],
     "neighbors": [
       "BEN_3",
-      "BEN_4e",
       "BEN_6",
       "BEN_8h",
       "TGO_1",
@@ -69411,13 +69570,13 @@
       "NERi",
       "NGA_6m"
     ],
-    "coastal": false,
     "crossings": [
       "NER_6",
       "NER_6m",
       "NER_6u",
       "NERi"
-    ]
+    ],
+    "coastal": false
   },
   "BEN_8h": {
     "countryId": "BEN",
@@ -69458,6 +69617,7 @@
       6.362980000000002
     ],
     "neighbors": [
+      "BEN",
       "BENi"
     ],
     "coastal": true
@@ -69470,6 +69630,7 @@
       6.483311000000001
     ],
     "neighbors": [
+      "BEN_5",
       "BENi",
       "NGA_2"
     ],
@@ -69577,7 +69738,6 @@
     "neighbors": [
       "BLZ_1",
       "BLZ_5i",
-      "BLZ_8",
       "MEX_4a"
     ],
     "coastal": true
@@ -69590,13 +69750,10 @@
       16.451437992010515
     ],
     "neighbors": [
-      "BLZ_2",
-      "BLZ_2c",
       "BLZ_7g",
       "BLZ_7h",
       "GTM_1",
       "GTM_1e",
-      "GTM_1g",
       "GTM_5"
     ]
   },
@@ -69608,11 +69765,9 @@
       16.772012441094585
     ],
     "neighbors": [
-      "BLZ",
       "BLZ_2",
       "BLZ_4",
       "BLZ_6",
-      "BLZ_7b",
       "BLZ_7h"
     ]
   },
@@ -69624,9 +69779,7 @@
       17.155998
     ],
     "neighbors": [
-      "BLZ",
       "BLZ_2c",
-      "BLZ_7b",
       "BLZ_8f",
       "BLZd",
       "GTM_1g",
@@ -69642,8 +69795,6 @@
       17.252032999999994
     ],
     "neighbors": [
-      "BLZ_2",
-      "BLZ_2c",
       "BLZ_5",
       "BLZ_6",
       "BLZ_8e",
@@ -69661,7 +69812,6 @@
     "neighbors": [
       "BLZ",
       "BLZ_2",
-      "BLZ_8e",
       "BLZ_8f"
     ]
   },
@@ -69676,9 +69826,7 @@
       "BLZ",
       "BLZ_5",
       "BLZ_5i",
-      "BLZ_8",
-      "BLZ_8f",
-      "BLZd"
+      "BLZ_8"
     ]
   },
   "BLZ_8f": {
@@ -69689,10 +69837,7 @@
       17.93422845762728
     ],
     "neighbors": [
-      "BLZ_1",
       "BLZ_2",
-      "BLZ_8",
-      "BLZ_8e",
       "BLZd",
       "MEX_4a"
     ]
@@ -69721,8 +69866,7 @@
     "neighbors": [
       "BLZ_4",
       "BLZ_7g",
-      "BLZ_7h",
-      "GTM_5"
+      "BLZ_7h"
     ],
     "coastal": false
   },
@@ -69779,10 +69923,8 @@
     ],
     "neighbors": [
       "BLZ_1",
-      "BLZ_3",
       "BLZ_5i",
-      "BLZ_8e",
-      "BLZ_8f"
+      "BLZ_8e"
     ],
     "coastal": false
   },
@@ -69796,7 +69938,6 @@
     "neighbors": [
       "BLZ_3",
       "BLZ_8",
-      "BLZ_8f",
       "MEX_4a"
     ],
     "coastal": false
@@ -69836,10 +69977,10 @@
       "LUX",
       "NLD_3e"
     ],
-    "coastal": false,
     "crossings": [
       "DEU_2"
-    ]
+    ],
+    "coastal": false
   },
   "BEL_7a": {
     "countryId": "BEL",
@@ -70050,7 +70191,6 @@
     "neighbors": [
       "BEL",
       "BEL_4b",
-      "BEL_8",
       "BELe",
       "FRA_8",
       "FRAb"
@@ -70067,7 +70207,6 @@
     "neighbors": [
       "BEL_3",
       "BEL_5",
-      "BEL_8",
       "FRA_8"
     ],
     "coastal": false
@@ -70082,8 +70221,6 @@
     "neighbors": [
       "BEL",
       "BEL_3",
-      "BEL_4",
-      "BEL_7",
       "FRA_8"
     ],
     "coastal": false
@@ -70250,10 +70387,10 @@
       "BLR_8g",
       "BLRf"
     ],
-    "coastal": false,
     "crossings": [
       "BLR_3"
-    ]
+    ],
+    "coastal": false
   },
   "BLR_8g": {
     "countryId": "BLR",
@@ -70321,17 +70458,16 @@
     ],
     "neighbors": [
       "BLR",
-      "BLR_1",
       "BLR_5",
       "BLR_5i",
       "BLR_7d",
       "BLR_7h"
     ],
-    "coastal": false,
     "crossings": [
       "BLR_1",
       "BLR_5"
-    ]
+    ],
+    "coastal": false
   },
   "BLR_1": {
     "countryId": "BLR",
@@ -70342,16 +70478,15 @@
     ],
     "neighbors": [
       "BLR_5",
-      "BLR_7",
       "BLR_7h",
       "RUSa",
       "UKRe"
     ],
-    "coastal": false,
     "crossings": [
       "BLR_7",
       "BLR_7h"
-    ]
+    ],
+    "coastal": false
   },
   "BLR_2": {
     "countryId": "BLR",
@@ -70400,12 +70535,12 @@
       "RUS_4a",
       "RUSa"
     ],
-    "coastal": false,
     "crossings": [
       "BLR_5i",
       "BLR_7",
       "RUS_4a"
-    ]
+    ],
+    "coastal": false
   },
   "BLR_3": {
     "countryId": "BLR",
@@ -70422,10 +70557,10 @@
       "BLRf",
       "RUS_4a"
     ],
-    "coastal": false,
     "crossings": [
       "BLR"
-    ]
+    ],
+    "coastal": false
   },
   "BRB": {
     "countryId": "BRB",
@@ -70523,11 +70658,11 @@
       "IND_1",
       "IND_1g"
     ],
-    "coastal": false,
     "crossings": [
       "IND_1",
       "IND_1g"
-    ]
+    ],
+    "coastal": false
   },
   "BGD_4": {
     "countryId": "BGD",
@@ -70545,11 +70680,11 @@
       "IND_1b",
       "IND_1g"
     ],
-    "coastal": false,
     "crossings": [
       "BGD_6",
       "IND_1b"
-    ]
+    ],
+    "coastal": false
   },
   "BGD_6": {
     "countryId": "BGD",
@@ -70567,12 +70702,12 @@
       "IND_1b",
       "IND_1e"
     ],
-    "coastal": false,
     "crossings": [
       "BGD_4",
       "BGD_8g",
       "BGD_2f"
-    ]
+    ],
+    "coastal": false
   },
   "BGD_2f": {
     "countryId": "BGD",
@@ -70612,14 +70747,14 @@
       "BGDi",
       "IND_1"
     ],
-    "coastal": false,
     "crossings": [
       "BGD_2f",
       "BGD_3d",
       "BGD_3h",
       "BGDi",
       "IND_1"
-    ]
+    ],
+    "coastal": false
   },
   "BGD_1": {
     "countryId": "BGD",
@@ -70637,10 +70772,10 @@
       "IND_1k",
       "MMR_7n"
     ],
-    "coastal": true,
     "crossings": [
       "IND_1j"
-    ]
+    ],
+    "coastal": true
   },
   "BGD_5": {
     "countryId": "BGD",
@@ -70677,11 +70812,11 @@
       "BGDi",
       "IND_1k"
     ],
-    "coastal": false,
     "crossings": [
       "BGD_8g",
       "BGDi"
-    ]
+    ],
+    "coastal": false
   },
   "BGD": {
     "countryId": "BGD",
@@ -70692,15 +70827,14 @@
     ],
     "neighbors": [
       "BGD_7",
-      "BGD_8",
       "BGD_8g",
       "BGDi"
     ],
-    "coastal": false,
     "crossings": [
       "BGD_8g",
       "BGDi"
-    ]
+    ],
+    "coastal": false
   },
   "BGD_8": {
     "countryId": "BGD",
@@ -70710,14 +70844,12 @@
       23.998439999999995
     ],
     "neighbors": [
-      "BGD",
-      "BGD_7",
-      "BGD_8g"
+      "BGD_7"
     ],
-    "coastal": false,
     "crossings": [
       "BGD_8g"
-    ]
+    ],
+    "coastal": false
   },
   "BGD_8g": {
     "countryId": "BGD",
@@ -70732,7 +70864,6 @@
       "BGD_6",
       "BGD_6e",
       "BGD_7",
-      "BGD_8",
       "BGDi"
     ],
     "crossings": [
@@ -70846,6 +70977,7 @@
       41.40193294277588
     ],
     "neighbors": [
+      "AZE_1",
       "AZE_6",
       "AZE_8",
       "GEO_5e",
@@ -70887,10 +71019,10 @@
       "AZE_8i",
       "RUS_6"
     ],
-    "coastal": false,
     "crossings": [
       "AZE_8"
-    ]
+    ],
+    "coastal": false
   },
   "AZE_2": {
     "countryId": "AZE",
@@ -70982,7 +71114,6 @@
     "neighbors": [
       "AZE_5e",
       "AZE_5g",
-      "AZE_8i",
       "IRN_3"
     ],
     "coastal": true
@@ -71061,11 +71192,11 @@
       "AZE_6b",
       "AZE_8i"
     ],
-    "coastal": false,
     "crossings": [
       "AZE_6b",
       "AZE_6"
-    ]
+    ],
+    "coastal": false
   },
   "AZE_8i": {
     "countryId": "AZE",
@@ -71075,7 +71206,6 @@
       40.178149935683564
     ],
     "neighbors": [
-      "AZE_3",
       "AZE_4a",
       "AZE_4c",
       "AZE_5g",
@@ -71101,6 +71231,7 @@
       "AZE_1h",
       "AZE_4",
       "AZE_4a",
+      "AZE_6b",
       "AZE_8",
       "GEO_5e"
     ],
@@ -71173,13 +71304,13 @@
       "CZE_4g",
       "DEU_5"
     ],
-    "coastal": false,
     "crossings": [
       "AUT_2a",
       "AUT_2c",
       "AUT_2i",
       "DEU_5"
-    ]
+    ],
+    "coastal": false
   },
   "AUT_6": {
     "countryId": "AUT",
@@ -71196,11 +71327,11 @@
       "DEU_5d",
       "LIE"
     ],
-    "coastal": false,
     "crossings": [
       "CHE_7",
       "DEU_1b"
-    ]
+    ],
+    "coastal": false
   },
   "AUT_7": {
     "countryId": "AUT",
@@ -71272,11 +71403,11 @@
       "AUT_8b",
       "AUTd"
     ],
-    "coastal": false,
     "crossings": [
       "AUT_2i",
       "AUTd"
-    ]
+    ],
+    "coastal": false
   },
   "AUT_1e": {
     "countryId": "AUT",
@@ -71521,7 +71652,6 @@
       "AUS_6dae",
       "AUS_8b",
       "AUS_8d",
-      "AUS_8e",
       "AUS_8ex"
     ]
   },
@@ -71552,6 +71682,7 @@
     ],
     "neighbors": [
       "AUS_5j",
+      "AUS_5n",
       "AUS_6a",
       "AUS_6jab",
       "AUS_6n",
@@ -71585,6 +71716,7 @@
     "neighbors": [
       "AUS_1c",
       "AUS_1f",
+      "AUS_1iw",
       "AUS_1k",
       "AUS_5p"
     ]
@@ -71724,6 +71856,8 @@
     ],
     "neighbors": [
       "AUS_5e",
+      "AUS_5f",
+      "AUS_5g",
       "AUS_5gg",
       "AUS_5iaf"
     ]
@@ -71812,6 +71946,7 @@
     ],
     "neighbors": [
       "AUS_5iaf",
+      "AUS_5j",
       "AUS_5m",
       "AUS_5n",
       "AUS_5p",
@@ -71882,7 +72017,8 @@
     "neighbors": [
       "AUS_1g",
       "AUS_5bv",
-      "AUS_5hac"
+      "AUS_5hac",
+      "AUS_5iaf"
     ]
   },
   "AUS_5a": {
@@ -71916,12 +72052,12 @@
       "AUS_5a",
       "AUSc"
     ],
-    "coastal": true,
     "crossings": [
       "AUS_3a",
       "AUS_3aah",
       "AUS"
-    ]
+    ],
+    "coastal": true
   },
   "AUS_1ds": {
     "countryId": "AUS",
@@ -71994,8 +72130,11 @@
       "AUS_3a",
       "AUS_5",
       "AUS_5b",
+      "AUS_5e",
       "AUS_5f",
-      "AUS_5r"
+      "AUS_5iaf",
+      "AUS_5r",
+      "AUSa"
     ],
     "crossings": [
       "AUS_3a"
@@ -72047,6 +72186,7 @@
       "AUS_1c",
       "AUS_1h",
       "AUS_1i",
+      "AUS_1l",
       "AUS_5d",
       "AUS_5p",
       "AUS_5q"
@@ -72063,6 +72203,7 @@
       "AUS_1",
       "AUS_1a",
       "AUS_1b",
+      "AUS_1g",
       "AUS_1i",
       "AUS_1m"
     ],
@@ -72079,6 +72220,7 @@
     ],
     "neighbors": [
       "AUS_3",
+      "AUS_3aah",
       "AUS_5",
       "AUS_5a",
       "AUS_5b",
@@ -72157,11 +72299,11 @@
       "AUS_4",
       "AUSc"
     ],
-    "coastal": false,
     "crossings": [
       "AUS_3",
       "AUSc"
-    ]
+    ],
+    "coastal": false
   },
   "AUS_6a": {
     "countryId": "AUS",
@@ -72292,6 +72434,7 @@
       -29.732629067096706
     ],
     "neighbors": [
+      "AUS_5bv",
       "AUS_5f",
       "AUS_5ff",
       "AUS_5iaf"
@@ -72307,6 +72450,7 @@
     "neighbors": [
       "AUS_5bv",
       "AUS_5e",
+      "AUS_5ff",
       "AUS_5g",
       "AUSa"
     ]
@@ -72320,6 +72464,7 @@
     ],
     "neighbors": [
       "AUS_5b",
+      "AUS_5bv",
       "AUS_5f",
       "AUS_5g"
     ]
@@ -72445,6 +72590,7 @@
       "AUS_4ah",
       "AUS_5b",
       "AUS_5f",
+      "AUS_5ff",
       "AUS_5gg",
       "AUSa",
       "AUSb"
@@ -72517,6 +72663,7 @@
     ],
     "neighbors": [
       "AUS_5j",
+      "AUS_5l",
       "AUS_5m",
       "AUS_5qj",
       "AUS_6n"
@@ -72678,7 +72825,6 @@
       "AUS_2b",
       "AUS_2c",
       "AUS_8",
-      "AUS_8c",
       "AUS_8d",
       "AUS_8ex",
       "AUS_8t"
@@ -72750,7 +72896,6 @@
       -30.66857488610658
     ],
     "neighbors": [
-      "AUS_1g",
       "AUS_5c",
       "AUS_5d",
       "AUS_5da",
@@ -72769,6 +72914,7 @@
     ],
     "neighbors": [
       "AUS_6a",
+      "AUS_6c",
       "AUS_6f",
       "AUS_6g",
       "AUS_6i",
@@ -72890,11 +73036,11 @@
       "AUS_5a",
       "AUS_5bv"
     ],
-    "coastal": true,
     "crossings": [
       "AUS_3a",
       "AUS_5a"
-    ]
+    ],
+    "coastal": true
   },
   "AUS_6b": {
     "countryId": "AUS",
@@ -72916,6 +73062,7 @@
       -29.082390599672525
     ],
     "neighbors": [
+      "AUS_5bv",
       "AUS_5c",
       "AUS_5e",
       "AUS_5ff",
@@ -72923,9 +73070,11 @@
       "AUS_5h",
       "AUS_5hac",
       "AUS_5i",
+      "AUS_5j",
       "AUS_5k",
       "AUS_5q",
-      "AUS_5qj"
+      "AUS_5qj",
+      "AUS_5r"
     ]
   },
   "AUS_5b": {
@@ -72958,9 +73107,11 @@
       -24.048265016305912
     ],
     "neighbors": [
+      "AUS_5iaf",
       "AUS_5k",
       "AUS_5l",
       "AUS_5n",
+      "AUS_5qj",
       "AUS_8a"
     ]
   },
@@ -72991,6 +73142,7 @@
     "neighbors": [
       "AUS",
       "AUS_3",
+      "AUS_3a",
       "AUS_4",
       "AUS_4c",
       "AUS_4cy",
@@ -73013,8 +73165,8 @@
       "AUS_1aa",
       "AUS_1i",
       "AUS_1m",
+      "AUS_1n",
       "AUS_5da",
-      "AUS_5hac",
       "AUS_5r"
     ]
   },
@@ -73032,6 +73184,7 @@
       "AUS_6gd",
       "AUS_6h",
       "AUS_6i",
+      "AUS_6j",
       "AUS_6k"
     ]
   },
@@ -73141,18 +73294,18 @@
     ],
     "neighbors": [
       "ARM_2",
+      "ARM_3",
       "ARM_3f",
-      "ARM_8",
       "AZE_1",
       "AZE_1d",
       "AZE_1f",
       "AZE_1h",
       "GEO_5"
     ],
-    "coastal": false,
     "crossings": [
       "ARM_3f"
-    ]
+    ],
+    "coastal": false
   },
   "ARM_5": {
     "countryId": "ARM",
@@ -73183,7 +73336,6 @@
       "ARM_2",
       "ARM_3",
       "ARM_3d",
-      "ARM_4",
       "ARM_6",
       "ARMb"
     ],
@@ -73244,9 +73396,7 @@
       40.03965603143798
     ],
     "neighbors": [
-      "ARM_3",
       "ARM_5",
-      "ARM_5e",
       "ARM_6",
       "ARM_8"
     ]
@@ -73259,7 +73409,7 @@
       40.13974094129855
     ],
     "neighbors": [
-      "ARM_3d",
+      "ARM_3f",
       "ARM_5",
       "AZE_1",
       "AZE_1f"
@@ -73273,7 +73423,8 @@
       40.358889000000005
     ],
     "neighbors": [
-      "ARM_3d",
+      "ARM_3f",
+      "ARM_4",
       "ARM_8"
     ],
     "coastal": false
@@ -73286,7 +73437,9 @@
       40.45410974029807
     ],
     "neighbors": [
+      "ARM_3",
       "ARM_4",
+      "ARM_5e",
       "AZE_1f"
     ],
     "crossings": [
@@ -73302,11 +73455,8 @@
       39.144786545568856
     ],
     "neighbors": [
-      "ARM_5h",
       "ARM_7",
-      "ARM_7i",
-      "AZE_2",
-      "IRN_3"
+      "AZE_2"
     ]
   },
   "ARM_7": {
@@ -73318,7 +73468,6 @@
     ],
     "neighbors": [
       "ARM_7g",
-      "ARM_7i",
       "AZE_4c",
       "IRN_3"
     ],
@@ -73333,7 +73482,6 @@
     ],
     "neighbors": [
       "ARM_5",
-      "ARM_7g",
       "ARM_7i",
       "AZE_1",
       "AZE_2",
@@ -73349,8 +73497,6 @@
     ],
     "neighbors": [
       "ARM_5h",
-      "ARM_7",
-      "ARM_7g",
       "AZE_4",
       "AZE_4c"
     ]
@@ -73571,12 +73717,12 @@
       "ARG_7l",
       "ARG_7m"
     ],
-    "coastal": false,
     "crossings": [
       "ARG_7b",
       "ARG_7k",
       "ARG_7l"
-    ]
+    ],
+    "coastal": false
   },
   "ARG_1h": {
     "countryId": "ARG",
@@ -73673,6 +73819,7 @@
     "neighbors": [
       "ARG_2",
       "ARG_2c",
+      "ARG_2d",
       "ARG_2x",
       "ARG_6a",
       "ARG_6d"
@@ -73731,13 +73878,13 @@
       "BRA_4ac",
       "PRY_1"
     ],
-    "coastal": false,
     "crossings": [
       "ARG_3a",
       "ARG_3w",
       "BRA_4ac",
       "PRY_1"
-    ]
+    ],
+    "coastal": false
   },
   "ARG": {
     "countryId": "ARG",
@@ -73752,10 +73899,10 @@
       "ARGb",
       "ARGc"
     ],
-    "coastal": true,
     "crossings": [
       "ARGb"
-    ]
+    ],
+    "coastal": true
   },
   "ARG_3a": {
     "countryId": "ARG",
@@ -74090,11 +74237,11 @@
       "ARG_6d",
       "ARGb"
     ],
-    "coastal": false,
     "crossings": [
       "ARG_6d",
       "ARGb"
-    ]
+    ],
+    "coastal": false
   },
   "ARG_2x": {
     "countryId": "ARG",
@@ -74225,7 +74372,8 @@
       "ARG_4aj",
       "ARG_4c",
       "ARG_4d",
-      "ARG_4e"
+      "ARG_4e",
+      "ARG_4g"
     ],
     "coastal": true
   },
@@ -74411,10 +74559,7 @@
       -23.797499712115904
     ],
     "neighbors": [
-      "ARG_1b",
-      "ARG_1lab",
-      "ARG_1m",
-      "ARG_1nad"
+      "ARG_1b"
     ]
   },
   "ARG_1m": {
@@ -74425,7 +74570,6 @@
       -23.80484239654289
     ],
     "neighbors": [
-      "ARG_1l",
       "ARG_1lab",
       "ARG_1n",
       "ARG_1nad"
@@ -74443,6 +74587,7 @@
       "ARG_2c",
       "ARG_2e",
       "ARG_2eac",
+      "ARG_2p",
       "ARG_6d"
     ]
   },
@@ -74491,8 +74636,7 @@
     ],
     "neighbors": [
       "ARG_3b",
-      "ARG_3bae",
-      "ARG_3d"
+      "ARG_3bae"
     ]
   },
   "ARG_3d": {
@@ -74505,7 +74649,6 @@
     "neighbors": [
       "ARG_3b",
       "ARG_3bae",
-      "ARG_3c",
       "PRY",
       "PRY_6"
     ],
@@ -74540,6 +74683,7 @@
       -45.3365938520343
     ],
     "neighbors": [
+      "ARG_4",
       "ARG_4b",
       "ARG_4d",
       "ARG_4e",
@@ -74569,7 +74713,6 @@
     ],
     "neighbors": [
       "ARG_5",
-      "ARG_5c",
       "ARG_5fah"
     ]
   },
@@ -74586,7 +74729,6 @@
       "ARG_5",
       "ARG_5cu",
       "ARG_5e",
-      "ARG_5f",
       "ARG_5fah"
     ]
   },
@@ -74674,7 +74816,6 @@
     "neighbors": [
       "ARG_1b",
       "ARG_1cv",
-      "ARG_1l",
       "ARG_1m",
       "ARG_1n",
       "BOL_5l",
@@ -74692,6 +74833,7 @@
       "ARG_4d",
       "ARG_4f",
       "ARG_4ic",
+      "ARG_4jag",
       "CHL_2r",
       "CHL_5u"
     ],
@@ -74754,7 +74896,6 @@
       "ARG_1b",
       "ARG_1c",
       "ARG_1i",
-      "ARG_1l",
       "ARG_1m",
       "ARG_1n"
     ]
@@ -74845,6 +74986,7 @@
     ],
     "neighbors": [
       "ARG_4f",
+      "ARG_4i",
       "ARG_4ic",
       "ARG_4j",
       "ARG_4k",
@@ -75355,10 +75497,10 @@
       "COD_2c",
       "COD_6d"
     ],
-    "coastal": false,
     "crossings": [
       "COD_2c"
-    ]
+    ],
+    "coastal": false
   },
   "AGO_6p": {
     "countryId": "AGO",
@@ -75408,10 +75550,10 @@
       "AGO_8m",
       "AGO_8q"
     ],
-    "coastal": false,
     "crossings": [
       "AGO_8a"
-    ]
+    ],
+    "coastal": false
   },
   "AGO_1r": {
     "countryId": "AGO",
@@ -75781,11 +75923,11 @@
       "COG_1",
       "COG_5"
     ],
-    "coastal": true,
     "crossings": [
       "AGO_4ac",
       "CODv"
-    ]
+    ],
+    "coastal": true
   },
   "AGO": {
     "countryId": "AGO",
@@ -75963,8 +76105,7 @@
       "DZA_4i",
       "LBY_2bc",
       "LBY_2z",
-      "LBYbd",
-      "TUN_8h"
+      "LBYbd"
     ]
   },
   "DZA_1m": {
@@ -76053,7 +76194,6 @@
     "neighbors": [
       "DZA_1n",
       "DZA_1o",
-      "DZA_1q",
       "LBY_8i",
       "NER_2ae",
       "NER_2ah",
@@ -76199,7 +76339,6 @@
       24.877688226932708
     ],
     "neighbors": [
-      "DZA_1",
       "DZA_1i",
       "DZA_1iab",
       "DZA_1sar",
@@ -76248,7 +76387,6 @@
       "DZA_1d",
       "DZA_1f",
       "DZA_1gb",
-      "DZA_1s",
       "DZA_1sar"
     ]
   },
@@ -76263,7 +76401,6 @@
       "DZA_1k",
       "DZA_1l",
       "DZA_1m",
-      "DZA_1q",
       "DZA_1r",
       "DZA_1sar",
       "DZA_1u",
@@ -76464,8 +76601,6 @@
       "DZA_4a",
       "DZA_4ag",
       "DZA_4b",
-      "DZA_4d",
-      "DZA_4had",
       "DZA_4i",
       "DZA_4j"
     ]
@@ -76479,7 +76614,6 @@
     ],
     "neighbors": [
       "DZA_4b",
-      "DZA_4h",
       "DZA_4j",
       "TUN_8h"
     ]
@@ -76512,7 +76646,6 @@
     "neighbors": [
       "DZA_4c",
       "DZA_5dap",
-      "DZA_8a",
       "DZA_8ao",
       "DZA_8baf",
       "DZA_8c",
@@ -76794,7 +76927,6 @@
       36.765010999999994
     ],
     "neighbors": [
-      "DZA_6",
       "DZA_6a",
       "DZA_7",
       "DZAa"
@@ -76824,11 +76956,7 @@
       25.279993000000005
     ],
     "neighbors": [
-      "DZA_1aa",
-      "DZA_1sar",
-      "DZA_1t",
-      "DZA_1u",
-      "DZA_1w"
+      "DZA_1t"
     ],
     "coastal": false
   },
@@ -76840,7 +76968,6 @@
       25.110649899863695
     ],
     "neighbors": [
-      "DZA_1",
       "DZA_1p",
       "DZA_1sar",
       "DZA_1w"
@@ -76855,7 +76982,6 @@
     ],
     "neighbors": [
       "DZA_1f",
-      "DZA_1g",
       "DZA_1sar",
       "DZA_1v"
     ]
@@ -76916,7 +77042,6 @@
       36.17041399999999
     ],
     "neighbors": [
-      "DZA",
       "DZA_2",
       "DZA_2a",
       "DZA_2aas",
@@ -77034,9 +77159,7 @@
     "neighbors": [
       "DZA_8",
       "DZA_8ao",
-      "DZA_8b",
-      "DZA_8baf",
-      "DZA_8ian"
+      "DZA_8baf"
     ]
   },
   "DZA_8eam": {
@@ -77173,7 +77296,6 @@
     ],
     "neighbors": [
       "DZA_8",
-      "DZA_8a",
       "DZA_8baf",
       "DZA_8i",
       "DZA_8j",
@@ -77258,7 +77380,6 @@
       26.31974924653663
     ],
     "neighbors": [
-      "DZA_1",
       "DZA_1k",
       "DZA_1p",
       "DZA_1t",
@@ -77274,11 +77395,9 @@
       22.674149632767243
     ],
     "neighbors": [
-      "DZA_1a",
       "DZA_1e",
       "DZA_1m",
       "DZA_1n",
-      "DZA_1p",
       "DZA_1sar",
       "DZA_1y",
       "NER_2ah"
@@ -77292,7 +77411,6 @@
       23.98409972374191
     ],
     "neighbors": [
-      "DZA_1",
       "DZA_1aa",
       "DZA_1c",
       "DZA_1d",
@@ -77318,7 +77436,6 @@
       "DZA_4ag",
       "DZA_4c",
       "DZA_4e",
-      "DZA_4h",
       "DZA_4i",
       "DZA_8c"
     ]
@@ -77565,7 +77682,6 @@
       41.042149982048095
     ],
     "neighbors": [
-      "ALB",
       "ALB_2",
       "ALB_4",
       "ALB_6",
@@ -77622,11 +77738,11 @@
       "MKD_1",
       "MKD_7"
     ],
-    "coastal": false,
     "crossings": [
       "MKD_1",
       "MKD_7"
-    ]
+    ],
+    "coastal": false
   },
   "ALB_4": {
     "countryId": "ALB",
@@ -77687,7 +77803,6 @@
       "ALB_4",
       "ALB_4d",
       "ALB_7",
-      "ALB_7g",
       "ALB_8f",
       "ALBe"
     ],
