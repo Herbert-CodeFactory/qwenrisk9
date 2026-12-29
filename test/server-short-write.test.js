@@ -11,6 +11,7 @@ const xattr = require('fs-xattr');
 function request(port, method, route) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => resolve({ status: res.statusCode, data: JSON.parse(text) }));

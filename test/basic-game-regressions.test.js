@@ -13,6 +13,7 @@ function request(port, route, body, token) {
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route,
       method: body === undefined ? 'GET' : 'POST', headers }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => resolve({ status: res.statusCode, text }));

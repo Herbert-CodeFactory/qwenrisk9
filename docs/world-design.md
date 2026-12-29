@@ -2,13 +2,13 @@
 
 This brief records decisions, not a release manifest. Check `dev` for implementation status. It supplements the [military plan](semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md).
 
-The former `dev2` branch is integrated into `dev`. Its expanded province map and city growth/building rules are not compatible with the existing port-3000 game as-is: a disposable copy failed startup validation. Preserve the active game and the separate former preview save until a safe state transition is chosen and tested. The code merge does not imply live deployment.
+The former `dev2` work is integrated into `dev`. As of 2026-12-28, the port-3000 runtime serves integrated commit `97908634` from a separate fresh state file; historical saves are not migrated and remain outside the active runtime. This is a local runtime snapshot, not release readiness. See the [development handoff](DEVELOPMENT_HANDOFF.md) for exact runtime and pending-asset details. A code merge does not authorize restarting or migrating a live game.
 
 ## Working agreement
 
-- Retire `development` after integrating it into `main`. Work on `dev` thereafter, using isolated task worktrees based on it for parallel changes. Integrate and verify on `dev`. Mew must explicitly approve any merge into `main`; approval for documentation alone is not approval for gameplay or graphics.
-- After each implementation restart the local game from `dev` on localhost:3000. Identify the listener, keep existing runtime settings and save file, back up before changing state formats, check game identity and compare the served client to `dev`. Run mutating tests only on other ports with disposable saves.
-- Deliver via Git. No delivery archives, duplicate checkouts or versioned runtime copies at workspace root. Use scratch for transient output and remove integrated task worktrees. Protect saves, private data, uncommitted edits and design references.
+- Keep `dev` as the integration branch and `main` as a separate release target; do not retire `dev` merely because work is later promoted. Mew must explicitly approve any merge or promotion into `main`; approval for documentation alone is not approval for gameplay or graphics.
+- Before implementation testing, identify the listener and save path. Do not restart or mutate the live port-3000 game as part of integration. Run mutating tests on separate ports with disposable saves; preserve runtime settings and user data.
+- Deliver via Git. No delivery archives, duplicate checkouts or versioned runtime copies at workspace root. Remove only your own integrated task worktrees after confirming no active process or state depends on them. Protect saves, private data, uncommitted edits and design references.
 
 ## World model
 

@@ -14,6 +14,7 @@ let port;
 function request(method, route) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method }, response => {
+      response.setEncoding('utf8');
       let body = '';
       response.on('data', chunk => { body += chunk; });
       response.on('end', () => {
@@ -24,6 +25,25 @@ function request(method, route) {
     req.end();
   });
 }
+
+test('request preserves UTF-8 characters split across response chunks', async () => {
+  const city = 'Székesfehérvár';
+  const payload = Buffer.from(JSON.stringify({ city }), 'utf8');
+  const splitAt = payload.indexOf(Buffer.from('é')) + 1;
+  const server = http.createServer((_, response) => {
+    response.write(payload.subarray(0, splitAt));
+    setTimeout(() => response.end(payload.subarray(splitAt)), 10);
+  });
+  port = await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve(server.address().port));
+  });
+  try {
+    expect(await request('GET', '/')).toEqual({ status: 200, data: { city } });
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
 
 async function start(failProbe, initialState) {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'end-turn-api-'));
