@@ -22,7 +22,7 @@ This document is the focused home for resource balances, income, spending, popul
 - A living, idle friendly unit garrisoned in its city recovers HP according to that city's completed Hospital level.
 - Current national stockpile fields include Manpower, Supplies, Components, Fuel and Research, but the settlement function does not currently generate all of these resources. A stored field is not evidence that its economy is implemented.
 
-**[IMPLEMENTED — PARTIAL]** Infantry recruitment currently costs 1 Money and trains for one game day at a completed Army Base. This is the current infantry path, not a price/time rule for the proposed 43-type roster. See `../references/INFANTRY_ECONOMY.md` for current movement and recruitment behavior.
+**[IMPLEMENTED — PARTIAL]** Infantry recruitment currently costs 1 Money and trains for one game day at a completed Army Base. This is the current infantry path, not a price/time rule for the proposed 39-type roster. See `../references/INFANTRY_ECONOMY.md` for current movement and recruitment behavior.
 
 ## Research and spending direction
 

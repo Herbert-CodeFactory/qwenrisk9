@@ -2,15 +2,15 @@
 
 ## Development integration checkpoint — 2026-12-29 (pre-branding)
 
-- `origin/dev` is at `ffa8eda932dbc2c80373348df6f50d43648d1435`, including merged PR #44. The full-v2 province and city-district assets each contain 4,697 records, including `RUS_kaliningrad`; PR #39 is integrated.
-- PR #44's exact-SHA CI completed successfully: Test Suite, Test Coverage, Lint Check, Build Verification and Server Start Check all passed. These checks do not establish user visual approval or complete gameplay.
+- `origin/dev` is at `0db750b5087664734292741028f316ae199b6bc6`, including merged PRs #44 and #45. PR #44 integrated the full-v2 province and city-district assets, each with 4,697 records including `RUS_kaliningrad`; PR #45 updated the proposed military roster to 39 types.
+- PRs #44 and #45 each passed the exact-SHA Test Suite, Test Coverage, Lint Check, Build Verification and Server Start Check. These checks do not establish user visual approval or complete gameplay.
 - The local port-3000 runtime was left running from the separate `dev` worktree at `79b6b044`; no restart, save migration or state mutation was part of this documentation/branding integration.
 
 ## Active direction
 
 **Project name:** FossRisk. The repository remains `QwenRisk9` until a separate repository rename; see [branding transition](docs/brand-transition.md).
 
-Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. The expanded district map, city buildings/economy, rural routes and special crossings are integrated in `dev`; this is not a claim that every route or gameplay system is complete. Aircraft operations, naval production/fleet movement, autonomous NPC play and the full 43-type military model remain unfinished.
+Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. The expanded district map, city buildings/economy, rural routes and special crossings are integrated in `dev`; this is not a claim that every route or gameplay system is complete. Aircraft operations, naval production/fleet movement, autonomous NPC play and the selected 39-type military model remain unfinished.
 
 Keep city design simple and comparable: cities with the same population and buildings should have the same baseline values, with buildings adding straightforward, predictable effects. Do not introduce a city-focus or focused-economy mechanic. Treat existing focus-related code as a transitional artifact to remove in a later cleanup. Location-based exceptions, such as river bonuses, can be specified later as explicit modifiers.
 
@@ -27,7 +27,7 @@ Keep city design simple and comparable: cities with the same population and buil
 - Continue validating future regenerated map assets against the integrated 4,697-record baseline and the full-v2 topology audit.
 - Finish mandatory actor authorization across legacy mutation routes; the current server still permits anonymous compatibility actions.
 - Replace or reconcile the duplicate `/api/actions/resource` handlers and define resource/research rules before enabling their broken success paths.
-- Connect the validated 43-type unit definitions to gameplay, then complete and verify timed movement, combat, capture, naval operations and autonomous NPC behavior in the military plan's dependency order.
+- Connect the selected 39-type unit definitions to gameplay, then complete and verify timed movement, combat, capture, naval operations and autonomous NPC behavior in the military plan's dependency order.
 - Continue current-format persistence and recovery verification. Old-save migration is not a prerequisite: preserve historical saves and use fresh/disposable state for development.
 - Complete representative real-browser map and gameplay checks and obtain the user's visual approval; API/tests alone are not visual acceptance.
 
