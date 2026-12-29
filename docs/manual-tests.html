@@ -292,13 +292,15 @@ describe('QwenRisk9 - Phase 1 Acceptance Tests', () => {
   });
   
   describe('Container Support (Docker)', () => {
-    it('should have Dockerfile in docs/', async () => {
+    it('should have Dockerfile and Compose at the repository root', async () => {
       const fs = require('fs');
-      
+      const path = require('path');
+      const root = process.cwd();
+
       // Check for docker support files
-      const hasDockerfile = fs.existsSync('/workspace/QwenRisk9/docs/Dockerfile');
-      const hasCompose = fs.existsSync('/workspace/QwenRisk9/docs/docker-compose.yml');
-      const hasDoc = fs.existsSync('/workspace/QwenRisk9/docs/database-support.md');
+      const hasDockerfile = fs.existsSync(path.join(root, 'Dockerfile'));
+      const hasCompose = fs.existsSync(path.join(root, 'docker-compose.yml'));
+      const hasDoc = fs.existsSync(path.join(root, 'docs', 'database-support.md'));
       
       if (hasDockerfile && hasCompose) {
         console.log('✅ Docker support files present');
