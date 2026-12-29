@@ -24,7 +24,7 @@ test('isolated server uses configured terrain for authenticated movement and per
   const child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json'), ENABLE_GAME_LOOP: 'false', TERRAIN_WINDOW_DIR: windowDir }, stdio: 'ignore' });
   const request = (method, route, payload, token) => new Promise((resolve, reject) => {
     const body = payload && JSON.stringify(payload); const headers = body ? { 'Content-Type': 'application/json' } : {}; if (token) headers.Authorization = `Bearer ${token}`;
-    const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => { let text = ''; res.on('data', chunk => { text += chunk; }); res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (e) { reject(e); } }); }); req.on('error', reject); req.end(body);
+    const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => { res.setEncoding('utf8'); let text = ''; res.on('data', chunk => { text += chunk; }); res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (e) { reject(e); } }); }); req.on('error', reject); req.end(body);
   });
   try {
     let ready = false; for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('test server exited'); try { if ((await request('GET', '/api/game')).status === 200) { ready = true; break; } } catch (_) { /* wait for startup */ } await new Promise(resolve => setTimeout(resolve, 100)); }

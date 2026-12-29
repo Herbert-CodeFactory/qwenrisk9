@@ -13,6 +13,7 @@ function request(method, route, payload, token) {
     const headers = body ? { 'Content-Type': 'application/json' } : {};
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => {

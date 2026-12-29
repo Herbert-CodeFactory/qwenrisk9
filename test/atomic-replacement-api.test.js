@@ -14,6 +14,7 @@ function request(port, method, route, payload, token) {
     const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, response => {
+      response.setEncoding('utf8');
       let body = '';
       response.on('data', chunk => { body += chunk; });
       response.on('end', () => { try { resolve({ status: response.statusCode, data: JSON.parse(body) }); } catch (error) { reject(error); } });
