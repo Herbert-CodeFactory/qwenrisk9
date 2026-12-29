@@ -57,6 +57,12 @@ test('Kaliningrad is one distinct Russian province with only local land borders'
   }
 });
 
+test('USA_6 lists only province borders longer than one metre and reciprocates them', () => {
+  const provinces = createProvinceWorld();
+  expect(provinces.USA_6.neighbors).toEqual(['USA_4c', 'USA_6a', 'USA_6d', 'USA_6e', 'USA_6y']);
+  for (const id of provinces.USA_6.neighbors) expect(provinces[id].neighbors).toContain('USA_6');
+});
+
 test('small states never appear in the human roster', () => {
   const playable = getCountryCatalog().filter(c => c.playable).map(c => c.code);
   for (const id of ['VAT', 'MLT', 'CYP', 'CYN', 'LUX', 'BRN']) expect(playable.includes(id)).toBe(false);
@@ -67,6 +73,19 @@ test('Vatican is a distinct enclave with direct Italian province borders', () =>
   const italianBorders = provinces.VAT.neighbors.filter(id => provinces[id].countryId === 'ITA');
   expect(italianBorders.length).toBeGreaterThan(0);
   for (const id of italianBorders) expect(provinces[id].neighbors).toContain('VAT');
+});
+
+test('Brunei multipolygon components do not share a vertex', () => {
+  const asset = require('../assets/provinces-8857.json');
+  const geometry = asset.features.find(feature => feature.code === 'BRN').geometry;
+  expect(geometry.type).toBe('MultiPolygon');
+  const vertices = geometry.coordinates.map(polygon => new Set(
+    polygon.flatMap(ring => ring.slice(0, -1).map(([x, y]) => `${x},${y}`))));
+  for (let i = 0; i < vertices.length; i++) {
+    for (let j = i + 1; j < vertices.length; j++) {
+      expect([...vertices[i]].some(vertex => vertices[j].has(vertex))).toBe(false);
+    }
+  }
 });
 
 test('Sicily is divided and the only mainland access is the Messina crossing', () => {
