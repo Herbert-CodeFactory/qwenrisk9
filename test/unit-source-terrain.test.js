@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { extractUnitBlocks, parseUnitTerrain } = require('../src/unit-database-validator');
-const source = fs.readFileSync(path.join(__dirname, '..', 'docs', 'military-unit-database.txt'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'references', 'military-unit-database.txt'), 'utf8');
 const blocks = extractUnitBlocks(source);
 const find = name => blocks.find(block => block.name === name);
 

@@ -11,7 +11,7 @@ This document is the focused home for resource balances, income, spending, popul
 
 ## Current economy in code
 
-**[IMPLEMENTED — PARTIAL]** The current server has a shared world clock. `GAME_SPEED=1` is one real day per game day; `4` is six real hours per game day; `20` is 72 real minutes per game day. The speed is server-wide. See `src/game-clock.js` and `docs/INFANTRY_ECONOMY.md` for current order timing and UI behavior.
+**[IMPLEMENTED — PARTIAL]** The current server has a shared world clock. `GAME_SPEED=1` is one real day per game day; `4` is six real hours per game day; `20` is 72 real minutes per game day. The speed is server-wide. See `src/game-clock.js` and `../references/INFANTRY_ECONOMY.md` for current order timing and UI behavior.
 
 **[IMPLEMENTED — PARTIAL]** The current settlement logic in `src/city-economy.js` uses these rules:
 
@@ -22,7 +22,7 @@ This document is the focused home for resource balances, income, spending, popul
 - A living, idle friendly unit garrisoned in its city recovers HP according to that city's completed Hospital level.
 - Current national stockpile fields include Manpower, Supplies, Components, Fuel and Research, but the settlement function does not currently generate all of these resources. A stored field is not evidence that its economy is implemented.
 
-**[IMPLEMENTED — PARTIAL]** Infantry recruitment currently costs 1 Money and trains for one game day at a completed Army Base. This is the current infantry path, not a price/time rule for the proposed 43-type roster. See `docs/INFANTRY_ECONOMY.md` for current movement and recruitment behavior.
+**[IMPLEMENTED — PARTIAL]** Infantry recruitment currently costs 1 Money and trains for one game day at a completed Army Base. This is the current infantry path, not a price/time rule for the proposed 43-type roster. See `../references/INFANTRY_ECONOMY.md` for current movement and recruitment behavior.
 
 ## Research and spending direction
 

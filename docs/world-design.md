@@ -2,9 +2,9 @@
 
 > **[MIXED: PRODUCT DECISIONS AND IMPLEMENTATION NOTES]** The root [Game Design](../GAME_DESIGN.md) is the canonical home for shared world rules and their current status. This file preserves world-specific implementation decisions, operational guidance and acceptance checks; it is not a release manifest, and statements here do not imply that the complete rules are implemented.
 
-Check `dev` for implementation status. This brief supplements the [military plan](semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md).
+Check `dev` for implementation status. This brief supplements the [military plan](../references/semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md).
 
-The former `dev2` work is integrated into `dev`. As of 2026-12-28, the port-3000 runtime serves integrated commit `97908634` from a separate fresh state file; historical saves are not migrated and remain outside the active runtime. This is a local runtime snapshot, not release readiness. See the [development handoff](DEVELOPMENT_HANDOFF.md) for exact runtime and pending-asset details. A code merge does not authorize restarting or migrating a live game.
+The former `dev2` work is integrated into `dev`. As of 2026-12-28, the port-3000 runtime serves integrated commit `97908634` from a separate fresh state file; historical saves are not migrated and remain outside the active runtime. This is a local runtime snapshot, not release readiness. See the [development handoff](../references/DEVELOPMENT_HANDOFF.md) for exact runtime and pending-asset details. A code merge does not authorize restarting or migrating a live game.
 
 ## Working agreement
 
@@ -14,11 +14,11 @@ The former `dev2` work is integrated into `dev`. As of 2026-12-28, the port-3000
 
 ## World model
 
-Land provinces are territories, not cities. Each playable country has one capital (population 5) and eight regional cities (3 or 4). [Rural subdivisions](map-direction.md) do not create cities. Capture changes control, not population or buildings. Joining later does not reclaim conquered settlements.
+Land provinces are territories, not cities. Each playable country has one capital (population 5) and eight regional cities (3 or 4). [Rural subdivisions](../references/map-direction.md) do not create cities. Capture changes control, not population or buildings. Joining later does not reclaim conquered settlements.
 
 Make a city separately inspectable inside its province. A defender holding a city receives **1.66× defense** once, never an attacking bonus. Use this factor on defensive strength in combat rolls; for direct fire without a roll, divide damage by the defense factor without rounding simulation HP. Do not grant the benefit to open ground. Distinguish the garrison from other units if movement within a province becomes possible.
 
-See [city management](city-management.md) for all seven buildings, their effects and server checks. Map houses illustrate population, not purchased upgrades.
+See [city management](../references/city-management.md) for all seven buildings, their effects and server checks. Map houses illustrate population, not purchased upgrades.
 
 ## Production
 
