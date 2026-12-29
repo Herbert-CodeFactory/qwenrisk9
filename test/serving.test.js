@@ -10,6 +10,7 @@ let child, dir, port;
 function request(route, headers = {}) {
   return new Promise((resolve, reject) => {
     const req = http.get({ hostname: '127.0.0.1', port, path: route, headers }, res => {
+      res.setEncoding('utf8');
       let body = '';
       res.on('data', chunk => { body += chunk; });
       res.on('end', () => resolve({ status: res.statusCode, body }));

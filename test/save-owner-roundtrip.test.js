@@ -26,6 +26,7 @@ test('loading and saving an existing game preserves owner and roster strings', a
   let child;
   const request = (method, route) => new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method }, response => {
+      response.setEncoding('utf8');
       let body = '';
       response.on('data', chunk => { body += chunk; });
       response.on('end', () => {
