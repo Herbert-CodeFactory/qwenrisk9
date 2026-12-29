@@ -1,10 +1,10 @@
 # Unit Design
 
-> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains the 39 selected unit types, their roles, capabilities and legacy source data. The current combat design uses one generic Attack and Defense value per unit; those generic values have not yet been assigned or balanced. The old per-target-class combat matrices below are retained for reference only and are not current stats. The older `references/military-unit-database.txt` remains an input to existing validation tooling; its data has not been reconciled with this selection, and the validator still reports a mismatch.
+> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains the 39 selected unit types, their roles, capabilities and generic Attack/Defense placeholders. The generic values have not yet been assigned or balanced. Legacy per-target-class combat values and terrain modifiers have been removed from the unit entries. The separate `../references/military-unit-database.txt` remains an input to existing validation tooling; it is not the current unit specification.
 
-Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). The simplified defender-first Attack/Defense model is decided future design; generic numerical values and formation allocation remain unresolved. Legacy source values below must not be used to infer missing generic stats.
+Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). The simplified defender-first Attack/Defense model is decided future design; generic numerical values and formation allocation remain unresolved. Do not infer missing generic stats from legacy source data.
 
-## Current combat model and legacy target-class terms
+## Combat model and unit attributes
 
 | Term | Meaning |
 |---|---|
@@ -16,20 +16,7 @@ Shared combat and progression rules are governed by the root [Game Design](../GA
 | Range | Direct attack range |
 | Radius | Aircraft operational radius |
 
-| Legacy target class | Targets in the preserved source data; does not change current damage |
-|---|---|
-| Soft | Infantry and unarmoured ground units |
-| Hard | Armoured vehicles and ground support units |
-| Fixed | Fixed-wing aircraft |
-| Rotary | Helicopters |
-| Drone | Unmanned aerial vehicles |
-| Surface | Surface naval vessels |
-| Sub | Submarines |
-| Missile | Incoming missiles |
-| Building | Infrastructure |
-| Civilian | Civilian population |
-
-Each unit will have one generic Attack and one generic Defense value, with no target-class-specific damage values. Exact numbers remain unresolved. The per-target-class Combat blocks in this catalog are legacy source references only. Terrain, research, stacking and supply modifiers are not part of the current simplified combat rule unless separately decided later. Upgrade-gated capabilities are not baseline capabilities.
+Each unit has one generic Attack and one generic Defense placeholder. Exact numbers remain unresolved. Terrain, research, stacking and supply modifiers are not part of the current simplified combat rule unless separately decided later. Upgrade-gated capabilities are not baseline capabilities.
 
 ## Proposed unit roster
 
@@ -151,15 +138,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 48
 
 **Combat**
-- **Soft:** 9.0 / 9.0
-- **Hard:** 3.0 / 3.0
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 3.0
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Scout enemy formations
@@ -181,16 +161,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 14.0 / 14.0
-- **Hard:** 11.6 / 11.6
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 2.0
-- **Building:** 0.6 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Desert:    +50% ATK
-- Jungle:    -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Strong anti-infantry combat
@@ -212,16 +184,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 14.0 / 14.0
-- **Hard:** 10.0 / 10.0
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 2.0
-- **Building:** 0.6 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Jungle:    +50% ATK
-- Mountain:  -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Amphibious deployment
@@ -244,16 +208,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 16.0 / 16.0
-- **Hard:** 16.0 / 16.0
-- **Fixed:** 0.0 / 1.0
-- **Rotary:** 0.0 / 2.0
-- **Building:** 1.0 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Plains:    +50% ATK
-- Mountain:  -50% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Heavy direct-fire combat
@@ -278,14 +234,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 6.0 / 6.0
-- **Hard:** 22.0 / 22.0
-- **Building:** 0.6 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Urban:     +50% DEF
-- Mountain:  -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Specialised anti-armour combat
@@ -312,15 +262,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 60
 
 **Combat**
-- **Soft:** 6.0 / 2.0
-- **Hard:** 3.0 / 1.0
-- **Surface:** 2.0 / 0.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Mountain:  +25% ATK
-- Forest:    -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Ranged bombardment
@@ -344,15 +287,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 78
 
 **Combat**
-- **Soft:** 3.0 / 2.0
-- **Hard:** 8.0 / 5.4
-- **Surface:** 3.0 / 0.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Mountain:  +25% ATK
-- Forest:    -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Mobile ranged bombardment
@@ -376,15 +312,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 90
 
 **Combat**
-- **Soft:** 8.0 / 2.6
-- **Hard:** 8.0 / 2.6
-- **Surface:** 6.0 / 0.0
-- **Building:** 3.0 / 0.0
-- **Civilian:** 8.0 / 0.0
-
-**Terrain**
-- Mountain:  +25% ATK
-- Forest:    -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range bombardment
@@ -413,17 +342,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 31
 
 **Combat**
-- **Soft:** 3.2 / 5.2
-- **Hard:** 2.0 / 3.4
-- **Fixed:** 6.0 / 10.0
-- **Rotary:** 7.0 / 11.6
-- **Drone:** 8.0 / 13.2
-- **Missile:** 1.2 / 2.0
-- **Building:** 0.4 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Mountain:  -25% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Mobile air defence
@@ -448,11 +368,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Fixed:** 16.0 / 16.0
-- **Missile:** 2.0 / 2.0
-
-**Terrain**
-- Jungle:    -25% DEF
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Area air defence
@@ -478,11 +395,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Fixed:** 4.0 / 4.0
-- **Missile:** 24.0 / 24.0
-
-**Terrain**
-- Jungle:    -25% DEF
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Strategic missile interception
@@ -506,11 +420,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 1.0 / 1.0
-- **Hard:** 1.0 / 1.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range radar surveillance
@@ -538,15 +449,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 60
 
 **Combat**
-- **Soft:** 14.0 / 0.0
-- **Hard:** 4.0 / 0.0
-- **Rotary:** 4.0 / 4.0
-- **Drone:** 4.0 / 4.0
-- **Surface:** 2.0 / 0.0
-- **Civilian:** 3.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Anti-infantry ground attack
@@ -568,15 +472,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 38
 
 **Combat**
-- **Soft:** 5.0 / 0.0
-- **Hard:** 17.0 / 0.0
-- **Rotary:** 8.0 / 8.0
-- **Surface:** 3.0 / 0.0
-- **Building:** 0.2 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Specialised anti-armour attacks
@@ -598,16 +495,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 38
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 2.0 / 0.0
-- **Rotary:** 3.0 / 3.0
-- **Drone:** 4.0 / 4.0
-- **Surface:** 7.0 / 0.0
-- **Sub:** 13.0 / 13.0
-- **Civilian:** 2.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Reveal stealth submarines
@@ -633,16 +522,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 3.0 / 0.0
-- **Fixed:** 13.0 / 13.0
-- **Rotary:** 17.0 / 17.0
-- **Drone:** 20.0 / 20.0
-- **Surface:** 2.0 / 0.0
-- **Civilian:** 2.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Air interception
@@ -663,16 +544,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 3.0 / 0.0
-- **Fixed:** 12.0 / 12.0
-- **Rotary:** 15.0 / 15.0
-- **Drone:** 20.0 / 20.0
-- **Surface:** 4.0 / 0.0
-- **Civilian:** 2.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Aircraft carrier operations
@@ -695,16 +568,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Radius:** 960
 
 **Combat**
-- **Soft:** 8.0 / 0.0
-- **Hard:** 7.0 / 0.0
-- **Fixed:** 42.0 / 42.0
-- **Rotary:** 30.0 / 30.0
-- **Drone:** 50.0 / 50.0
-- **Surface:** 5.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -729,17 +594,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 8.0 / 0.0
-- **Hard:** 8.0 / 0.0
-- **Fixed:** 4.0 / 4.0
-- **Rotary:** 6.0 / 6.0
-- **Drone:** 12.0 / 12.0
-- **Surface:** 4.0 / 0.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Ground attack
@@ -760,17 +616,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 8.8 / 0.0
-- **Hard:** 8.8 / 0.0
-- **Fixed:** 4.0 / 4.0
-- **Rotary:** 6.0 / 6.0
-- **Drone:** 12.0 / 12.0
-- **Surface:** 9.0 / 0.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Aircraft carrier operations
@@ -793,17 +640,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Radius:** 960
 
 **Combat**
-- **Soft:** 22.0 / 0.0
-- **Hard:** 22.0 / 0.0
-- **Fixed:** 14.0 / 14.0
-- **Rotary:** 17.0 / 17.0
-- **Drone:** 30.0 / 30.0
-- **Surface:** 10.0 / 0.0
-- **Building:** 3.0 / 0.0
-- **Civilian:** 8.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -825,12 +663,11 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 60
 
 **Combat**
-- No direct combat damage.
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
+- No direct combat damage
 - Aerial reconnaissance
 - Scout enemy formations
 - Reveal stealth ground units
@@ -858,11 +695,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Surface:** 14.0 / 0.0
-- **Sub:** 10.0 / 10.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range maritime patrol
@@ -885,12 +719,11 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Radius:** 1800
 
 **Combat**
-- No direct combat damage.
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
+- No direct combat damage
 - Long-range airborne radar
 - Early warning
 - Airborne surveillance
@@ -910,14 +743,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 30
 
 **Combat**
-- **Soft:** 11.0 / 0.0
-- **Hard:** 5.0 / 0.0
-- **Surface:** 5.0 / 0.0
-- **Building:** 10.0 / 0.0
-- **Civilian:** 10.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range strategic bombing
@@ -941,14 +768,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Radius:** 6000
 
 **Combat**
-- **Soft:** 22.0 / 0.0
-- **Hard:** 12.0 / 0.0
-- **Surface:** 10.0 / 0.0
-- **Building:** 20.0 / 0.0
-- **Civilian:** 14.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -974,10 +795,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 42
 
 **Combat**
-- **Surface:** 4.0 / 4.0
-
-**Terrain**
-- High seas: -50% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Low radar signature
@@ -1002,18 +821,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 60
 
 **Combat**
-- **Soft:** 3.0 / 0.0
-- **Hard:** 2.0 / 0.0
-- **Fixed:** 0.0 / 2.0
-- **Rotary:** 0.0 / 3.0
-- **Drone:** 0.0 / 5.0
-- **Surface:** 11.0 / 11.0
-- **Sub:** 8.0 / 8.0
-- **Building:** 1.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Coastal bombardment
@@ -1037,18 +846,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 60
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 3.0 / 0.0
-- **Fixed:** 12.0 / 12.0
-- **Rotary:** 2.0 / 2.0
-- **Missile:** 5.0 / 5.0
-- **Surface:** 12.0 / 12.0
-- **Sub:** 6.0 / 6.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Naval area air defence
@@ -1072,18 +871,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 60
 
 **Combat**
-- **Soft:** 4.0 / 0.0
-- **Hard:** 4.0 / 0.0
-- **Fixed:** 0.0 / 4.0
-- **Rotary:** 0.0 / 4.0
-- **Missile:** 0.0 / 2.0
-- **Surface:** 18.0 / 18.0
-- **Sub:** 13.0 / 13.0
-- **Building:** 2.0 / 0.0
-- **Civilian:** 4.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Anti-submarine warfare
@@ -1108,18 +897,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 90
 
 **Combat**
-- **Soft:** 6.0 / 0.0
-- **Hard:** 4.0 / 0.0
-- **Fixed:** 4.0 / 4.0
-- **Rotary:** 6.0 / 6.0
-- **Missile:** 2.0 / 2.0
-- **Surface:** 22.0 / 22.0
-- **Sub:** 4.0 / 4.0
-- **Building:** 3.0 / 0.0
-- **Civilian:** 6.0 / 0.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Long-range surface warfare
@@ -1144,14 +923,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 48
 
 **Combat**
-- **Fixed:** 4.0 / 4.0
-- **Rotary:** 8.0 / 8.0
-- **Missile:** 6.0 / 6.0
-- **Surface:** 2.0 / 2.0
-- **Sub:** 4.0 / 4.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Mobile naval airbase
@@ -1179,14 +952,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Sight:** 48
 
 **Combat**
-- **Fixed:** 0.0 / 4.0
-- **Rotary:** 0.0 / 4.0
-- **Missile:** 0.0 / 3.0
-- **Surface:** 4.0 / 4.0
-- **Sub:** 4.0 / 4.0
-
-**Terrain**
-- Neutral
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Mobile helicopter base
@@ -1214,13 +981,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 60
 
 **Combat**
-- **Surface:** 16.0 / 16.0
-- **Sub:** 10.0 / 10.0
-
-**Terrain**
-- High seas:      +25% ATK
-- Coastal waters: -25% ATK
-- Coastal waters: -50% effective maximum HP
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth
@@ -1248,11 +1010,8 @@ Each unit will have one generic Attack and one generic Defense value, with no ta
 - **Range:** 60
 
 **Combat**
-- **Surface:** 8.0 / 8.0
-- **Sub:** 8.0 / 8.0
-
-**Terrain**
-- Coastal waters: -50% ATK
+- **Attack:** TBD
+- **Defense:** TBD
 
 **Capabilities**
 - Stealth

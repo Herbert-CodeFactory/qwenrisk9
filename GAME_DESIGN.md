@@ -44,11 +44,11 @@ A decided rule may still be future work. “Implemented” describes the current
 1. The defender applies its Defense value as damage to the attacker.
 2. If the attacker survives, it applies its Attack value as damage to the defender.
 
-This defender-first sequence intentionally favors the defender. The exact numerical Attack and Defense values for the roster have not yet been assigned or rebalanced. The older target-class matrices in Unit Design are retained as source reference only, not as current combat values.
+This defender-first sequence intentionally favors the defender. The exact numerical Attack and Defense values for the roster have not yet been assigned or rebalanced. Legacy target-class values and terrain modifiers have been removed from Unit Design; do not infer generic values from the separate legacy source database.
 
-**[UNRESOLVED]** Combat-turn cadence; which units engage in a mixed formation and how damage is assigned among them; how simultaneous engagements resolve; and any future terrain, research, supply, stacking or other modifiers. Do not silently restore the legacy target-class formula or infer generic values from its matrices.
+**[UNRESOLVED]** Combat-turn cadence; which units engage in a mixed formation and how damage is assigned among them; how simultaneous engagements resolve; and any future terrain, research, supply, stacking or other modifiers. Do not silently restore the legacy target-class formula or infer generic values from the separate legacy source database.
 
-See [Unit Design](docs/UNIT_DESIGN.md) for the 39 selected unit definitions, roles and legacy source data.
+See [Unit Design](docs/UNIT_DESIGN.md) for the 39 selected unit definitions, roles and generic Attack/Defense placeholders.
 
 ## Victory and coalitions
 
