@@ -1,6 +1,6 @@
 # Military units and semi-real-time simulation plan
 
-**Status: future design, not implemented.** The authoritative proposed unit names, baseline statistics, capabilities, roles, limitations and mechanics are preserved verbatim in [Military unit database](military-unit-database.txt). This plan translates that input into implementation milestones; it does not change or rebalance the supplied values. The existing `src/unit-system.js` and `src/game-engine.js` implement different, limited mechanics and must not be presented as this system. The country map, existing saves, current actions and previous acceptance criteria remain intact until an explicitly designed migration is tested.
+**Status: future design, not implemented.** The consolidated proposed unit names, baseline statistics, capabilities, roles, limitations and mechanics are documented in the [Military Unit Wiki](units.md). This plan translates that design into implementation milestones; it does not change or rebalance the supplied values. The legacy plain-text catalogue remains available as validator input until tooling is migrated. The existing `src/unit-system.js` and `src/game-engine.js` implement different, limited mechanics and must not be presented as this system. The country map, existing saves, current actions and previous acceptance criteria remain intact until an explicitly designed migration is tested.
 
 ## Product intent
 
