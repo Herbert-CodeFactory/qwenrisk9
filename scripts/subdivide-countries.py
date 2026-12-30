@@ -1730,7 +1730,12 @@ def subdivide_country(country, parents, k, sources, new_features, new_districts,
     assert union_all(pieces).symmetric_difference(country_geom).area < 1e6, \
         f'{country} pieces do not tile country'
 
-    anchors = [(f['code'], f, Point(*f['center'])) for f in parents]
+    # Only city parents are anchors: each claims a distinct piece.
+    # (Baselines newer than the original nine-piece design carry
+    # non-city parent pieces too; anchoring every parent would demand
+    # more pieces than desired_total allows for small nations.)
+    anchors = [(f['code'], f, Point(*f['center'])) for f in parents
+               if districts[f['code']].get('city')]
     anchor_pts = [(code, pt) for code, _, pt in anchors]
     pieces = separate_cities(pieces, anchor_pts, k, components=components,
                              bound=country_geom)
