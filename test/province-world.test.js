@@ -156,3 +156,100 @@ test('every playable country has a capital and eight distinct city provinces wit
   const { neighbors } = require('../public/js/unit-routing');
   expect(neighbors({provinces:world},'ALD')).toEqual(expect.arrayContaining(['SWE','FIN_2']));
 });
+
+const districtMetadata = require('../assets/city-districts.json');
+const provinceGeometries = new Map(require('../assets/provinces-8857.json').features.map(feature => [feature.code, feature.geometry]));
+
+test('every map province exposes a human-readable display name', () => {
+  const provinces = createProvinceWorld();
+  expect(Object.keys(provinces)).toHaveLength(4697);
+  for (const [id, province] of Object.entries(provinces)) {
+    expect(province.name).toEqual(expect.any(String));
+    expect(province.name.trim()).not.toBe('');
+    expect(province.name).not.toBe(id);
+    expect(province.name).not.toMatch(/^[A-Z]{3}(?:_[0-9a-z]+|[a-z]+)$/);
+  }
+});
+
+function pointInRing([x, y], ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function geometryContainsPoint(geometry, point) {
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  return polygons.some(rings => pointInRing(point, rings[0]) && !rings.slice(1).some(ring => pointInRing(point, ring)));
+}
+
+test('every rural subprovince has a sourced location-aware name', () => {
+  const rural = Object.entries(districtMetadata).filter(([id, district]) => id !== district.countryId && !district.city);
+  expect(rural).toHaveLength(3199);
+  for (const [id, district] of rural) {
+    expect(district.name).toEqual(expect.any(String));
+    expect(district.name.trim()).not.toBe('');
+    expect(district.name).not.toBe(id);
+    expect(district.name).not.toMatch(/^[A-Z]{3}(?:_[0-9a-z]+|[a-z]+)$/);
+    expect(district.nameSource).toEqual(expect.objectContaining({
+      dataset: expect.any(String),
+      reference: expect.any(String),
+      match: expect.any(String),
+      witness: expect.any(Array),
+      coverage: expect.any(Number)
+    }));
+  }
+});
+
+test('rural subprovince names are unique within each country', () => {
+  const namesByCountry = new Map();
+  for (const [id, district] of Object.entries(districtMetadata)) {
+    if (id === district.countryId || district.city) continue;
+    const names = namesByCountry.get(district.countryId) || [];
+    names.push(district.name);
+    namesByCountry.set(district.countryId, names);
+  }
+  for (const names of namesByCountry.values()) expect(new Set(names).size).toBe(names.length);
+});
+
+test('country-only provinces without a city use sourced country names', () => {
+  const countryOnly = Object.entries(districtMetadata).filter(([id, district]) => id === district.countryId && !district.city);
+  expect(countryOnly).toHaveLength(85);
+  for (const [id, district] of countryOnly) {
+    expect(district.name).toEqual(expect.any(String));
+    expect(district.name.trim()).not.toBe('');
+    expect(district.name).not.toBe(id);
+    expect(district.nameSource).toMatchObject({
+      dataset: 'Natural Earth Admin 0',
+      reference: `ADM0_A3:${id}`,
+      match: 'country-polygon'
+    });
+    expect(district.nameSource.coverage).toBeGreaterThan(0);
+    expect(district.nameSource.coverage).toBeLessThanOrEqual(1.000001);
+    expect(geometryContainsPoint(provinceGeometries.get(id), district.nameSource.witness)).toBe(true);
+  }
+});
+
+test('each name source witness is inside the province it labels', () => {
+  for (const [id, district] of Object.entries(districtMetadata)) {
+    if (id === district.countryId || district.city) continue;
+    const witness = district.nameSource?.witness;
+    expect(Array.isArray(witness)).toBe(true);
+    if (Array.isArray(witness)) expect(geometryContainsPoint(provinceGeometries.get(id), witness)).toBe(true);
+    expect(district.nameSource?.coverage).toBeGreaterThan(0);
+    expect(district.nameSource?.coverage).toBeLessThanOrEqual(1.000001);
+  }
+});
+
+test('RUS_4a uses the settlement inside its actual province footprint', () => {
+  const provinces = createProvinceWorld();
+  expect(provinces.RUS_4a.name).toBe('Andreapol District');
+  expect(districtMetadata.RUS_4a.nameSource).toMatchObject({
+    dataset: 'GeoNames',
+    reference: 'geonameid:582105',
+    match: 'point-in-province'
+  });
+});
