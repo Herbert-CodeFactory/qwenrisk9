@@ -218,6 +218,7 @@
             <button type="button" id="openRecoveryBtn">Restore session</button>
             <button type="button" id="buildQueueBtn">Cities &amp; buildings</button>
             <button type="button" id="economyBtn">Economy</button>
+            <button type="button" id="researchBtn">Research</button>
             <button type="button" id="overviewBtn">Overview</button>
           </div>
         </details>
@@ -351,6 +352,7 @@
   <script src="/public/js/sea-passages.js"></script>
   <script src="/public/js/unit-routing.js"></script>
   <script src="/public/js/movement-eta.js"></script>
+  <script src="/public/js/research-ui.js"></script>
   <script>
     // Game State and UI Management
     const canvas = document.getElementById('gameCanvas');
@@ -1792,7 +1794,16 @@
         options.appendChild(button);
       }
     }
+    const researchUI = ResearchUI.create({
+      root: document.getElementById('ledger'),
+      note: document.getElementById('featureText'),
+      fetch: window.fetch.bind(window),
+      getToken: sessionToken,
+      getPlayer: currentPlayer,
+      getNow: () => Date.now() + serverOffset
+    });
     function showFeature(title, text) {
+      researchUI.close();
       ledgerMode = null;
       document.getElementById('ledger').replaceChildren();
       document.getElementById('featureTitle').textContent = title;
@@ -1844,8 +1855,13 @@
         showFeature(title, ''); ledgerMode = title; renderLedger();
       });
     }
+    document.getElementById('researchBtn').addEventListener('click', event => {
+      event.currentTarget.closest('details').open = false;
+      showFeature('Research', '');
+      researchUI.open();
+    });
     document.getElementById('overviewBtn').addEventListener('click', () => showFeature('Overview', `Territories: ${Object.keys(gameState.provinces).length} · Players: ${(gameState.players || []).length}`));
-    document.getElementById('closeFeature').addEventListener('click', () => { document.getElementById('featurePanel').hidden = true; });
+    document.getElementById('closeFeature').addEventListener('click', () => { researchUI.close(); document.getElementById('featurePanel').hidden = true; });
 
     // A selected country is registered with the existing server join flow.
     document.getElementById('joinBtn').addEventListener('click', async () => {
