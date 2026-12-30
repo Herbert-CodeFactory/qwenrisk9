@@ -5,6 +5,7 @@ const Cities = require('./cities');
 const Buildings = require('./buildings');
 const Economy = require('./city-economy');
 const { DAY_MS } = require('./game-clock');
+const TechnologyResearch = require('./technology-research');
 const { canEnter, canTraverse, findRoute } = require('../public/js/unit-routing');
 const SeaPassages = require('../public/js/sea-passages');
 const { legDurationMs } = require('./movement-distance');
@@ -19,6 +20,10 @@ function bump(state) {
 function initializeWorld(state, now) {
   Cities.initialize(state);
   state.recruitQueue ??= [];
+  state.researchQueue ??= [];
+  state.researchedTechnologies ??= [];
+  if (!Array.isArray(state.researchQueue) || !Array.isArray(state.researchedTechnologies)) throw new Error('Invalid research state');
+  state.researchQueue.sort((a, b) => a.readyAt - b.readyAt || a.startedAt - b.startedAt);
   if (!Array.isArray(state.units)) state.units = [];
   for (const unit of state.units) if (unit && unit.cityId === undefined) Cities.garrison(state, unit);
   if (!state.economy || !Number.isFinite(state.economy.lastDayAt)) {
@@ -117,6 +122,7 @@ function advanceWorld(state, now, dayMs) {
     changed = true;
   }
   payDaysThrough(now);
+  if (TechnologyResearch.completeDue(state, now)) changed = true;
   if (changed) bump(state);
   return changed;
 }
@@ -154,6 +160,12 @@ function recruitInfantry(state, ownerId, provinceId, now = Date.now()) {
   state.recruitQueue = queue.sort((a,b) => a.readyAt - b.readyAt);
   bump(state);
   return { unit };
+}
+
+function startResearch(state, ownerId, technologyId, now = Date.now()) {
+  const result = TechnologyResearch.startResearch(state, ownerId, technologyId, now);
+  if (result.order) bump(state);
+  return result;
 }
 
 function orderMovement(state, ownerId, unitId, destinationId, now, timing, append = false) {
@@ -308,4 +320,4 @@ function setGarrison(state, ownerId, unitId, active) {
   return { ok: true };
 }
 
-module.exports = { initializeWorld, initializePlayer, advanceWorld, changeDayLength, recruitInfantry, orderMovement, setPassageBlockade, attackUnit, setGarrison };
+module.exports = { initializeWorld, initializePlayer, advanceWorld, changeDayLength, recruitInfantry, startResearch, orderMovement, setPassageBlockade, attackUnit, setGarrison };

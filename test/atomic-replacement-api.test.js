@@ -108,6 +108,8 @@ test.each([
       expect(response.data).toEqual({ error: 'Internal server error' });
       const saved = JSON.parse(fs.readFileSync(save, 'utf8'));
       expect(saved).toMatchObject({ turn: 4, day: 5, revision: 2, gameState: 'combat' });
+      delete saved.researchQueue;
+      delete saved.researchedTechnologies;
       expect((await request(port, 'GET', '/api/game')).data).toEqual(saved);
     } else {
       expect(response.status).toBe(500);
