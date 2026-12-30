@@ -20,9 +20,15 @@ This document is the focused home for resource balances, income, spending, popul
 - A city produces `population × (1 + summed Recruitment Office manpower bonus)` Manpower per game day; the base is one Manpower per population.
 - City population grows over time up to the current cap. Exact growth bonuses are affected by completed buildings.
 - A living, idle friendly unit garrisoned in its city recovers HP according to that city's completed Hospital level.
-- New national stockpiles contain Manpower, Supplies, Components, Fuel and Electronics; the settlement function does not currently generate all of these resources. A legacy `research` stockpile property may remain in an older save, but this technology system neither creates nor spends it as a currency.
+- National stockpiles contain Manpower, Supplies, Components, Fuel, Research and Electronics; the settlement function does not currently generate all of these resources. Research is retained as a stored compatibility field, but this technology system neither accumulates nor spends it as a currency.
 
 **[IMPLEMENTED — PARTIAL]** Infantry recruitment currently costs 1 Money and trains for one game day at a completed Army Base. This is the current infantry path, not a price/time rule for the proposed 39-type roster. See `../references/INFANTRY_ECONOMY.md` for current movement and recruitment behavior.
+
+## City production direction
+
+**[DECIDED — FUTURE]** Do not add a player-selectable city-production focus. City baseline output is determined by population; completed buildings add explicit, predictable effects. With equal population and the same completed building levels, cities have equal baseline output. Any location-specific exception must be separately specified as an explicit modifier before implementation; this rule does not imply a particular location bonus.
+
+**[IMPLEMENTED — PARTIAL]** The current code has no per-city production-focus setting or focus-selection API. The `focuses` list in `src/city-economy.js` is a resource-name allowlist used to validate construction costs, not a city setting.
 
 ## Infantry recruitment direction
 
