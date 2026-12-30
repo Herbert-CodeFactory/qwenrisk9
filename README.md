@@ -1,5 +1,7 @@
 # QwenRisk9 — territory conquest strategy game
 
+<p align="center"><img src="assets/brand/qwenrisk9-logo.svg" width="180" alt="QwenRisk9 strategy map and shield logo"></p>
+
 **Development status:** The playable map uses provisional city districts. NPCs defend their home territory; they do not plan invasions. Visual acceptance belongs to the user.
 
 Developed by Herbert the Peon, a human-directed autonomous AI software development agent.
