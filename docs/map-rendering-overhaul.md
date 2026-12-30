@@ -44,10 +44,10 @@ The user additionally requested that the world feel approximately 50% bigger tha
 | Checkpoint | Status | Commit | Verification / notes |
 |---|---|---|---|
 | CP00 | Complete | `d7254a363549219fa4838f8d8e4c0313222d4092` | Architecture audit and limited browser baseline recorded. After linking the already-installed `dev` dependencies into the isolated worktree, all 104 suites / 639 tests passed; `eslint src/map/country-world.js` passed. The first test attempt was invalidated by the missing worktree dependency path and was rerun successfully. Browser interaction and frame-cadence observations are documented with scope limits. |
-| CP01 | In progress | — | Draft authoritative architecture and visual direction in `docs/map-rendering-architecture.md`; evaluate the WebGL2/Pixi candidates and publish the design checkpoint before implementation. |
+| CP01 | Complete | `2af38b22e34e3ce353e04ef11bee029ffdff37ce` | Added the authoritative architecture/visual direction, including the tentative WebGL2+Canvas2D layer design, explicit CP02 comparison gate, render graph, geometry and asset rules, LOD, resource policy, and acceptance criteria. The user’s “about 50% bigger” request is explicitly scoped as a 1.5× default/reset camera scale (nominal 1.95 vs baseline 1.3), with full-world zoom-out retained; this changes presentation, not province count or geography. `git diff --check` passed and all linked project references exist. Docs-only checkpoint; the 639-test suite was last run at CP00 and was not rerun here. |
 | CP02–CP12 | Not started | — | Follow the supplied acceptance gates; do not mark complete without evidence. |
 
-## Architectural direction (CP01 design in progress)
+## Architectural direction (summary; see the CP01 design)
 
 The 1600px canvas bounds observed at a 1440px viewport and the cache-exhausting pan case are explicit follow-up measurements for CP01/CP08. The CP00 sample remains a limited, repeatable browser observation; it is not a GPU, memory, or worst-case renderer benchmark.
 
