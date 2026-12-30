@@ -131,6 +131,7 @@ const { getAttackTargets, validateAttack, validCombatModifier } = require('./src
 const WorldOperations = require('./src/world-operations.js');
 const Cities = require('./src/cities');
 const CityEconomy = require('./src/city-economy');
+const TechnologyResearch = require('./src/technology-research');
 
 
 const app = express();
@@ -616,6 +617,8 @@ app.get('/api/game', (req, res) => {
     [id, { ...c, ...CityEconomy.output(c, bonuses), ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
   const buildingCatalog = Object.keys(cities).length ? require('./src/buildings').catalog : undefined;
   const snapshot = { ...gameState, players, provinces, cities, buildingCatalog };
+  delete snapshot.researchQueue;
+  delete snapshot.researchedTechnologies;
   if (!buildingCatalog || !req.headers['accept-encoding'] || !req.acceptsEncodings('gzip')) return res.json(snapshot);
   gzip(JSON.stringify(snapshot),{level:1},(err,bytes) => {
     if (err) return res.status(500).end();
@@ -1169,84 +1172,33 @@ app.post('/api/actions/unit-deploy', (req, res) => {
   });
 });
 
-/**
- * Research tech point system - research levels unlock better units and abilities
- */
-app.post('/api/actions/research', (req, res) => {
-  const { provinceId, targetUnit } = req.body;
-  
-  if (typeof provinceId !== 'string' || !provinceId || typeof targetUnit !== 'string' || !targetUnit) {
-    return res.status(400).json({ 
-      error: 'Missing required fields: provinceId, targetUnit' 
-    });
-  }
-
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  
-  const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
-    ? gameState.provinces[provinceId] : null;
-  if (!province) {
-    return res.status(400).json({ error: 'Province not found' });
-  }
-  if (actionSession.playerId && !isOwnedByPlayer(province.ownerId, actionSession.playerId)) {
-    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
-  }
-  
-  const ownerId = province.ownerId === null || province.ownerId === undefined ? '' : province.ownerId;
-  if (typeof ownerId !== 'string') {
-    return res.status(400).json({ error: 'Invalid owner roster' });
-  }
-  const sections = ownerId.split('|');
-  let researchEntry = null;
-  for (let sectionIndex = 1; sectionIndex < sections.length; sectionIndex++) {
-    const entries = sections[sectionIndex].split(',');
-    for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
-      const entry = entries[entryIndex];
-      const separator = entry.indexOf(':');
-      const name = separator < 0 ? entry : entry.slice(0, separator);
-      if (name !== 'research') continue;
-      const value = separator < 0 ? '' : entry.slice(separator + 1);
-      const level = Number(value);
-      if (researchEntry || !/^\d+$/.test(value) || !Number.isSafeInteger(level)) {
-        return res.status(400).json({ error: 'Invalid or ambiguous research level' });
-      }
-      researchEntry = { sectionIndex, entryIndex, entries, level };
-    }
-  }
-  const researchLevel = researchEntry && researchEntry.level > 0 ? researchEntry.level : 1;
-  
-  const baseCost = 50; // Base cost for first tech point
-  const multiplier = 1.3;
-  const cost = Math.floor(baseCost * (multiplier ** (researchLevel - 1)));
-  
-  if (researchLevel >= 10) {
-    return res.json({
-      success: false,
-      message: 'Maximum research level reached',
-      currentLevel: 10
-    });
-  }
-  
-  // Update only research; leave every unrelated roster entry unchanged.
-  if (researchEntry) {
-    researchEntry.entries[researchEntry.entryIndex] = `research:${researchLevel + 1}`;
-    sections[researchEntry.sectionIndex] = researchEntry.entries.join(',');
-  } else {
-    sections.splice(1, 0, `research:${researchLevel + 1}`);
-  }
-  province.ownerId = sections.join('|');
-  
-  saveGameState();
-  
-  res.json({
-    success: true,
-    provinceId,
-    previousLevel: researchLevel,
-    currentLevel: researchLevel + 1,
-    cost,
-    message: `Research level increased to ${researchLevel + 1}. Available units: ${getAvailableUnitsString(researchLevel + 1)}`
+app.get('/api/research', requireWorldPlayer, (req, res) => {
+  advanceWorld();
+  const ownerId = req.worldPlayer.ownerId;
+  res.set('Cache-Control', 'no-store');
+  return res.json({
+    currentDay: Number.isSafeInteger(gameState.economy?.day) ? gameState.economy.day : 0,
+    technologies: TechnologyResearch.listTechnologies(),
+    active: gameState.researchQueue.filter(order => order.ownerId === ownerId)
+      .map(({ technologyId, startedAt, readyAt, cost }) => ({ technologyId, startedAt, readyAt, cost })),
+    completed: gameState.researchedTechnologies.filter(item => item.ownerId === ownerId)
+      .map(({ technologyId, completedAt }) => ({ technologyId, completedAt }))
   });
+});
+
+app.post('/api/actions/research', requireWorldPlayer, (req, res) => {
+  const technologyId = req.body?.technologyId;
+  if (typeof technologyId !== 'string' || !technologyId) {
+    return res.status(400).json({ error: 'Missing required field: technologyId' });
+  }
+  if (!TechnologyResearch.getTechnology(technologyId)) return res.status(400).json({ error: 'Unknown technology' });
+
+  const now = Date.now();
+  advanceWorld(now);
+  const result = WorldOperations.startResearch(gameState, req.worldPlayer.ownerId, technologyId, now);
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  return res.status(202).json({ success: true, order: result.order });
 });
 
 /** Resource actions for economic management */

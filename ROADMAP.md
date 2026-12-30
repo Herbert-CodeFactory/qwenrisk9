@@ -12,7 +12,7 @@
 
 Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. The expanded district map, city buildings/economy, rural routes and special crossings are integrated in `dev`; this is not a claim that every route or gameplay system is complete. Aircraft operations, naval production/fleet movement, autonomous NPC play and the selected 39-type military model remain unfinished.
 
-Keep city design simple and comparable: cities with the same population and buildings should have the same baseline values, with buildings adding straightforward, predictable effects. Do not introduce a city-focus or focused-economy mechanic. Treat existing focus-related code as a transitional artifact to remove in a later cleanup. Location-based exceptions, such as river bonuses, can be specified later as explicit modifiers.
+Keep city design simple and comparable: cities with the same population and completed building levels should have the same baseline values, with buildings adding straightforward, predictable effects. Do not introduce a player-selectable city-production focus. The current `focuses` list in `src/city-economy.js` is only a resource-name allowlist for construction-cost validation, not a city setting. Location-based exceptions must be specified later as explicit modifiers; see [city production direction](docs/ECONOMY_DESIGN.md#city-production-direction).
 
 ## Historical milestone: country-level world (superseded by the district map)
 

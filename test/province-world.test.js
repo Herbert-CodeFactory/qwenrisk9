@@ -109,6 +109,34 @@ test('Sicily is divided and the only mainland access is the Messina crossing', (
   expect(canTraverse({provinces, units},'player','ITA_8','ITA_2')).toBe(false);
 });
 
+test('integrated district inventory matches the documented baseline', () => {
+  const world = createProvinceWorld();
+  const countries = getCountryCatalog();
+  const asset = require('../assets/provinces-8857.json');
+  const districts = require('../assets/city-districts.json');
+  const featureIds = asset.features.map(feature => feature.code).sort();
+  const districtCounts = Object.values(world).reduce((counts, province) => {
+    counts[province.countryId] = (counts[province.countryId] || 0) + 1;
+    return counts;
+  }, {});
+  const nonPlayable = countries.filter(country => !country.playable);
+  const playableCodes = new Set(countries.filter(country => country.playable).map(country => country.code));
+  const ruralDistricts = Object.values(world).filter(province => playableCodes.has(province.countryId) && !province.city);
+  const nonPlayableDistricts = Object.values(world).filter(province => !playableCodes.has(province.countryId));
+
+  expect(asset.features).toHaveLength(4697);
+  expect(Object.keys(world).sort()).toEqual(featureIds);
+  expect(Object.keys(districts).sort()).toEqual(featureIds);
+  expect(countries).toHaveLength(242);
+  expect(countries.filter(country => country.playable)).toHaveLength(157);
+  expect(Object.values(world).filter(province => province.city)).toHaveLength(1413);
+  expect(Object.values(world).filter(province => !province.city)).toHaveLength(3284);
+  expect(ruralDistricts).toHaveLength(3199);
+  expect(nonPlayableDistricts).toHaveLength(85);
+  expect(nonPlayable).toHaveLength(85);
+  expect(nonPlayable.every(country => districtCounts[country.code] === 1)).toBe(true);
+});
+
 test('every playable country has a capital and eight distinct city provinces with reciprocal edges', () => {
   const world = createProvinceWorld();
   const asset = require('../assets/provinces-8857.json');
