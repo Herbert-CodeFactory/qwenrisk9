@@ -6,7 +6,7 @@
 
 The map is a strategic game surface, not a raster atlas with UI drawn over it. Every render path must keep geography recognizable while preserving clear ownership, boundaries, cities and unit interaction. Use the existing projected province identities and authoritative game state; presentation code never invents geography or changes game rules.
 
-The user added a specific size target: the default/reset world should feel approximately **1.5× larger in screen-space scale** than the verified `dev` baseline, without enlarging the canvas outside the viewport. The current scale constant is 1.3, so 1.95 is the initial nominal target, subject to responsive fitting. Preserve an explicit full-world zoom-out, centered reset, pointer-anchored zoom, panning and accurate province picking. Evaluate the scale ratio at identical browser viewport sizes and show both default and full-world views.
+The user added a specific size target: the default/reset world should feel approximately **1.5× larger in screen-space scale** than the verified `dev` baseline, without enlarging the canvas outside the viewport. The baseline scale was 1.3; the task branch now uses 1.95 as the nominal target, subject to responsive fitting. Preserve an explicit full-world zoom-out, centered reset, pointer-anchored zoom, panning and accurate province picking. Evaluate the scale ratio at identical browser viewport sizes and show both default and full-world views.
 
 ## Architecture decision record
 

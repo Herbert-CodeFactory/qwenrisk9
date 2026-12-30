@@ -13,6 +13,7 @@ coverage/
 dist/
 build/
 *.min.js
+!public/js/vendor/earcut.min.js
 *.map
 .github/coverage
 .github/test-results

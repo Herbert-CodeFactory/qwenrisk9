@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CP03 — EPSG:8857 geometry parity</title>
+  <style>
+    :root { color-scheme: dark; font: 14px/1.45 system-ui, sans-serif; background: #10171d; color: #e2e8eb; }
+    body { margin: 0; padding: 18px; }
+    h1 { font-size: 19px; margin: 0 0 4px; }
+    p { margin: 0 0 12px; color: #aab8bf; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    button { border: 1px solid #53656e; background: #1d2b32; color: inherit; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+    button:hover { background: #293d47; }
+    #status { margin-left: auto; color: #b7d4be; }
+    .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .panel h2 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: #c9d5da; }
+    .surface { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #000; border: 1px solid #43515a; touch-action: none; }
+    .surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .border-overlay, .input-overlay { pointer-events: none; }
+    .input-overlay { pointer-events: auto; cursor: grab; }
+    .input-overlay:active { cursor: grabbing; }
+    .readout { margin-top: 10px; padding: 10px; border: 1px solid #35444d; background: #151f25; white-space: pre-wrap; font: 12px/1.5 ui-monospace, monospace; }
+    @media (max-width: 720px) { body { padding: 12px; } .panels { grid-template-columns: 1fr; } #status { width: 100%; margin-left: 0; } }
+  </style>
+</head>
+<body>
+  <h1>CP03 — full-world EPSG:8857 geometry parity</h1>
+  <p>Canvas2D coast-rounded baseline beside the raw triangulated WebGL2 land mesh. Click either map to compare inverse province picking.</p>
+  <div class="toolbar">
+    <button id="world">Full world</button>
+    <button id="zoom2">Zoom 2×</button>
+    <button id="zoom4">Zoom 4×</button>
+    <button id="zoom8">Zoom 8×</button>
+    <span id="status">Loading geography…</span>
+  </div>
+  <div class="panels">
+    <section class="panel">
+      <h2>Canvas2D baseline</h2>
+      <div class="surface">
+        <canvas id="canvas-baseline" aria-label="Canvas2D baseline map"></canvas>
+        <canvas class="border-overlay" id="canvas-borders"></canvas>
+        <canvas class="input-overlay" id="canvas-input" aria-label="Canvas2D map interaction"></canvas>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>WebGL2 province mesh</h2>
+      <div class="surface">
+        <canvas id="webgl-world" aria-label="WebGL2 province map"></canvas>
+        <canvas class="border-overlay" id="webgl-borders"></canvas>
+        <canvas class="input-overlay" id="webgl-input" aria-label="WebGL2 map interaction"></canvas>
+      </div>
+    </section>
+  </div>
+  <div class="readout" id="readout">Waiting for the province asset.</div>
+  <script src="/public/js/map-viewport.js"></script>
+  <script src="/public/js/map-geometry.js"></script>
+  <script src="/public/js/country-identity.js"></script>
+  <script src="/public/js/map-display.js"></script>
+  <script src="/public/js/vendor/earcut.min.js"></script>
+  <script src="/public/js/map-province-mesh.js"></script>
+  <script src="/public/js/map-renderer-webgl2.js"></script>
+  <script>
+    (async function () {
+      'use strict';
+      const WIDTH = 800, HEIGHT = 450, LAND = '#5d8870';
+      const status = document.getElementById('status');
+      const readout = document.getElementById('readout');
+      const baselineCanvas = document.getElementById('canvas-baseline');
+      const webglCanvas = document.getElementById('webgl-world');
+      const borderCanvases = [document.getElementById('canvas-borders'), document.getElementById('webgl-borders')];
+      const inputs = [document.getElementById('canvas-input'), document.getElementById('webgl-input')];
+      const baselineCtx = baselineCanvas.getContext('2d');
+      const camera = MapViewport.createViewport(WIDTH, HEIGHT);
+      let data, mesh, fit, paths, borderPath, renderer, controllers = [];
+      let startedAt = performance.now();
+      let meshBuildMs = 0;
+      let lastPick = null;
+
+      function error(message) {
+        status.textContent = 'FAILED';
+        status.style.color = '#ff9d91';
+        readout.textContent = message;
+        document.documentElement.dataset.ready = 'false';
+      }
+
+      function makeCanvasPath(geometry, sea) {
+        const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+        const path = new Path2D();
+        for (const polygon of polygons) for (const ring of polygon) {
+          const vertices = ring.slice(0, -1).map(([x, y], i) => {
+            const point = MapGeometry.projectedToScreen(fit, x, y);
+            const cut = path.quadraticCurveTo ? MapDisplay.coastCut(ring, i, sea) : 0;
+            const toward = ([u, v]) => {
+              const t = cut / Math.hypot(u - x, v - y);
+              return MapGeometry.projectedToScreen(fit, x + t * (u - x), y + t * (v - y));
+            };
+            return { point, cut, enter: cut ? toward(ring[i ? i - 1 : ring.length - 2]) : point,
+              exit: cut ? toward(ring[i + 1]) : point };
+          });
+          path.moveTo(vertices[0].exit.x, vertices[0].exit.y);
+          vertices.forEach(({ exit }, i) => {
+            const { point, enter, exit: end, cut } = vertices[(i + 1) % vertices.length];
+            path.lineTo(enter.x, enter.y);
+            if (cut) path.quadraticCurveTo(point.x, point.y, end.x, end.y);
+          });
+          path.closePath();
+        }
+        return path;
+      }
+
+      function resizeCanvas(canvas, cssWidth, cssHeight, dpr) {
+        const size = MapViewport.backingSize(cssWidth, cssHeight, dpr);
+        if (canvas.width !== size.width) canvas.width = size.width;
+        if (canvas.height !== size.height) canvas.height = size.height;
+      }
+
+      function drawBorders() {
+        const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        for (const canvas of borderCanvases) {
+          const rect = canvas.getBoundingClientRect();
+          resizeCanvas(canvas, rect.width, rect.height, dpr);
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
+          ctx.clearRect(0, 0, WIDTH, HEIGHT);
+          ctx.save();
+          ctx.translate(camera.x, camera.y);
+          ctx.scale(camera.scale, camera.scale);
+          ctx.strokeStyle = 'rgba(10, 22, 27, 0.72)';
+          ctx.lineWidth = 0.55 / camera.scale;
+          ctx.stroke(borderPath);
+          ctx.restore();
+        }
+      }
+
+      function draw() {
+        if (!mesh || !renderer) return;
+        const rect = baselineCanvas.getBoundingClientRect();
+        const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+        const size = MapViewport.backingSize(rect.width, rect.height, dpr);
+        if (baselineCanvas.width !== size.width) baselineCanvas.width = size.width;
+        if (baselineCanvas.height !== size.height) baselineCanvas.height = size.height;
+        baselineCtx.setTransform(baselineCanvas.width / WIDTH, 0, 0, baselineCanvas.height / HEIGHT, 0, 0);
+        baselineCtx.clearRect(0, 0, WIDTH, HEIGHT);
+        baselineCtx.save();
+        baselineCtx.translate(camera.x, camera.y);
+        baselineCtx.scale(camera.scale, camera.scale);
+        baselineCtx.fillStyle = LAND;
+        for (const path of paths) baselineCtx.fill(path);
+        baselineCtx.restore();
+
+        renderer.resize(rect.width, rect.height, dpr);
+        renderer.render(camera, [0x5d / 255, 0x88 / 255, 0x70 / 255, 1]);
+        drawBorders();
+      }
+
+      function baselinePickAt(x, y) {
+        const world = MapViewport.screenToWorld(camera, x, y);
+        const point = MapGeometry.screenToProjected(fit, world.x, world.y);
+        for (let index = data.features.length - 1; index >= 0; index -= 1) {
+          const feature = data.features[index];
+          const range = mesh.ranges[feature.code];
+          const bounds = range.projectedBounds;
+          if (point.x < bounds[0] || point.x > bounds[2] || point.y < bounds[1] || point.y > bounds[3]) continue;
+          if (MapGeometry.geometryContains(feature.geometry, point.x, point.y)) return feature.code;
+        }
+        return null;
+      }
+
+      function handlePick(event) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const screen = MapViewport.clientToCanvas(event.clientX, event.clientY, rect, WIDTH, HEIGHT);
+        const world = MapViewport.screenToWorld(camera, screen.x, screen.y);
+        const canvasCode = baselinePickAt(screen.x, screen.y);
+        const meshCode = MapProvinceMesh.pickProvinceAt(mesh, world.x, world.y);
+        lastPick = { canvasCode, meshCode, screen: { x: screen.x, y: screen.y } };
+        readout.textContent = `features ${data.features.length.toLocaleString()} · triangles ${mesh.stats.triangleCount.toLocaleString()} · pick baseline=${canvasCode || 'water'} webgl-source=${meshCode || 'water'} · ${canvasCode === meshCode ? 'MATCH' : 'MISMATCH'}\nmesh build ${meshBuildMs.toFixed(1)} ms · Float32 position buffer ${(mesh.positions.byteLength / 1048576).toFixed(1)} MiB · holes ${mesh.stats.holeCount} · multipolygon components ${mesh.stats.componentCount}`;
+        if (canvasCode !== meshCode) readout.style.color = '#ff9d91';
+        else readout.style.color = '#d5e0e5';
+      }
+
+      try {
+        const response = await fetch('/assets/provinces-8857.json');
+        if (!response.ok) throw new Error(`Province asset request failed (${response.status})`);
+        data = await response.json();
+        if (data.crs !== 'EPSG:8857' || !Array.isArray(data.features)) throw new Error('Province asset is not valid EPSG:8857 data');
+        const featureMap = Object.fromEntries(data.features.map(feature => [feature.code, feature]));
+        const groups = MapDisplay.buildBorderGroups(featureMap);
+        const sea = new WeakSet();
+        for (const group of groups) if (!group.neighbor) for (const [start] of group.segments) sea.add(start);
+        const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const feature of data.features) {
+          const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+          for (const polygon of polygons) for (const ring of polygon) for (const [x, y] of ring) {
+            bounds[0] = Math.min(bounds[0], x); bounds[1] = Math.min(bounds[1], y);
+            bounds[2] = Math.max(bounds[2], x); bounds[3] = Math.max(bounds[3], y);
+          }
+        }
+        fit = MapGeometry.fitProjectedBounds(bounds, WIDTH, HEIGHT, 20);
+        paths = data.features.map(feature => makeCanvasPath(feature.geometry, sea));
+        borderPath = new Path2D();
+        for (const group of groups) if (group.neighbor) for (const [a, b] of group.segments) {
+          const start = MapGeometry.projectedToScreen(fit, a[0], a[1]);
+          const end = MapGeometry.projectedToScreen(fit, b[0], b[1]);
+          borderPath.moveTo(start.x, start.y); borderPath.lineTo(end.x, end.y);
+        }
+
+        const meshStarted = performance.now();
+        mesh = MapProvinceMesh.buildProvinceMesh(data.features, { width: WIDTH, height: HEIGHT, margin: 20 });
+        meshBuildMs = performance.now() - meshStarted;
+        renderer = MapRendererWebGL2.createMapRenderer(webglCanvas);
+        renderer.setGeometry(mesh.positions);
+        for (const input of inputs) {
+          controllers.push(MapRendererWebGL2.createMapCameraController(input, camera, { initialScale: 1.95, onChange: draw }));
+          input.addEventListener('click', handlePick);
+        }
+        document.getElementById('world').addEventListener('click', () => {
+          camera.scale = 1; camera.x = 0; camera.y = 0; draw();
+        });
+        for (const [id, scale] of [['zoom2', 2], ['zoom4', 4], ['zoom8', 8]]) {
+          document.getElementById(id).addEventListener('click', () => {
+            camera.x = WIDTH / 2 - WIDTH / 2 * scale;
+            camera.y = HEIGHT / 2 - HEIGHT / 2 * scale;
+            camera.scale = scale;
+            draw();
+          });
+        }
+        const observer = new ResizeObserver(draw);
+        observer.observe(document.querySelector('.panels'));
+        window.addEventListener('resize', draw);
+        draw();
+
+        status.textContent = `Ready · ${data.features.length.toLocaleString()} provinces · ${mesh.stats.triangleCount.toLocaleString()} triangles · EPSG:8857`;
+        readout.textContent = `Canvas2D and WebGL2 use the same projected bounds: ${bounds.map(value => value.toFixed(1)).join(', ')}\nmesh build ${meshBuildMs.toFixed(1)} ms · Float32 position buffer ${(mesh.positions.byteLength / 1048576).toFixed(1)} MiB · holes ${mesh.stats.holeCount} · multipolygon components ${mesh.stats.componentCount}`;
+        window.__cp03 = { data, mesh, fit, camera, draw, baselinePickAt, handlePick, get lastPick() { return lastPick; } };
+        document.documentElement.dataset.ready = 'true';
+      } catch (errorValue) {
+        error(errorValue && errorValue.stack ? errorValue.stack : String(errorValue));
+      }
+    })();
+  </script>
+</body>
+</html>
