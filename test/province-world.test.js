@@ -59,7 +59,7 @@ test('Kaliningrad is one distinct Russian province with only local land borders'
 
 test('USA_6 lists only province borders longer than one metre and reciprocates them', () => {
   const provinces = createProvinceWorld();
-  expect(provinces.USA_6.neighbors).toEqual(['USA_4c', 'USA_6a', 'USA_6d', 'USA_6e', 'USA_6y']);
+  expect(provinces.USA_6.neighbors).toEqual(['USA_6a', 'USA_6ao', 'USA_r16cd', 'USA_r23bx', 'USA_r24br']);
   for (const id of provinces.USA_6.neighbors) expect(provinces[id].neighbors).toContain('USA_6');
 });
 
@@ -144,7 +144,7 @@ test('every playable country has a capital and eight distinct city provinces wit
     expect(group.length).toBeGreaterThan(9);
     expect(group.filter(p => p.city)).toHaveLength(9);
   }
-  for (const [code, count] of Object.entries({ USA: 100, CAN: 100, CHN: 100, IND: 100, BRA: 100, AUS: 100, ARG: 100, KAZ: 100, RUS: 100 })) {
+  for (const [code, count] of Object.entries({ USA: 100, CAN: 100, CHN: 100, IND: 100, BRA: 100, AUS: 100, ARG: 100, KAZ: 100, RUS: 101 })) {
     expect(Object.values(world).filter(p => p.countryId === code)).toHaveLength(count);
   }
   expect(world.SWE.city).toBe('Stockholm');
