@@ -25,7 +25,7 @@ test('retains the same recruitment request after an ambiguous failure and clears
   fail = false;
   expect(await client.submit(input)).toMatchObject({ ok: true, data: { unit: { id: 'unit-1' } } });
   expect(sent).toEqual([{ provinceId: 'SWE', requestId: 'request-1' }, { provinceId: 'SWE', requestId: 'request-1' }]);
-  expect(store.getItem('qwenrisk9.pendingRecruit.["game-1","owner-1"]')).toBeNull();
+  expect(store.getItem('fossrisk.pendingRecruit.["game-1","owner-1"]')).toBeNull();
 });
 
 test('preserves pending orders across client recreation and ambiguous server failures', async () => {

@@ -10,18 +10,15 @@ function loadUnitSystem(window) {
   return window;
 }
 
-test('legacy QwenRisk9 namespace is preserved as the FossRisk alias', () => {
-  const legacyNamespace = { legacyMarker: 'preserved' };
-  const window = loadUnitSystem({ QwenRisk9: legacyNamespace });
-
-  expect(window.QwenRisk9).toBe(window.FossRisk);
-  expect(window.FossRisk.legacyMarker).toBe('preserved');
-  expect(window.FossRisk.Units).toBeDefined();
-});
-
-test('FossRisk namespace initializes and remains available through the legacy name', () => {
+test('FossRisk namespace initializes for browser use', () => {
   const window = loadUnitSystem({});
 
   expect(window.FossRisk.Units).toBeDefined();
-  expect(window.QwenRisk9).toBe(window.FossRisk);
+});
+
+test('existing FossRisk namespace properties are preserved', () => {
+  const window = loadUnitSystem({ FossRisk: { marker: 'preserved' } });
+
+  expect(window.FossRisk.marker).toBe('preserved');
+  expect(window.FossRisk.Units).toBeDefined();
 });

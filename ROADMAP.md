@@ -8,7 +8,7 @@
 
 ## Active direction
 
-**Project name:** FossRisk. The repository remains `QwenRisk9` until a separate repository rename; see [branding transition](docs/brand-transition.md).
+**Project name:** FossRisk. See the [branding notes](docs/brand-transition.md).
 
 Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. The expanded district map, city buildings/economy, rural routes and special crossings are integrated in `dev`; this is not a claim that every route or gameplay system is complete. Aircraft operations, naval production/fleet movement, autonomous NPC play and the selected 39-type military model remain unfinished.
 

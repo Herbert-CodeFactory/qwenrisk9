@@ -2,9 +2,11 @@
 """Generate map visualization coordinates for FossRisk."""
 import json
 import math
+from pathlib import Path
 
 def load_geojson():
-    with open('/workspace/QwenRisk9/src/data/ne_110m_admin_0_countries.geojson', 'r') as f:
+    source_path = Path(__file__).resolve().parent / 'src' / 'data' / 'ne_110m_admin_0_countries.geojson'
+    with source_path.open('r', encoding='utf-8') as f:
         return json.load(f)
 
 def main():
@@ -81,8 +83,8 @@ def main():
         print(f"  {p['provinceId']}: x={int(p.get('x'))}, y={int(p.get('y'))} [{status}]")
     
     # Save to file
-    output_path = "/workspace/QwenRisk9/game-state.json"
-    with open(output_path, 'w') as f:
+    output_path = Path(__file__).resolve().parent / 'game-state.json'
+    with output_path.open('w', encoding='utf-8') as f:
         json.dump(map_data, f, indent=2)
     
     print(f"\nSaved game state to {output_path}")

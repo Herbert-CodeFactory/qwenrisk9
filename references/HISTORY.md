@@ -1,6 +1,6 @@
 # Historical reports and release notes
 
-This is a consolidated index of earlier reports, written when the project was called QwenRisk9. It is not an acceptance report. See [README](../README.md) for current evidence and [Roadmap](../ROADMAP.md) for next steps.
+This is a consolidated index of earlier reports. It is not an acceptance report. See [README](../README.md) for current evidence and [Roadmap](../ROADMAP.md) for next steps.
 
 ## What the earlier reports contained
 
@@ -25,4 +25,4 @@ git show d18026a:docs/PROGRESS_UPDATE_SECURITY.md
 
 To reduce duplication, the following historical Markdown files were consolidated here: `IMPLEMENTATION_STATUS.md`, `RESTORATION-SUMMARY.md`, `STATUS-REPORT.md`, and in `docs/`: `CHANGELOG.md`, `GEOPHYSICAL_IMPROVEMENTS.md`, `GITHUB_STATUS.md`, `IMPROVEMENTS_SUMMARY.md`, `PHASE1_ACCEPTANCE_REPORT.md`, `PHASE_1_COMPLETE.md`, `PHASE_1_COMPLETION.md`, `PHASE_1_REPORT.md`, `PHASE_2_STATUS.md`, `RELEASE_NOTES.md`, and `docker-support.md`.
 
-Their tracked versions before consolidation can be inspected with `git show 919c474:<path>` where present. They contain inconsistent or outdated claims and, in some cases, unsafe state-reset instructions; do not follow those instructions. A separate backup of the Markdown working files made immediately before consolidation is available outside the repository at `/workspace/QwenRisk9-docs-before-consolidation.zip`.
+Their tracked versions before consolidation can be inspected with `git show 919c474:<path>` where present. They contain inconsistent or outdated claims and, in some cases, unsafe state-reset instructions; do not follow those instructions. A separate backup of the Markdown working files made immediately before consolidation is available outside the repository.

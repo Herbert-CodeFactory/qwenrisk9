@@ -4,8 +4,8 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SessionRecovery = factory();
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-  const pendingKey = 'qwenrisk9.pendingJoin';
-  const sessionKey = 'qwenrisk9.session';
+  const pendingKey = 'fossrisk.pendingJoin';
+  const sessionKey = 'fossrisk.session';
 
   function readPendingJoin(storage) {
     const raw = storage.getItem(pendingKey);
