@@ -24,6 +24,12 @@ This document is the focused home for resource balances, income, spending, popul
 
 **[IMPLEMENTED — PARTIAL]** Infantry recruitment currently costs 1 Money and trains for one game day at a completed Army Base. This is the current infantry path, not a price/time rule for the proposed 39-type roster. See `../references/INFANTRY_ECONOMY.md` for current movement and recruitment behavior.
 
+## City production direction
+
+**[DECIDED — FUTURE]** Do not add a player-selectable city-production focus. City baseline output is determined by population; completed buildings add explicit, predictable effects. With equal population and the same completed building levels, cities have equal baseline output. Any location-specific exception must be separately specified as an explicit modifier before implementation; this rule does not imply a particular location bonus.
+
+**[IMPLEMENTED — PARTIAL]** The current code has no per-city production-focus setting or focus-selection API. The `focuses` list in `src/city-economy.js` is a resource-name allowlist used to validate construction costs, not a city setting.
+
 ## Infantry recruitment direction
 
 **[DECIDED — FUTURE]** Motorized Infantry is the default infantry and establishes the standard recruitment/deployment duration. National Guard has lower generic Attack and Defense than Motorized Infantry and a much shorter recruitment/deployment time; this supports last-line defense and mass-recruitment strategies. Exact Attack/Defense values, durations and cost differences remain unresolved. The current one-game-day implementation does not yet reflect this per-unit timing direction.
