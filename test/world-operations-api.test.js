@@ -65,7 +65,7 @@ async function startServer() {
 }
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-world-'));
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'fossrisk-world-'));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
     socket.on('error', reject);

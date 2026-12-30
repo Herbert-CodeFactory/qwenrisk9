@@ -6,7 +6,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   function createClient({ storage, randomId, fetch }) {
     function pending({ gameId, ownerId }) {
-      const key = `qwenrisk9.pendingRecruit.${JSON.stringify([gameId, ownerId])}`;
+      const key = `fossrisk.pendingRecruit.${JSON.stringify([gameId, ownerId])}`;
       const saved = storage.getItem(key);
       if (saved === null) return null;
       const value = JSON.parse(saved);
@@ -17,7 +17,7 @@
       if (![gameId, ownerId, provinceId, token].every(value => typeof value === 'string' && value)) {
         throw new Error('A game, player, territory and session are required');
       }
-      const key = `qwenrisk9.pendingRecruit.${JSON.stringify([gameId, ownerId])}`;
+      const key = `fossrisk.pendingRecruit.${JSON.stringify([gameId, ownerId])}`;
       let order = pending({ gameId, ownerId });
       if (order) {
         if (order.provinceId !== provinceId) throw new Error(`Retry the pending recruitment in ${order.provinceId} first`);

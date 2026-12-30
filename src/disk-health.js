@@ -16,7 +16,7 @@ const path = require('path');
  */
 function checkDiskHealth(directory = os.tmpdir()) {
   try {
-    const probeDirectory = fs.mkdtempSync(path.join(directory, '.qwenrisk-health-'));
+    const probeDirectory = fs.mkdtempSync(path.join(directory, '.fossrisk-health-'));
     try {
       const probe = path.join(probeDirectory, 'probe');
       fs.writeFileSync(probe, '0', { mode: 0o600, flag: 'wx' });
@@ -91,7 +91,7 @@ function safeWriteFile(filePath, data) {
  * Get or create game state file path
  */
 function getGameStatePath() {
-  const defaultPath = process.env.GAME_STATE_FILE || '/workspace/QwenRisk9/game-state.json';
+  const defaultPath = process.env.GAME_STATE_FILE || path.resolve(__dirname, '..', 'game-state.json');
   return defaultPath;
 }
 

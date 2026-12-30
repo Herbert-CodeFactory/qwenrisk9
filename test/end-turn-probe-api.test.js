@@ -53,14 +53,14 @@ async function start(failProbe, initialState) {
     const fs = require('fs');
     const open = fs.openSync;
     fs.openSync = function(file, ...args) {
-      if (String(file) === '/tmp/qwenrisk-endturn-healthcheck.json') {
+      if (String(file) === '/tmp/fossrisk-endturn-healthcheck.json') {
         throw Object.assign(new Error('fixed path forbidden by test'), { code: 'EACCES' });
       }
       return open.call(this, file, ...args);
     };
     const mkdtemp = fs.mkdtempSync;
     fs.mkdtempSync = function(prefix, ...args) {
-      if (String(prefix).includes('.qwenrisk-health-')) {
+      if (String(prefix).includes('.fossrisk-health-')) {
         fs.writeFileSync(process.env.PROBE_TEST_MARKER, String(prefix));
         if (process.env.FAIL_PROBE === '1') {
           throw Object.assign(new Error('injected probe failure'), { code: 'ENOSPC' });
@@ -108,11 +108,11 @@ test('end turn uses the destination filesystem, not the forbidden fixed probe', 
   const before = (await request('GET', '/api/game')).data;
   const result = await request('POST', '/api/actions/end-turn');
   expect(result.status).toBe(200);
-  expect(fs.readFileSync(path.join(directory, 'probe-marker'), 'utf8')).toBe(path.join(directory, '.qwenrisk-health-'));
+  expect(fs.readFileSync(path.join(directory, 'probe-marker'), 'utf8')).toBe(path.join(directory, '.fossrisk-health-'));
   expect(result.data).toMatchObject({ newTurn: before.turn + 1, newDay: before.day + 1, phase: 'combat' });
   const saved = JSON.parse(fs.readFileSync(path.join(directory, 'state.json'), 'utf8'));
   expect(saved).toMatchObject({ turn: before.turn + 1, day: before.day + 1, gameState: 'combat' });
-  expect(fs.readdirSync(directory).filter(name => name.startsWith('.qwenrisk-health-'))).toEqual([]);
+  expect(fs.readdirSync(directory).filter(name => name.startsWith('.fossrisk-health-'))).toEqual([]);
 }, 15000);
 
 test.each([
@@ -142,9 +142,9 @@ test('failed destination probe rejects end turn without mutating state or save',
   const savedBefore = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
   const result = await request('POST', '/api/actions/end-turn');
   expect(result.status).toBe(503);
-  expect(fs.readFileSync(path.join(directory, 'probe-marker'), 'utf8')).toBe(path.join(directory, '.qwenrisk-health-'));
+  expect(fs.readFileSync(path.join(directory, 'probe-marker'), 'utf8')).toBe(path.join(directory, '.fossrisk-health-'));
   const after = (await request('GET', '/api/game')).data;
   expect(after).toEqual(before);
   expect(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null).toBe(savedBefore);
-  expect(fs.readdirSync(directory).filter(name => name.startsWith('.qwenrisk-health-'))).toEqual([]);
+  expect(fs.readdirSync(directory).filter(name => name.startsWith('.fossrisk-health-'))).toEqual([]);
 }, 15000);
