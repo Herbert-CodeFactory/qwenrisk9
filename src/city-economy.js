@@ -1,6 +1,6 @@
 'use strict';
 
-const goods = ['manpower', 'supplies', 'components', 'fuel', 'research'];
+const goods = ['manpower', 'supplies', 'components', 'fuel', 'research', 'electronics'];
 const focuses = ['cash', ...goods];
 const empty = () => Object.fromEntries(goods.map(name => [name, 0]));
 const catalog = require('./building-catalog.json');
@@ -25,6 +25,10 @@ function output(city, amounts) {
 
 function initializePlayer(player) {
   if (player.stockpile === undefined) player.stockpile = empty();
+  else if (player.stockpile && typeof player.stockpile === 'object' && !Array.isArray(player.stockpile)) {
+    if (player.stockpile.research === undefined) player.stockpile.research = 0;
+    if (player.stockpile.electronics === undefined) player.stockpile.electronics = 0;
+  }
   if (!player.stockpile || goods.some(name => !Number.isSafeInteger(player.stockpile[name]) || player.stockpile[name] < 0)) {
     throw new Error('Invalid national stockpile');
   }

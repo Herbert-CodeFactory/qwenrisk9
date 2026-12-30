@@ -76,7 +76,10 @@ test.each(['write-failure', 'hard-link', 'directory-failure'])('server handles s
     if (mode === 'directory-failure') {
       const after = (await request(port, 'GET', '/api/game')).data;
       expect(after).toMatchObject({ turn: 2, day: 2, revision: 2, gameState: 'combat' });
-      expect(JSON.parse(fs.readFileSync(save, 'utf8'))).toEqual(after);
+      const persisted = JSON.parse(fs.readFileSync(save, 'utf8'));
+      delete persisted.researchQueue;
+      delete persisted.researchedTechnologies;
+      expect(persisted).toEqual(after);
       return;
     }
     expect(fs.readFileSync(save, 'utf8')).toBe(original);

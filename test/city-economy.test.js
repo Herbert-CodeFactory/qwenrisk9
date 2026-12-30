@@ -9,6 +9,18 @@ function game() {
   state.economy.dayLengthMs = 1000;
   return state;
 }
+test('existing national stockpiles gain an empty Electronics balance', () => {
+  const state = { players: [{ country:'A', ownerId:'one', cash:4,
+    stockpile: { manpower:0, supplies:0, components:0, fuel:0, research:0 } }],
+  provinces: { A: { ownerId:'one', neighbors:[] } } };
+  world.initializeWorld(state,1000);
+  expect(state.players[0].stockpile.electronics).toBe(0);
+});
+test('new national stockpiles retain Research and add an Electronics balance', () => {
+  const state = { players: [{ country: 'A', ownerId: 'one' }], provinces: { A: { ownerId: 'one', neighbors: [] } } };
+  world.initializeWorld(state, 1000);
+  expect(state.players[0].stockpile).toEqual({ manpower: 0, supplies: 0, components: 0, fuel: 0, research: 0, electronics: 0 });
+});
 
 test('city production has no player-selectable focus', () => {
   const s = game();
@@ -30,7 +42,6 @@ test('equal populations and completed buildings produce equal city output', () =
   const bonuses = economy.bonuses(s);
   expect(economy.output(s.cities['city:A'], bonuses)).toEqual(economy.output(s.cities['city:B'], bonuses));
 });
-
 test('legacy cities acquire distinct stable identities and defend only garrisons', () => {
   const s = game();
   const id = s.provinces.B.cityId;
@@ -86,7 +97,7 @@ test('daily output goes to the pre-arrival controller at a tied boundary and cat
   world.initializeWorld(copy,4000);
   world.advanceWorld(copy,4000,1000);
   world.advanceWorld(copy,4000,1000);
-  expect(copy.players[0].stockpile).toEqual({ supplies: 0, fuel: 0, manpower: 23, research: 0, components: 0 });
+  expect(copy.players[0].stockpile).toEqual({ supplies: 0, fuel: 0, manpower: 23, research: 0, components: 0, electronics: 0 });
   expect(copy.players[1].stockpile.manpower).toBe(4);
   expect(copy.players[0].cash).toBe(234);
 });
