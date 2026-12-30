@@ -1,0 +1,58 @@
+# Map rendering overhaul — audit and progress
+
+## Scope and baseline
+
+This work starts from `dev` at `f7754ed9bc5344c3a9f2a1384e9467a1871c4892` (2026-12-30). The implementation branch is `feature/map-rendering-overhaul`. The pre-existing staged/untracked work in `/workspace/QwenRisk9` is intentionally out of scope and remains untouched.
+
+The current production page served by `server.js` is the repository-root `index.html`; `public/index.html` is a separate older page. The root page has a single 2D canvas renderer. Its 800×450 logical map is transformed through a camera and projected EPSG:8857 province geometry. Static terrain is composed from world/LC100 images and optional detail tiles; political colour is painted to an offscreen canvas and composited separately. Province paths are culled against the viewport, and a padded terrain bitmap is reused during camera drags. Cities, names, water, borders, passages and units are drawn as additional passes on the same canvas. This is already a layered/cached canvas renderer, but it is not a WebGL/Pixi renderer or a set of independently scheduled GPU layers.
+
+Observed implementation facts (not quality claims):
+
+- `index.html` owns the camera, frame scheduling, terrain cache, political pass and gameplay overlays; `public/js/` supplies geometry, camera, terrain, identity, water, city and unit helpers.
+- `INITIAL_MAP_SCALE` is 1.3, and Reset view reapplies that value. Country selection separately focuses the camera at city/country-specific scales.
+- The terrain-cache signature includes each province's owner and population as well as terrain. Consequently some political/population changes rebuild the terrain bitmap even though political paint has a separate canvas.
+- `assets/provinces-8857.json` supplies 4,697 map features on this baseline. Tracked terrain includes 5,337 files: atlas 512, LC100 4,080, close relief 512, biome study 96, terrain tiles 129, plus metadata and supporting images/data.
+
+## CP00 baseline measurement
+
+Measured on the isolated `dev`-based branch with a real browser at a 1440×900 viewport, DPR 1, using the existing disposable server on port 3218 and a scratch save. The spectator map loaded; no game player was registered and no production server/save was touched.
+
+| Observation | Result | Limits |
+|---|---:|---|
+| Canvas backing size after responsive resize | 1600×900 | Canvas CSS bounds were x=-80, width=1600 at a 1440px viewport; horizontal overflow is present in this setup and needs follow-up. |
+| Resources recorded by the browser Performance API | 116 requests; 35,570,259 encoded bytes total; 75,489,205 decoded bytes total | Whole page assets, not only map art; browser-cache/network transfer, compression and server timing are not isolated. |
+| Failed resource responses | 0 | This browser session only. |
+| Browser animation-frame cadence during 90 synthetic pointer-move events (25ms spacing) plus idle, five-second sample | 302 samples; median 16.7ms; p95 16.7ms; min 16.5ms; max 16.8ms | Measures `requestAnimationFrame` cadence, not GPU utilization or renderer-only frame cost. The drag stayed within the padded terrain cache, so it is not a worst-case exposed-edge repaint benchmark. |
+| GPU utilization / browser memory | Not measured | Browser harness did not expose reliable per-tab GPU or memory telemetry. |
+
+The frame sample is a limited baseline, not proof of sustained 60 FPS for every zoom, device, viewport, or dense-unit workload. CP08 must repeat an explicit reproducible benchmark for cold load, full-map view, far/medium/close zoom, cache-exhausting pan, and increasing visible unit counts. Report browser/hardware and capture frame-time distributions rather than treating idle RAF cadence as draw time.
+
+## Initial architecture findings
+
+1. **Keep the useful existing work.** The current renderer already has projected geometry, visible-province checks, zoom-dependent terrain imagery, bounded detail-tile caches, offscreen political paint, and a stable logical camera. The overhaul should replace or evolve only what measurements and visual tests justify; rebuilding those capabilities from scratch would add risk without evidence.
+2. **Separate invalidation domains.** Terrain cache keys currently depend on owner and population state. Static geography, terrain, political fills, borders and dynamic gameplay overlays should have distinct state signatures and update paths.
+3. **Measure before choosing a GPU API.** A 2D canvas may be GPU-composited by a browser, but its API does not provide an explicit GPU geometry/buffer architecture. Compare the existing path with a minimal WebGL2 candidate using the same projected geometry, view and interactions before selecting a dependency or replacing the renderer.
+4. **Preserve map semantics.** Keep EPSG:8857 geometry, province IDs, holes/islands, selection transforms, country identity and existing gameplay interactions as explicit parity gates. No geographic detail should be fabricated where input data does not provide it.
+5. **Validate layout and zoom separately.** The observed viewport/canvas width mismatch needs investigation. The desired larger-world presentation must not make full-world navigation, controls, labels or hit-testing unusable.
+
+## Added visual-size requirement
+
+The user additionally requested that the world feel approximately 50% bigger than it currently does. Treat this as a measurable presentation target: at the default/reset strategic view, increase the map's screen-space scale by approximately 1.5× relative to the verified baseline (currently `INITIAL_MAP_SCALE = 1.3`, a nominal starting target of 1.95 before responsive fitting). Preserve a reachable full-world zoom-out, centered reset behavior, anchored pointer zoom and correct province selection. Validate the ratio from comparable screenshots at the same viewport; do not achieve the target by enlarging the canvas outside the viewport or hiding controls.
+
+## Checkpoint log
+
+| Checkpoint | Status | Commit | Verification / notes |
+|---|---|---|---|
+| CP00 | Complete | Recorded after checkpoint commit | Architecture audit and limited browser baseline recorded. After linking the already-installed `dev` dependencies into the isolated worktree, all 104 suites / 639 tests passed; `eslint src/map/country-world.js` passed. The first test attempt was invalidated by the missing worktree dependency path and was rerun successfully. Browser interaction and frame-cadence observations are documented with scope limits. |
+| CP01 | Not started | — | Author the final architecture and visual direction before implementation. |
+| CP02–CP12 | Not started | — | Follow the supplied acceptance gates; do not mark complete without evidence. |
+
+## Architectural direction (provisional until CP01 review)
+
+The 1600px canvas bounds observed at a 1440px viewport and the cache-exhausting pan case are explicit follow-up measurements for CP01/CP08. The CP00 sample remains a limited, repeatable browser observation; it is not a GPU, memory, or worst-case renderer benchmark.
+
+- Maintain separate static geography/terrain and dynamic political/gameplay layers.
+- Keep camera and hit testing in the existing logical coordinate space; DPR affects backing resolution only.
+- Use spatial/viewport culling, cached static geometry and bounded asynchronous tile caches.
+- Keep far, strategic and close zoom behavior coherent, with an explicit full-world view and the approximately 1.5× default/reset scale target.
+- Select WebGL2, Canvas2D, or a hybrid only after same-input visual and performance measurements; avoid introducing a rendering framework without demonstrated need.
