@@ -200,3 +200,24 @@
   .map-display-menu summary { display: grid; place-items: center; width: 38px; padding: 0; font: 18px Georgia, serif; }
   .map-display-menu summary span { display: none; }
 }
+#gameContent #featurePanel { width: min(390px, calc(100vw - 32px)); }
+#researchBtn { color: #e6cf96; }
+.research-list { display: grid; gap: 9px; white-space: normal; }
+#gameContent #ledger > .research-list { display: grid; justify-content: initial; align-items: stretch; gap: 9px; padding: 0; border: 0; background: transparent; text-align: left; }
+.research-card { display: grid; gap: 5px; padding: 11px; background: #14252d; border: 1px solid #40555d; }
+.research-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px 10px; flex-wrap: wrap; }
+.research-card h3 { margin: 0; color: #f0dfb2; font: 16px Georgia, serif; }
+.research-card p { overflow-wrap: anywhere; }
+.research-provisional { margin: 0; color: #b6a170; font-size: 11px; font-style: italic; }
+.research-status { flex: none; color: #a9bbb6; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.research-completed .research-status { color: #95dbb0; }
+.research-reason, .research-cost, .research-duration, .research-remaining { margin: 0; color: #bdcbc9; font-size: 12px; line-height: 1.4; }
+.research-cost { color: #e1d4b0; }
+.research-reason { color: #e6bca3; }
+.research-progress { width: 100%; height: 7px; accent-color: #95dbb0; }
+.research-start { margin: 4px 0 0; padding: 8px; background: #33463e; border-color: #887b55; color: #f0e2bd; font-size: 12px; }
+.research-error { color: #ffaaa0; font-size: 13px; }
+.research-empty { color: #c1ccc4; font-size: 13px; line-height: 1.5; }
+@media (max-width: 500px) {
+  #gameContent #featurePanel { width: calc(100vw - 20px); right: 10px; }
+}

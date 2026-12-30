@@ -15,6 +15,7 @@ const MovementETA = require('../public/js/movement-eta');
 const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
 const SessionRecovery = require('../public/js/session-recovery');
+const ResearchUI = require('../public/js/research-ui');
 
 async function loadMapPage() {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
@@ -42,10 +43,10 @@ async function loadMapPage() {
   const fetch = jest.fn(async url => ({ ok: true, json: async () => responses[url] }));
   const context = {
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
-    window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {} },
+    window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {}, fetch },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, ResearchUI, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
