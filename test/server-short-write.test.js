@@ -30,7 +30,7 @@ test('server completes short writes without corrupting UTF-8 saves', async () =>
     economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     provinces: { SWE: { provinceId: 'SWE', name: 'Sverige åäö', ownerId: 'owner|mystery:3', troops: 2, neighbors: [] } } };
   fs.writeFileSync(save, JSON.stringify(state));
-  xattr.setSync(save, 'user.qwenrisk-test', Buffer.from([0, 1, 255]));
+  xattr.setSync(save, 'user.fossrisk-test', Buffer.from([0, 1, 255]));
 
   fs.writeFileSync(shim, `
     const fs = require('fs');
@@ -73,7 +73,7 @@ test('server completes short writes without corrupting UTF-8 saves', async () =>
     expect(result.status).toBe(200);
     const persisted = JSON.parse(fs.readFileSync(save, 'utf8'));
     expect(persisted).toMatchObject({ turn: 4, day: 5, revision: 2, gameState: 'combat', provinces: state.provinces });
-    expect(xattr.getSync(save, 'user.qwenrisk-test')).toEqual(Buffer.from([0, 1, 255]));
+    expect(xattr.getSync(save, 'user.fossrisk-test')).toEqual(Buffer.from([0, 1, 255]));
     expect(fs.readFileSync(marker, 'utf8').length).toBeGreaterThan(1);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {

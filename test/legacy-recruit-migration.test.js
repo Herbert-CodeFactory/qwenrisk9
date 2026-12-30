@@ -40,10 +40,10 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'legacy-owner|mystery:3,infantry:0|research:1', troops: 2, neighbors: [], custom: 'keep' } } });
   fs.writeFileSync(save, original);
   fs.chmodSync(save, 0o640);
-  xattr.setSync(save, 'user.qwenrisk-legacy-test', Buffer.from([0, 1, 255]));
+  xattr.setSync(save, 'user.fossrisk-legacy-test', Buffer.from([0, 1, 255]));
   const savedStat = fs.statSync(save);
   const expectMetadata = () => {
-    expect(xattr.getSync(save, 'user.qwenrisk-legacy-test')).toEqual(Buffer.from([0, 1, 255]));
+    expect(xattr.getSync(save, 'user.fossrisk-legacy-test')).toEqual(Buffer.from([0, 1, 255]));
     const stat = fs.statSync(save);
     expect([stat.uid, stat.gid, stat.mode & 0o7777]).toEqual([savedStat.uid, savedStat.gid, savedStat.mode & 0o7777]);
   };

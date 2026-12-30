@@ -2,7 +2,7 @@
 
 > **[MIXED: PRODUCT DECISIONS AND IMPLEMENTATION NOTES]** The root [Game Design](../GAME_DESIGN.md) is the canonical home for shared world rules and their current status. This file preserves world-specific implementation decisions, operational guidance and acceptance checks; it is not a release manifest, and statements here do not imply that the complete rules are implemented.
 
-The project is now named **FossRisk**. Repository identity remains `QwenRisk9` for now; see the [branding transition](brand-transition.md) before changing repository paths or compatibility identifiers.
+The project is named **FossRisk**. See the [branding notes](brand-transition.md) for current naming and storage conventions.
 
 Check `dev` for implementation status. This brief supplements the [military plan](../references/semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md). At the 2026-12-29 pre-branding baseline, `origin/dev` included the merged full-v2 map; the separate local port-3000 runtime was left running from the `dev` worktree at `79b6b044`. This is a runtime snapshot, not release readiness. A code merge does not authorize restarting or migrating a live game.
 

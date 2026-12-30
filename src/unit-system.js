@@ -544,16 +544,8 @@ exports = {
 
 // Make available globally for browser use
 if (typeof window !== 'undefined') {
-  const legacyNamespace = window.QwenRisk9 || {};
-  const fossNamespace = window.FossRisk || legacyNamespace;
-  if (legacyNamespace !== fossNamespace) {
-    Object.keys(legacyNamespace).forEach(key => {
-      if (!(key in fossNamespace)) fossNamespace[key] = legacyNamespace[key];
-    });
-  }
+  const fossNamespace = window.FossRisk || {};
   window.FossRisk = fossNamespace;
-  // Keep the historical global as an alias until its compatibility window closes.
-  window.QwenRisk9 = fossNamespace;
   window.FossRisk.Units = exports;
 }
 

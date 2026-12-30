@@ -261,7 +261,7 @@ test('does not claim a country when session storage cannot be written', async ()
 test('storage preflight preserves existing data and still submits a valid join', async () => {
   const { context, elements, listeners, fetch } = await loadMapPage();
   elements.countrySelect.value = 'USA';
-  const values = new Map([['qwenrisk9.session', 'existing-session'], ['qwenrisk9.session.probe', 'existing-data']]);
+  const values = new Map([['fossrisk.session', 'existing-session'], ['fossrisk.session.probe', 'existing-data']]);
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -271,7 +271,7 @@ test('storage preflight preserves existing data and still submits a valid join',
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch.mock.calls[0][0]).toBe('/api/join');
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ name: 'Commander', country: 'USA', gameId: 'game-one' });
-  expect(Array.from(values.entries())).toEqual([['qwenrisk9.session', 'existing-session'], ['qwenrisk9.session.probe', 'existing-data']]);
+  expect(Array.from(values.entries())).toEqual([['fossrisk.session', 'existing-session'], ['fossrisk.session.probe', 'existing-data']]);
   expect(elements.joinError.textContent).toBe('Country is already taken');
 });
 
@@ -281,7 +281,7 @@ test('a session write failure after joining directs the player to recovery', asy
   const values = new Map();
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => {
-    if (key === 'qwenrisk9.pendingJoin') throw new Error('storage became unavailable');
+    if (key === 'fossrisk.pendingJoin') throw new Error('storage became unavailable');
     values.set(key, value);
   });
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -297,7 +297,7 @@ test('a join with a silently discarded session directs the player to recovery', 
   elements.countrySelect.value = 'USA';
   const values = new Map();
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
-  context.sessionStorage.setItem = jest.fn((key, value) => { if (key !== 'qwenrisk9.pendingJoin') values.set(key, value); });
+  context.sessionStorage.setItem = jest.fn((key, value) => { if (key !== 'fossrisk.pendingJoin') values.set(key, value); });
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
   fetch.mockClear();
   fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'owner' }, sessionId: 'disposable-session' }) });
@@ -310,7 +310,7 @@ test('a join bound to a different server game does not replace the current sessi
   const { context, elements, listeners, fetch } = await loadMapPage();
   vm.runInNewContext("gameState.id = 'game-one'", context);
   elements.countrySelect.value = 'USA';
-  const values = new Map([['qwenrisk9.session', 'existing-session']]);
+  const values = new Map([['fossrisk.session', 'existing-session']]);
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -319,7 +319,7 @@ test('a join bound to a different server game does not replace the current sessi
   fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-two', sessionId: 'wrong-game-session' }) });
   await listeners['joinBtn:click']();
   expect(JSON.parse(fetch.mock.calls[0][1].body).gameId).toBe('game-one');
-  expect(values.get('qwenrisk9.session')).toBe('existing-session');
+  expect(values.get('fossrisk.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
   expect(elements.joinError.textContent).toMatch(/administrator.*recovery/i);
@@ -329,7 +329,7 @@ test('a join response from a previous game does not overwrite the current sessio
   const { context, elements, listeners, fetch } = await loadMapPage();
   vm.runInNewContext("gameState.id = 'game-one'", context);
   elements.countrySelect.value = 'USA';
-  const values = new Map([['qwenrisk9.session', 'existing-session']]);
+  const values = new Map([['fossrisk.session', 'existing-session']]);
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -342,7 +342,7 @@ test('a join response from a previous game does not overwrite the current sessio
   vm.runInNewContext("gameState.id = 'game-two'", context);
   release({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'old-game-session' }) });
   await pending;
-  expect(values.get('qwenrisk9.session')).toBe('existing-session');
+  expect(values.get('fossrisk.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
   expect(SessionRecovery.readPendingJoin(context.sessionStorage).gameId).toBe('game-one');
@@ -353,7 +353,7 @@ test('a committed join survives failed verification without replacing the active
   const { context, elements, listeners, fetch } = await loadMapPage();
   vm.runInNewContext("gameState.id = 'game-one'", context);
   elements.countrySelect.value = 'USA';
-  const values = new Map([['qwenrisk9.session', 'existing-test-session']]);
+  const values = new Map([['fossrisk.session', 'existing-test-session']]);
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -364,7 +364,7 @@ test('a committed join survives failed verification without replacing the active
   fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'new-test-session' }) });
   fetch.mockRejectedValueOnce(new Error('offline'));
   await listeners['joinBtn:click']();
-  expect(values.get('qwenrisk9.session')).toBe('existing-test-session');
+  expect(values.get('fossrisk.session')).toBe('existing-test-session');
   expect(SessionRecovery.readPendingJoin(context.sessionStorage)).toEqual({ gameId: 'game-one', country: 'USA', ownerId: 'new-owner', token: 'new-test-session' });
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   const game = { id: 'game-one', revision: 3, provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [{ country: 'USA', ownerId: 'new-owner' }], units: [] };
@@ -373,7 +373,7 @@ test('a committed join survives failed verification without replacing the active
   fetch.mockResolvedValueOnce({ ok: true, json: async () => game });
   await listeners.poll();
   await new Promise(resolve => setImmediate(resolve));
-  expect(values.get('qwenrisk9.session')).toBe('new-test-session');
+  expect(values.get('fossrisk.session')).toBe('new-test-session');
   expect(SessionRecovery.readPendingJoin(context.sessionStorage)).toBeNull();
   expect(vm.runInNewContext('commandCountryId', context)).toBe('USA');
   expect(elements.startScreen.hidden).toBe(true);
@@ -439,7 +439,7 @@ test('recovery control stays open when storage silently discards a verified sess
   await listeners['restoreSessionBtn:click']();
   expect(elements.startScreen.hidden).toBe(false);
   expect(elements.restoreSessionMessage.textContent).toMatch(/unable to store recovered session/i);
-  expect(context.sessionStorage.getItem('qwenrisk9.session')).toBe('previous-session');
+  expect(context.sessionStorage.getItem('fossrisk.session')).toBe('previous-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
 });
 
@@ -721,7 +721,7 @@ test('recruitment reports a discarded retry marker as not sent', async () => {
   context.RecruitClient = require('../public/js/recruit-client');
   context.window.fetch = context.fetch;
   context.crypto = { getRandomValues: value => value };
-  context.sessionStorage.getItem = key => key === 'qwenrisk9.session' ? 'test-token' : null;
+  context.sessionStorage.getItem = key => key === 'fossrisk.session' ? 'test-token' : null;
   context.sessionStorage.setItem = () => {};
   fetch.mockReset();
   fetch.mockResolvedValue({ ok: true, json: async () => state });
@@ -738,7 +738,7 @@ test('a recruitment transport failure remains unconfirmed and retains its retry 
   context.RecruitClient = require('../public/js/recruit-client');
   context.window.fetch = context.fetch;
   context.crypto = { getRandomValues: value => value };
-  const values = new Map([['qwenrisk9.session', 'test-token']]);
+  const values = new Map([['fossrisk.session', 'test-token']]);
   context.sessionStorage.getItem = key => values.has(key) ? values.get(key) : null;
   context.sessionStorage.setItem = (key, value) => values.set(key, value);
   fetch.mockReset();
@@ -749,7 +749,7 @@ test('a recruitment transport failure remains unconfirmed and retains its retry 
   await vm.runInNewContext("sendUnitOrders('/api/units/recruit', [{ provinceId: 'USA' }])", context);
   expect(elements.unitMessage.textContent).toMatch(/1 unconfirmed/i);
   expect(elements.unitMessage.textContent).not.toMatch(/not sent/i);
-  expect(Array.from(values.keys()).some(key => key.startsWith('qwenrisk9.pendingRecruit.'))).toBe(true);
+  expect(Array.from(values.keys()).some(key => key.startsWith('fossrisk.pendingRecruit.'))).toBe(true);
 });
 
 test('accepted move displays a fading destination ETA; rejected moves do not', async () => {
