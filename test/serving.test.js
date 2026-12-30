@@ -7,9 +7,10 @@ const path = require('path');
 
 let child, dir, port;
 
-function request(route) {
+function request(route, headers = {}) {
   return new Promise((resolve, reject) => {
-    const req = http.get({ hostname: '127.0.0.1', port, path: route }, res => {
+    const req = http.get({ hostname: '127.0.0.1', port, path: route, headers }, res => {
+      res.setEncoding('utf8');
       let body = '';
       res.on('data', chunk => { body += chunk; });
       res.on('end', () => resolve({ status: res.statusCode, body }));
@@ -19,7 +20,7 @@ function request(route) {
 }
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-serving-'));
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'fossrisk-serving-'));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
     socket.on('error', reject);
@@ -52,6 +53,7 @@ afterAll(async () => {
 test('serves the active country-map page and its required files', async () => {
   const page = await request('/');
   expect(page.status).toBe(200);
+  expect(page.body).toContain('<title>FossRisk - World Conquest Strategy Game</title>');
   expect(page.body).toBe(fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'));
   for (const route of ['/public/js/map-viewport.js', '/public/js/map-geometry.js', '/assets/world-basemap-8857.json']) {
     expect((await request(route)).status).toBe(200);
@@ -64,6 +66,15 @@ test('does not expose source, saved games, or git files through static hosting',
   }
 });
 
+test('only an exact game, revision and clock match skips the snapshot', async () => {
+  const {id,revision,economy} = JSON.parse((await request('/api/game')).body);
+  const poll = version => request('/api/game',{'X-Game-Version':version});
+  expect(await poll(`${id}:${revision}:${economy.dayLengthMs}`)).toEqual({status:204,body:''});
+  for (const version of [`other:${revision}:${economy.dayLengthMs}`,`${id}:-1:${economy.dayLengthMs}`,`${id}:${revision}:1`]) {
+    expect(JSON.parse((await poll(version)).body).id).toBe(id);
+  }
+});
+
 test('map API returns the country catalog with its existing map fields', async () => {
   const game = JSON.parse((await request('/api/game')).body);
   const response = await request('/api/map');
@@ -73,7 +84,7 @@ test('map API returns the country catalog with its existing map fields', async (
   expect(provinces).toHaveLength(Object.keys(game.provinces).length);
   const usa = provinces.find(province => province.provinceId === 'USA');
   expect(usa.countryId).toBe('USA');
-  expect(usa.neighbors).toEqual(expect.arrayContaining(['CAN_3', 'USA_8']));
+  expect(usa.neighbors).toEqual(['USA_4i', 'USA_6d', 'USAg']);
   expect(usa.neighbors).not.toContain('CAN');
   expect(usa).toHaveProperty('vertices');
   expect(usa).toHaveProperty('capital');

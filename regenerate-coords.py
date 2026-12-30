@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate map visualization coordinates for RISK+ game."""
+"""Generate map visualization coordinates for FossRisk."""
 import json
 import math
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CI Test Suite - QwenRisk9 Server Health Tests
+ * CI Test Suite - FossRisk Server Health Tests
  * Runs via Jest framework
  */
 
@@ -12,7 +12,7 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   throw new Error('TEST_PORT must point to an isolated test server');
 }
 
-describe('QwenRisk9 CI - Server Health', () => {
+describe('FossRisk CI - Server Health', () => {
   // Test 1: /api/game endpoint responds
   test('/api/game returns game state', async () => {
     return new Promise((resolve, reject) => {

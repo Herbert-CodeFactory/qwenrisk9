@@ -1,4 +1,4 @@
-// QwenRisk9 Game Engine - Browser-compatible version
+// FossRisk Game Engine - Browser-compatible version
 class GameEngine {
   constructor() {
     this.state = null;

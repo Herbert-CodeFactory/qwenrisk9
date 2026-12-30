@@ -67,7 +67,9 @@ function createProvinceWorld() {
     const capital = provinceId === countryId;
     return [provinceId, {
       ...country, provinceId, capital, city, neighbors: [...neighbors],
-      name: capital ? country.name : (city || provinceId), playable: capital && country.playable
+      coastal: !!district.coastal, rural: !city, crossings: district.crossings || [],
+      name: provinceId === 'ALD' ? 'Åland' : capital ? country.name : city || district.name || provinceId,
+      playable: capital && country.playable
     }];
   }));
   return initializePopulations(provinces);

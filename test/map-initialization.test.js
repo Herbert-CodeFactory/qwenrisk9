@@ -56,9 +56,9 @@ async function loadMapPage() {
 test('resource bar displays live dollars and game day without inventing future balances', async () => {
   const { context, elements } = await loadMapPage();
   vm.runInNewContext("gameState.players = [{ ownerId: 'player', country: 'USA', cash: 17 }]; gameState.provinces.USA.ownerId = 'player'; gameState.economy = { day: 4 }; setCommandCountry('USA'); updateUI()", context);
-  expect(elements.treasury.textContent).toBe('$17');
+  expect(elements.treasury.textContent).toBe('17');
   expect(elements.gameDay.textContent).toBe('Day 4');
-  expect(elements.income.textContent).toBe('+$1 / day');
+  expect(elements.income.textContent).toBe('+1 Money / day');
   expect(elements.manpowerBudget.textContent).toBe('—');
   expect(elements.suppliesBudget.textContent).toBe('—');
   expect(elements.energyBudget.textContent).toBe('—');
@@ -94,6 +94,10 @@ test('display controls change color mode independently from names and borders', 
   expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('country');
   expect(vm.runInNewContext('mapDisplay.names', context)).toBe(false);
   expect(vm.runInNewContext('mapDisplay.borders', context)).toBe(true);
+  expect(vm.runInNewContext('mapDisplay.routes', context)).toBe(false);
+  elements.mapRoutes.checked = true;
+  listeners['mapRoutes:change']();
+  expect(vm.runInNewContext('mapDisplay.routes', context)).toBe(true);
   elements.mapBorders.checked = false;
   listeners['mapBorders:change']();
   elements.mapColorMode.value = 'diplomatic';
@@ -179,20 +183,22 @@ test('city clicks, links and inspector switches never select both city and provi
   context.document.createElement = tag => tag === 'button' ? { setAttribute() {}, addEventListener(_, fn) { this.click = fn; } } : {};
   run(`Object.assign(document.getElementById('districtLinks'), {dataset:{},children:[]});
     Object.assign(gameState.provinces.USA, {provinceId:'USA',cityId:'city:USA',city:'Port',neighbors:[],terrain:'hills'});
-    gameState.cities = {'city:USA':{id:'city:USA',provinceId:'USA',name:'Port',population:4,focus:'fuel',output:4}};
+    gameState.cities = {'city:USA':{id:'city:USA',provinceId:'USA',name:'Port',population:4,manpower:4,output:40}};
     gameState.buildings = { b:{cityId:'city:USA',type:'example',level:2} };
     gameState.units = []; viewport.scale = 10; viewport.x = viewport.y = 0;
     unitAnchors.USA = {x:40,y:20}; mapDisplay.names=false;`);
   const selection = () => run('[selectedCityId,selectedProvinceId,inspectedProvinceId]');
   listeners['gameCanvas:click']({clientX:400,clientY:200});
   expect(elements.territoryTitle.textContent).toBe('Port');
-  expect(elements.cityYield.textContent).toContain('+4 Fuel');
-  expect(elements.cityFocus.disabled).toBe(true);
+  expect(elements.cityYield.textContent).toContain('+40 Money');
+  expect(elements.buildMenu.hidden).toBe(true);
   expect(elements.cityBuildings.textContent).toContain('example · Lv. 2');
   expect(elements.constructionOptions.hidden).toBe(true);
   run(`commandCountryId='USA'; gameState.players=[{country:'USA',ownerId:'me',cash:1}];
     gameState.cities['city:USA'].ownerId='me';
     gameState.buildingCatalog={alpha:{name:'Alpha',levels:[{cost:{cash:2},days:1}]}}; updateProvinceInfo()`);
+  expect(elements.constructionOptions.hidden).toBe(true);
+  listeners['buildMenu:click']();
   expect(elements.constructionOptions.options[0].disabled).toBe(true);
   run('gameState.players[0].cash=2; updateProvinceInfo()');
   expect(elements.constructionOptions.options[0].disabled).toBe(false);

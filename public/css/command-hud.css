@@ -14,7 +14,9 @@
 #cityStats strong { font: 20px Georgia,serif; color:#ffe3a3; }
 #cityManagement:not([hidden]) { display:grid; gap:7px; padding:10px; margin:4px; background:#0b1821; border:1px solid #41505a; font:13px 'Segoe UI',sans-serif; color:#d5e0e6; }
 #cityManagement label, #ledger > * { display:flex; justify-content:space-between; align-items:center; gap:6px; }
-#cityFocus { width:48%; padding:5px; background:#182d39; color:#ffe3a3; border:1px solid #88734e; }
+#buildMenu { margin-left:12px; padding:5px 16px; background:#443823; color:#ffe3a3; border:1px solid #b59655; cursor:pointer; }
+#cityEffects { font-size:12px; line-height:1.55; color:#c3d6dc; }
+#constructionOptions { padding:5px; background:#0a1c27; border-left:2px solid #b59655; }
 #cityManagement small { color:#b8c5cb; }
 #cityManagement h3 { border-top:1px solid #41505a; padding-top:8px; color:#e4ca94; font:14px Georgia,serif; }
 #cityBuildings, #waitingBuildings { white-space:pre-line; line-height:1.55; }

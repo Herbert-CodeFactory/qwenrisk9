@@ -308,7 +308,7 @@ function validateUnits(units) {
 }
 
 function main() {
-  const filePath = 'docs/military-unit-database.txt';
+  const filePath = 'references/military-unit-database.txt';
   
   if (!fs.existsSync(filePath)) {
     console.error(`Error: Database file not found at ${filePath}`);

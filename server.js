@@ -194,6 +194,26 @@ app.use((error, _req, res, next) => {
   return next(error);
 });
 // Serve only public files and map assets, with paths used by the main page.
+const { gzip } = require('node:zlib');
+const mapTransfers = new Map();
+// Compress large public data once per file version, not once per viewer.
+for (const asset of ['provinces-8857.json','sea-zones.json','terrain/waterways.json']) {
+  const file = path.join(BASE_DIR,'assets',asset);
+  app.get(`/assets/${asset}`, (req,res,next) => {
+    res.vary('Accept-Encoding');
+    if (!req.headers['accept-encoding'] || !req.acceptsEncodings('gzip')) return next();
+    fs.stat(file,(error,stat) => {
+      if (error) return next();
+      const stamp = `${stat.mtimeMs}:${stat.size}`;
+      if (mapTransfers.get(asset)?.stamp !== stamp) {
+        const bytes = fs.promises.readFile(file).then(data => new Promise((resolve,reject) =>
+          gzip(data,{level:1},(err,out) => err ? reject(err) : resolve(out))));
+        mapTransfers.set(asset,{stamp,bytes});
+      }
+      mapTransfers.get(asset).bytes.then(bytes => res.type('json').set('Content-Encoding','gzip').send(bytes),next);
+    });
+  });
+}
 app.use('/public', express.static(path.join(BASE_DIR, 'public')));
 app.use('/assets', express.static(path.join(BASE_DIR, 'assets')));
 // Keep existing unprefixed asset paths available to alternate pages.
@@ -228,7 +248,7 @@ app.use('/api', (req, _res, next) => {
 });
 
 function loadGameState() {
-  console.log('QwenRisk9 server starting at http://localhost:3000');
+  console.log('FossRisk server starting at http://localhost:3000');
   let loadedExisting = false;
   
   // Check if state file exists and load it
@@ -354,7 +374,8 @@ function initializeNewGame() {
   
   gameState.provinces = createProvinceWorld();
   gameState.aiOpponents = Object.values(gameState.provinces)
-    .filter(province => province.capital && !province.playable)
+    // Åland is a transit node; an automatic legacy garrison would block it permanently.
+    .filter(province => province.capital && !province.playable && province.provinceId !== 'ALD')
     .map(province => ({ id: province.ownerId, homeProvince: province.provinceId }));
   
   // Register gameState with game engine
@@ -574,6 +595,10 @@ app.get('/api/game', (req, res) => {
   if (gameState.players != null && !Array.isArray(gameState.players)) {
     return res.status(500).json({ error: 'Invalid player list in game state' });
   }
+  res.set('X-Server-Time', String(Date.now()));
+  res.set('Cache-Control','no-store');
+  if (Number.isSafeInteger(gameState.revision) && req.get('X-Game-Version') ===
+      `${gameState.id}:${gameState.revision}:${gameState.economy?.dayLengthMs}`) return res.status(204).end();
   const bonuses = CityEconomy.bonuses(gameState);
   const rates = CityEconomy.forecast(gameState, Cities.ownerOf, bonuses);
   const players = Array.isArray(gameState.players) ? gameState.players.map(player => {
@@ -588,10 +613,14 @@ app.get('/api/game', (req, res) => {
     return [id, city ? { ...p, city: city.name, population: city.population } : p];
   }));
   const cities = Object.fromEntries(Object.entries(gameState.cities || {}).map(([id,c]) =>
-    [id, { ...c, output: CityEconomy.output(c, bonuses), ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
-  res.set('X-Server-Time', String(Date.now()));
+    [id, { ...c, ...CityEconomy.output(c, bonuses), ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
   const buildingCatalog = Object.keys(cities).length ? require('./src/buildings').catalog : undefined;
-  res.json({ ...gameState, players, provinces, cities, buildingCatalog });
+  const snapshot = { ...gameState, players, provinces, cities, buildingCatalog };
+  if (!buildingCatalog || !req.headers['accept-encoding'] || !req.acceptsEncodings('gzip')) return res.json(snapshot);
+  gzip(JSON.stringify(snapshot),{level:1},(err,bytes) => {
+    if (err) return res.status(500).end();
+    res.type('json').set('Content-Encoding','gzip').send(bytes);
+  });
 });
 
 app.get('/api/map', (req, res) => {
@@ -736,15 +765,6 @@ app.post('/api/session/restore', requireWorldPlayer, (req, res) => {
   return res.json({ gameId: gameState.id, country: req.worldPlayer.country, ownerId: req.worldPlayer.ownerId });
 });
 
-app.post('/api/cities/focus', requireWorldPlayer, (req, res) => {
-  const { gameId, cityId, focus } = req.body || {};
-  if (!gameId || gameId !== gameState.id) return res.status(400).json({ error: 'Game mismatch' });
-  advanceWorld();
-  const result = Cities.setFocus(gameState, req.worldPlayer.ownerId, cityId, focus);
-  if (result.error) return res.status(400).json(result);
-  if (result.changed) saveGameState();
-  res.json(result);
-});
 
 app.post('/api/cities/upgrade', requireWorldPlayer, (req, res) => {
   const { gameId, cityId, type, level } = req.body || {};
@@ -755,6 +775,19 @@ app.post('/api/cities/upgrade', requireWorldPlayer, (req, res) => {
   if (result.error) return res.status(400).json(result);
   if (result.changed) saveGameState();
   res.json(result);
+});
+
+app.post('/api/cities/cancel-construction', requireWorldPlayer, (req, res) => {
+  const { gameId, cityId, type } = req.body || {};
+  if (typeof gameId !== 'string' || gameId !== gameState.id || typeof cityId !== 'string' || typeof type !== 'string') {
+    return res.status(400).json({ error: 'Invalid construction cancellation' });
+  }
+  const now = Date.now();
+  advanceWorld(now);
+  const result = Cities.cancelConstruction(gameState, req.worldPlayer.ownerId, cityId, type, now);
+  if (result.error) return res.status(400).json(result);
+  if (result.changed) saveGameState();
+  return res.json(result);
 });
 
 app.post('/api/units/garrison', requireWorldPlayer, (req, res) => {
@@ -1457,7 +1490,7 @@ function advanceWorld(now = Date.now()) {
 }
 
 function startGame() {
-console.log(`QwenRisk9 server starting at http://localhost:${PORT}`);
+console.log(`FossRisk server starting at http://localhost:${PORT}`);
 const loadedExisting = loadGameState();
 const savedDayLength = gameState.economy?.dayLengthMs;
 setInterval(() => {
@@ -1560,7 +1593,7 @@ app.use((error, req, res, next) => {
 });
 
 app.listen(PORT, process.env.HOST || undefined, () => {
-  console.log(`QwenRisk9 HTTP server running at http://localhost:${PORT}`);
+  console.log(`FossRisk HTTP server running at http://localhost:${PORT}`);
   console.log('API endpoints available:');
   console.log('  - GET /api/game - Full game state');
   console.log('  - GET /api/map - Province data for rendering');

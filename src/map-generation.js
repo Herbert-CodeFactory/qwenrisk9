@@ -1,5 +1,5 @@
 /**
- * Real World Geographical Map Generation for QwenRisk9
+ * Real World Geographical Map Generation for FossRisk
  * Phase 3: Added ocean province generation and naval capabilities
  */
 

@@ -1,5 +1,5 @@
 /**
- * SQLite Database Adapter for QwenRisk9
+ * SQLite Database Adapter for FossRisk
  * Lightweight file-based database, works on all platforms
  */
 

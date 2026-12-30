@@ -43,4 +43,4 @@ Develop in a task-specific branch and separate worktree → test locally → rev
 
 ## Deployment and storage
 
-Local development uses Node.js and Express; see [README](README.md). Database and container files exist as designs or implementations to investigate, but backend switching, migrations, production deployment and concurrency are not verified; see [Database and deployment notes](docs/database-support.md). Treat credentials and persistent game state as user data.
+Local development uses Node.js and Express; see [README](README.md). Database and container files exist as designs or implementations to investigate, but backend switching, migrations, production deployment and concurrency are not verified; see [Database and deployment notes](references/database-support.md). Treat credentials and persistent game state as user data.

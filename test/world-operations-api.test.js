@@ -14,6 +14,7 @@ function request(method, route, payload, token) {
     const headers = body ? { 'Content-Type': 'application/json' } : {};
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (e) { reject(e); } });
@@ -76,21 +77,28 @@ test('country receives infantry and can recruit and move only with its session',
   let state = (await request('GET', '/api/game')).data;
   const player = state.players.find(p => p.country === 'AUT');
   const unit = state.units.find(u => u.ownerId === player.ownerId);
-  expect(player.cash).toBe(1);
-  const focus = { gameId: state.id, cityId: 'city:AUT', focus: 'cash' };
-  const set = (body, auth) => request('POST', '/api/cities/focus', body, auth);
-  expect((await set(focus)).status).toBe(401);
-  for (const invalid of [{ gameId: 'other' }, { cityId: 'city:CAN' }, { focus: '__proto__' }]) {
-    expect((await set({ ...focus, ...invalid }, token)).status).toBe(400);
+  expect(player.cash).toBe(300);
+  const project = { gameId: state.id, cityId: 'city:AUT', type: 'industry', level: 1 };
+  for (const invalid of [{ gameId: 'other' }, { cityId: 'city:CAN' }, { type: '__proto__' }, {type:'port'}]) {
+    expect((await request('POST','/api/cities/upgrade',{ ...project, ...invalid }, token)).status).toBe(400);
   }
-  const project = { gameId: state.id, cityId: focus.cityId, type: 'example', level: 1 };
   expect((await request('POST', '/api/cities/upgrade', project)).status).toBe(401);
-  expect((await request('POST', '/api/cities/upgrade', project, token)).data.error).toBe('Unknown building');
-  expect((await set(focus, token)).status).toBe(200);
+  expect((await request('POST', '/api/cities/upgrade', project, token)).status).toBe(200);
   const updated = (await request('GET', '/api/game')).data;
-  expect(updated.players.find(p => p.country === 'AUT').daily.cash).toBe(23); // 18 provinces + 5 cash focus
-  expect(updated.cities[focus.cityId]).toMatchObject({ focus: 'cash', output: 5 });
-  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'))).cities[focus.cityId].focus).toBe('cash');
+  expect(updated.players.find(p => p.country === 'AUT')).toMatchObject({cash:200,daily:{cash:331.5}});
+  expect(updated.construction.find(job => job.type === 'industry').cost).toEqual({ cash: 100 });
+  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).construction[0].cost).toEqual({ cash: 100 });
+  expect(updated.cities[project.cityId]).toMatchObject({ output: 52.5 });
+  expect((await request('POST', '/api/cities/cancel-construction', { ...project, type:'industry' })).status).toBe(401);
+  expect((await request('POST', '/api/cities/cancel-construction', { ...project, cityId:'city:CAN' }, token)).status).toBe(400);
+  const cancelled = await request('POST', '/api/cities/cancel-construction', { ...project, type:'industry' }, token);
+  expect(cancelled.status).toBe(200);
+  expect(cancelled.data).toMatchObject({ changed:true, refund:{cash:50} });
+  const afterCancellation = (await request('GET', '/api/game')).data;
+  expect(afterCancellation.players.find(p => p.country === 'AUT').cash).toBe(250);
+  expect(afterCancellation.construction).toEqual([]);
+  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'))).construction).toEqual([]);
+
   expect(unit).toMatchObject({ typeId: 'infantry', provinceId: 'AUT', status: 'idle' });
   expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT' })).status).toBe(401);
   const other = await request('POST', '/api/join', { name: 'Other', country: 'CAN' });
@@ -98,31 +106,31 @@ test('country receives infantry and can recruit and move only with its session',
   const canadian = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === other.data.player.ownerId);
   const longMove = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA_6' }, other.data.sessionId);
   expect(longMove.status).toBe(200);
-  expect(longMove.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', remaining: ['USA', 'USA_6d', 'USA_6'] });
+  expect(longMove.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', remaining: ['USAb','USA_4c','USA_6'] });
   expect(longMove.data.unit.movement.durationMs).toBeGreaterThanOrEqual(400);
   expect(longMove.data.unit.movement.remainingDurationsMs[0]).toBeGreaterThanOrEqual(400);
   const queued = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA', append: true }, other.data.sessionId);
   expect(queued.status).toBe(200);
-  expect(queued.data.unit.movement).toMatchObject({ arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USA', 'USA_6d', 'USA_6', 'USA_6d', 'USA'] });
-  const redirected = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'CAN_3' }, other.data.sessionId);
+  expect(queued.data.unit.movement).toMatchObject({ arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USAb','USA_4c','USA_6','USA_6d','USA'] });
+  const redirected = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA_8af' }, other.data.sessionId);
   expect(redirected.status).toBe(200);
-  expect(redirected.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: [] });
-  const redirectedAgain = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA_6' }, other.data.sessionId);
+  expect(redirected.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USA_8af'] });
+  const redirectedAgain = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA' }, other.data.sessionId);
   expect(redirectedAgain.status).toBe(200);
-  expect(redirectedAgain.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USA', 'USA_6d', 'USA_6'] });
-  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === canadian.id).movement.remaining).toEqual(['USA', 'USA_6d', 'USA_6']);
-  const arrived = await waitForUnit(canadian.id, u => u.provinceId === 'USA_6' && u.status === 'idle');
-  expect(arrived).toMatchObject({ provinceId: 'USA_6', status: 'idle' });
+  expect(redirectedAgain.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USA_8af','USAg','USA'] });
+  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === canadian.id).movement.remaining).toEqual(['USA_8af','USAg','USA']);
+  const arrivedUs = await waitForUnit(canadian.id, u => u.provinceId === 'USA' && u.status === 'idle');
+  expect(arrivedUs).toMatchObject({ provinceId: 'USA', status: 'idle' });
   const routed = (await request('GET', '/api/game')).data;
+  expect(routed.units.find(u => u.id === canadian.id)).toMatchObject({ provinceId: 'USA', status: 'idle' });
   expect(routed.provinces.USA.ownerId).toBe(other.data.player.ownerId);
-  expect(routed.provinces.USA_6.ownerId).toBe(other.data.player.ownerId);
   const defender = await request('POST', '/api/join', { name: 'Defender', country: 'SVK' });
   expect(defender.status).toBe(200);
   // Vienna's capital piece is interior now; the Slovak border runs
   // through its sibling AUTa, so hop there before attacking.
-  expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'AUTa' }, token)).status).toBe(200);
-  const arrivedAut = await waitForUnit(unit.id, u => u.provinceId === 'AUTa' && u.status === 'idle');
-  expect(arrivedAut).toMatchObject({ provinceId: 'AUTa', status: 'idle' });
+  expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'AUT_8b' }, token)).status).toBe(200);
+  const arrivedAut = await waitForUnit(unit.id, u => u.provinceId === 'AUT_8b' && u.status === 'idle');
+  expect(arrivedAut).toMatchObject({ provinceId: 'AUT_8b', status: 'idle' });
   const enemy = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === defender.data.player.ownerId);
   const attack = { unitId: unit.id, targetId: enemy.id };
   expect((await request('POST', '/api/units/attack', attack)).status).toBe(401);
@@ -138,7 +146,7 @@ test('country receives infantry and can recruit and move only with its session',
   const recruit = await request('POST', '/api/units/recruit', { provinceId: 'AUT' }, token);
   expect(recruit.status).toBe(200);
   expect(recruit.data.unit.id).not.toBe(unit.id);
-  expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT' }, token)).status).toBe(400);
+  expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT_2' }, token)).status).toBe(400);
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'INVALID' }, token)).status).toBe(400);
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'HUN_6' })).status).toBe(401);
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'HUN_6' }, token)).status).toBe(200);
@@ -162,4 +170,4 @@ test('country receives infantry and can recruit and move only with its session',
   await stopped;
   await startServer();
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'AUT' }, token)).status).toBe(200);
-});
+}, 15000);

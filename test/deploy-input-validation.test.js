@@ -13,6 +13,7 @@ function request(method, route, rawBody, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
       headers: rawBody === undefined ? extraHeaders : { 'Content-Type': 'application/json', ...extraHeaders } }, response => {
+      response.setEncoding('utf8');
       let body = '';
       response.on('data', chunk => { body += chunk; });
       response.on('end', () => {
