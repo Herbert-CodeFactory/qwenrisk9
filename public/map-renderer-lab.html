@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Map renderer lab</title>
+  <style>
+    :root { color-scheme: dark; font: 14px/1.45 system-ui, sans-serif; background: #10151b; color: #e8edf2; }
+    body { margin: 0; padding: 18px; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p { margin: 4px 0 12px; color: #aab6c2; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+    button { border: 1px solid #536274; border-radius: 4px; background: #202a35; color: inherit; padding: 7px 10px; cursor: pointer; }
+    button:hover { background: #2a3846; }
+    #status { color: #9fbdac; }
+    .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .panel { min-width: 0; }
+    h2 { margin: 8px 0; font-size: 15px; }
+    .surface { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border: 1px solid #526171; background: #000; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    canvas.overlay { touch-action: none; cursor: grab; }
+    canvas.overlay:active { cursor: grabbing; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    pre { min-width: 0; margin: 0; padding: 10px; border: 1px solid #35414d; background: #151c24; white-space: pre-wrap; }
+    .note { font-size: 12px; color: #aab6c2; }
+    @media (max-width: 760px) {
+      body { padding: 10px; }
+      .panels, .metrics { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Map renderer lab</h1>
+  <p>This is a deterministic synthetic triangle mesh, not project geography. Both panes use the same vertices, logical camera and Canvas2D annotations.</p>
+  <div class="toolbar">
+    <button id="reset">Reset camera (1.95×)</button>
+    <button id="fullWorld">Full test layer (1×)</button>
+    <button id="zoomIn">Zoom in</button>
+    <button id="zoomOut">Zoom out</button>
+    <button id="benchmark">Benchmark 60 samples</button>
+    <span id="status">Starting…</span>
+    <span id="cameraReadout"></span>
+  </div>
+  <div class="panels">
+    <section class="panel">
+      <h2>Canvas2D baseline</h2>
+      <div class="surface" id="canvasSurface">
+        <canvas id="canvasWorld" aria-label="Canvas2D synthetic test layer"></canvas>
+        <canvas class="overlay" id="canvasOverlay" aria-label="Canvas2D camera interaction surface"></canvas>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>WebGL2 world + Canvas2D overlay</h2>
+      <div class="surface" id="webglSurface">
+        <canvas id="webglWorld" aria-label="WebGL2 synthetic test layer"></canvas>
+        <canvas class="overlay" id="webglOverlay" aria-label="WebGL2 camera interaction surface"></canvas>
+      </div>
+    </section>
+  </div>
+  <div class="metrics">
+    <pre id="renderStats">Run the benchmark to collect render submission samples.</pre>
+    <pre id="deviceStats">Browser and geometry information…</pre>
+  </div>
+  <p class="note">Both renderers prepare the same static mesh once (Canvas2D Path2D versus a WebGL buffer). Timing is JavaScript render/submission time only; WebGL draw calls are asynchronous and completed GPU execution is not measured. No GPU speedup is inferred from this page.</p>
+
+  <script src="/public/js/map-viewport.js"></script>
+  <script src="/public/js/map-renderer-webgl2.js"></script>
+  <script>
+    (() => {
+      const WIDTH = 800;
+      const HEIGHT = 450;
+      const COLOR = [0.19, 0.48, 0.38, 1];
+      const FILL = 'rgb(48, 122, 97)';
+      const camera = MapViewport.createViewport(WIDTH, HEIGHT);
+      MapViewport.zoomAt(camera, WIDTH / 2, HEIGHT / 2, 1.95);
+      const canvasWorld = document.getElementById('canvasWorld');
+      const canvasOverlay = document.getElementById('canvasOverlay');
+      const webglWorld = document.getElementById('webglWorld');
+      const webglOverlay = document.getElementById('webglOverlay');
+      const canvasContext = canvasWorld.getContext('2d');
+      const canvasOverlayContext = canvasOverlay.getContext('2d');
+      const webglOverlayContext = webglOverlay.getContext('2d');
+      const status = document.getElementById('status');
+      const cameraReadout = document.getElementById('cameraReadout');
+      const renderStats = document.getElementById('renderStats');
+      const deviceStats = document.getElementById('deviceStats');
+      const renderer = MapRendererWebGL2.createMapRenderer(webglWorld);
+      const samples = { canvas: [], webgl: [], overlay: [] };
+      const markers = [
+        { x: 175, y: 145, name: 'North' },
+        { x: 365, y: 255, name: 'Central' },
+        { x: 625, y: 180, name: 'East' }
+      ];
+      let scheduled = false;
+
+
+      function makeMesh() {
+        const cols = 90;
+        const rows = 46;
+        const spacing = 8.6;
+        const size = 6.8;
+        const vertices = [];
+        for (let row = 0; row < rows; row += 1) {
+          for (let col = 0; col < cols; col += 1) {
+            const nx = (col - (cols - 1) / 2) / ((cols - 1) / 2);
+            const ny = (row - (rows - 1) / 2) / ((rows - 1) / 2);
+            const wobble = 0.12 * Math.sin(col * 0.19) + 0.08 * Math.cos(row * 0.27);
+            const main = (nx * nx * 0.78 + ny * ny * 0.92) < (0.72 + wobble);
+            const island = (col > 66 && col < 80 && row > 8 && row < 18) ||
+              (col > 10 && col < 22 && row > 30 && row < 40);
+            if (!main && !island) continue;
+            const x = 15 + col * spacing;
+            const y = 28 + row * spacing;
+            vertices.push(x, y, x + size, y, x + size, y + size);
+            vertices.push(x, y, x + size, y + size, x, y + size);
+          }
+        }
+        return new Float32Array(vertices);
+      }
+
+      const geometry = makeMesh();
+      const pathBuildStart = performance.now();
+      const canvasPath = new Path2D();
+      for (let index = 0; index < geometry.length; index += 6) {
+        canvasPath.moveTo(geometry[index], geometry[index + 1]);
+        canvasPath.lineTo(geometry[index + 2], geometry[index + 3]);
+        canvasPath.lineTo(geometry[index + 4], geometry[index + 5]);
+        canvasPath.closePath();
+      }
+      const pathBuildMs = performance.now() - pathBuildStart;
+      const uploadStart = performance.now();
+      const vertexCount = renderer.setGeometry(geometry);
+      const bufferUploadMs = performance.now() - uploadStart;
+      const squareCount = vertexCount / 6;
+
+      function drawCanvasWorld() {
+        const start = performance.now();
+        const scaleX = canvasWorld.width / WIDTH;
+        const scaleY = canvasWorld.height / HEIGHT;
+        canvasContext.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+        canvasContext.clearRect(0, 0, WIDTH, HEIGHT);
+        canvasContext.translate(camera.x, camera.y);
+        canvasContext.scale(camera.scale, camera.scale);
+        canvasContext.fillStyle = FILL;
+        canvasContext.fill(canvasPath);
+        return performance.now() - start;
+      }
+
+      function drawOverlay(context, canvas) {
+        const scaleX = canvas.width / WIDTH;
+        const scaleY = canvas.height / HEIGHT;
+        context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+        context.clearRect(0, 0, WIDTH, HEIGHT);
+        for (const marker of markers) {
+          const x = marker.x * camera.scale + camera.x;
+          const y = marker.y * camera.scale + camera.y;
+          if (x < -20 || y < -20 || x > WIDTH + 20 || y > HEIGHT + 20) continue;
+          context.beginPath();
+          context.arc(x, y, 4, 0, Math.PI * 2);
+          context.fillStyle = '#f2d48a';
+          context.fill();
+          context.strokeStyle = '#172029';
+          context.lineWidth = 1.25;
+          context.stroke();
+        }
+      }
+
+      function updateStats() {
+        function summary(values) {
+          if (!values.length) return 'warming up';
+          const sorted = values.slice().sort((a, b) => a - b);
+          const percentile = p => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * p))];
+          return `n=${sorted.length}  p50=${percentile(0.5).toFixed(3)} ms  p95=${percentile(0.95).toFixed(3)} ms  max=${sorted[sorted.length - 1].toFixed(3)} ms`;
+        }
+        renderStats.textContent = `Canvas2D world CPU: ${summary(samples.canvas)}\nWebGL2 world CPU submit: ${summary(samples.webgl)}\nCanvas2D overlays CPU: ${summary(samples.overlay)}`;
+      }
+
+      function drawFrame() {
+        scheduled = false;
+        renderPair();
+      }
+
+      function renderPair(collectSample = true, repeat = 1) {
+        let canvasMs = 0;
+        let webglMs = 0;
+        let overlayMs = 0;
+        for (let index = 0; index < repeat; index += 1) {
+          canvasMs += drawCanvasWorld();
+          const webglStart = performance.now();
+          renderer.render(camera, COLOR);
+          webglMs += performance.now() - webglStart;
+          const overlayStart = performance.now();
+          drawOverlay(canvasOverlayContext, canvasOverlay);
+          drawOverlay(webglOverlayContext, webglOverlay);
+          overlayMs += performance.now() - overlayStart;
+        }
+        if (collectSample) {
+          samples.canvas.push(canvasMs / repeat);
+          samples.webgl.push(webglMs / repeat);
+          samples.overlay.push(overlayMs / repeat);
+        }
+        cameraReadout.textContent = `Camera: ${camera.scale.toFixed(3)}× · ${camera.x.toFixed(1)}, ${camera.y.toFixed(1)}`;
+      }
+
+      function scheduleDraw() {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(drawFrame);
+      }
+
+      function startBenchmark() {
+        const button = document.getElementById('benchmark');
+        button.disabled = true;
+        for (const values of Object.values(samples)) values.length = 0;
+        status.textContent = 'Warming both render paths, then measuring 60 samples of 100 draws…';
+        for (let index = 0; index < 5; index += 1) renderPair(false, 100);
+        for (let index = 0; index < 60; index += 1) renderPair(true, 100);
+        updateStats();
+        status.textContent = 'Benchmark finished; CPU-side results only.';
+        button.disabled = false;
+      }
+
+      function resize() {
+        for (const surfaceId of ['canvasSurface', 'webglSurface']) {
+          const world = surfaceId === 'canvasSurface' ? canvasWorld : webglWorld;
+          const overlay = surfaceId === 'canvasSurface' ? canvasOverlay : webglOverlay;
+          const rect = overlay.getBoundingClientRect();
+          const size = MapViewport.backingSize(rect.width, rect.height, window.devicePixelRatio || 1);
+          if (world === webglWorld) renderer.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+          else { world.width = size.width; world.height = size.height; }
+          overlay.width = size.width;
+          overlay.height = size.height;
+        }
+        scheduleDraw();
+      }
+
+      const onChange = () => scheduleDraw();
+      const controller2d = MapRendererWebGL2.createMapCameraController(canvasOverlay, camera, { onChange });
+      const controllerWebGL = MapRendererWebGL2.createMapCameraController(webglOverlay, camera, { onChange });
+      document.getElementById('reset').addEventListener('click', () => controller2d.reset());
+      document.getElementById('fullWorld').addEventListener('click', () => {
+        camera.scale = 1;
+        camera.x = 0;
+        camera.y = 0;
+        MapViewport.zoomAt(camera, WIDTH / 2, HEIGHT / 2, 1);
+        scheduleDraw();
+      });
+      document.getElementById('zoomIn').addEventListener('click', () => {
+        MapViewport.zoomAt(camera, WIDTH / 2, HEIGHT / 2, 1.2);
+        scheduleDraw();
+      });
+      document.getElementById('zoomOut').addEventListener('click', () => {
+        MapViewport.zoomAt(camera, WIDTH / 2, HEIGHT / 2, 1 / 1.2);
+        scheduleDraw();
+      });
+      document.getElementById('benchmark').addEventListener('click', startBenchmark);
+      new ResizeObserver(resize).observe(document.getElementById('canvasSurface'));
+      new ResizeObserver(resize).observe(document.getElementById('webglSurface'));
+      window.addEventListener('resize', resize);
+      window.addEventListener('pagehide', () => {
+        controller2d.dispose();
+        controllerWebGL.dispose();
+        renderer.dispose();
+      }, { once: true });
+
+      const gl = webglWorld.getContext('webgl2');
+      const rendererName = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = rendererName ? gl.getParameter(rendererName.UNMASKED_RENDERER_WEBGL) : 'not exposed';
+      status.textContent = `WebGL2 ready; synthetic ${squareCount.toLocaleString()} cells; dragging or wheel over either pane controls both.`;
+      deviceStats.textContent = `Viewport: ${window.innerWidth}×${window.innerHeight} CSS px; DPR ${window.devicePixelRatio}\nTriangles: ${vertexCount / 3}  |  vertices: ${vertexCount}  |  draw calls/frame: 1 per world renderer\nOne-time Canvas2D Path2D build: ${pathBuildMs.toFixed(3)} ms  |  WebGL buffer upload: ${bufferUploadMs.toFixed(3)} ms\nRenderer string: ${gpu}\nGeometry is generated locally and does not represent QwenRisk9 province data.`;
+      window.mapRendererLab = { camera, geometry, renderer, drawFrame, resize, startBenchmark };
+      resize();
+    })();
+  </script>
+</body>
+</html>
