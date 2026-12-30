@@ -26,7 +26,7 @@ button:disabled { opacity: .48; }
 .command-user strong { display: block; color: var(--ink); font-size: .84rem; margin-top: 2px; }
 .game-layout { display: block; position: fixed; inset: 0; overflow: hidden; }
 #mapPane { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--ocean); }
-#gameCanvas { display: block; flex: none; width: max(100vw, calc(100dvh * 16 / 9)); max-width: none; max-height: none; height: auto; border: 0; border-radius: 0; background: var(--ocean); }
+#gameCanvas { display: block; flex: none; width: min(100vw, calc(100vh * 16 / 9)); width: min(100vw, calc(100dvh * 16 / 9)); max-width: 100vw; max-height: none; height: auto; border: 0; border-radius: 0; background: var(--ocean); }
 .map-controls { position: absolute; z-index: 2; right: 20px; top: calc(var(--bar-height) + 16px); display: flex; gap: 5px; padding: 5px; background: #122222; border: 1px solid var(--line); }
 .map-controls button { padding: 8px 11px; min-width: 38px; }
 .map-controls .hint { padding: 0 8px; color: var(--muted); font-size: .7rem; }

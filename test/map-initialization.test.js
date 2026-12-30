@@ -507,16 +507,67 @@ test('polling does not replace game state with an HTTP error', async () => {
   expect(vm.runInNewContext('gameState.revision', context)).toBe(10);
 });
 
-test('starts and resets with a centered 1.3-times map while allowing full zoom out', async () => {
+test('starts and resets with a centered 1.5-times larger world while retaining full zoom out', async () => {
   const { context, listeners } = await loadMapPage();
-  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(1.3);
+  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(1.95);
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).x', context)).toBeCloseTo(400);
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).y', context)).toBeCloseTo(225);
   vm.runInNewContext('MapViewport.zoomAt(viewport, 400, 225, 0.1)', context);
   expect(vm.runInNewContext('viewport.scale', context)).toBe(1);
+  vm.runInNewContext('MapViewport.panBy(viewport, 50, -25)', context);
   listeners['resetMapBtn:click']();
-  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(1.3);
+  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(1.95);
+  expect(vm.runInNewContext('viewport.x', context)).toBeCloseTo(-380);
+  expect(vm.runInNewContext('viewport.y', context)).toBeCloseTo(-213.75);
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).x', context)).toBeCloseTo(400);
+  expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).y', context)).toBeCloseTo(225);
+});
+
+test('maps pointer coordinates through fractional responsive canvas bounds', async () => {
+  const { context, elements } = await loadMapPage();
+  const canvas = elements.gameCanvas;
+  const rect = { left: 52.21875, top: 0, width: 675.546875, height: 379.984375 };
+  canvas.getBoundingClientRect = () => rect;
+  canvas.clientWidth = 676;
+  canvas.clientHeight = 380;
+
+  const point = vm.runInNewContext(
+    'canvasPoint({ clientX: 52.21875 + 675.546875 / 2, clientY: 379.984375 / 2 })',
+    context
+  );
+
+  expect(point.x).toBeCloseTo(400, 6);
+  expect(point.y).toBeCloseTo(225, 6);
+});
+
+test('resizes the canvas backing store for responsive and high-DPI layouts', async () => {
+  const { context, elements } = await loadMapPage();
+  const canvas = elements.gameCanvas;
+  canvas.clientWidth = 676;
+  canvas.clientHeight = 380;
+  context.window.innerWidth = 780;
+  context.window.innerHeight = 380;
+  context.window.devicePixelRatio = 2.5;
+
+  vm.runInNewContext('resizeMapCanvas()', context);
+  expect(canvas.width).toBe(1352);
+  expect(canvas.height).toBe(760);
+
+  canvas.clientWidth = 390;
+  canvas.clientHeight = 219;
+  context.window.innerWidth = 390;
+  context.window.innerHeight = 844;
+  context.window.devicePixelRatio = 1;
+  vm.runInNewContext('resizeMapCanvas()', context);
+  expect(canvas.width).toBe(390);
+  expect(canvas.height).toBe(219);
+});
+
+test('contains the 16:9 map canvas within the responsive viewport instead of cropping it', () => {
+  const css = fs.readFileSync(require('path').join(__dirname, '../public/css/command-ui.css'), 'utf8');
+  const rule = css.match(/#gameCanvas\s*\{([^}]*)\}/s)?.[1] || '';
+  expect(rule).toMatch(/width:\s*min\(100vw,\s*calc\(100dvh\s*\*\s*16\s*\/\s*9\)\)/);
+  expect(rule).toMatch(/max-width:\s*100vw/);
 });
 
 test('the map is the default viewport and no expansion control is offered', async () => {

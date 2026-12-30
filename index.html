@@ -360,7 +360,7 @@
     const UNIT_SCALE = 1.25;
 
     const viewport = MapViewport.createViewport(MAP_WIDTH, MAP_HEIGHT);
-    const INITIAL_MAP_SCALE = 1.3;
+    const INITIAL_MAP_SCALE = 1.95;
     MapViewport.zoomAt(viewport, MAP_WIDTH / 2, MAP_HEIGHT / 2, INITIAL_MAP_SCALE);
     
     let gameState = null;
@@ -1440,7 +1440,7 @@
       const rect = canvas.getBoundingClientRect();
       return MapViewport.clientToCanvas(e.clientX, e.clientY, {
         left: rect.left + canvas.clientLeft, top: rect.top + canvas.clientTop,
-        width: canvas.clientWidth, height: canvas.clientHeight
+        width: rect.width, height: rect.height
       }, MAP_WIDTH, MAP_HEIGHT);
     }
     function cityRadius(city) {
