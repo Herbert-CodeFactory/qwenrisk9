@@ -11,7 +11,7 @@ This document is the focused home for resource balances, income, spending, popul
 
 ## Current economy in code
 
-**[IMPLEMENTED — PARTIAL]** The current server has a shared world clock. `GAME_SPEED=1` is one real day per game day; `4` is six real hours per game day; `20` is 72 real minutes per game day. The speed is server-wide. See `src/game-clock.js` and `../references/INFANTRY_ECONOMY.md` for current order timing and UI behavior.
+**[IMPLEMENTED — PARTIAL]** The current server has a shared world clock and accepts any finite numeric `GAME_SPEED` from 1 through 40, inclusive; fractional speeds are supported. A game day lasts `86,400,000 / speed` milliseconds: `1` is 24 real hours, `4` is 6 hours, `20` is 72 minutes, and `40` is 36 minutes. The speed is server-wide. See `src/game-clock.js` and `../references/INFANTRY_ECONOMY.md` for current order timing and UI behavior.
 
 **[IMPLEMENTED — PARTIAL]** The current settlement logic in `src/city-economy.js` uses these rules:
 
