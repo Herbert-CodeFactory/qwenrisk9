@@ -9,6 +9,28 @@ function game() {
   state.economy.dayLengthMs = 1000;
   return state;
 }
+
+test('city production has no player-selectable focus', () => {
+  const s = game();
+  const cities = require('../src/cities');
+
+  expect(cities.setFocus).toBeUndefined();
+  expect(Object.values(s.cities).every(city => !Object.hasOwn(city, 'focus'))).toBe(true);
+});
+
+test('equal populations and completed buildings produce equal city output', () => {
+  const s = game();
+  const economy = require('../src/city-economy');
+  s.cities['city:B'].population = s.cities['city:A'].population;
+  s.buildings = {
+    industryA: { id: 'industryA', cityId: 'city:A', type: 'industry', level: 1 },
+    industryB: { id: 'industryB', cityId: 'city:B', type: 'industry', level: 1 }
+  };
+
+  const bonuses = economy.bonuses(s);
+  expect(economy.output(s.cities['city:A'], bonuses)).toEqual(economy.output(s.cities['city:B'], bonuses));
+});
+
 test('legacy cities acquire distinct stable identities and defend only garrisons', () => {
   const s = game();
   const id = s.provinces.B.cityId;
