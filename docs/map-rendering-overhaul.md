@@ -43,11 +43,11 @@ The user additionally requested that the world feel approximately 50% bigger tha
 
 | Checkpoint | Status | Commit | Verification / notes |
 |---|---|---|---|
-| CP00 | Complete | Recorded after checkpoint commit | Architecture audit and limited browser baseline recorded. After linking the already-installed `dev` dependencies into the isolated worktree, all 104 suites / 639 tests passed; `eslint src/map/country-world.js` passed. The first test attempt was invalidated by the missing worktree dependency path and was rerun successfully. Browser interaction and frame-cadence observations are documented with scope limits. |
-| CP01 | Not started | — | Author the final architecture and visual direction before implementation. |
+| CP00 | Complete | `d7254a363549219fa4838f8d8e4c0313222d4092` | Architecture audit and limited browser baseline recorded. After linking the already-installed `dev` dependencies into the isolated worktree, all 104 suites / 639 tests passed; `eslint src/map/country-world.js` passed. The first test attempt was invalidated by the missing worktree dependency path and was rerun successfully. Browser interaction and frame-cadence observations are documented with scope limits. |
+| CP01 | In progress | — | Draft authoritative architecture and visual direction in `docs/map-rendering-architecture.md`; evaluate the WebGL2/Pixi candidates and publish the design checkpoint before implementation. |
 | CP02–CP12 | Not started | — | Follow the supplied acceptance gates; do not mark complete without evidence. |
 
-## Architectural direction (provisional until CP01 review)
+## Architectural direction (CP01 design in progress)
 
 The 1600px canvas bounds observed at a 1440px viewport and the cache-exhausting pan case are explicit follow-up measurements for CP01/CP08. The CP00 sample remains a limited, repeatable browser observation; it is not a GPU, memory, or worst-case renderer benchmark.
 
