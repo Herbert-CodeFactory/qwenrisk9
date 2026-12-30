@@ -1,6 +1,6 @@
 # World map rendering architecture
 
-**Status:** CP01 design baseline for `feature/map-rendering-overhaul`. The CP02 implementation gate must validate the GPU candidate against this contract before migrating the live map. This document is authoritative for the overhaul; the progress log and measured evidence are in [`map-rendering-overhaul.md`](map-rendering-overhaul.md).
+**Status:** CP02's standalone WebGL2 foundation and same-input CPU comparison are complete. The test browser used SwiftShader and exposed no GPU timer query, so target-hardware performance remains unproven; do not migrate the live map or claim a GPU speedup until CP08 validates the target-device gate. This document is authoritative for the overhaul; the progress log and measured evidence are in [`map-rendering-overhaul.md`](map-rendering-overhaul.md).
 
 ## Product and visual contract
 
