@@ -91,49 +91,68 @@
       const completedIds = payload.completed.map(item => item.technologyId);
       const now = getNow();
       const list = element('div', 'research-list');
+      const tiers = new Map();
 
       for (const technology of payload.technologies) {
-        const state = getTechnologyState(technology, {
-          currentDay: payload.currentDay, activeTechnologyIds: activeIds,
-          completedTechnologyIds: completedIds, player: getPlayer()
-        });
-        const card = element('section', `research-card research-${state.status}`);
-        const heading = element('div', 'research-card-heading');
-        heading.appendChild(element('h3', '', technology.name));
-        const statusLabel = state.status === 'researching' ? 'In progress' :
-          state.status === 'completed' ? 'Completed' : state.status === 'available' ? 'Available' :
-            state.status === 'unaffordable' ? 'Insufficient resources' : 'Locked';
-        heading.appendChild(element('span', 'research-status', statusLabel));
-        card.appendChild(heading);
+        const level = Number.isSafeInteger(technology.level) && technology.level > 0 ? technology.level : 1;
+        if (!tiers.has(level)) tiers.set(level, []);
+        tiers.get(level).push(technology);
+      }
 
-        const cost = Object.entries(technology.cost || {})
-          .map(([resource, amount]) => `${amount.toLocaleString()} ${RESOURCE_NAMES[resource] || resource}`).join(' · ') || 'No resource cost';
-        card.appendChild(element('p', 'research-cost', `Cost · ${cost}`));
-        if (technology.provisionalCost) card.appendChild(element('p', 'research-provisional', 'Provisional costs'));
-        card.appendChild(element('p', 'research-duration', `Duration · ${formatDuration(technology.durationGameMs)}`));
+      for (const [level, technologies] of [...tiers].sort(([left], [right]) => left - right)) {
+        const tier = element('section', 'research-tier');
+        const tierHeading = element('h3', 'research-tier-heading', `Tier ${level}`);
+        tierHeading.id = `research-tier-${level}`;
+        tier.setAttribute('aria-labelledby', tierHeading.id);
+        tier.appendChild(tierHeading);
+        const tierList = element('div', 'research-tier-list');
 
-        const order = activeOrder(technology.id);
-        if (order) {
-          const remaining = Math.max(0, Math.ceil((order.readyAt - now) / 1000));
-          card.appendChild(element('p', 'research-remaining', remaining ? `Completes in ${formatCountdown(order.readyAt - now)}` : 'Completing…'));
-          const progress = element('progress', 'research-progress');
-          progress.max = 1;
-          progress.value = order.readyAt > order.startedAt
-            ? Math.max(0, Math.min(1, (now - order.startedAt) / (order.readyAt - order.startedAt))) : 1;
-          progress.setAttribute('aria-label', `${technology.name} research progress`);
-          card.appendChild(progress);
-        } else if (state.reason) {
-          card.appendChild(element('p', 'research-reason', state.reason));
+        for (const technology of technologies) {
+          const state = getTechnologyState(technology, {
+            currentDay: payload.currentDay, activeTechnologyIds: activeIds,
+            completedTechnologyIds: completedIds, player: getPlayer()
+          });
+          const card = element('section', `research-card research-${state.status}`);
+          const heading = element('div', 'research-card-heading');
+          heading.appendChild(element('h4', '', technology.name));
+          const statusLabel = state.status === 'researching' ? 'In progress' :
+            state.status === 'completed' ? 'Completed' : state.status === 'available' ? 'Available' :
+              state.status === 'unaffordable' ? 'Insufficient resources' : 'Locked';
+          heading.appendChild(element('span', 'research-status', statusLabel));
+          card.appendChild(heading);
+
+          const cost = Object.entries(technology.cost || {})
+            .map(([resource, amount]) => `${amount.toLocaleString()} ${RESOURCE_NAMES[resource] || resource}`).join(' · ') || 'No resource cost';
+          card.appendChild(element('p', 'research-cost', `Cost · ${cost}`));
+          if (technology.provisionalCost) card.appendChild(element('p', 'research-provisional', 'Provisional costs'));
+          card.appendChild(element('p', 'research-duration', `Duration · ${formatDuration(technology.durationGameMs)}`));
+
+          const order = activeOrder(technology.id);
+          if (order) {
+            const remaining = Math.max(0, Math.ceil((order.readyAt - now) / 1000));
+            card.appendChild(element('p', 'research-remaining', remaining ? `Completes in ${formatCountdown(order.readyAt - now)}` : 'Completing…'));
+            const progress = element('progress', 'research-progress');
+            progress.max = 1;
+            progress.value = order.readyAt > order.startedAt
+              ? Math.max(0, Math.min(1, (now - order.startedAt) / (order.readyAt - order.startedAt))) : 1;
+            progress.setAttribute('aria-label', `${technology.name} research progress`);
+            card.appendChild(progress);
+          } else if (state.reason) {
+            card.appendChild(element('p', 'research-reason', state.reason));
+          }
+
+          const button = element('button', 'research-start', state.status === 'researching' ? 'Researching' :
+            state.status === 'completed' ? 'Researched' : 'Start research');
+          button.type = 'button';
+          button.disabled = !state.canStart || loading;
+          button.setAttribute('aria-label', `${button.textContent}: ${technology.name}`);
+          if (state.canStart) button.addEventListener('click', () => start(technology.id));
+          card.appendChild(button);
+          tierList.appendChild(card);
         }
 
-        const button = element('button', 'research-start', state.status === 'researching' ? 'Researching' :
-          state.status === 'completed' ? 'Researched' : 'Start research');
-        button.type = 'button';
-        button.disabled = !state.canStart || loading;
-        button.setAttribute('aria-label', `${button.textContent}: ${technology.name}`);
-        if (state.canStart) button.addEventListener('click', () => start(technology.id));
-        card.appendChild(button);
-        list.appendChild(card);
+        tier.appendChild(tierList);
+        list.appendChild(tier);
       }
       root.appendChild(list);
       note.textContent = `Day ${payload.currentDay} · Research is recorded for your country.`;

@@ -37,6 +37,35 @@ test('formats live research countdowns without exposing raw millisecond values',
   expect(ResearchUI.formatCountdown(24 * 60 * 60_000)).toBe('24h 0m 0s');
 });
 
+test('groups every catalog technology under ascending research tiers', async () => {
+  const document = makeDocument();
+  const root = document.createElement('div');
+  const note = document.createElement('p');
+  const payload = {
+    currentDay: 3,
+    technologies: [
+      { id: 'fighter-jet-l2', name: 'Fighter Jet L2', level: 2, cost: {}, prerequisites: [] },
+      { id: 'motorized-infantry-l1', name: 'Motorized Infantry L1', level: 1, cost: {}, prerequisites: [] },
+      { id: 'tank-l1', name: 'Tank L1', level: 1, cost: {}, prerequisites: [] }
+    ],
+    active: [], completed: []
+  };
+  const ui = ResearchUI.create({
+    root, note, fetch: async () => ({ ok: true, json: async () => payload }),
+    getToken: () => 'test-session', getPlayer: () => ({ cash: 0, stockpile: {} }),
+    setIntervalImpl: () => 1, clearIntervalImpl: () => {}
+  });
+
+  await ui.open();
+
+  const tiers = root.children[0].children;
+  expect(tiers.map(tier => tier.children[0].textContent)).toEqual(['Tier 1', 'Tier 2']);
+  expect(tiers[0].children[1].children.map(card => card.children[0].children[0].textContent))
+    .toEqual(['Motorized Infantry L1', 'Tank L1']);
+  expect(tiers[1].children[1].children.map(card => card.children[0].children[0].textContent))
+    .toEqual(['Fighter Jet L2']);
+});
+
 test('reports research availability from day, prerequisites, and resources', () => {
   const technology = {
     id: 'tank-l1',

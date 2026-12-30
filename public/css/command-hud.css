@@ -200,13 +200,16 @@
   .map-display-menu summary { display: grid; place-items: center; width: 38px; padding: 0; font: 18px Georgia, serif; }
   .map-display-menu summary span { display: none; }
 }
-#gameContent #featurePanel { width: min(390px, calc(100vw - 32px)); }
+#gameContent #featurePanel { width: min(920px, calc(100vw - 48px)); }
 #researchBtn { color: #e6cf96; }
-.research-list { display: grid; gap: 9px; white-space: normal; }
+.research-list { display: grid; max-height: min(66dvh, 700px); gap: 12px; padding-right: 7px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; white-space: normal; }
 #gameContent #ledger > .research-list { display: grid; justify-content: initial; align-items: stretch; gap: 9px; padding: 0; border: 0; background: transparent; text-align: left; }
+.research-tier { display: grid; gap: 8px; }
+.research-tier-heading { position: sticky; top: 0; z-index: 1; margin: 0; padding: 7px 10px; background: #111d23; border-bottom: 1px solid #53656a; color: #e6cf96; font: 14px Georgia, serif; }
+.research-tier-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 9px; }
 .research-card { display: grid; gap: 5px; padding: 11px; background: #14252d; border: 1px solid #40555d; }
 .research-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px 10px; flex-wrap: wrap; }
-.research-card h3 { margin: 0; color: #f0dfb2; font: 16px Georgia, serif; }
+.research-card h4 { margin: 0; color: #f0dfb2; font: 16px Georgia, serif; }
 .research-card p { overflow-wrap: anywhere; }
 .research-provisional { margin: 0; color: #b6a170; font-size: 11px; font-style: italic; }
 .research-status { flex: none; color: #a9bbb6; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
@@ -220,4 +223,5 @@
 .research-empty { color: #c1ccc4; font-size: 13px; line-height: 1.5; }
 @media (max-width: 500px) {
   #gameContent #featurePanel { width: calc(100vw - 20px); right: 10px; }
+  .research-tier-list { grid-template-columns: 1fr; }
 }
