@@ -204,6 +204,11 @@ test('every rural subprovince has a sourced location-aware name', () => {
   }
 });
 
+test('rural subprovince names omit the generic District suffix', () => {
+  const rural = Object.entries(districtMetadata).filter(([id, district]) => id !== district.countryId && !district.city);
+  expect(rural.filter(([, district]) => /\s+District$/i.test(district.name))).toHaveLength(0);
+});
+
 test('rural subprovince names are unique within each country', () => {
   const namesByCountry = new Map();
   for (const [id, district] of Object.entries(districtMetadata)) {
@@ -246,7 +251,7 @@ test('each name source witness is inside the province it labels', () => {
 
 test('RUS_4a uses the settlement inside its actual province footprint', () => {
   const provinces = createProvinceWorld();
-  expect(provinces.RUS_4a.name).toBe('Andreapol District');
+  expect(provinces.RUS_4a.name).toBe('Andreapol');
   expect(districtMetadata.RUS_4a.nameSource).toMatchObject({
     dataset: 'GeoNames',
     reference: 'geonameid:582105',

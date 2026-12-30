@@ -72,11 +72,9 @@ def proper_geographic_name(value):
     return name
 
 
-def district_label(name):
+def display_label(name):
     name = clean_name(name)
-    if re.search(r'\b(district|county|province|region)$', name, re.IGNORECASE):
-        return name
-    return f'{name} District'
+    return re.sub(r'\s+District$', '', name, flags=re.IGNORECASE).strip()
 
 
 def make_source(dataset, reference, match, witness, coverage):
@@ -204,7 +202,7 @@ def find_place(country_id, province, anchor, place_indexes):
     ))
     chosen = candidates[0]
     return {
-        'name': district_label(chosen['name']),
+        'name': display_label(chosen['name']),
         'source': make_source(chosen['dataset'], chosen['reference'], 'point-in-province', chosen['point'], 1.0),
     }
 
@@ -303,7 +301,7 @@ def find_physical_point(province, physical_points, point_tree):
 
 def admin1_candidate(admin1):
     return {
-        'name': district_label(admin1['name']),
+        'name': display_label(admin1['name']),
         'source': make_source(
             'Natural Earth Admin 1', admin1['reference'], admin1['match'],
             admin1['witness'], admin1['coverage'],
@@ -329,10 +327,10 @@ def disambiguated_label(candidate, ordinal=None):
     is_admin_fallback = (
         candidate['source']['dataset'] == 'Natural Earth Admin 1'
         and region
-        and base.casefold() == district_label(region['name']).casefold()
+        and base.casefold() == display_label(region['name']).casefold()
     )
     if is_admin_fallback:
-        label = f"{direction.title()} {region['name']} District"
+        label = f"{direction.title()} {display_label(region['name'])}"
     else:
         parts = []
         if region and region['name'].casefold() not in base.casefold():
@@ -484,7 +482,7 @@ def main():
         anchor_value = district.get('anchor')
         anchor = Point(project.transform(*anchor_value)) if anchor_value else province.representative_point()
         admin1 = find_admin1(country_id, province, anchor, admin1_by_country)
-        existing_name = clean_name(district.get('name'))
+        existing_name = display_label(district.get('name'))
         if existing_name and existing_name != province_id and not re.fullmatch(r'[A-Z]{3}(?:_[0-9a-z]+|[a-z]+)', existing_name):
             source = district.get('nameSource')
             if source:
@@ -523,12 +521,13 @@ def main():
                     country = country_records.get(country_id)
                     if not country:
                         raise ValueError(f'No fallback name for {province_id} ({country_id})')
-                    candidate_name = district_label(country['name'])
+                    candidate_name = display_label(country['name'])
                     source = make_source(
                         'Natural Earth Admin 0', f'ADM0_A3:{country_id}', 'country-overlap',
                         province.representative_point(), 1.0,
                     )
 
+        candidate_name = display_label(candidate_name)
         candidate = {
             'id': province_id,
             'country_id': country_id,
