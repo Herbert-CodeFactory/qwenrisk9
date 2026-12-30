@@ -24,6 +24,19 @@ function request(method, route, payload, token) {
   });
 }
 
+function requestStatus(method, route, payload) {
+  return new Promise((resolve, reject) => {
+    const body = payload === undefined ? undefined : JSON.stringify(payload);
+    const headers = body ? { 'Content-Type': 'application/json' } : {};
+    const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => {
+      res.resume();
+      res.on('end', () => resolve(res.statusCode));
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
 // Poll until a unit reaches the expected state. Leg durations have a
 // 400 ms floor and advanceWorld ticks every 200 ms, so a fixed sleep
 // races the tick; wait for the observed state instead.
@@ -52,7 +65,7 @@ async function startServer() {
 }
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-world-'));
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'fossrisk-world-'));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
     socket.on('error', reject);
@@ -68,6 +81,13 @@ afterAll(async () => {
     await stopped;
   }
   if (dir) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('public API does not expose a city production-focus action', async () => {
+  const status = await requestStatus('POST', '/api/cities/focus', {
+    gameId: 'not-a-game', cityId: 'city:AUT', focus: 'cash'
+  });
+  expect(status).toBe(404);
 });
 
 test('country receives infantry and can recruit and move only with its session', async () => {

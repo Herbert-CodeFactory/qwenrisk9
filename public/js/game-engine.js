@@ -332,7 +332,7 @@ class GameEngine {
 
   saveGame() {
     try {
-      localStorage.setItem('qwenrisk_save', JSON.stringify(this.getState()));
+      localStorage.setItem('fossrisk_save', JSON.stringify(this.getState()));
       return true;
     } catch (e) {
       console.error('Failed to save game:', e.message);

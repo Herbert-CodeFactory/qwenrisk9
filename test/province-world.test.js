@@ -109,6 +109,34 @@ test('Sicily is divided and the only mainland access is the Messina crossing', (
   expect(canTraverse({provinces, units},'player','ITA_8','ITA_2')).toBe(false);
 });
 
+test('integrated district inventory matches the documented baseline', () => {
+  const world = createProvinceWorld();
+  const countries = getCountryCatalog();
+  const asset = require('../assets/provinces-8857.json');
+  const districts = require('../assets/city-districts.json');
+  const featureIds = asset.features.map(feature => feature.code).sort();
+  const districtCounts = Object.values(world).reduce((counts, province) => {
+    counts[province.countryId] = (counts[province.countryId] || 0) + 1;
+    return counts;
+  }, {});
+  const nonPlayable = countries.filter(country => !country.playable);
+  const playableCodes = new Set(countries.filter(country => country.playable).map(country => country.code));
+  const ruralDistricts = Object.values(world).filter(province => playableCodes.has(province.countryId) && !province.city);
+  const nonPlayableDistricts = Object.values(world).filter(province => !playableCodes.has(province.countryId));
+
+  expect(asset.features).toHaveLength(4697);
+  expect(Object.keys(world).sort()).toEqual(featureIds);
+  expect(Object.keys(districts).sort()).toEqual(featureIds);
+  expect(countries).toHaveLength(242);
+  expect(countries.filter(country => country.playable)).toHaveLength(157);
+  expect(Object.values(world).filter(province => province.city)).toHaveLength(1413);
+  expect(Object.values(world).filter(province => !province.city)).toHaveLength(3284);
+  expect(ruralDistricts).toHaveLength(3199);
+  expect(nonPlayableDistricts).toHaveLength(85);
+  expect(nonPlayable).toHaveLength(85);
+  expect(nonPlayable.every(country => districtCounts[country.code] === 1)).toBe(true);
+});
+
 test('every playable country has a capital and eight distinct city provinces with reciprocal edges', () => {
   const world = createProvinceWorld();
   const asset = require('../assets/provinces-8857.json');
@@ -154,4 +182,106 @@ test('every playable country has a capital and eight distinct city provinces wit
   expect(world.AUT.coastal).toBe(false);
   const { neighbors } = require('../public/js/unit-routing');
   expect(neighbors({provinces:world},'ALD')).toEqual(expect.arrayContaining(['SWE','FIN_2']));
+});
+
+const districtMetadata = require('../assets/city-districts.json');
+const provinceGeometries = new Map(require('../assets/provinces-8857.json').features.map(feature => [feature.code, feature.geometry]));
+
+test('every map province exposes a human-readable display name', () => {
+  const provinces = createProvinceWorld();
+  expect(Object.keys(provinces)).toHaveLength(4697);
+  for (const [id, province] of Object.entries(provinces)) {
+    expect(province.name).toEqual(expect.any(String));
+    expect(province.name.trim()).not.toBe('');
+    expect(province.name).not.toBe(id);
+    expect(province.name).not.toMatch(/^[A-Z]{3}(?:_[0-9a-z]+|[a-z]+)$/);
+  }
+});
+
+function pointInRing([x, y], ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function geometryContainsPoint(geometry, point) {
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  return polygons.some(rings => pointInRing(point, rings[0]) && !rings.slice(1).some(ring => pointInRing(point, ring)));
+}
+
+test('every rural subprovince has a sourced location-aware name', () => {
+  const rural = Object.entries(districtMetadata).filter(([id, district]) => id !== district.countryId && !district.city);
+  expect(rural).toHaveLength(3199);
+  for (const [id, district] of rural) {
+    expect(district.name).toEqual(expect.any(String));
+    expect(district.name.trim()).not.toBe('');
+    expect(district.name).not.toBe(id);
+    expect(district.name).not.toMatch(/^[A-Z]{3}(?:_[0-9a-z]+|[a-z]+)$/);
+    expect(district.nameSource).toEqual(expect.objectContaining({
+      dataset: expect.any(String),
+      reference: expect.any(String),
+      match: expect.any(String),
+      witness: expect.any(Array),
+      coverage: expect.any(Number)
+    }));
+  }
+});
+
+test('rural subprovince names omit the generic District suffix', () => {
+  const rural = Object.entries(districtMetadata).filter(([id, district]) => id !== district.countryId && !district.city);
+  expect(rural.filter(([, district]) => /\s+District$/i.test(district.name))).toHaveLength(0);
+});
+
+test('rural subprovince names are unique within each country', () => {
+  const namesByCountry = new Map();
+  for (const [id, district] of Object.entries(districtMetadata)) {
+    if (id === district.countryId || district.city) continue;
+    const names = namesByCountry.get(district.countryId) || [];
+    names.push(district.name);
+    namesByCountry.set(district.countryId, names);
+  }
+  for (const names of namesByCountry.values()) expect(new Set(names).size).toBe(names.length);
+});
+
+test('country-only provinces without a city use sourced country names', () => {
+  const countryOnly = Object.entries(districtMetadata).filter(([id, district]) => id === district.countryId && !district.city);
+  expect(countryOnly).toHaveLength(85);
+  for (const [id, district] of countryOnly) {
+    expect(district.name).toEqual(expect.any(String));
+    expect(district.name.trim()).not.toBe('');
+    expect(district.name).not.toBe(id);
+    expect(district.nameSource).toMatchObject({
+      dataset: 'Natural Earth Admin 0',
+      reference: `ADM0_A3:${id}`,
+      match: 'country-polygon'
+    });
+    expect(district.nameSource.coverage).toBeGreaterThan(0);
+    expect(district.nameSource.coverage).toBeLessThanOrEqual(1.000001);
+    expect(geometryContainsPoint(provinceGeometries.get(id), district.nameSource.witness)).toBe(true);
+  }
+});
+
+test('each name source witness is inside the province it labels', () => {
+  for (const [id, district] of Object.entries(districtMetadata)) {
+    if (id === district.countryId || district.city) continue;
+    const witness = district.nameSource?.witness;
+    expect(Array.isArray(witness)).toBe(true);
+    if (Array.isArray(witness)) expect(geometryContainsPoint(provinceGeometries.get(id), witness)).toBe(true);
+    expect(district.nameSource?.coverage).toBeGreaterThan(0);
+    expect(district.nameSource?.coverage).toBeLessThanOrEqual(1.000001);
+  }
+});
+
+test('RUS_4cl uses the settlement inside its actual province footprint', () => {
+  const provinces = createProvinceWorld();
+  expect(provinces.RUS_4cl.name).toBe('Parfino');
+  expect(districtMetadata.RUS_4cl.nameSource).toMatchObject({
+    dataset: 'GeoNames',
+    reference: 'geonameid:512570',
+    match: 'point-in-province'
+  });
 });

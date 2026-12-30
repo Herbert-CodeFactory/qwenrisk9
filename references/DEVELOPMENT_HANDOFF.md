@@ -1,15 +1,15 @@
 # FossRisk: development handoff
 
-This is the working checklist for the next agent. The repository is still named `QwenRisk9`; see [branding transition](../docs/brand-transition.md). Work in order where dependencies require it; take one small, independently testable change at a time. A checked-in plan is not proof that a feature works. Ask the user when a decision changes gameplay, saved data or security; do not silently invent the answer.
+This is the working checklist for the next agent. See [FossRisk branding notes](../docs/brand-transition.md). Work in order where dependencies require it; take one small, independently testable change at a time. A checked-in plan is not proof that a feature works. Ask the user when a decision changes gameplay, saved data or security; do not silently invent the answer.
 
 ## Integration baseline — 2026-12-29 (before FossRisk branding merge)
 
 - **Integrated target:** `dev` / `origin/dev` is at `0db750b5087664734292741028f316ae199b6bc6`, including PR #44's full-v2 map and PR #45's 39-type roster documentation. Both active province assets contain 4,697 records, including `RUS_kaliningrad`.
 - **Exact-SHA CI:** PRs #44 and #45 passed Test Suite, Test Coverage, Lint Check, Build Verification and Server Start Check. The local branding branch also passed the isolated Jest suite (102 suites / 622 tests) and `npm run lint` before syncing with PR #45.
-- **Live runtime:** the local port-3000 server was left running from `/workspace/QwenRisk9-worktrees/dev` at commit `79b6b044`. No restart, state mutation or save migration was performed.
+- **Live runtime:** the local port-3000 server was left running from the development worktree at commit `79b6b044`. No restart, state mutation or save migration was performed.
 - **Protected dev-muse state:** the `dev-muse` worktree remains at `0cd2068`; its untracked `country-game-state-3003.json` was not read or changed.
 - **Unmerged WIP:** the four old `feat/dev-muse-*` worktrees still have uncommitted work. Three have unresolved conflicts in map assets, `src/map/country-world.js` and world-operation tests; the fourth also has generated assets and subdivision scripts. None was integrated or removed in this pass; review and test its changes before cleanup.
-- **Staged main:** `/workspace/QwenRisk9` remains on `main` at `19173dd`, with 4,760 staged paths and an untracked `DESIGN_REFERENCES/` directory. It was not modified or promoted; preserve it for a separately reviewed main update.
+- **Staged main:** the main worktree was not modified or promoted; preserve its staged work and design references for a separately reviewed update.
 - **Branding scope:** only the FossRisk display-name commit was applied; unrelated geographic ancestry from the original branding branch was not included.
 - **Current gameplay gaps:** mandatory authorization is incomplete on legacy routes; duplicate resource handlers remain and the first has undefined references in its success path; the selected 39-type military catalog and defender-first generic Attack/Defense combat are not wired into the runtime, and generic values remain unassigned; the full military/NPC systems and user visual approval remain incomplete. Current server saves call `src/atomic-save.js`; its same-directory replacement is explicitly single-writer and does not make these broader gameplay or deployment claims.
 - **Data policy:** preserve existing saves and services. Historical-save migration is not required for active development; use fresh disposable saves for tests and do not mutate either live runtime without explicit authorization.

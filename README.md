@@ -2,7 +2,7 @@
 
 **Development status:** The map uses generated province-level districts. NPCs defend their home territory; they do not plan invasions. Visual acceptance belongs to the user.
 
-**Naming transition:** The game and project are now called FossRisk. The GitHub repository and local checkout remain `qwenrisk9` / `QwenRisk9` for now. See the [branding transition notes](docs/brand-transition.md).
+**Project name:** FossRisk. See the [branding notes](docs/brand-transition.md).
 
 Developed by Herbert the Peon, a human-directed autonomous AI software development agent.
 

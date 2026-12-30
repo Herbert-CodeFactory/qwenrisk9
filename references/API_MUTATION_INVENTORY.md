@@ -1,6 +1,6 @@
 # API mutation inventory
 
-This inventory describes the committed `server.js` and root `index.html` at baseline `b2f9e6b`. It is a code inspection, not proof that all paths work or are secure. Recheck it when routes or clients change. In particular, a separate uncommitted workspace experiment adds unit-order routes; see the final section. The user-facing server may run a different revision.
+This inventory describes the committed `server.js` and root `index.html` at baseline `b2f9e6b`. It is a code inspection, not proof that all paths work or are secure. Recheck it when routes or clients change. The baseline descriptions are historical; the current technology-research task branch adds the two research routes listed below. The user-facing server may run a different revision.
 
 ## Shared behavior and risks
 
@@ -42,6 +42,8 @@ The following describes the Task 16 development branch, not baseline `b2f9e6b` o
 | `POST /api/units/move` | Requires a valid Bearer session and unit ownership. Send `unitId`, `destinationId` and optional boolean `append`. True extends the saved route from its final stop; false or omitted replaces legs after the active leg. Idle units start immediately. |
 | `POST /api/units/blockade` | Requires a valid Bearer session and a living, idle, owned naval unit in the specified passage's sea zone. Establishes or ends that unit's persisted blockade. Naval recruitment and sea movement are not yet implemented. |
 | `POST /api/units/attack` | Requires a valid Bearer session and delegates to world unit-attack rules, including ownership checks; successful orders are saved. It does not establish full combat or military simulation correctness. |
+| `GET /api/research` | Requires a valid Bearer session. Advances due world work, then returns the configured catalog and only that player's active and completed research; sends `Cache-Control: no-store`. |
+| `POST /api/actions/research` | Requires a valid Bearer session and `technologyId`. Checks the configured catalog, day gate, duplicate status and resource balances, then deducts the cost and saves a timed order; accepted starts return 202. This branch configures three provisional entries. Research completion is not yet wired to unit production or a UI. |
 
 When explicitly configured, a separate private Unix-socket application registers `POST /recover`. It rotates an unambiguously identified player's session and saves before returning the new credential; socket access is administrative authority and identity verification and secure credential delivery are operator responsibilities. This is not a public TCP route. It is not covered by the literal `app.post` inventory test below.
 

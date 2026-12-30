@@ -12,8 +12,8 @@ function clockConfig({ GAME_SPEED, ECONOMY_DAY_MS }) {
     return { dayMs, speed: DAY_MS / dayMs };
   }
   const mode = GAME_SPEED ?? '1';
-  if (!['1', '4', '20'].includes(mode)) throw new Error('GAME_SPEED must be 1, 4 or 20');
   const speed = Number(mode);
+  if (!Number.isFinite(speed) || speed < 1 || speed > 40) throw new Error('GAME_SPEED must be a number from 1 to 40');
   return { speed, dayMs: DAY_MS / speed };
 }
 

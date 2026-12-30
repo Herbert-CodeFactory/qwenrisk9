@@ -1,4 +1,4 @@
-name: QwenRisk9 CI
+name: FossRisk CI
 
 on:
   push:

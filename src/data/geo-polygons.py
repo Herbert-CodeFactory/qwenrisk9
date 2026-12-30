@@ -6,6 +6,7 @@ Uses simplified convex hull shapes based on real geographic boundaries.
 """
 import json
 import math
+from pathlib import Path
 from collections import defaultdict
 
 # Approximate corner coordinates of countries in canvas space (800x700)
@@ -281,8 +282,8 @@ if __name__ == '__main__':
     map_assets = generate_map_assets()
     
     # Save as standalone asset
-    asset_path = '/workspace/QwenRisk9/assets/game-map.geojson'
-    with open(asset_path, 'w') as f:
+    asset_path = Path(__file__).resolve().parents[2] / 'assets' / 'game-map.geojson'
+    with asset_path.open('w', encoding='utf-8') as f:
         json.dump(map_assets, f, indent=2)
         
     print(f"\nSaved game map asset to {asset_path}")

@@ -2,7 +2,7 @@
 
 > **[IMPLEMENTED — PARTIAL REFERENCE]** This file records current game-clock, infantry recruitment and movement behavior; it is not the canonical design for general movement, victory or economy. Use the root [Game Design](../GAME_DESIGN.md) and [Economy Design](../docs/ECONOMY_DESIGN.md) for status-tagged rules. Current code may differ from future design.
 
-The server advances the world continuously, even with no browser connected. Set `GAME_SPEED` at startup for all players: `1` (default, 24 hours per day), `4` (6 hours), or `20` (development, 72 minutes). For example, `GAME_SPEED=20 node server.js`. The HUD shows elapsed game days, time of day and speed. This clock uses `economy`, not the legacy turn counter or optional AI loop. `ECONOMY_DAY_MS` is a mutually exclusive test override with a wall-clock movement minimum.
+The server advances the world continuously, even with no browser connected. Set `GAME_SPEED` at startup to any finite numeric multiplier from 1 through 40, inclusive. The default `1` means 24 hours per game day; `4` means 6 hours, `20` means 72 minutes, and `40` means 36 minutes. Fractional speeds are accepted. For example, `GAME_SPEED=20 node server.js`. The HUD shows elapsed game days, time of day and speed. This clock uses `economy`, not the legacy turn counter or optional AI loop. `ECONOMY_DAY_MS` is a mutually exclusive test override with a wall-clock movement minimum.
 
 Countries start with one infantry and 300 Money. Whole days settle once, including after restart. Speed changes settle elapsed days at the old rate and preserve partial-day progress. At a tied arrival the previous controller receives income first.
 
