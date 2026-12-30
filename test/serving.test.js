@@ -84,7 +84,7 @@ test('map API returns the country catalog with its existing map fields', async (
   expect(provinces).toHaveLength(Object.keys(game.provinces).length);
   const usa = provinces.find(province => province.provinceId === 'USA');
   expect(usa.countryId).toBe('USA');
-  expect(usa.neighbors).toEqual(['USA_4i', 'USA_6d', 'USAg']);
+  expect(usa.neighbors).toEqual(['USA_r16cd', 'USA_r16n', 'USA_r24br', 'USAaa']);
   expect(usa.neighbors).not.toContain('CAN');
   expect(usa).toHaveProperty('vertices');
   expect(usa).toHaveProperty('capital');
