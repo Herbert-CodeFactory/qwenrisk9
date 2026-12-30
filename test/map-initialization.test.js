@@ -156,12 +156,47 @@ test('natural terrain is rendered beneath diplomatic color and supports a missin
   expect(() => vm.runInNewContext('terrainBaseImage = null; drawMap()', context)).not.toThrow();
 });
 
-test('restrained relief needs no extra controls and keeps selection', async () => {
+test('ownership changes repaint political color without rebuilding static terrain', async () => {
+  const { context, elements } = await loadMapPage();
+  const mainContext = elements.gameCanvas.getContext();
+  mainContext.canvas = elements.gameCanvas;
+  mainContext.getTransform = () => ({});
+  context.document.createElement = () => {
+    const surface = { width: 0, height: 0 };
+    const layer = new Proxy({ canvas: surface, getTransform: () => ({}) }, {
+      get(target, key) { return target[key] || (() => {}); },
+      set(target, key, value) { target[key] = value; return true; }
+    });
+    surface.getContext = () => layer;
+    return surface;
+  };
+  const base = jest.spyOn(TerrainRelief, 'drawBase');
+  const tint = jest.spyOn(MapDisplay, 'overlayColor');
+  vm.runInNewContext("terrainBaseImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; terrainCache = null; drawMap()", context);
+  const initialTintCalls = tint.mock.calls.length;
+
+  vm.runInNewContext("gameState.players = [{ ownerId: 'player', country: 'USA' }]; gameState.provinces.USA.ownerId = 'player'; drawMap()", context);
+
+  expect(base).toHaveBeenCalledTimes(1);
+  expect(tint.mock.calls.length).toBeGreaterThan(initialTintCalls);
+  base.mockRestore();
+  tint.mockRestore();
+});
+
+test('relief visibility is independently toggleable and keeps selection', async () => {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
-  expect(html).not.toMatch(/id="terrainToggle"|id="terrainIntensity"/);
-  const { context } = await loadMapPage();
+  expect(html).toMatch(/id="mapRelief"/);
+  const { context, elements, listeners } = await loadMapPage();
   const draw = jest.spyOn(TerrainRelief, 'draw');
   vm.runInNewContext("terrainImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; selectedProvinceId = 'USA'; drawMap()", context);
+  draw.mockClear();
+  elements.mapRelief.checked = false;
+  listeners['mapRelief:change']();
+  expect(vm.runInNewContext('mapDisplay.relief', context)).toBe(false);
+  expect(draw).not.toHaveBeenCalled();
+  expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
+  elements.mapRelief.checked = true;
+  listeners['mapRelief:change']();
   expect(draw.mock.calls.at(-1)[5]).toBe(0.32);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
   draw.mockRestore();
@@ -886,7 +921,7 @@ test('hold then drag pans once per frame without changing selection; early drag 
   expect(run('viewport.x')).toBeCloseTo(start + 55);
 });
 
-test('camera reuses terrain until a layer, ownership, population or scale changes', async () => {
+test('camera reuses terrain across political and population changes', async () => {
   const { context, elements } = await loadMapPage();
   context.document.createElement = () => ({ getContext: () => elements.gameCanvas.getContext() });
   const base = jest.spyOn(TerrainRelief, 'drawBase');
@@ -895,7 +930,7 @@ test('camera reuses terrain until a layer, ownership, population or scale change
     expect(base).toHaveBeenCalledTimes(1);
     vm.runInNewContext(`mapDisplay.borders=false; drawMap(); gameState.provinces.USA.ownerId='abc'; drawMap();
       gameState.provinces.USA.population=4; drawMap(); viewport.scale=20; drawMap()`,context);
-    expect(base).toHaveBeenCalledTimes(5);
+    expect(base).toHaveBeenCalledTimes(2);
   } finally { base.mockRestore(); }
 });
 

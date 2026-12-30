@@ -254,6 +254,7 @@
               <div class="map-display-options">
                 <label for="mapColorMode">Map coloring</label>
                 <select id="mapColorMode"><option value="terrain">Terrain</option><option value="country">Country</option><option value="diplomatic" selected>Diplomatic (basic)</option></select>
+                <label><input id="mapRelief" type="checkbox" checked> Terrain texture and relief</label>
                 <label><input id="mapNames" type="checkbox" checked> Place and territory names</label>
                 <label><input id="mapBorders" type="checkbox" checked> Country borders</label>
                 <label><input id="mapRoutes" type="checkbox"> Province routes · amber = slower crossing</label>
@@ -370,7 +371,7 @@
     let selectedProvinceId = null;
     let inspectedProvinceId = null;
     let inspectedSea = null, selectedCityId = null;
-    const mapDisplay = { mode: 'diplomatic', names: true, borders: true, routes:false };
+    const mapDisplay = { mode: 'diplomatic', relief: true, names: true, borders: true, routes:false };
     let selectedUnitId = null;
     let selectedUnitIds = new Set();
     let targetedUnitId = null;
@@ -832,10 +833,8 @@
       const panning = drag?.mode === 'pan' && dragged;
       // Reuse the signature only during a gesture on the same server snapshot.
       const signature = panning && cache?.snapshot === gameState ? cache.signature : JSON.stringify([
-        [...CountryIdentity.ownerCountries(gameState.players)],
-        Object.values(gameState.provinces).map(p => [p.countryId,p.terrain,p.ownerId,p.population])]);
-      const key = JSON.stringify([canvas.width, canvas.height, canvas.clientWidth, viewport.scale,
-        mapDisplay.mode, mapDisplay.borders, mapDisplay.routes, commandCountryId, inspectedSea?.id]) + signature;
+        mapDisplay.relief, Object.entries(gameState.provinces).map(([id,p]) => [id,p.terrain])]);
+      const key = JSON.stringify([canvas.width, canvas.height, canvas.clientWidth, viewport.scale]) + signature;
       const matches = cache && cache.key === key && cache.paths === previewPaths;
       const covered = matches && Math.abs(viewport.x-cache.x) <= cache.padX && Math.abs(viewport.y-cache.y) <= cache.padY;
       // Beyond the cached strip, preview newly exposed land without blocking
@@ -854,7 +853,7 @@
           image.width = canvas.width + 2*Math.round(padX*sx);
           image.height = canvas.height + 2*Math.round(padY*sy);
           layer.setTransform(sx,0,0,sy,0,0);
-          paintTerrain(layer, {...viewport,x:viewport.x+padX,y:viewport.y+padY,width:image.width/sx,height:image.height/sy}, true);
+          paintTerrain(layer, {...viewport,x:viewport.x+padX,y:viewport.y+padY,width:image.width/sx,height:image.height/sy}, true, 'static');
           preview = drag.preview = {image,key,paths:previewPaths,x:viewport.x,y:viewport.y};
         }
         ctx.drawImage(preview.image,viewport.x-preview.x-padX,viewport.y-preview.y-padY,
@@ -863,9 +862,13 @@
       if (matches && (panning || (covered && !cache.stale))) {
         ctx.drawImage(cache.image, viewport.x-cache.x-cache.padX, viewport.y-cache.y-cache.padY,
           cache.image.width/sx, cache.image.height/sy);
+        paintTerrain(ctx, viewport, panning, 'overlay', cache.data);
         return;
       }
-      if (panning) return;
+      if (panning) {
+        paintTerrain(ctx, viewport, true, 'overlay', cache?.data);
+        return;
+      }
       const image = cache?.image || document.createElement('canvas');
       const layer = image.getContext?.('2d');
       if (!layer) return paintTerrain(ctx, viewport);
@@ -876,9 +879,10 @@
       if (image.width !== canvas.width+2*px) image.width = canvas.width+2*px;
       if (image.height !== canvas.height+2*py) image.height = canvas.height+2*py;
       layer.setTransform(sx,0,0,sy,0,0);
-      paintTerrain(layer, {...viewport, x:viewport.x+padX, y:viewport.y+padY, width:image.width/sx, height:image.height/sy});
-      terrainCache = {key, signature, snapshot:gameState, image, paths:previewPaths, x:viewport.x, y:viewport.y, padX, padY};
+      const data = paintTerrain(layer, {...viewport, x:viewport.x+padX, y:viewport.y+padY, width:image.width/sx, height:image.height/sy}, false, 'static');
+      terrainCache = {key, signature, snapshot:gameState, image, paths:previewPaths, x:viewport.x, y:viewport.y, padX, padY, data};
       ctx.drawImage(image, -padX, -padY, image.width/sx, image.height/sy);
+      paintTerrain(ctx, viewport, false, 'overlay', data);
     }
 
     // Composite the whole political layer once. Per-district color blends
@@ -902,7 +906,9 @@
       ctx.drawImage(politicalLayer,0,0); ctx.restore();
     }
 
-    function paintTerrain(ctx, viewport, quick = false) {
+    function paintTerrain(ctx, viewport, quick = false, layer = 'all', terrainData = null) {
+      const staticLayer = layer !== 'overlay';
+      const overlayLayer = layer !== 'static';
       const {x,y,width,height,scale} = viewport;
       const visible = Object.entries(gameState.provinces).filter(([id]) =>
         intersects(id, (-x-10)/scale, (-y-10)/scale, (width-x+10)/scale, (height-y+10)/scale));
@@ -911,14 +917,16 @@
         paths[id] = previewPaths[id];
         landMask.addPath(paths[id]);
       }
-      ctx.fillStyle = '#091f33';
-      ctx.fillRect(0, 0, width, height);
+      if (staticLayer) {
+        ctx.fillStyle = '#091f33';
+        ctx.fillRect(0, 0, width, height);
+      }
       ctx.save();
       ctx.translate(viewport.x, viewport.y);
       ctx.scale(viewport.scale, viewport.scale);
 
       const pixel = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH) / viewport.scale;
-      if (!quick) {
+      if (!quick && staticLayer && mapDisplay.relief) {
         TerrainRelief.drawOcean(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), terrainMetadata, previewFit, oceanImage);
         // A faint water-side transition, not measured depth contours. Land
         // fills below cover the inland half and all shared district edges.
@@ -935,21 +943,25 @@
           ctx.restore();
         }
         MapDepth.drawLandShadow(ctx, paths, viewport.scale);
-        window.SeaZones?.draw(ctx, viewport, pixel, inspectedSea, mapDisplay.borders);
       }
+      if (!quick && overlayLayer) window.SeaZones?.draw(ctx, viewport, pixel, inspectedSea, mapDisplay.borders);
       const owners = CountryIdentity.ownerCountries(gameState.players);
-      for (const [id, province] of visible) {
-        ctx.fillStyle = MapDisplay.baseColor(province.terrain);
-        ctx.fill(previewPaths[id], 'evenodd');
+      if (staticLayer) {
+        for (const [id, province] of visible) {
+          ctx.fillStyle = MapDisplay.baseColor(province.terrain);
+          ctx.fill(previewPaths[id], 'evenodd');
+        }
       }
       // LC100 already includes projected relief. Do not double-shade or fetch
       // the older relief pyramid once the global overview is available.
-      const legacyTerrain = !quick && !window.NightAtlas?.hasWorld?.();
+      const legacyTerrain = staticLayer && mapDisplay.relief && !quick && !window.NightAtlas?.hasWorld?.();
       if (legacyTerrain) TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
-      const dryLand = window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, quick);
+      const dryLand = staticLayer && mapDisplay.relief
+        ? window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, quick)
+        : terrainData?.dryLand;
       const revised = window.NightAtlas?.revised?.();
-      if (revised && mapDisplay.mode !== 'terrain') paintPolitical(ctx,visible,owners,viewport.scale);
-      for (const [id, province] of visible) {
+      if (overlayLayer && revised && mapDisplay.mode !== 'terrain') paintPolitical(ctx,visible,owners,viewport.scale);
+      if (overlayLayer) for (const [id, province] of visible) {
         const tint = (revised ? MapDisplay.politicalInk : MapDisplay.overlayColor)(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
           ctx.save();
@@ -976,12 +988,14 @@
       }
       const tiles = legacyTerrain && terrainTileLayer && terrainImage && viewport.scale > 1.5 ?
         terrainTileLayer.visible(viewport, width, height, canvas.width / MAP_WIDTH) : [];
-      if (legacyTerrain) {
+      if (staticLayer && mapDisplay.relief && legacyTerrain) {
         TerrainRelief.draw(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), landMask, terrainMetadata, previewFit, TERRAIN_INTENSITY, tiles);
         window.NightAtlas?.ground(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, dryLand);
       }
-      const waterways = !quick && window.Waterways?.draw(ctx, previewFit, viewport, pixel, landMask, invalidateTerrain);
-      if (mapDisplay.borders) {
+      const waterways = staticLayer
+        ? (!quick && window.Waterways?.draw(ctx, previewFit, viewport, pixel, landMask, invalidateTerrain))
+        : terrainData?.waterways;
+      if (overlayLayer && mapDisplay.borders) {
         const diplomatic = mapDisplay.mode === 'diplomatic';
         const active = p => diplomatic && commandCountryId &&
           CountryIdentity.countryFor(countryIdentities,p.countryId,p.ownerId,owners) === commandCountryId;
@@ -1001,7 +1015,7 @@
         }
         ctx.restore();
       }
-      if (mapDisplay.routes) {
+      if (overlayLayer && mapDisplay.routes) {
         ctx.save(); ctx.lineWidth = pixel;
         const shown = new Set(visible.map(([id]) => id));
         for (const slow of [false,true]) {
@@ -1019,8 +1033,9 @@
         }
         ctx.restore();
       }
-      if (!quick) window.NightAtlas?.lights(ctx, viewport, Object.fromEntries(visible), paths, unitAnchor, pixel, dryLand, waterways);
+      if (!quick && overlayLayer) window.NightAtlas?.lights(ctx, viewport, Object.fromEntries(visible), paths, unitAnchor, pixel, dryLand, waterways);
       ctx.restore();
+      return { dryLand, waterways };
     }
 
     function drawGeographicPreview() {
@@ -1586,6 +1601,10 @@
     document.getElementById('mapColorMode').addEventListener('change', () => {
       const value = document.getElementById('mapColorMode').value;
       if (['terrain', 'country', 'diplomatic'].includes(value)) mapDisplay.mode = value;
+      if (gameState) drawMap();
+    });
+    document.getElementById('mapRelief').addEventListener('change', () => {
+      mapDisplay.relief = document.getElementById('mapRelief').checked;
       if (gameState) drawMap();
     });
     for (const [id, key] of [['mapNames', 'names'], ['mapBorders', 'borders'], ['mapRoutes','routes']]) {
