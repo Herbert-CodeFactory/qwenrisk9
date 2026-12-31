@@ -35,7 +35,7 @@ assert isinstance(game.get("revision"), int), "game revision is missing"
 state_provinces = game.get("provinces")
 assert isinstance(state_provinces, dict), "game state provinces must be an object keyed by ID"
 province_count = len(state_provinces)
-assert province_count == 4_697, f"game state has {province_count} provinces, expected 4697"
+assert province_count == 4_698, f"game state has {province_count} provinces, expected 4698"
 
 status, _, body = fetch("/api/map")
 assert status == 200, f"map API returned HTTP {status}"

@@ -17,6 +17,9 @@
     alandWest:districtPassage('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
     alandEast:districtPassage('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9',aland,[1600679,6962920]),
     oland:districtPassage('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1217227,6629836],[1239052,6629824]),
+    // Strategic gameplay link across the western Baltic, not a physical bridge.
+    gotland:districtPassage('gotland','Gotland – Kalmar coast',['SWE','SWE'],'baltic-3',
+      [1345645.98,6683470.89],[1265540.2,6686857.81]),
     // Strategic gameplay link across the Strait of Belle Isle; endpoints sit inside the mapped districts.
     saintAugustin:districtPassage('saintAugustin','Saint-Augustin – St. John\'s',['CAN','CAN'],'sea-16-13',
       [-4444171.42,6136364.14],[-4434837.83,6118816.96]),
@@ -37,7 +40,7 @@
 
   const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'], messina: ['ITA_2','ITA_8'],
     alandWest:['SWE','ALD'], alandEast:['ALD','FIN_2'], oland:['SWE_kalmar','SWE_oland'],
-    saintAugustin:['CAN_r36cf','CAN_5'] };
+    gotland:['SWE_gotland','SWE_kalmara'], saintAugustin:['CAN_r36cf','CAN_5'] };
   function endpoints(state, passage) {
     const ids = shores[passage.id];
     return ids.every((id, i) => state.provinces[id]?.countryId === passage.countries[i]) ? ids : passage.countries;

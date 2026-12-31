@@ -4,6 +4,7 @@ const { routeGrid } = require('./terrain-grid');
 const { sample, segmentGrade } = require('./terrain-sampling');
 const { movementMultiplier } = require('./terrain-cost');
 const { canEnter } = require('../public/js/unit-routing');
+const SeaPassages = require('../public/js/sea-passages');
 
 // Grid cells and crossing bits must be prepared from authoritative geometry.
 // Anchor connectors and crossing bits are validated during preparation.
@@ -11,6 +12,12 @@ function createTerrainPlanner({ terrain, territories, anchors, project, unprojec
   if (!terrain || typeof terrain.canCross !== 'function' || !Array.isArray(territories) ||
       territories.length !== terrain.width * terrain.height || !anchors || typeof project !== 'function') {
     throw new Error('Invalid terrain planner data');
+  }
+  function terrainAnchorPoint(entry, index) {
+    if (entry && typeof entry === 'object' && Array.isArray(entry.geographic)) return project(entry.geographic);
+    const col = index % terrain.width, row = Math.floor(index / terrain.width);
+    return project([terrain.west + (col + 0.5) * (terrain.east - terrain.west) / terrain.width,
+      terrain.north - (row + 0.5) * (terrain.north - terrain.south) / terrain.height]);
   }
   return ({ state, ownerId, unitId, origin, destinationId, timing, startPath }) => {
     const { dayMs, speedKmPerGameHour, minDurationMs } = timing || {};
@@ -43,6 +50,48 @@ function createTerrainPlanner({ terrain, territories, anchors, project, unprojec
     const end = typeof endEntry === 'number' ? endEntry : endEntry?.index;
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || territories[start] !== origin || territories[end] !== destinationId) {
       throw new Error('Invalid terrain endpoints');
+    }
+    const passage = SeaPassages.between(origin, destinationId);
+    if (passage && SeaPassages.exists(state, passage) && !SeaPassages.isBlocked(state, passage, ownerId) &&
+        typeof unproject === 'function' && Array.isArray(passage.displayEndpoints) && passage.displayEndpoints.length === 2) {
+      const shores = SeaPassages.endpoints(state, passage);
+      const fromIndex = shores.indexOf(origin), toIndex = shores.indexOf(destinationId);
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) throw new Error('Invalid sea passage endpoints');
+      const startPoint = endpoint || terrainAnchorPoint(startEntry, start);
+      const endPoint = terrainAnchorPoint(endEntry, end);
+      const points = [];
+      for (const rawPoint of [startPoint, passage.displayEndpoints[fromIndex], passage.projected,
+        passage.displayEndpoints[toIndex], endPoint]) {
+        const point = Array.isArray(rawPoint) ? { x: rawPoint[0], y: rawPoint[1] } : rawPoint;
+        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error('Invalid sea passage point');
+        const previous = points.at(-1);
+        if (!previous || Math.hypot(point.x - previous.x, point.y - previous.y) > 0.01) points.push(point);
+      }
+      if (points.length < 2) throw new Error('Invalid sea passage path');
+      const weights = [];
+      for (let i = 1; i < points.length; i++) {
+        const fromCoordinate = unproject(points[i - 1]);
+        const toCoordinate = unproject(points[i]);
+        if (!Array.isArray(fromCoordinate) || fromCoordinate.length !== 2 || !fromCoordinate.every(Number.isFinite) ||
+            !Array.isArray(toCoordinate) || toCoordinate.length !== 2 || !toCoordinate.every(Number.isFinite)) {
+          throw new Error('Invalid sea passage coordinates');
+        }
+        const metrics = segmentGrade([...fromCoordinate, 0], [...toCoordinate, 0]);
+        if (!metrics) throw new Error('Invalid sea passage distance');
+        weights.push(metrics.distanceKm * movementMultiplier({ ...metrics, fromElevation: 0, toElevation: 0 }, costOptions));
+      }
+      const total = weights.reduce((sum, weight) => sum + weight, 0);
+      const durationMs = Math.max(Math.ceil(minDurationMs), weights.length,
+        Math.ceil(total * dayMs / (24 * speedKmPerGameHour)));
+      if (!Number.isSafeInteger(durationMs) || !Number.isFinite(total) || total <= 0) throw new Error('Invalid sea passage timing');
+      let cumulative = 0;
+      const waypoints = points.map((point, index) => {
+        if (index) cumulative += weights[index - 1];
+        const offsetMs = index === weights.length ? durationMs : index +
+          Math.floor((durationMs - weights.length) * cumulative / total);
+        return { x: point.x, y: point.y, offsetMs };
+      });
+      return [{ to: destinationId, durationMs, waypoints }];
     }
     const grid = { ...terrain,
       canEnterCell: index => typeof territories[index] === 'string' &&

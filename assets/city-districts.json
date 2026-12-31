@@ -110593,5 +110593,25 @@
       ],
       "coverage": 0.9799691880338035
     }
+  },
+  "SWE_gotland": {
+    "countryId": "SWE",
+    "city": null,
+    "neighbors": [],
+    "anchor": [
+      18.3,
+      57.6
+    ],
+    "name": "Gotland",
+    "nameSource": {
+      "dataset": "User-approved geographic name",
+      "reference": "Gotland",
+      "match": "designated-island-geometry",
+      "witness": [
+        1353516.22415604,
+        6712682.225616896
+      ],
+      "coverage": 1
+    }
   }
 }
