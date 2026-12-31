@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Generate map visualization data for RISK+ game.
+Generate map visualization data for FossRisk.
 Reads GeoJSON and creates simple 2D projections for rendering.
 """
 import json
 import math
+from pathlib import Path
 
 def calculate_centerpoint(lat, lon):
     """Convert lat/lon to normalized 0-1 coordinates centered on a world map."""
@@ -14,7 +15,8 @@ def calculate_centerpoint(lat, lon):
     return x, y
 
 def main():
-    with open('/workspace/QwenRisk9/src/data/ne_110m_admin_0_countries.geojson', 'r') as f:
+    source_path = Path(__file__).resolve().parent / 'src' / 'data' / 'ne_110m_admin_0_countries.geojson'
+    with source_path.open('r', encoding='utf-8') as f:
         geojson_data = json.load(f)
     
     countries = geojson_data

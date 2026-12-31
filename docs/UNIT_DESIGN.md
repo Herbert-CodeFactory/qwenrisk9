@@ -1,0 +1,1581 @@
+# Unit Design
+
+> **[PROPOSED — NOT FULLY IMPLEMENTED]** This catalog contains the 39 selected unit types, their roles, capabilities and combat values. Most generic Attack/Defense values remain unassigned. Explicit air-domain values and attack modes are documented where decided or proposed. Legacy per-target-class combat values and terrain modifiers have been removed from the unit entries. The separate `../references/military-unit-database.txt` remains an input to existing validation tooling; it is not the current unit specification.
+
+Shared combat and progression rules are governed by the root [Game Design](../GAME_DESIGN.md). The simplified defender-first Attack/Defense model is decided future design; most generic numerical values and formation allocation remain unresolved. Do not infer missing stats from legacy source data.
+
+## Combat model and unit attributes
+
+| Term | Meaning |
+|---|---|
+| HP | Maximum hit points |
+| Attack | Damage applied by the attacker after the defender's applicable Defense step; generic unless the unit explicitly scopes it by domain |
+| Defense | Damage applied by the defender first each combat turn; generic unless the unit explicitly scopes it by domain |
+| Speed | Base movement speed |
+| Sight | Visual detection radius |
+| Range | Direct attack range |
+| Radius | Aircraft operational radius |
+
+The default is one generic Attack and one generic Defense per unit. Aircraft may instead have explicitly scoped air-to-air values and a separately defined ground-attack mode; do not apply an air value to ground targets. Unlisted values remain unresolved. Terrain, research, stacking and supply modifiers are not part of the simplified combat rule unless separately decided. Upgrade-gated capabilities are not baseline capabilities.
+
+## Proposed unit roster
+
+
+## Infantry
+
+
+
+### Motorized Infantry
+
+- **Class:** Soft
+- **HP:** 30
+- **Speed:** 1.20
+- **Sight:** 48
+
+**Combat**
+- **Attack:** TBD (default infantry baseline)
+- **Defense:** TBD (default infantry baseline)
+
+**Capabilities**
+- Capture territory
+- Low radar signature
+- Strategic airlift through research
+- Ranged mortar attack through research
+- Maximum upgraded mortar range: 24
+
+**Role**
+- Default, general-purpose infantry; it establishes the baseline infantry role and standard production duration.
+- Relatively inexpensive and versatile.
+- Its generic Attack and Defense values are the baseline for infantry comparison; exact values remain unresolved.
+
+
+
+### Airmobile Infantry
+
+- **Class:** Soft
+- **HP:** 30
+- **Ground speed:** 0.12
+- **Sight:** 48
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Capture territory
+- Helicopter-based air assault
+- Bypass normal ground movement routes
+- Strategic airlift
+
+**Role**
+- Rapid deployment, airborne attacks and flanking.
+
+**Weakness**
+- Extremely limited conventional ground mobility.
+
+
+
+### Special Forces
+
+- **Class:** Soft
+- **HP:** 30
+- **Speed:** 1.56
+- **Sight:** 48
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Stealth movement
+- Scout enemy formations
+- Reveal stealth ground units
+- NBC protection
+- Upgraded air assault
+- Upgraded amphibious deployment
+- Cannot capture territory
+
+**Role**
+- Infiltration, reconnaissance and specialised offensives.
+
+
+
+### National Guard
+
+- **Class:** Soft
+- **HP:** 30
+- **Speed:** 1.56
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD (lower than Motorized Infantry)
+- **Defense:** TBD (lower than Motorized Infantry)
+
+**Capabilities**
+- Capture territory
+- Rapid mobilisation
+- Low recruitment cost
+- Low radar signature
+- Suppress insurgencies
+- Recruitment health affected by city morale
+
+**Role**
+- Last-line defensive garrisons and occupation forces.
+- Both generic Attack and Defense are lower than Motorized Infantry's.
+- Recruitment/deployment time is much shorter than Motorized Infantry's; exact values and duration remain unresolved. Its low cost can support mass-recruitment strategies.
+
+
+
+## Armoured Vehicles
+
+
+
+### Combat Reconnaissance Vehicle (Crv)
+
+- **Class:** Hard
+- **HP:** 40
+- **Speed:** 1.56
+- **Sight:** 48
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Scout enemy formations
+- Upgraded stealth ground detection
+- Upgraded air assault
+- Upgraded strategic airlift
+- Cannot capture territory
+
+**Role**
+- Reconnaissance and light anti-infantry support.
+
+
+
+### Armoured Fighting Vehicle (Afv)
+
+- **Class:** Hard
+- **HP:** 60
+- **Speed:** 1.56
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Strong anti-infantry combat
+- Mobile armoured fire support
+- Upgraded NBC protection
+- Upgraded strategic airlift
+- Cannot capture territory
+
+**Role**
+- General-purpose medium armour.
+
+
+
+### Amphibious Combat Vehicle (Acv)
+
+- **Class:** Hard
+- **HP:** 50
+- **Speed:** 1.56
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Amphibious deployment
+- Embark and disembark without harbours
+- Upgraded scouting
+- Upgraded stealth detection
+- Upgraded NBC protection
+- Cannot capture territory
+
+**Role**
+- Armoured support during amphibious invasions.
+
+
+
+### Main Battle Tank (Mbt)
+
+- **Class:** Hard
+- **HP:** 100
+- **Speed:** 1.20
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Heavy direct-fire combat
+- High damage absorption
+- Upgraded NBC protection
+- Late-game strategic airlift
+- Cannot capture territory
+
+**Role**
+- Heavy frontline breakthrough and damage absorption.
+
+**Weakness**
+- Difficult terrain, aircraft and specialised anti-tank units.
+
+
+
+### Tank Destroyer (Td)
+
+- **Class:** Hard
+- **HP:** 50
+- **Speed:** 1.56
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Specialised anti-armour combat
+- Strong urban defensive capabilities
+- Upgraded strategic airlift
+- Upgraded air assault
+- Cannot capture territory
+
+**Role**
+- Destroying enemy tanks and armoured formations.
+
+
+
+## Artillery
+
+
+
+### Towed Artillery
+
+- **Class:** Soft
+- **HP:** 20
+- **Speed:** 1.20
+- **Sight:** 30
+- **Range:** 60
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Ranged bombardment
+- Anti-infantry fire support
+- Upgraded strategic airlift
+- Upgraded air assault
+- Maximum upgraded range: 90
+- Cannot capture territory
+
+**Role**
+- Inexpensive early-game ranged support.
+
+
+
+### Mobile Artillery
+
+- **Class:** Hard
+- **HP:** 52
+- **Speed:** 1.56
+- **Sight:** 30
+- **Range:** 78
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Mobile ranged bombardment
+- Armoured protection
+- Specialised anti-armour bombardment
+- Upgraded strategic airlift
+- Upgraded NBC protection
+- Cannot capture territory
+
+**Role**
+- Durable artillery supporting mechanized armies.
+
+
+
+### Multiple Rocket Launcher (Mrl)
+
+- **Class:** Hard
+- **HP:** 30
+- **Speed:** 1.20
+- **Sight:** 30
+- **Range:** 90
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Long-range bombardment
+- Effective against mixed ground formations
+- Coastal naval bombardment
+- Upgraded strategic airlift
+- Cannot capture territory
+
+**Role**
+- Heavy general-purpose ranged fire support.
+
+**Weakness**
+- Low durability and poor close-combat performance.
+
+
+
+## Ground Support And Air Defence
+
+
+
+### Mobile Anti-Air Vehicle (Maav)
+
+- **Class:** Hard
+- **HP:** 50
+- **Speed:** 1.56
+- **Sight:** 31
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Mobile air defence
+- Automatic aircraft engagement
+- Strong anti-helicopter capabilities
+- Strong anti-drone capabilities
+- Limited missile interception
+- Upgraded air defence range
+- Upgraded strategic airlift
+- Cannot capture territory
+
+**Role**
+- Close-range air protection for ground formations.
+
+
+
+### Mobile Sam Launcher
+
+- **Class:** Hard
+- **HP:** 30
+- **Speed:** 1.56
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Area air defence
+- Automatic aircraft engagement
+- Radar detection
+- Upgraded stealth aircraft detection
+- Upgraded strategic airlift
+- Cannot capture territory
+
+**Role**
+- Dedicated fixed-wing aircraft interception.
+
+**Weakness**
+- No helicopter or conventional ground combat capabilities.
+
+
+
+### Theater Defence System (Tds)
+
+- **Class:** Hard
+- **HP:** 28
+- **Speed:** 0.60
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Strategic missile interception
+- Area missile defence
+- Radar detection
+- Upgraded stealth aircraft detection
+- Upgraded strategic airlift
+- Cannot capture territory
+
+**Role**
+- Protecting strategic infrastructure and population centres
+- from missile attacks.
+
+
+
+### Mobile Radar
+
+- **Class:** Hard
+- **HP:** 30
+- **Speed:** 1.56
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Long-range radar surveillance
+- Detect formations beyond visual range
+- Upgraded scouting
+- Upgraded stealth ground detection
+- Upgraded stealth aircraft detection
+- Upgraded strategic airlift
+- Cannot capture territory
+
+**Role**
+- Battlefield intelligence and early warning.
+
+
+
+## Helicopters
+
+
+
+### Helicopter Gunship
+
+- **Class:** Rotary
+- **HP:** 36
+- **Speed:** 8.40
+- **Sight:** 60
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Anti-infantry ground attack
+- Carrier operations
+- Air patrol
+- Low radar signature
+- Upgraded stealth ground detection
+
+**Role**
+- Destroying infantry and unarmoured formations.
+
+
+
+### Attack Helicopter
+
+- **Class:** Rotary
+- **HP:** 40
+- **Speed:** 8.40
+- **Sight:** 38
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Specialised anti-armour attacks
+- Carrier operations
+- Air patrol
+- Low radar signature
+- Upgraded operational radius
+
+**Role**
+- Destroying tanks and armoured support units.
+
+
+
+### Anti-Submarine Warfare Helicopter (Asw)
+
+- **Class:** Rotary
+- **HP:** 34
+- **Speed:** 9.00
+- **Sight:** 38
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Reveal stealth submarines
+- Sonar detection
+- Radar detection
+- Carrier operations
+- Maritime patrol
+
+**Role**
+- Submarine hunting and fleet protection.
+
+
+
+## Fighters And Multirole Aircraft
+
+**[DECIDED — FUTURE]** The default Level 1 Fighter Jet is the Air Superiority Fighter (ASF), focused on air-to-air dominance and protecting friendly aircraft. Multi-Purpose Fighters (MPF) are a completely separate research tree, not an upgrade path from the ASF tree. The existing **Strike Fighter** entry is the catalog's base MPF role.
+
+
+
+### Air Superiority Fighter (Asf)
+
+- **Class:** Fixed
+- **HP:** 100 at Level 1
+- **Speed:** 14.40
+- **Sight:** 30
+
+**Combat**
+- **Attack vs air units:** 25 at Level 1
+- **Defense vs air attacks:** 25 at Level 1
+- **Attack vs ground infantry:** 1 damage at Level 1, delivered as strafing; the 25 air Attack does not apply to ground targets
+
+**Capabilities**
+- Air interception
+- Air superiority patrol
+- Radar detection
+- Upgraded cruise missile compatibility
+
+**Role**
+- Establishing air superiority and protecting friendly aircraft.
+- The default Level 1 Fighter Jet is this air-superiority role; its 100 HP and 25/25 air-to-air values do not automatically apply to naval or stealth variants.
+
+
+
+### Naval Air Superiority Fighter
+
+- **Class:** Fixed
+- **HP:** 40
+- **Speed:** 14.40
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Aircraft carrier operations
+- Air interception
+- Air superiority patrol
+- Radar detection
+- Upgraded cruise missile compatibility
+
+**Role**
+- Carrier-based fleet air superiority.
+
+
+
+### Stealth Air Superiority Fighter
+
+- **Class:** Fixed
+- **HP:** 56
+- **Speed:** 19.20
+- **Sight:** 30
+- **Radius:** 960
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Stealth
+- Reveal stealth aircraft
+- Advanced radar
+- Air interception
+- Cruise missile compatibility
+
+**Role**
+- Advanced late-game air superiority.
+- **[PROPOSED — DETAILS TBD]** This is an off-branch from Fighter Jet / Air Superiority Fighter research, available only after approximately Fighter Jet Level 6 is researched. The exact prerequisite level and other gates remain undecided.
+
+**Weakness**
+- High research, production and maintenance costs.
+
+
+
+### Strike Fighter
+
+- **Class:** Fixed
+- **HP:** 40
+- **Speed:** 14.40
+- **Sight:** 30
+
+**Combat**
+- **Attack vs air units:** 20 (proposed; not final balance)
+- **Defense vs air attacks:** 20 (proposed; not final balance)
+- **Ground attack:** A bombing run can deal up to 20 damage to a base-Level-1 Motorized Infantry unit with no defensive bonuses
+
+**Capabilities**
+- Ground attack
+- Air patrol
+- Limited air-to-air combat
+- Upgraded cruise missile compatibility
+
+**Role**
+- General-purpose offensive air support.
+- Base unit for the separate Multi-Purpose Fighter research tree: air-to-air and air-to-ground, comparable in role to an F-16. The bombing example is not an extension of the ASF's strafing attack.
+
+
+
+### Naval Strike Fighter
+
+- **Class:** Fixed
+- **HP:** 40
+- **Speed:** 14.40
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Aircraft carrier operations
+- Ground attack
+- Enhanced anti-ship attacks
+- Air patrol
+- Upgraded cruise missile compatibility
+
+**Role**
+- Carrier-based multirole strike aircraft.
+
+
+
+### Stealth Strike Fighter
+
+- **Class:** Fixed
+- **HP:** 56
+- **Speed:** 14.40
+- **Sight:** 30
+- **Radius:** 960
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Stealth
+- Advanced ground attack
+- Multirole combat
+- Cruise missile compatibility
+- Air patrol
+
+**Role**
+- Advanced late-game offensive aircraft.
+
+
+
+### Unmanned Aerial Vehicle (Uav)
+
+- **Class:** Drone
+- **HP:** 4
+- **Speed:** 6.00
+- **Sight:** 60
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- No direct combat damage
+- Aerial reconnaissance
+- Scout enemy formations
+- Reveal stealth ground units
+- Upgraded cruise missile compatibility
+- Late-game stealth
+- Late-game carrier operations
+
+**Role**
+- Persistent aerial intelligence gathering.
+- **[PROPOSED — DETAILS TBD]** The UAV is intended as a stealthy reconnaissance unit. Its baseline stealth, sensor package and the research level that grants each remain undecided.
+
+**Note**
+- This is a reusable aircraft, not an expendable deployable drone.
+
+
+
+## Heavy Aircraft
+
+
+
+### Naval Patrol Aircraft
+
+- **Class:** Fixed
+- **HP:** 40
+- **Speed:** 9.00
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Long-range maritime patrol
+- Radar detection
+- Sonar detection
+- Reveal stealth submarines
+- Upgraded cruise missile compatibility
+
+**Role**
+- Long-range anti-ship and anti-submarine warfare.
+
+
+
+### Airborne Warning And Control System (Awacs)
+
+- **Class:** Fixed
+- **HP:** 20
+- **Speed:** 10.80
+- **Sight:** 38
+- **Radius:** 1800
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- No direct combat damage
+- Long-range airborne radar
+- Early warning
+- Airborne surveillance
+- Upgraded stealth aircraft detection
+- Upgraded scouting
+
+**Role**
+- Providing intelligence and airspace surveillance.
+
+
+
+### Heavy Bomber
+
+- **Class:** Fixed
+- **HP:** 56
+- **Speed:** 13.20
+- **Sight:** 30
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Long-range strategic bombing
+- Heavy infrastructure damage
+- Upgraded cruise missile compatibility
+
+**Role**
+- Strategic bombardment of cities and infrastructure.
+- **[PROPOSED — DETAILS TBD]** Strategic bombers should have longer range and inflict major damage on population centres and buildings. Exact range, damage, affected population/building rules and costs remain undecided.
+
+**Weakness**
+- Vulnerable to fighter interception.
+
+
+
+### Stealth Bomber
+
+- **Class:** Fixed
+- **HP:** 80
+- **Speed:** 13.20
+- **Sight:** 30
+- **Radius:** 6000
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Stealth
+- Very long-range strategic bombing
+- Heavy infrastructure damage
+- Cruise missile compatibility
+
+**Role**
+- Advanced strategic bombardment and power projection.
+- **[PROPOSED — DETAILS TBD]** This is an off-branch from Strategic Bomber research and requires approximately Strategic Bomber Level 6 before its research can start. The exact prerequisite level and other gates remain undecided.
+
+
+
+## Surface Naval Vessels
+
+
+
+### Patrol Boat
+
+- **Class:** Surface
+- **HP:** 20
+- **Speed:** 3.16
+- **Sight:** 48
+- **Range:** 42
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Low radar signature
+- Coastal patrol
+- Rapid mobilisation
+- Upgraded radar detection
+
+**Role**
+- Inexpensive coastal defence.
+
+**Weakness**
+- Ineffective against larger oceangoing warships.
+
+
+
+### Corvette
+
+- **Class:** Surface
+- **HP:** 48
+- **Speed:** 3.60
+- **Sight:** 48
+- **Range:** 60
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Coastal bombardment
+- Radar detection
+- Sonar detection
+- Anti-submarine warfare
+- Upgraded stealth submarine detection
+- Upgraded cruise missile compatibility
+
+**Role**
+- Affordable early-game naval warfare.
+
+
+
+### Frigate
+
+- **Class:** Surface
+- **HP:** 56
+- **Speed:** 4.20
+- **Sight:** 48
+- **Range:** 60
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Naval area air defence
+- Automatic aircraft engagement
+- Missile interception
+- Radar detection
+- Coastal bombardment
+- Upgraded stealth aircraft detection
+
+**Role**
+- Fleet air-defence escort and general naval support.
+
+
+
+### Destroyer
+
+- **Class:** Surface
+- **HP:** 88
+- **Speed:** 4.80
+- **Sight:** 48
+- **Range:** 60
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Anti-submarine warfare
+- Reveal stealth submarines
+- Radar detection
+- Sonar detection
+- Surface warfare
+- Coastal bombardment
+- Upgraded cruise missile compatibility
+
+**Role**
+- General-purpose fleet combat and submarine hunting.
+
+
+
+### Cruiser
+
+- **Class:** Surface
+- **HP:** 100
+- **Speed:** 5.40
+- **Sight:** 48
+- **Range:** 90
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Long-range surface warfare
+- Heavy coastal bombardment
+- Radar detection
+- Area air defence
+- Upgraded cruise missile compatibility
+
+**Role**
+- Heavy surface combatant and fleet fire support.
+
+**Weakness**
+- Relatively poor anti-submarine capabilities.
+
+
+
+### Aircraft Carrier
+
+- **Class:** Surface
+- **HP:** 200
+- **Speed:** 3.60
+- **Sight:** 48
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Mobile naval airbase
+- Carrier-compatible aircraft operations
+- Helicopter operations
+- Aircraft storage
+- Aircraft refuelling
+- Increasing aircraft capacity through research
+- Radar detection
+- Limited air and missile defence
+
+**Role**
+- Naval aviation and overseas power projection.
+
+**Weakness**
+- Requires escort ships for effective protection.
+
+
+
+### Helicopter Carrier
+
+- **Class:** Surface
+- **HP:** 60
+- **Speed:** 3.60
+- **Sight:** 48
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Mobile helicopter base
+- Helicopter storage
+- Helicopter refuelling
+- Upgraded aircraft capacity
+- Upgraded radar
+- Upgraded air defence
+
+**Role**
+- Maritime helicopter support and fleet aviation.
+
+
+
+## Submarines
+
+
+
+### Attack Submarine
+
+- **Class:** Sub
+- **HP:** 40
+- **Speed:** 4.20
+- **Sight:** 30
+- **Range:** 60
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Stealth
+- Reveal stealth submarines
+- Radar detection
+- Sonar detection
+- Anti-ship warfare
+- Anti-submarine warfare
+- Upgraded cruise missile compatibility
+
+**Role**
+- Deep-water naval interception and ambushes.
+
+**Weakness**
+- Vulnerable in shallow coastal waters.
+
+
+
+### Ballistic Missile Submarine
+
+- **Class:** Sub
+- **HP:** 60
+- **Speed:** 4.20
+- **Sight:** 30
+- **Range:** 60
+
+**Combat**
+- **Attack:** TBD
+- **Defense:** TBD
+
+**Capabilities**
+- Stealth
+- Strategic missile launch platform
+- Radar detection
+- Sonar detection
+- Concealed strategic deterrence
+
+**Role**
+- Strategic weapons deployment.
+
+**Weakness**
+- Direct naval combat against specialised warships.
+
+
+
+## Additional proposed combat and operational rules
+
+> **[PROPOSED]** The simplified defender-first combat rule is defined in [Game Design](../GAME_DESIGN.md). Generic Attack and Defense values remain unresolved. Additional combat and operational mechanics below are proposals, not active rules, unless separately marked as decided.
+
+10. GENERAL COMBAT MECHANICS
+
+
+### Target Classification
+
+
+
+Target classification changes damage only where a unit explicitly defines a domain-scoped value or attack mode, such as air-to-air combat versus ground strafing or bombing. Do not create unlisted class multipliers. Attack eligibility and sensor recognition may still use compatible target types; exact eligibility is defined by unit capabilities. Mixed-formation damage allocation remains unresolved.
+
+
+
+### Attack And Defence
+
+
+The default model uses a single generic Attack and Defense value per unit. Explicit aircraft exceptions use the stated domain-specific values and attack modes. The defender applies the applicable Defense damage first; if the attacker survives, it applies the applicable Attack damage. Most generic values remain unresolved. National Guard is a lower-stat defensive infantry unit; Special Forces are intended for specialized offensive roles.
+
+
+
+### Health And Combat Effectiveness
+
+
+
+Maximum HP determines how much damage a unit can absorb. A unit at zero HP is destroyed. The current simplified combat model does not apply an HP-based Attack or Defense modifier.
+
+
+
+### Terrain System
+
+
+Supported land terrain:
+Plains
+Urban
+Forest
+Mountain
+Desert
+Jungle
+Tundra
+
+Supported naval terrain:
+Coastal waters
+High seas
+
+
+Terrain-based Attack and Defense modifiers are not part of the current simplified model. Other terrain effects, including movement or detection changes, require separate design decisions.
+
+
+
+### Combat Modifier Calculation
+
+
+The model applies generic values by default and explicitly scoped aircraft values or attack modes where defined, in defender-first order. Do not apply a strength formula or terrain, health, research, stacking or supply multiplier unless separately decided.
+
+
+
+### Entrenchment
+
+
+Ground formations can become entrenched when stationary at
+defensible province centres.
+
+Entrenchment reduces incoming damage.
+
+Proposed levels:
+
+Level 0:  0% damage reduction
+Level 1: 10% damage reduction
+Level 2: 20% damage reduction
+Level 3: 30% damage reduction
+Level 4: 40% damage reduction
+Level 5: 50% damage reduction
+
+Entrenchment increases over time.
+
+Moving removes accumulated temporary entrenchment.
+
+Permanent fortifications can provide additional defensive
+protection.
+
+
+
+### Ranged Combat
+
+
+Ranged units can attack enemies without entering ordinary
+close-combat engagement.
+
+A ranged attack does not trigger ordinary melee retaliation
+unless the defending unit can independently engage the attacker.
+
+Artillery:
+Towed Artillery
+Mobile Artillery
+Multiple Rocket Launcher
+
+Naval bombardment:
+Corvette
+Frigate
+Destroyer
+Cruiser
+
+The attacker must have sufficient range and valid targeting
+information.
+
+
+
+### Army Stacking
+
+
+Units may be combined into formations.
+
+Their combat capabilities are combined while retaining their
+individual characteristics.
+
+Recommended efficient formation sizes:
+
+Ground formations: 10 units
+Air formations:     5 units
+Naval formations:   5 units
+
+Proposed stacking penalty:
+
+Within limit: 100% efficiency
+
+Above limit:
+Efficiency = EfficientStackLimit / ActualStackSize
+
+Example:
+
+10 ground units = 100% efficiency
+12 ground units =  83% efficiency
+15 ground units =  67% efficiency
+20 ground units =  50% efficiency
+
+Stacking penalties prevent unlimited concentration of units.
+
+Mixed formations should benefit from complementary capabilities
+rather than simply increasing raw unit counts.
+
+Formation movement speed is determined by its slowest member.
+
+
+
+### Territory Capture
+
+
+Only units with the Capture Territory capability can change
+ownership of provinces and cities.
+
+Capture-capable units:
+
+Motorized Infantry
+Airmobile Infantry
+National Guard
+
+Armour, artillery, aircraft, naval vessels and special forces
+cannot independently capture territory.
+
+A formation containing at least one surviving capture-capable
+unit can capture territory.
+
+
+
+### Visual Detection
+
+
+Every unit has a visual sight radius.
+
+Enemy units within this radius are visible unless protected
+by applicable stealth capabilities.
+
+Visual contact can reveal:
+Unit position
+Movement direction
+Formation presence
+
+Scouting capabilities can additionally reveal:
+Exact unit composition
+Unit count
+Unit classification
+Current health
+
+Terrain may reduce visual detection radius.
+
+
+
+### Radar
+
+
+Radar detection is independent of visual detection.
+
+Radar-equipped units can detect compatible target signatures
+beyond ordinary visual range.
+
+Radar signatures:
+
+None
+Low
+High
+
+Radar contacts do not automatically reveal exact composition.
+
+Radar detection may reveal:
+Approximate position
+General target classification
+Movement direction
+
+Different radar systems can detect:
+Ground units
+Fixed-wing aircraft
+Rotary-wing aircraft
+Surface vessels
+Missiles
+
+Radar systems require individually configured detection ranges
+and supported target classifications.
+
+
+
+### Sonar
+
+
+Sonar provides underwater detection.
+
+Sonar-equipped units may detect submarines beyond normal
+visual sight.
+
+Submarine detection depends on:
+Sonar range
+Submarine stealth
+Terrain
+Applicable research upgrades
+
+Sonar detection does not automatically grant attack range.
+
+
+
+### Stealth
+
+
+Stealth units remain concealed from ordinary detection systems
+unless an opposing unit possesses compatible stealth detection.
+
+Stealth classifications:
+
+Ground stealth
+Aircraft stealth
+Submarine stealth
+
+Stealth can be temporarily lost when a unit attacks.
+
+Stealth detection does not automatically grant attack range.
+
+
+
+### Air Defence
+
+
+Air defence units possess two independent engagement modes:
+
+Point defence
+Area defence
+
+Point defence:
+Responds when the formation containing the air defence unit
+is directly attacked.
+
+Area defence:
+Automatically engages eligible hostile aircraft entering
+the configured engagement radius.
+
+Different air defence units specialise in different targets.
+
+Mobile Anti-Air:
+Helicopters
+Drones
+Fixed-wing aircraft
+
+Mobile SAM:
+Fixed-wing aircraft
+Limited missile interception
+
+Theater Defence:
+Missiles
+Limited fixed-wing aircraft interception
+
+Frigate:
+Fixed-wing aircraft
+Helicopters
+Missiles
+
+Engagement cooldowns prevent continuous instantaneous attacks.
+
+
+
+### Air Operations
+
+
+Aircraft require an appropriate operational base.
+
+Supported bases:
+Airbases
+Airfields
+Aircraft carriers
+Helicopter carriers
+
+Aircraft operational states:
+
+Grounded
+Taking off
+Travelling
+Patrolling
+Engaging
+Returning
+Refuelling
+Repositioning
+
+Aircraft must remain within their operational radius unless
+performing a valid repositioning operation.
+
+Aircraft periodically return to their base for refuelling.
+
+Destruction of an operational base forces affected aircraft
+to seek an alternative valid base where possible.
+
+Carrier operations require explicit compatibility.
+
+
+
+### Airlift And Air Assault
+
+
+Strategic airlift:
+Transfers compatible ground units between suitable airbases.
+
+Air assault:
+Transfers compatible ground units directly to a valid
+destination within their assault radius.
+
+Airlift and air assault are separate capabilities.
+
+Ordinary armoured vehicles cannot automatically perform
+either operation.
+
+Transported units may become vulnerable to interception
+during their movement.
+
+
+
+### Amphibious Operations
+
+
+Ordinary ground units must use valid embarkation and
+disembarkation locations.
+
+While transported by sea, they use transport-specific naval
+movement and vulnerability characteristics.
+
+Amphibious units may embark and disembark at suitable
+coastal locations without developed naval infrastructure.
+
+Amphibious-capable units:
+
+Amphibious Combat Vehicle
+Upgraded Special Forces
+
+Transporting an army across water should require naval
+protection when operating in contested waters.
+
+
+
+### Research And Unit Progression
+
+
+Each unit type can possess multiple research tiers.
+
+Research may improve:
+Maximum HP
+Offensive combat strength
+Defensive combat strength
+Movement speed
+Attack range
+Operational radius
+Visual sight
+Radar range
+Sonar range
+Terrain modifiers
+Special capabilities
+
+Suggested progression:
+
+Tier 1: Initial conventional equipment
+Tier 2: Improved conventional equipment
+Tier 3: Modern equipment
+Tier 4: Advanced modern equipment
+Tier 5: Next-generation equipment
+
+Research should strengthen the unit's intended role rather
+than eliminate all of its weaknesses.
+
+Example:
+
+Tank Destroyer upgrades should primarily improve:
+Anti-armour damage
+Mobility
+Survivability
+
+They should not turn Tank Destroyers into superior
+anti-infantry or anti-aircraft units.
+
+
+
+### Military Doctrines
+
+
+Optional military doctrines:
+
+Western doctrine
+Eastern doctrine
+European doctrine
+
+Doctrines may modify:
+Research availability
+Research cost
+Production cost
+Combat strength
+Movement speed
+Unit survivability
+
+Doctrines should promote different army compositions without
+creating a universally superior doctrine.
+
+
+
+### Supply And Logistics
+
+
+Units may require:
+Fuel
+Supplies
+Ammunition
+Maintenance
+Manpower
+
+Proposed supply efficiency:
+
+Fully supplied: 100%
+Limited supply:  80%
+Low supply:      60%
+Critical supply: 40%
+Isolated:        25%
+
+Supply conditions can affect:
+Combat efficiency
+Movement speed
+Health recovery
+Operational endurance
+
+Ground units should recover more effectively in friendly
+territory than in hostile territory.
+
+
+
+### Unit Design And Balance Principles
+
+
+Every unit must have a meaningful battlefield role.
+
+Cost alone should not determine a unit's role or make it automatically superior on both generic combat values.
+
+Infantry:
+Territory capture and occupation.
+
+Armour:
+Direct combat and damage absorption.
+
+Artillery:
+Long-range ground bombardment.
+
+Anti-air:
+Protection against aerial threats.
+
+Reconnaissance:
+Detection and intelligence.
+
+Helicopters:
+Specialised tactical ground attacks.
+
+Fighters:
+Air superiority.
+
+Strike aircraft:
+Offensive air support.
+
+Bombers:
+Strategic bombardment.
+
+Frigates:
+Naval air defence.
+
+Destroyers:
+Anti-submarine and general naval warfare.
+
+Cruisers:
+Heavy surface warfare.
+
+Submarines:
+Concealed naval interception.
+
+Carriers:
+Mobile aviation infrastructure.
+
+Effective armies should consist of complementary unit types.
+
+Every specialised unit should possess meaningful counters.
+
+Research should preserve specialisation.
+
+Combat outcomes should depend on:
+Army composition
+Terrain
+Intelligence
+Positioning
+Health
+Logistics
+Research
+Numerical strength
+
+Raw unit count alone should never determine combat outcomes.
+
+
+END OF MILITARY UNIT DATABASE
+
+## Implementation status and unresolved decisions
+
+The playable game does not yet implement this 39-type military system or the simplified defender-first combat rule. Existing infantry and limited legacy mechanics are separate from this proposed catalogue.
+
+Do not invent unspecified values or behavior. Decisions still needed include generic Attack/Defense values; combat-turn cadence; mixed-formation damage allocation and simultaneous resolution; sensor ranges and cooldowns; omitted aircraft radii; research costs; unit production durations; supply, morale, doctrine and logistics rules; and coastal submarine maximum-HP transitions. Preserve legacy source data as reference, not as generic combat values.

@@ -11,6 +11,7 @@ function request(port, method, route, body) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' } }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (_) { resolve({ status: res.statusCode, data: text }); } });
@@ -36,7 +37,7 @@ test.each([undefined, null, {}, 'invalid'])('join fails without registering a gh
   const shim = path.join(directory, 'observe-registration.js');
   const port = await availablePort();
   const state = { gameState: 'idle', turn: 1, day: 1, revision: 1, players: [], units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 }, provinces: {
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 }, provinces: {
     JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] }
   } };
   fs.writeFileSync(save, JSON.stringify(state));

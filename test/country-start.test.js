@@ -13,6 +13,7 @@ function request(method, route, payload, token) {
     const headers = body ? { 'Content-Type': 'application/json' } : {};
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => {
@@ -25,7 +26,7 @@ function request(method, route, payload, token) {
 }
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-country-'));
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'fossrisk-country-'));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
     socket.on('error', reject);
@@ -85,12 +86,15 @@ test('only available playable countries may be selected', async () => {
   expect((await request('POST', '/api/join', { name: 'Other', country: 'USA' })).status).toBe(409);
 
   const before = state.data.provinces.USA.troops;
+  expect((await request('POST', '/api/actions/recruit', { provinceId: 'USA' })).status).toBe(401);
   const recruit = await request('POST', '/api/actions/recruit', { provinceId: 'USA' }, joined.data.sessionId);
   expect(recruit.status).toBe(200);
-  expect(recruit.data.troops).toBe(before + 1);
+  expect(recruit.data.unit.status).toBe('queued');
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
-  expect(saved.provinces.USA.troops).toBe(before + 1);
-  expect(saved.provinces.USA.population).toBe(5);
+  expect(saved.provinces.USA.troops).toBe(before);
+  expect(saved.recruitQueue).toEqual([recruit.data.unit]);
+  expect(saved.cities[saved.provinces.USA.cityId].population).toBe(5);
+  expect(Object.values(state.data.cities).filter(c => c.ownerId === joined.data.player.ownerId)).toHaveLength(9);
   const map = (await request('GET', '/api/map')).data;
   expect(map.find(p => p.provinceId === 'USA_1').population).toBe(4);
   expect(initial.data.provinces.USA_6.population).toBe(3);

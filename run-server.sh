@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /workspace/QwenRisk9
+cd "$(dirname "$0")"
 node server.js > /tmp/server.log 2>&1 &
 echo "Server PID: $!"
 sleep 8

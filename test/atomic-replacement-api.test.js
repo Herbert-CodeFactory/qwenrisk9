@@ -14,6 +14,7 @@ function request(port, method, route, payload, token) {
     const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, response => {
+      response.setEncoding('utf8');
       let body = '';
       response.on('data', chunk => { body += chunk; });
       response.on('end', () => { try { resolve({ status: response.statusCode, data: JSON.parse(body) }); } catch (error) { reject(error); } });
@@ -37,7 +38,7 @@ test.each([
       NOR: { provinceId: 'NOR', name: 'Norway', playable: true, ownerId: null, troops: 0, neighbors: [] } } });
   fs.writeFileSync(save, original);
   fs.chmodSync(save, 0o640);
-  xattr.setSync(save, 'user.qwenrisk-api-test', Buffer.from([0, 1, 255]));
+  xattr.setSync(save, 'user.fossrisk-api-test', Buffer.from([0, 1, 255]));
   const originalStat = fs.statSync(save);
   const hardlink = path.join(directory, 'linked.json');
   if (mode === 'hardlink') fs.linkSync(save, hardlink);
@@ -107,6 +108,8 @@ test.each([
       expect(response.data).toEqual({ error: 'Internal server error' });
       const saved = JSON.parse(fs.readFileSync(save, 'utf8'));
       expect(saved).toMatchObject({ turn: 4, day: 5, revision: 2, gameState: 'combat' });
+      delete saved.researchQueue;
+      delete saved.researchedTechnologies;
       expect((await request(port, 'GET', '/api/game')).data).toEqual(saved);
     } else {
       expect(response.status).toBe(500);
@@ -123,7 +126,7 @@ test.each([
         expect(fs.statSync(save).ino).toBe(fs.statSync(hardlink).ino);
       }
     }
-    expect(xattr.getSync(save, 'user.qwenrisk-api-test')).toEqual(Buffer.from([0, 1, 255]));
+    expect(xattr.getSync(save, 'user.fossrisk-api-test')).toEqual(Buffer.from([0, 1, 255]));
     const actualStat = fs.statSync(save);
     expect([actualStat.uid, actualStat.gid, actualStat.mode & 0o7777])
       .toEqual([originalStat.uid, originalStat.gid, originalStat.mode & 0o7777]);

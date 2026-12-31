@@ -1,4 +1,4 @@
-// QwenRisk9 - Stylized Strategy Game Map (Custom Game Board, Not OSM)
+// FossRisk - Stylized Strategy Game Map (Custom Game Board, Not OSM)
 const SVG_NS = "http://www.w3.org/2000/svg"; // Module-level constant
 
 // Simplified stylized world map shapes for strategy game board aesthetic

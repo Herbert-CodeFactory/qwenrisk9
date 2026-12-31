@@ -42,7 +42,7 @@ function writeAtomicSave(filename, contents) {
   }
 
   const directory = path.dirname(target);
-  const temporaryDirectory = fs.mkdtempSync(path.join(directory, '.qwenrisk-save-'));
+  const temporaryDirectory = fs.mkdtempSync(path.join(directory, '.fossrisk-save-'));
   const temporary = path.join(temporaryDirectory, 'snapshot');
   let renamed = false;
   let failure;

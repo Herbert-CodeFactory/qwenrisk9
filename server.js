@@ -129,6 +129,9 @@ const { createProvinceWorld, getCountryCatalog, applyCountryNeighbors, initializ
 const humanCountries = new Set(getCountryCatalog().filter(c => c.playable).map(c => c.code));
 const { getAttackTargets, validateAttack, validCombatModifier } = require('./src/attack-rules.js');
 const WorldOperations = require('./src/world-operations.js');
+const Cities = require('./src/cities');
+const CityEconomy = require('./src/city-economy');
+const TechnologyResearch = require('./src/technology-research');
 
 
 const app = express();
@@ -137,10 +140,11 @@ let aiOpponents = [];
 const PORT = process.env.PORT || 3000;
 const BASE_DIR = __dirname;
 const STATE_FILE = process.env.GAME_STATE_FILE || path.join(BASE_DIR, 'country-game-state.json');
-const ECONOMY_DAY_MS = Number(process.env.ECONOMY_DAY_MS) > 0 ? Number(process.env.ECONOMY_DAY_MS) : 240000;
+const { dayMs: ECONOMY_DAY_MS, speed: GAME_SPEED } = require('./src/game-clock').clockConfig(process.env);
 const UNIT_MOVE_MS = Number(process.env.UNIT_MOVE_MS) > 0 ? Number(process.env.UNIT_MOVE_MS) : 8000;
 const INFANTRY_SPEED_KMH = Number.isFinite(Number(process.env.INFANTRY_SPEED_KMH)) && Number(process.env.INFANTRY_SPEED_KMH) > 0 ? Number(process.env.INFANTRY_SPEED_KMH) : 2;
-const MOVEMENT_TIMING = { dayMs: ECONOMY_DAY_MS, speedKmPerGameHour: INFANTRY_SPEED_KMH, minDurationMs: 2 * UNIT_MOVE_MS };
+const MOVEMENT_TIMING = { dayMs: ECONOMY_DAY_MS, speedKmPerGameHour: INFANTRY_SPEED_KMH,
+  minDurationMs: Math.ceil(2 * UNIT_MOVE_MS / (process.env.ECONOMY_DAY_MS ? 1 : GAME_SPEED)) };
 if (process.env.TERRAIN_WINDOW_DIR) {
   const proj4 = require('proj4');
   const { loadWindow } = require('./scripts/probe-terrain-route');
@@ -191,6 +195,26 @@ app.use((error, _req, res, next) => {
   return next(error);
 });
 // Serve only public files and map assets, with paths used by the main page.
+const { gzip } = require('node:zlib');
+const mapTransfers = new Map();
+// Compress large public data once per file version, not once per viewer.
+for (const asset of ['provinces-8857.json','sea-zones.json','terrain/waterways.json']) {
+  const file = path.join(BASE_DIR,'assets',asset);
+  app.get(`/assets/${asset}`, (req,res,next) => {
+    res.vary('Accept-Encoding');
+    if (!req.headers['accept-encoding'] || !req.acceptsEncodings('gzip')) return next();
+    fs.stat(file,(error,stat) => {
+      if (error) return next();
+      const stamp = `${stat.mtimeMs}:${stat.size}`;
+      if (mapTransfers.get(asset)?.stamp !== stamp) {
+        const bytes = fs.promises.readFile(file).then(data => new Promise((resolve,reject) =>
+          gzip(data,{level:1},(err,out) => err ? reject(err) : resolve(out))));
+        mapTransfers.set(asset,{stamp,bytes});
+      }
+      mapTransfers.get(asset).bytes.then(bytes => res.type('json').set('Content-Encoding','gzip').send(bytes),next);
+    });
+  });
+}
 app.use('/public', express.static(path.join(BASE_DIR, 'public')));
 app.use('/assets', express.static(path.join(BASE_DIR, 'assets')));
 // Keep existing unprefixed asset paths available to alternate pages.
@@ -225,7 +249,7 @@ app.use('/api', (req, _res, next) => {
 });
 
 function loadGameState() {
-  console.log('QwenRisk9 server starting at http://localhost:3000');
+  console.log('FossRisk server starting at http://localhost:3000');
   let loadedExisting = false;
   
   // Check if state file exists and load it
@@ -351,7 +375,8 @@ function initializeNewGame() {
   
   gameState.provinces = createProvinceWorld();
   gameState.aiOpponents = Object.values(gameState.provinces)
-    .filter(province => province.capital && !province.playable)
+    // Åland is a transit node; an automatic legacy garrison would block it permanently.
+    .filter(province => province.capital && !province.playable && province.provinceId !== 'ALD')
     .map(province => ({ id: province.ownerId, homeProvince: province.provinceId }));
   
   // Register gameState with game engine
@@ -571,13 +596,34 @@ app.get('/api/game', (req, res) => {
   if (gameState.players != null && !Array.isArray(gameState.players)) {
     return res.status(500).json({ error: 'Invalid player list in game state' });
   }
+  res.set('X-Server-Time', String(Date.now()));
+  res.set('Cache-Control','no-store');
+  if (Number.isSafeInteger(gameState.revision) && req.get('X-Game-Version') ===
+      `${gameState.id}:${gameState.revision}:${gameState.economy?.dayLengthMs}`) return res.status(204).end();
+  const bonuses = CityEconomy.bonuses(gameState);
+  const rates = CityEconomy.forecast(gameState, Cities.ownerOf, bonuses);
   const players = Array.isArray(gameState.players) ? gameState.players.map(player => {
     if (!player || typeof player !== 'object' || Array.isArray(player)) return player;
-    const publicPlayer = { ...player };
+    const publicPlayer = { ...player, daily: rates.get(player.ownerId) };
     for (const key of ['sessionHash', 'sessionExpiresAt', 'sessionToken', 'sessionId', 'token', 'recruitRequests']) delete publicPlayer[key];
     return publicPlayer;
   }) : gameState.players;
-  res.json({ ...gameState, players });
+  // Keep the map client compatible without persisting duplicate settlement data.
+  const provinces = Object.fromEntries(Object.entries(gameState.provinces || {}).map(([id,p]) => {
+    const city = gameState.cities?.[p?.cityId];
+    return [id, city ? { ...p, city: city.name, population: city.population } : p];
+  }));
+  const cities = Object.fromEntries(Object.entries(gameState.cities || {}).map(([id,c]) =>
+    [id, { ...c, ...CityEconomy.output(c, bonuses), ownerId: Cities.ownerOf(provinces[c.provinceId]) }]));
+  const buildingCatalog = Object.keys(cities).length ? require('./src/buildings').catalog : undefined;
+  const snapshot = { ...gameState, players, provinces, cities, buildingCatalog };
+  delete snapshot.researchQueue;
+  delete snapshot.researchedTechnologies;
+  if (!buildingCatalog || !req.headers['accept-encoding'] || !req.acceptsEncodings('gzip')) return res.json(snapshot);
+  gzip(JSON.stringify(snapshot),{level:1},(err,bytes) => {
+    if (err) return res.status(500).end();
+    res.type('json').set('Content-Encoding','gzip').send(bytes);
+  });
 });
 
 app.get('/api/map', (req, res) => {
@@ -586,8 +632,9 @@ app.get('/api/map', (req, res) => {
     countryId: prov.countryId,
     ownerId: prov.ownerId,
     capital: prov.capital,
-    city: prov.city,
-    population: prov.population,
+    cityId: prov.cityId,
+    city: gameState.cities?.[prov.cityId]?.name,
+    population: gameState.cities?.[prov.cityId]?.population,
     playable: prov.playable,
     terrain: prov.terrain,
     x: Math.round(prov.x * 100) / 100,
@@ -655,13 +702,13 @@ app.post('/api/join', (req, res) => {
     sessionExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
   };
   gameState.players.push(statePlayer);
-  WorldOperations.initializePlayer(gameState, statePlayer);
 
   // A late join must not reclaim a district already conquered by someone else.
   for (const province of Object.values(gameState.provinces)) {
     if (province.countryId === player.country && !province.ownerId) province.ownerId = joined.ownerId;
   }
   homeProv.ownerId = joined.ownerId;
+  WorldOperations.initializePlayer(gameState, statePlayer);
   homeProv.troops = 2;
   gameState.revision = (Number.isSafeInteger(gameState.revision) ? gameState.revision : 0) + 1;
 
@@ -721,6 +768,39 @@ app.post('/api/session/restore', requireWorldPlayer, (req, res) => {
   return res.json({ gameId: gameState.id, country: req.worldPlayer.country, ownerId: req.worldPlayer.ownerId });
 });
 
+
+app.post('/api/cities/upgrade', requireWorldPlayer, (req, res) => {
+  const { gameId, cityId, type, level } = req.body || {};
+  if (!gameId || gameId !== gameState.id) return res.status(400).json({ error: 'Game mismatch' });
+  const now = Date.now();
+  advanceWorld(now);
+  const result = Cities.upgrade(gameState, req.worldPlayer.ownerId, cityId, type, level, now);
+  if (result.error) return res.status(400).json(result);
+  if (result.changed) saveGameState();
+  res.json(result);
+});
+
+app.post('/api/cities/cancel-construction', requireWorldPlayer, (req, res) => {
+  const { gameId, cityId, type } = req.body || {};
+  if (typeof gameId !== 'string' || gameId !== gameState.id || typeof cityId !== 'string' || typeof type !== 'string') {
+    return res.status(400).json({ error: 'Invalid construction cancellation' });
+  }
+  const now = Date.now();
+  advanceWorld(now);
+  const result = Cities.cancelConstruction(gameState, req.worldPlayer.ownerId, cityId, type, now);
+  if (result.error) return res.status(400).json(result);
+  if (result.changed) saveGameState();
+  return res.json(result);
+});
+
+app.post('/api/units/garrison', requireWorldPlayer, (req, res) => {
+  advanceWorld();
+  const result = WorldOperations.setGarrison(gameState, req.worldPlayer.ownerId, req.body?.unitId, req.body?.active);
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  res.json(result);
+});
+
 app.post('/api/units/blockade', requireWorldPlayer, (req, res) => {
   const { unitId, passageId, active } = req.body || {};
   if (typeof unitId !== 'string' || typeof passageId !== 'string' || typeof active !== 'boolean') {
@@ -733,8 +813,9 @@ app.post('/api/units/blockade', requireWorldPlayer, (req, res) => {
   return res.json(result);
 });
 
-app.post('/api/units/recruit', requireWorldPlayer, (req, res) => {
-  const { requestId, provinceId } = req.body;
+app.post('/api/units/recruit', requireWorldPlayer, queueInfantry);
+function queueInfantry(req, res) {
+  const { requestId, provinceId } = req.body || {};
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(requestId))) {
     return res.status(400).json({ error: 'Invalid request ID' });
   }
@@ -770,11 +851,11 @@ app.post('/api/units/recruit', requireWorldPlayer, (req, res) => {
   }
   saveGameState();
   res.json(result);
-});
+}
 
 app.post('/api/units/move', requireWorldPlayer, (req, res) => {
   advanceWorld();
-  const result = WorldOperations.orderMovement(gameState, req.worldPlayer.ownerId, req.body.unitId, req.body.destinationId, Date.now(), MOVEMENT_TIMING);
+  const result = WorldOperations.orderMovement(gameState, req.worldPlayer.ownerId, req.body.unitId, req.body.destinationId, Date.now(), MOVEMENT_TIMING, req.body.append);
   if (result.error) return res.status(400).json(result);
   saveGameState();
   res.json(result);
@@ -823,6 +904,15 @@ app.post('/api/actions/recruit', (req, res) => {
     return res.status(500).json({ error: 'No provinces loaded - initialize game first' });
   }
   
+  // Do not allow the old troop counter to bypass production in district games.
+  if (Object.keys(gs.cities || {}).length) {
+    if (!playerId) return res.status(401).json({ error: 'Valid player session required' });
+    if (Object.hasOwn(gs.provinces, provinceId) && !isOwnedByPlayer(gs.provinces[provinceId].ownerId, playerId)) {
+      return res.status(403).json({ error: 'Territory is not owned by player' });
+    }
+    req.worldPlayer = gs.players.find(player => player.ownerId === playerId);
+    return queueInfantry(req, res);
+  }
   const normalizedProvinceId = provinceId.trim();
   
   console.log(`[recruit] Looking for: "${normalizedProvinceId}" in ${Object.keys(gs.provinces).length} provinces`);
@@ -1082,84 +1172,33 @@ app.post('/api/actions/unit-deploy', (req, res) => {
   });
 });
 
-/**
- * Research tech point system - research levels unlock better units and abilities
- */
-app.post('/api/actions/research', (req, res) => {
-  const { provinceId, targetUnit } = req.body;
-  
-  if (typeof provinceId !== 'string' || !provinceId || typeof targetUnit !== 'string' || !targetUnit) {
-    return res.status(400).json({ 
-      error: 'Missing required fields: provinceId, targetUnit' 
-    });
-  }
-
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  
-  const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
-    ? gameState.provinces[provinceId] : null;
-  if (!province) {
-    return res.status(400).json({ error: 'Province not found' });
-  }
-  if (actionSession.playerId && !isOwnedByPlayer(province.ownerId, actionSession.playerId)) {
-    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
-  }
-  
-  const ownerId = province.ownerId === null || province.ownerId === undefined ? '' : province.ownerId;
-  if (typeof ownerId !== 'string') {
-    return res.status(400).json({ error: 'Invalid owner roster' });
-  }
-  const sections = ownerId.split('|');
-  let researchEntry = null;
-  for (let sectionIndex = 1; sectionIndex < sections.length; sectionIndex++) {
-    const entries = sections[sectionIndex].split(',');
-    for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
-      const entry = entries[entryIndex];
-      const separator = entry.indexOf(':');
-      const name = separator < 0 ? entry : entry.slice(0, separator);
-      if (name !== 'research') continue;
-      const value = separator < 0 ? '' : entry.slice(separator + 1);
-      const level = Number(value);
-      if (researchEntry || !/^\d+$/.test(value) || !Number.isSafeInteger(level)) {
-        return res.status(400).json({ error: 'Invalid or ambiguous research level' });
-      }
-      researchEntry = { sectionIndex, entryIndex, entries, level };
-    }
-  }
-  const researchLevel = researchEntry && researchEntry.level > 0 ? researchEntry.level : 1;
-  
-  const baseCost = 50; // Base cost for first tech point
-  const multiplier = 1.3;
-  const cost = Math.floor(baseCost * (multiplier ** (researchLevel - 1)));
-  
-  if (researchLevel >= 10) {
-    return res.json({
-      success: false,
-      message: 'Maximum research level reached',
-      currentLevel: 10
-    });
-  }
-  
-  // Update only research; leave every unrelated roster entry unchanged.
-  if (researchEntry) {
-    researchEntry.entries[researchEntry.entryIndex] = `research:${researchLevel + 1}`;
-    sections[researchEntry.sectionIndex] = researchEntry.entries.join(',');
-  } else {
-    sections.splice(1, 0, `research:${researchLevel + 1}`);
-  }
-  province.ownerId = sections.join('|');
-  
-  saveGameState();
-  
-  res.json({
-    success: true,
-    provinceId,
-    previousLevel: researchLevel,
-    currentLevel: researchLevel + 1,
-    cost,
-    message: `Research level increased to ${researchLevel + 1}. Available units: ${getAvailableUnitsString(researchLevel + 1)}`
+app.get('/api/research', requireWorldPlayer, (req, res) => {
+  advanceWorld();
+  const ownerId = req.worldPlayer.ownerId;
+  res.set('Cache-Control', 'no-store');
+  return res.json({
+    currentDay: Number.isSafeInteger(gameState.economy?.day) ? gameState.economy.day : 0,
+    technologies: TechnologyResearch.listTechnologies(),
+    active: gameState.researchQueue.filter(order => order.ownerId === ownerId)
+      .map(({ technologyId, startedAt, readyAt, cost }) => ({ technologyId, startedAt, readyAt, cost })),
+    completed: gameState.researchedTechnologies.filter(item => item.ownerId === ownerId)
+      .map(({ technologyId, completedAt }) => ({ technologyId, completedAt }))
   });
+});
+
+app.post('/api/actions/research', requireWorldPlayer, (req, res) => {
+  const technologyId = req.body?.technologyId;
+  if (typeof technologyId !== 'string' || !technologyId) {
+    return res.status(400).json({ error: 'Missing required field: technologyId' });
+  }
+  if (!TechnologyResearch.getTechnology(technologyId)) return res.status(400).json({ error: 'Unknown technology' });
+
+  const now = Date.now();
+  advanceWorld(now);
+  const result = WorldOperations.startResearch(gameState, req.worldPlayer.ownerId, technologyId, now);
+  if (result.error) return res.status(400).json(result);
+  saveGameState();
+  return res.status(202).json({ success: true, order: result.order });
 });
 
 /** Resource actions for economic management */
@@ -1398,12 +1437,12 @@ function validateRecoverySocket(socketPath) {
 }
 
 const recoverySocketPath = validateRecoverySocket(process.env.ADMIN_RECOVERY_SOCKET);
-function advanceWorld() {
-  if (WorldOperations.advanceWorld(gameState, Date.now(), ECONOMY_DAY_MS)) saveGameState();
+function advanceWorld(now = Date.now()) {
+  if (WorldOperations.advanceWorld(gameState, now, ECONOMY_DAY_MS)) saveGameState();
 }
 
 function startGame() {
-console.log(`QwenRisk9 server starting at http://localhost:${PORT}`);
+console.log(`FossRisk server starting at http://localhost:${PORT}`);
 const loadedExisting = loadGameState();
 const savedDayLength = gameState.economy?.dayLengthMs;
 setInterval(() => {
@@ -1414,6 +1453,8 @@ setInterval(() => {
 WorldOperations.initializeWorld(gameState, Date.now());
 const dayLengthChanged = WorldOperations.changeDayLength(gameState, Date.now(), ECONOMY_DAY_MS);
 gameState.economy.moveDurationMs = MOVEMENT_TIMING.minDurationMs;
+gameState.economy.speed = GAME_SPEED;
+console.log(`[World] ${GAME_SPEED}x, ${ECONOMY_DAY_MS} ms per game day`);
 gameState.economy.infantrySpeedKmPerGameHour = INFANTRY_SPEED_KMH;
 // Creating missing economy fields in memory is not itself a migration write.
 if (dayLengthChanged && (!loadedExisting || (Number.isFinite(savedDayLength) && savedDayLength > 0))) saveGameState();
@@ -1504,7 +1545,7 @@ app.use((error, req, res, next) => {
 });
 
 app.listen(PORT, process.env.HOST || undefined, () => {
-  console.log(`QwenRisk9 HTTP server running at http://localhost:${PORT}`);
+  console.log(`FossRisk HTTP server running at http://localhost:${PORT}`);
   console.log('API endpoints available:');
   console.log('  - GET /api/game - Full game state');
   console.log('  - GET /api/map - Province data for rendering');

@@ -1,10 +1,20 @@
 # Roadmap
 
+## Development integration checkpoint — 2026-12-29 (pre-branding)
+
+- `origin/dev` is at `0db750b5087664734292741028f316ae199b6bc6`, including merged PRs #44 and #45. PR #44 integrated the full-v2 province and city-district assets, each with 4,697 records including `RUS_kaliningrad`; PR #45 updated the proposed military roster to 39 types.
+- PRs #44 and #45 each passed the exact-SHA Test Suite, Test Coverage, Lint Check, Build Verification and Server Start Check. These checks do not establish user visual approval or complete gameplay.
+- The local port-3000 runtime was left running from the separate `dev` worktree at `79b6b044`; no restart, save migration or state mutation was part of this documentation/branding integration.
+
 ## Active direction
 
-Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. Check `dev` for current implementation status.
+**Project name:** FossRisk. See the [branding notes](docs/brand-transition.md).
 
-## Historical milestone: country-level world
+Follow the [unified world design and implementation brief](docs/world-design.md) for sea zones, cities, buildings, combat, production and delivery rules. The expanded district map, city buildings/economy, rural routes and special crossings are integrated in `dev`; this is not a claim that every route or gameplay system is complete. Aircraft operations, naval production/fleet movement, autonomous NPC play and the selected 39-type military model remain unfinished.
+
+Keep city design simple and comparable: cities with the same population and completed building levels should have the same baseline values, with buildings adding straightforward, predictable effects. Do not introduce a player-selectable city-production focus. The current `focuses` list in `src/city-economy.js` is only a resource-name allowlist for construction-cost validation, not a city setting. Location-based exceptions must be specified later as explicit modifiers; see [city production direction](docs/ECONOMY_DESIGN.md#city-production-direction).
+
+## Historical milestone: country-level world (superseded by the district map)
 
 - Use one locally projected real-world country or territory polygon per game territory; remove the legacy map from the served page.
 - Let players choose an available playable country. Keep a documented, curated list of small countries and city states NPC-only; review the list with the user.
@@ -12,14 +22,15 @@ Follow the [unified world design and implementation brief](docs/world-design.md)
 - Verify map appearance with the user; test selection, zoom, pan, resize and player choice in an isolated browser. Resolve country-border and disputed-territory policy deliberately.
 - Validate the derived Natural Earth land-border graph and design sea routes. Attack submissions enforce land adjacency, but player authentication, other action validation, NPC behavior and a playable combat loop remain unfinished. Rendering and generated neighbors alone do not establish gameplay.
 
-## Later scope
+## Remaining work
 
-- Divide each country into approximately 50–200 provinces.
-- Move 3D-rendered units between provinces, attack units, and claim empty enemy provinces by occupying them.
-- Add cities, production, research points and manpower, improved through buildings.
-- Add multiplayer and game-session migration when those are explicitly designed.
-- Implement the server-authoritative semi-real-time clock and military capabilities in the dependency order in the [military implementation plan](docs/semi-real-time-military-plan.md), while preserving existing saves and gameplay until tested migration is approved.
+- Continue validating future regenerated map assets against the integrated 4,697-record baseline and the full-v2 topology audit.
+- Finish mandatory actor authorization across legacy mutation routes; the current server still permits anonymous compatibility actions.
+- Replace or reconcile the duplicate `/api/actions/resource` handlers and define resource/research rules before enabling their broken success paths.
+- Connect the selected 39-type unit definitions to gameplay, then complete and verify timed movement, combat, capture, naval operations and autonomous NPC behavior in the military plan's dependency order.
+- Continue current-format persistence and recovery verification. Old-save migration is not a prerequisite: preserve historical saves and use fresh/disposable state for development.
+- Complete representative real-browser map and gameplay checks and obtain the user's visual approval; API/tests alone are not visual acceptance.
 
 ## Verification and delivery
 
-Repair existing test/CI failures rather than masking them. Use disposable state for mutating tests, review diffs, commit and push authorized work, and inspect every CI job for the exact commit. `npm run lint` currently checks only the country-world module. See [Architecture](ARCHITECTURE.md) for the regression policy.
+Use disposable state for mutating tests, review diffs, commit and push authorized work, and inspect every CI job for the exact commit. Do not restart or reset a live save as part of integration. Keep promotion to `main` separate and require explicit user approval. `npm run lint` currently checks only the country-world module. See [Architecture](ARCHITECTURE.md) for the regression policy.

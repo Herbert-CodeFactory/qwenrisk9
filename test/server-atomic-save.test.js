@@ -12,6 +12,7 @@ function request(port, method, route, body, token) {
     const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (error) { reject(error); } });
@@ -28,7 +29,7 @@ test.each(['write-failure', 'hard-link', 'directory-failure'])('server handles s
   const shim = path.join(directory, 'inject.js');
   const marker = path.join(directory, 'session-token');
   const original = JSON.stringify({ turn: 1, day: 1, revision: 1, gameState: 'idle', players: [], units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] },
       JPN: { provinceId: 'JPN', ownerId: null, troops: 0, neighbors: [], playable: true } } });
   fs.writeFileSync(save, original);
@@ -75,7 +76,10 @@ test.each(['write-failure', 'hard-link', 'directory-failure'])('server handles s
     if (mode === 'directory-failure') {
       const after = (await request(port, 'GET', '/api/game')).data;
       expect(after).toMatchObject({ turn: 2, day: 2, revision: 2, gameState: 'combat' });
-      expect(JSON.parse(fs.readFileSync(save, 'utf8'))).toEqual(after);
+      const persisted = JSON.parse(fs.readFileSync(save, 'utf8'));
+      delete persisted.researchQueue;
+      delete persisted.researchedTechnologies;
+      expect(persisted).toEqual(after);
       return;
     }
     expect(fs.readFileSync(save, 'utf8')).toBe(original);

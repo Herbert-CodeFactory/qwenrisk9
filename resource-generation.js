@@ -1,5 +1,5 @@
 /**
- * QwenRisk9 Resource System - Handles resource generation and collection
+ * FossRisk Resource System - Handles resource generation and collection
  */
 
 // Define resource types available in game

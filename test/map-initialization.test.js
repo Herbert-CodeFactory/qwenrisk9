@@ -15,6 +15,7 @@ const MovementETA = require('../public/js/movement-eta');
 const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
 const SessionRecovery = require('../public/js/session-recovery');
+const ResearchUI = require('../public/js/research-ui');
 
 async function loadMapPage() {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
@@ -42,10 +43,10 @@ async function loadMapPage() {
   const fetch = jest.fn(async url => ({ ok: true, json: async () => responses[url] }));
   const context = {
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
-    window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {} },
+    window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {}, fetch },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, ResearchUI, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
@@ -56,12 +57,24 @@ async function loadMapPage() {
 test('resource bar displays live dollars and game day without inventing future balances', async () => {
   const { context, elements } = await loadMapPage();
   vm.runInNewContext("gameState.players = [{ ownerId: 'player', country: 'USA', cash: 17 }]; gameState.provinces.USA.ownerId = 'player'; gameState.economy = { day: 4 }; setCommandCountry('USA'); updateUI()", context);
-  expect(elements.treasury.textContent).toBe('$17');
+  expect(elements.treasury.textContent).toBe('17');
   expect(elements.gameDay.textContent).toBe('Day 4');
-  expect(elements.income.textContent).toBe('+$1 / day');
+  expect(elements.income.textContent).toBe('+1 Money / day');
   expect(elements.manpowerBudget.textContent).toBe('—');
   expect(elements.suppliesBudget.textContent).toBe('—');
   expect(elements.energyBudget.textContent).toBe('—');
+});
+
+test('clock shows server time at development speed without waiting for a revision', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext('gameState.economy = { day: 8, dayLengthMs: 4320000, lastDayAt: 1000 }; updateGameClock(2161000)', context);
+  expect(elements.gameDay.textContent).toBe('Day 8');
+  expect(elements.gameClock.textContent).toBe('12:00:00 · 20×');
+  vm.runInNewContext('updateGameClock(2162000)', context);
+  expect(elements.gameClock.textContent).toBe('12:00:20 · 20×');
+  vm.runInNewContext('updateGameClock(4321000)', context);
+  expect(elements.gameDay.textContent).toBe('Day 9');
+  expect(elements.gameClock.textContent).toBe('00:00:00 · 20×');
 });
 
 test('choosing a country focuses the map on that country', async () => {
@@ -82,6 +95,10 @@ test('display controls change color mode independently from names and borders', 
   expect(vm.runInNewContext('mapDisplay.mode', context)).toBe('country');
   expect(vm.runInNewContext('mapDisplay.names', context)).toBe(false);
   expect(vm.runInNewContext('mapDisplay.borders', context)).toBe(true);
+  expect(vm.runInNewContext('mapDisplay.routes', context)).toBe(false);
+  elements.mapRoutes.checked = true;
+  listeners['mapRoutes:change']();
+  expect(vm.runInNewContext('mapDisplay.routes', context)).toBe(true);
   elements.mapBorders.checked = false;
   listeners['mapBorders:change']();
   elements.mapColorMode.value = 'diplomatic';
@@ -145,7 +162,7 @@ test('restrained relief needs no extra controls and keeps selection', async () =
   const { context } = await loadMapPage();
   const draw = jest.spyOn(TerrainRelief, 'draw');
   vm.runInNewContext("terrainImage = {}; terrainMetadata = { bounds: [0, 0, 10, 10] }; selectedProvinceId = 'USA'; drawMap()", context);
-  expect(draw.mock.calls.at(-1)[5]).toBe(0.22);
+  expect(draw.mock.calls.at(-1)[5]).toBe(0.32);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
   draw.mockRestore();
 });
@@ -157,6 +174,54 @@ test('passes visible detail tiles to relief while retaining selection', async ()
   expect(Array.from(draw.mock.calls.at(-1)[6][0].bounds)).toEqual([0, 0, 5, 5]);
   expect(vm.runInNewContext('selectedProvinceId', context)).toBe('USA');
   draw.mockRestore();
+});
+
+test('city clicks, links and inspector switches never select both city and province', async () => {
+  const { context, elements, listeners } = await loadMapPage();
+  const run = script => vm.runInNewContext(script, context);
+  context.window.cityPopulation = require('../public/js/city-population');
+  context.window.innerWidth = 800;
+  context.document.createElement = tag => tag === 'button' ? { setAttribute() {}, addEventListener(_, fn) { this.click = fn; } } : {};
+  run(`Object.assign(document.getElementById('districtLinks'), {dataset:{},children:[]});
+    Object.assign(gameState.provinces.USA, {provinceId:'USA',cityId:'city:USA',city:'Port',neighbors:[],terrain:'hills'});
+    gameState.cities = {'city:USA':{id:'city:USA',provinceId:'USA',name:'Port',population:4,manpower:4,output:40}};
+    gameState.buildings = { b:{cityId:'city:USA',type:'example',level:2} };
+    gameState.units = []; viewport.scale = 10; viewport.x = viewport.y = 0;
+    unitAnchors.USA = {x:40,y:20}; mapDisplay.names=false;`);
+  const selection = () => run('[selectedCityId,selectedProvinceId,inspectedProvinceId]');
+  listeners['gameCanvas:click']({clientX:400,clientY:200});
+  expect(elements.territoryTitle.textContent).toBe('Port');
+  expect(elements.cityYield.textContent).toContain('+40 Money');
+  expect(elements.buildMenu.hidden).toBe(true);
+  expect(elements.cityBuildings.textContent).toContain('example · Lv. 2');
+  expect(elements.constructionOptions.hidden).toBe(true);
+  run(`commandCountryId='USA'; gameState.players=[{country:'USA',ownerId:'me',cash:1}];
+    gameState.cities['city:USA'].ownerId='me';
+    gameState.buildingCatalog={alpha:{name:'Alpha',levels:[{cost:{cash:2},days:1}]}}; updateProvinceInfo()`);
+  expect(elements.constructionOptions.hidden).toBe(true);
+  listeners['buildMenu:click']();
+  expect(elements.constructionOptions.options[0].disabled).toBe(true);
+  run('gameState.players[0].cash=2; updateProvinceInfo()');
+  expect(elements.constructionOptions.options[0].disabled).toBe(false);
+  expect(elements.constructionOptions.options[0].textContent).toContain('Build Alpha');
+  expect(elements.territoryTerrainRow.hidden).toBe(true);
+  expect(selection()).toEqual(['city:USA',null,null]);
+  run('updateUI()');
+  expect(run('recruitmentProvinceId()')).toBe('USA');
+  listeners['citySwitch:click']();
+  expect(selection()).toEqual([null,'USA','USA']);
+  expect(elements.cityStats.hidden).toBe(true);
+  expect(elements.cityManagement.hidden).toBe(true);
+  expect(elements.territoryTerrainRow.hidden).toBe(false);
+  listeners['citySwitch:click']();
+  expect(selection()).toEqual(['city:USA',null,null]);
+  listeners['closeTerritory:click']();
+  expect(selection()).toEqual([null,null,null]);
+  run("cityLabelBoxes.push({id:'USA',left:50,right:100,top:50,bottom:80})");
+  listeners['gameCanvas:click']({clientX:70,clientY:60});
+  expect(selection()).toEqual(['city:USA',null,null]);
+  elements.districtLinks.options[0].click();
+  expect(selection()).toEqual(['city:USA',null,null]);
 });
 
 test('a rounded click just offshore still selects a coastal city, but not distant water', async () => {
@@ -197,7 +262,7 @@ test('does not claim a country when session storage cannot be written', async ()
 test('storage preflight preserves existing data and still submits a valid join', async () => {
   const { context, elements, listeners, fetch } = await loadMapPage();
   elements.countrySelect.value = 'USA';
-  const values = new Map([['qwenrisk9.session', 'existing-session'], ['qwenrisk9.session.probe', 'existing-data']]);
+  const values = new Map([['fossrisk.session', 'existing-session'], ['fossrisk.session.probe', 'existing-data']]);
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -207,7 +272,7 @@ test('storage preflight preserves existing data and still submits a valid join',
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch.mock.calls[0][0]).toBe('/api/join');
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ name: 'Commander', country: 'USA', gameId: 'game-one' });
-  expect(Array.from(values.entries())).toEqual([['qwenrisk9.session', 'existing-session'], ['qwenrisk9.session.probe', 'existing-data']]);
+  expect(Array.from(values.entries())).toEqual([['fossrisk.session', 'existing-session'], ['fossrisk.session.probe', 'existing-data']]);
   expect(elements.joinError.textContent).toBe('Country is already taken');
 });
 
@@ -217,7 +282,7 @@ test('a session write failure after joining directs the player to recovery', asy
   const values = new Map();
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => {
-    if (key === 'qwenrisk9.pendingJoin') throw new Error('storage became unavailable');
+    if (key === 'fossrisk.pendingJoin') throw new Error('storage became unavailable');
     values.set(key, value);
   });
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -233,7 +298,7 @@ test('a join with a silently discarded session directs the player to recovery', 
   elements.countrySelect.value = 'USA';
   const values = new Map();
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
-  context.sessionStorage.setItem = jest.fn((key, value) => { if (key !== 'qwenrisk9.pendingJoin') values.set(key, value); });
+  context.sessionStorage.setItem = jest.fn((key, value) => { if (key !== 'fossrisk.pendingJoin') values.set(key, value); });
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
   fetch.mockClear();
   fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'owner' }, sessionId: 'disposable-session' }) });
@@ -246,7 +311,7 @@ test('a join bound to a different server game does not replace the current sessi
   const { context, elements, listeners, fetch } = await loadMapPage();
   vm.runInNewContext("gameState.id = 'game-one'", context);
   elements.countrySelect.value = 'USA';
-  const values = new Map([['qwenrisk9.session', 'existing-session']]);
+  const values = new Map([['fossrisk.session', 'existing-session']]);
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -255,7 +320,7 @@ test('a join bound to a different server game does not replace the current sessi
   fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-two', sessionId: 'wrong-game-session' }) });
   await listeners['joinBtn:click']();
   expect(JSON.parse(fetch.mock.calls[0][1].body).gameId).toBe('game-one');
-  expect(values.get('qwenrisk9.session')).toBe('existing-session');
+  expect(values.get('fossrisk.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
   expect(elements.joinError.textContent).toMatch(/administrator.*recovery/i);
@@ -265,7 +330,7 @@ test('a join response from a previous game does not overwrite the current sessio
   const { context, elements, listeners, fetch } = await loadMapPage();
   vm.runInNewContext("gameState.id = 'game-one'", context);
   elements.countrySelect.value = 'USA';
-  const values = new Map([['qwenrisk9.session', 'existing-session']]);
+  const values = new Map([['fossrisk.session', 'existing-session']]);
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -278,7 +343,7 @@ test('a join response from a previous game does not overwrite the current sessio
   vm.runInNewContext("gameState.id = 'game-two'", context);
   release({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'old-game-session' }) });
   await pending;
-  expect(values.get('qwenrisk9.session')).toBe('existing-session');
+  expect(values.get('fossrisk.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
   expect(SessionRecovery.readPendingJoin(context.sessionStorage).gameId).toBe('game-one');
@@ -289,7 +354,7 @@ test('a committed join survives failed verification without replacing the active
   const { context, elements, listeners, fetch } = await loadMapPage();
   vm.runInNewContext("gameState.id = 'game-one'", context);
   elements.countrySelect.value = 'USA';
-  const values = new Map([['qwenrisk9.session', 'existing-test-session']]);
+  const values = new Map([['fossrisk.session', 'existing-test-session']]);
   context.sessionStorage.getItem = jest.fn(key => values.has(key) ? values.get(key) : null);
   context.sessionStorage.setItem = jest.fn((key, value) => values.set(key, value));
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
@@ -300,7 +365,7 @@ test('a committed join survives failed verification without replacing the active
   fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'new-test-session' }) });
   fetch.mockRejectedValueOnce(new Error('offline'));
   await listeners['joinBtn:click']();
-  expect(values.get('qwenrisk9.session')).toBe('existing-test-session');
+  expect(values.get('fossrisk.session')).toBe('existing-test-session');
   expect(SessionRecovery.readPendingJoin(context.sessionStorage)).toEqual({ gameId: 'game-one', country: 'USA', ownerId: 'new-owner', token: 'new-test-session' });
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   const game = { id: 'game-one', revision: 3, provinces: { USA: { countryId: 'USA', name: 'United States', playable: true } }, players: [{ country: 'USA', ownerId: 'new-owner' }], units: [] };
@@ -309,7 +374,7 @@ test('a committed join survives failed verification without replacing the active
   fetch.mockResolvedValueOnce({ ok: true, json: async () => game });
   await listeners.poll();
   await new Promise(resolve => setImmediate(resolve));
-  expect(values.get('qwenrisk9.session')).toBe('new-test-session');
+  expect(values.get('fossrisk.session')).toBe('new-test-session');
   expect(SessionRecovery.readPendingJoin(context.sessionStorage)).toBeNull();
   expect(vm.runInNewContext('commandCountryId', context)).toBe('USA');
   expect(elements.startScreen.hidden).toBe(true);
@@ -375,7 +440,7 @@ test('recovery control stays open when storage silently discards a verified sess
   await listeners['restoreSessionBtn:click']();
   expect(elements.startScreen.hidden).toBe(false);
   expect(elements.restoreSessionMessage.textContent).toMatch(/unable to store recovered session/i);
-  expect(context.sessionStorage.getItem('qwenrisk9.session')).toBe('previous-session');
+  expect(context.sessionStorage.getItem('fossrisk.session')).toBe('previous-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
 });
 
@@ -492,6 +557,11 @@ test('clicking a unit stack selects and cycles individual units', async () => {
   listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
   expect(vm.runInNewContext('selectedUnitId', context)).toBe('unit-b');
   expect(elements.unitSelection.textContent).toContain('2/2');
+  const add = { clientX: marker.x, clientY: marker.y - 5, ctrlKey: true };
+  listeners['gameCanvas:click'](add);
+  expect(vm.runInNewContext('[...selectedUnitIds].sort()', context)).toEqual(['unit-a','unit-b']);
+  listeners['gameCanvas:click'](add);
+  expect(vm.runInNewContext('selectedUnitIds.size', context)).toBe(1);
 });
 
 test('right-clicking a neighboring country moves only the selected unit', async () => {
@@ -517,6 +587,24 @@ test('right-clicking a neighboring country moves only the selected unit', async 
   listeners['gameCanvas:pointerup']({ button: 2, clientX: target.x, clientY: target.y });
   const action = fetch.mock.calls.find(([url]) => url === '/api/units/move');
   expect(JSON.parse(action[1].body)).toEqual({ unitId: 'unit-b', destinationId: 'CAN' });
+});
+
+test('Shift-right-click previews and appends from the last stop, not the current leg', async () => {
+  const { context, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA'; gameState.players = [{ country:'USA', ownerId:'player' }];
+    gameState.provinces.CAN = { ownerId:'player', neighbors:['USA'] };
+    gameState.provinces.MEX = { ownerId:'player', neighbors:['CAN'] };
+    gameState.units = [{ id:'u', ownerId:'player', provinceId:'USA', hp:10, typeId:'infantry', status:'moving',
+      movement:{ from:'USA', to:'CAN', remaining:['MEX'], startedAt:Date.now(), arrivesAt:Date.now()+10000 } }];
+    selectedUnitIds = new Set(['u']); territoryAtScreen = () => 'CAN';
+  `, context);
+  const e = { button:2, pointerId:1, clientX:15, clientY:20, shiftKey:true, preventDefault() {} };
+  listeners['gameCanvas:pointerdown'](e);
+  expect(vm.runInNewContext('previewRouteFor(gameState.units[0], drag.last, drag.append)',context)).toEqual(['CAN','MEX','CAN']);
+  listeners['gameCanvas:pointerup'](e);
+  const action = fetch.mock.calls.find(([url]) => url === '/api/units/move');
+  expect(JSON.parse(action[1].body)).toEqual({ unitId:'u', destinationId:'CAN', append:true });
 });
 
 test('right-drag previews without ordering until release', async () => {
@@ -634,7 +722,7 @@ test('recruitment reports a discarded retry marker as not sent', async () => {
   context.RecruitClient = require('../public/js/recruit-client');
   context.window.fetch = context.fetch;
   context.crypto = { getRandomValues: value => value };
-  context.sessionStorage.getItem = key => key === 'qwenrisk9.session' ? 'test-token' : null;
+  context.sessionStorage.getItem = key => key === 'fossrisk.session' ? 'test-token' : null;
   context.sessionStorage.setItem = () => {};
   fetch.mockReset();
   fetch.mockResolvedValue({ ok: true, json: async () => state });
@@ -651,7 +739,7 @@ test('a recruitment transport failure remains unconfirmed and retains its retry 
   context.RecruitClient = require('../public/js/recruit-client');
   context.window.fetch = context.fetch;
   context.crypto = { getRandomValues: value => value };
-  const values = new Map([['qwenrisk9.session', 'test-token']]);
+  const values = new Map([['fossrisk.session', 'test-token']]);
   context.sessionStorage.getItem = key => values.has(key) ? values.get(key) : null;
   context.sessionStorage.setItem = (key, value) => values.set(key, value);
   fetch.mockReset();
@@ -662,7 +750,7 @@ test('a recruitment transport failure remains unconfirmed and retains its retry 
   await vm.runInNewContext("sendUnitOrders('/api/units/recruit', [{ provinceId: 'USA' }])", context);
   expect(elements.unitMessage.textContent).toMatch(/1 unconfirmed/i);
   expect(elements.unitMessage.textContent).not.toMatch(/not sent/i);
-  expect(Array.from(values.keys()).some(key => key.startsWith('qwenrisk9.pendingRecruit.'))).toBe(true);
+  expect(Array.from(values.keys()).some(key => key.startsWith('fossrisk.pendingRecruit.'))).toBe(true);
 });
 
 test('accepted move displays a fading destination ETA; rejected moves do not', async () => {

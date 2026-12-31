@@ -13,6 +13,7 @@ function request(method, route, rawBody, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
       headers: rawBody === undefined ? extraHeaders : { 'Content-Type': 'application/json', ...extraHeaders } }, response => {
+      response.setEncoding('utf8');
       let body = '';
       response.on('data', chunk => { body += chunk; });
       response.on('end', () => {
@@ -31,7 +32,7 @@ beforeEach(async () => {
   const shim = path.join(directory, 'observe-registration.js');
   fs.writeFileSync(shim, `const crypto = require('crypto'); const original = crypto.randomUUID; crypto.randomUUID = (...args) => { require('fs').appendFileSync(${JSON.stringify(registrationMarker)}, 'registration\\n'); return original(...args); };\n`);
   fs.writeFileSync(stateFile, JSON.stringify({ turn: 1, day: 2, revision: 4, gameState: 'combat', players: [], units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     provinces: {
       SWE: { provinceId: 'SWE', ownerId: 'p_owner', troops: 2, neighbors: ['GBR', 'FRA'] },
       GBR: { provinceId: 'GBR', ownerId: 'p_enemy', troops: 6, neighbors: ['SWE'] },
@@ -131,11 +132,14 @@ test('invalid join requests do not create players or change saved state', async 
   expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.JPN.ownerId).toBe(valid.data.player.ownerId);
 });
 
-test('research rejects inherited and malformed province identifiers without mutation', async () => {
+test('research rejects malformed technology IDs without mutation', async () => {
+  const joined = await request('POST', '/api/join', JSON.stringify({ name: 'Research Tester', country: 'JPN' }));
+  expect(joined.status).toBe(200);
+  const headers = { Authorization: `Bearer ${joined.data.sessionId}` };
   const before = (await request('GET', '/api/game')).data;
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
-  for (const provinceId of ['__proto__', 'constructor', ['SWE']]) {
-    const result = await request('POST', '/api/actions/research', JSON.stringify({ provinceId, targetUnit: 'INFANTRY' }));
+  for (const technologyId of ['__proto__', 'constructor', ['motorized-infantry-l1']]) {
+    const result = await request('POST', '/api/actions/research', JSON.stringify({ technologyId }), headers);
     expect(result.status).toBe(400);
     expect((await request('GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
@@ -204,7 +208,6 @@ test('persisted actions advance the revision observed by another polling client'
   expect(observed.revision).toBe(4);
   for (const [route, body] of [
     ['/api/actions/recruit', { provinceId: 'SWE' }],
-    ['/api/actions/research', { provinceId: 'FIN', targetUnit: 'INFANTRY' }],
     ['/api/actions/unit-deploy', { provinceId: 'SWE', unitType: 'INFANTRY', count: 2 }]
   ]) {
     const result = await request('POST', route, JSON.stringify(body));
@@ -318,7 +321,7 @@ test('supplied credentials authorize attack discovery only for the owning player
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
 });
 
-test('supplied sessions restrict deployment and research to the owning player', async () => {
+test('supplied sessions restrict deployment to the owning player', async () => {
   const first = await request('POST', '/api/join', JSON.stringify({ name: 'One', country: 'JPN' }));
   const second = await request('POST', '/api/join', JSON.stringify({ name: 'Two', country: 'KOR' }));
   expect(first.status).toBe(200);
@@ -326,8 +329,7 @@ test('supplied sessions restrict deployment and research to the owning player', 
   const before = (await request('GET', '/api/game')).data;
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
   for (const [route, body] of [
-    ['/api/actions/unit-deploy', { provinceId: 'JPN', unitType: 'INFANTRY', count: 2 }],
-    ['/api/actions/research', { provinceId: 'JPN', targetUnit: 'INFANTRY' }]
+    ['/api/actions/unit-deploy', { provinceId: 'JPN', unitType: 'INFANTRY', count: 2 }]
   ]) {
     const foreign = await request('POST', route, JSON.stringify(body), { Authorization: `Bearer ${second.data.sessionId}` });
     expect(foreign.status).toBe(403);
@@ -338,11 +340,8 @@ test('supplied sessions restrict deployment and research to the owning player', 
   }
   const deploy = await request('POST', '/api/actions/unit-deploy', JSON.stringify({ provinceId: 'JPN', unitType: 'INFANTRY', count: 2 }), { Authorization: `Bearer ${first.data.sessionId}` });
   expect(deploy.status).toBe(200);
-  const research = await request('POST', '/api/actions/research', JSON.stringify({ provinceId: 'JPN', targetUnit: 'INFANTRY', sessionId: first.data.sessionId }));
-  expect(research.status).toBe(200);
   const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
   expect(saved.provinces.JPN.ownerId).toContain('infantry:2');
-  expect(saved.provinces.JPN.ownerId).toContain('research:2');
 });
 
 test('a newly joined player can recruit and attack from their own province', async () => {
@@ -491,36 +490,4 @@ test('ambiguous and malformed target entries are rejected without changing state
   }
 });
 
-test('research advances the existing level without discarding roster data', async () => {
-  const result = await request('POST', '/api/actions/research', JSON.stringify({ provinceId: 'NOR', targetUnit: 'INFANTRY' }));
-  expect(result.status).toBe(200);
-  expect(result.data).toMatchObject({ success: true, previousLevel: 3, currentLevel: 4 });
-  const ownerId = 'p_owner|mystery:7,infantry:0|research:4';
-  expect((await request('GET', '/api/game')).data.provinces.NOR.ownerId).toBe(ownerId);
-  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.NOR.ownerId).toBe(ownerId);
-});
 
-test('research adds a missing level without losing units and respects the existing maximum', async () => {
-  const first = await request('POST', '/api/actions/research', JSON.stringify({ provinceId: 'DNK', targetUnit: 'INFANTRY' }));
-  expect(first.status).toBe(200);
-  expect(first.data).toMatchObject({ success: true, previousLevel: 1, currentLevel: 2 });
-  expect(JSON.parse(fs.readFileSync(stateFile, 'utf8')).provinces.DNK.ownerId).toBe('p_owner|research:2|INFANTRY:2,artillery:1');
-  const savedBefore = fs.readFileSync(stateFile, 'utf8');
-  const before = (await request('GET', '/api/game')).data;
-  const max = await request('POST', '/api/actions/research', JSON.stringify({ provinceId: 'DEU', targetUnit: 'INFANTRY' }));
-  expect(max.data).toMatchObject({ success: false, currentLevel: 10 });
-  expect((await request('GET', '/api/game')).data).toEqual(before);
-  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
-});
-
-test('invalid or ambiguous research metadata is rejected without mutation', async () => {
-  const before = (await request('GET', '/api/game')).data;
-  const savedBefore = fs.readFileSync(stateFile, 'utf8');
-  for (const [provinceId, error] of [['LTU', 'Invalid or ambiguous research level'], ['POL', 'Invalid or ambiguous research level'], ['LVA', 'Invalid owner roster']]) {
-    const result = await request('POST', '/api/actions/research', JSON.stringify({ provinceId, targetUnit: 'INFANTRY' }));
-    expect(result.status).toBe(400);
-    expect(result.data.error).toBe(error);
-    expect((await request('GET', '/api/game')).data).toEqual(before);
-    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
-  }
-});

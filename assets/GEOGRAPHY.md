@@ -2,11 +2,32 @@
 
 ## Active city-province map
 
-The server starts with 1,184 districts: 157 human nations with one capital and six additional cities apiece, plus 85 single-territory NPC features (including dependencies). The explicit exclusion list in `src/map/country-world.js` also covers Cyprus, Northern Cyprus, Bahamas, Brunei, Cape Verde, Luxembourg, Qatar, Tonga, Trinidad and Tobago, Samoa, Vanuatu, Fiji and Solomon Islands. NPCs reinforce their own home by one troop per game day up to two, without recapturing conquered territory. Joining is restricted by the server, not just the picker.
+The integrated map has 4,697 districts: 1,413 city-bearing districts (nine in each of 157 playable countries) and 3,284 without cities. The non-city districts comprise 3,199 rural subdivisions in playable countries and 85 single-district non-playable territories. These are counts from the current `provinces-8857.json` and `city-districts.json`, not administrative-boundary counts. Russia has a distinct Kaliningrad district. Sweden also includes Kalmar, a separate Öland linked only to Kalmar, and four linked Gotland districts with no mainland edge. Stockholm–Åland–Turku is a gameplay crossing. Åland remains non-playable but does not spawn automatic defenders that would permanently close the crossing. Other NPCs reinforce their home up to two troops. Joining restrictions are server-side.
 
-`provinces-8857.json` supplies polygons and city points; `city-districts.json` supplies names, adjacency and inverse-projected movement anchors. These are **game districts, not administrative boundaries**. The builder clips nearest-city cells to each country, checks coverage and area, and preserves the country land-neighbor graph. Islands can have no land route. Listed straits are separate crossings. City choices balance population with separation; one capital is chosen for gameplay where multiple seats exist. Coastal points may be shifted inland to fit the generalized coastline. National boundaries and names are dataset conventions, not political claims.
+The builder uses `terrain/waterways.json` offline. It removes domestic edges spanning over 12 projected km of lake if a domestic detour exists. Remaining links across more than 2 km of lake or a rank 0–4 river take 1.5× normal time. These are approximate anchor-line intersections, not a road network. A port requires a city anchor within 22 projected km of a shoreline that touches its district; borders shared with land neighbors are excluded. This heuristic cannot establish harbor suitability. See [map direction](../docs/map-direction.md).
+
+Sicily is partitioned separately between Palermo and Catania. The Messina gameplay crossing connects Catania to Reggio di Calabria without adding a mainland polygon or physical border to Sicily.
+
+`provinces-8857.json` supplies polygons and city points; `city-districts.json` supplies names, adjacency and inverse-projected movement anchors. These are **game districts, not administrative boundaries**. The builder clips nearest-city cells to each country, allocates extra rural districts across large-country landmasses, checks coverage and area, and preserves the country land-neighbor graph. Kaliningrad is one distinct Russian district, with land borders only to Poland and Lithuania. Islands can have no land route. Listed straits are separate crossings. City choices balance population with separation; one capital is chosen for gameplay where multiple seats exist. Coastal points may be shifted inland to fit the generalized coastline. National boundaries and names are dataset conventions, not political claims.
 
 From the repository root, run `python scripts/build-city-provinces.py /path/to/ne_10m_populated_places_simple.geojson /new/empty/directory` using Shapely 2.2.0, pyproj 3.8.0, geonamescache 3.0.2 and Node. Compare both files before replacing assets. Natural Earth populated places (public domain) source: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson (SHA-256 pinned in script). Supplemental cities: GeoNames via geonamescache, https://www.geonames.org/ under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; selected, reprojected and adapted for gameplay. Relief tiles: NOAA NCEI ETOPO 2022, DOI 10.25921/fd45-gt74, level 1 shared-warp pack from commit 8afc14e.
+
+## Province display names
+
+`scripts/name-provinces.py` fills names for the 3,199 non-city game districts and the 85 country-only NPC territories without a city label. Existing meaningful names and city/capital labels are preserved. These are names for game districts, not claims that the generated polygons follow administrative borders.
+
+For a non-city district, the builder chooses the nearest GeoNames or Natural Earth populated-place point contained by its polygon. If there is no settlement, it prefers a named Natural Earth physical region that covers at least half the district and passes a locality-area check, then a named physical/elevation point inside the polygon. The fallback is the Natural Earth Admin-1 region containing the district anchor, or the region with the greatest polygon overlap; the country name is the final fallback. Display names use the matched place or region name without adding a generic “District” suffix. Repeated names are qualified by the region and compass direction, with numbered sectors only when those still collide. The 85 country-only territories without city labels use their Natural Earth Admin-0 names.
+
+Each generated record has `nameSource` provenance: dataset, source reference, match method, a witness point in EPSG:8857 inside the labeled polygon, and coverage. For a contained point, coverage is `1`; for polygon matches, it is the fraction of district area covered by the source feature. Source hashes are pinned in the builder. Build into a new output directory; the script refuses to overwrite an existing output:
+
+```bash
+python scripts/name-provinces.py \
+  --places /path/to/ne_10m_populated_places_simple.geojson \
+  --physical-polys /path/to/ne_10m_geography_regions_polys.geojson \
+  --physical-points /path/to/ne_10m_geography_regions_points.geojson \
+  --elevation-points /path/to/ne_10m_geography_regions_elevation_points.geojson \
+  --output-dir /path/to/new/output-directory
+```
 
 ## Historical country-only baseline
 

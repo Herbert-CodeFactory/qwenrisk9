@@ -1,24 +1,28 @@
-# World design and implementation decisions
+# World design and implementation notes
 
-This brief records decisions, not a release manifest. Check `dev` for implementation status. It supplements the [military plan](semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md).
+> **[MIXED: PRODUCT DECISIONS AND IMPLEMENTATION NOTES]** The root [Game Design](../GAME_DESIGN.md) is the canonical home for shared world rules and their current status. This file preserves world-specific implementation decisions, operational guidance and acceptance checks; it is not a release manifest, and statements here do not imply that the complete rules are implemented.
+
+The project is named **FossRisk**. See the [branding notes](brand-transition.md) for current naming and storage conventions.
+
+Check `dev` for implementation status. This brief supplements the [military plan](../references/semi-real-time-military-plan.md) and [roadmap](../ROADMAP.md). At the 2026-12-29 pre-branding baseline, `origin/dev` included the merged full-v2 map; the separate local port-3000 runtime was left running from the `dev` worktree at `79b6b044`. This is a runtime snapshot, not release readiness. A code merge does not authorize restarting or migrating a live game.
 
 ## Working agreement
 
-- Retire `development` after integrating it into `main`. Work on `dev` thereafter, using isolated task worktrees based on it for parallel changes. Integrate and verify on `dev`. Mew must explicitly approve any merge into `main`; approval for documentation alone is not approval for gameplay or graphics.
-- After each implementation restart the local game from `dev` on localhost:3000. Identify the listener, keep existing runtime settings and save file, back up before changing state formats, check game identity and compare the served client to `dev`. Run mutating tests only on other ports with disposable saves.
-- Deliver via Git. No delivery archives, duplicate checkouts or versioned runtime copies at workspace root. Use scratch for transient output and remove integrated task worktrees. Protect saves, private data, uncommitted edits and design references.
+- Keep `dev` as the integration branch and `main` as a separate release target; do not retire `dev` merely because work is later promoted. Mew must explicitly approve any merge or promotion into `main`; approval for documentation alone is not approval for gameplay or graphics.
+- Before implementation testing, identify the listener and save path. Do not restart or mutate the live port-3000 game as part of integration. Run mutating tests on separate ports with disposable saves; preserve runtime settings and user data.
+- Deliver via Git. No delivery archives, duplicate checkouts or versioned runtime copies at workspace root. Remove only your own integrated task worktrees after confirming no active process or state depends on them. Protect saves, private data, uncommitted edits and design references.
 
 ## World model
 
-Land provinces are territories, not cities. Keep province identity, borders, original country, owner and movement graph separate from settlement identity. Keep today's starting roster: one capital and six regional cities per playable country; no automatic extra cities when districts subdivide. Capitals start at population 5; regional cities at 3 or 4. Preserve existing population and ownership. Capture transfers control, not the identity, population or buildings of a settlement. Joining later does not reclaim conquered settlements.
+Land provinces are territories, not cities. Each playable country has one capital (population 5) and eight regional cities (3 or 4). [Rural subdivisions](../references/map-direction.md) do not create cities. Capture changes control, not population or buildings. Joining later does not reclaim conquered settlements.
 
-Make a city separately inspectable inside its province. A defender holding a city receives **1.66× defense** once, never an attacking bonus. Use this factor on defensive strength in combat rolls; for direct fire without a roll, divide damage by the defense factor without rounding simulation HP. Do not grant the benefit to open ground. Distinguish the garrison from other units if movement within a province becomes possible.
+Make a city separately inspectable inside its province. A defender holding a city receives **1.66× Defense damage** once, never an attacking bonus. Apply it to the defender's first, Defense-based damage step; do not grant it to open ground. Distinguish the garrison from other units if movement within a province becomes possible.
 
-Cities hold persistent building levels. Validate ownership, type, maximum level and upgrade cost on the server. Do not invent a building roster or effects: names, prerequisites, upgrade costs, build times, capture damage and research links remain open. Map houses illustrate population, not purchased upgrades.
+See [city management](../references/city-management.md) for all seven buildings, their effects and server checks. Map houses illustrate population, not purchased upgrades.
 
 ## Production
 
-Queue infantry when affordable. Deduct the existing $1 at acceptance, never on a retry or at completion. Use a serial queue per production site and independent queues between sites. Provisional tuning: one economy day per infantry; reserve the unit ID on acceptance and deploy only when due. Persist deadlines and retry receipts. Resolve completion before movement at equal timestamps. A lost site cancels its old owner's pending production without refund (provisional). Display progress and the queued count. Decide later on voluntary cancellation, refunds, capacity, manpower and building modifiers.
+Queue infantry at a completed Army Base. The current basic infantry path charges 1 Money at acceptance; per-unit costs for the proposed roster remain unresolved. Use a serial queue per production site and independent queues between sites. Motorized Infantry sets the standard recruitment/deployment duration; National Guard's duration is much shorter. Exact per-unit durations remain unresolved, and the current one-game-day implementation is not yet this design. Persist deadlines and retry receipts. Resolve completion before movement at equal timestamps. A lost site cancels the previous owner's pending production without refund.
 
 ## Seas and presentation
 

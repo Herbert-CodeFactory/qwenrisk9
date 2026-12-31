@@ -64,12 +64,12 @@ test.each(['1', null, -1, Number.MAX_SAFE_INTEGER + 1])('invalid saved cash %j a
 test.each([undefined, 0, 1.5])('a saved cash balance of %j still starts without changing the save', cash => {
   const stateFile = path.join(directory, 'state.json');
   const original = JSON.stringify({ turn: 1, day: 1, revision: 1, gameState: 'idle', units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     players: [{ name: 'Existing', country: 'SWE', ownerId: 'owner', cash, infantryInitialized: true }],
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] } } });
   fs.writeFileSync(stateFile, original);
   const result = start(stateFile);
-  expect(result.stdout).toContain('QwenRisk9 HTTP server running');
+  expect(result.stdout).toContain('FossRisk HTTP server running');
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(original);
 });
 
@@ -114,7 +114,7 @@ test.each([
       child.once('exit', code => { clearTimeout(timer); reject(new Error(`server exited: ${code}`)); });
       child.stdout.on('data', chunk => {
         output += chunk;
-        if (output.includes('QwenRisk9 HTTP server running')) {
+        if (output.includes('FossRisk HTTP server running')) {
           clearTimeout(timer);
           if (output.includes('Loaded game state from disk. Turn: 8')) resolve();
           else reject(new Error('expected save was not loaded'));

@@ -2,7 +2,7 @@
 
 ## Concurrent work and Git
 
-Multiple agents may work on QwenRisk9 at the same time. Each agent is responsible for implementing, testing, integrating and merging its own work.
+Multiple agents may work on FossRisk at the same time. Each agent is responsible for implementing, testing, integrating and merging its own work.
 
 1. Inspect the repository status, existing changes, active worktrees and the target integration branch before starting. Preserve other agents' changes and do not discard or overwrite their work.
 2. Before modifying files, create a dedicated task-specific branch and a separate Git worktree. Do not develop directly on `main` or in another agent's working directory. Use an up-to-date integration base appropriate to the task, without silently publishing unrelated commits.

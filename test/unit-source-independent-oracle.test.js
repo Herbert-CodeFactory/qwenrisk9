@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { buildUnitCandidates } = require('../src/unit-database-validator');
-const source = fs.readFileSync(path.join(__dirname, '..', 'docs', 'military-unit-database.txt'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'references', 'military-unit-database.txt'), 'utf8');
 
 function sourceOracle(text) {
   const lines = text.split(/\r?\n/);

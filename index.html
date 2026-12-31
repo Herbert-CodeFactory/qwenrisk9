@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="preload" as="fetch" href="/assets/provinces-8857.json" crossorigin>
   <meta charset="UTF-8">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23122028'/%3E%3Cpath fill='%23f1ce7c' d='M16 3 19 12 29 12 21 18 24 28 16 22 8 28 11 18 3 12 13 12Z'/%3E%3C/svg%3E">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RISK+ - World Conquest Strategy Game</title>
+  <title>FossRisk - World Conquest Strategy Game</title>
   <style>
     * {
       margin: 0;
@@ -171,7 +172,7 @@
 <body>
   <section id="startScreen" class="start-screen" aria-labelledby="startHeading">
     <div class="start-visual">
-      <div class="start-brand">QWENRISK / WORLD COMMAND</div>
+      <div class="start-brand">FOSSRISK / WORLD COMMAND</div>
       <div class="start-intro">
         <div class="eyebrow">A world of nations</div>
         <h1>Choose your<br>starting country.</h1>
@@ -215,8 +216,9 @@
           <div class="command-nav">
             <button type="button" id="chooseCountryBtn">Choose country</button>
             <button type="button" id="openRecoveryBtn">Restore session</button>
-            <button type="button" id="buildQueueBtn">Build queue</button>
+            <button type="button" id="buildQueueBtn">Cities &amp; buildings</button>
             <button type="button" id="economyBtn">Economy</button>
+            <button type="button" id="researchBtn">Research</button>
             <button type="button" id="overviewBtn">Overview</button>
           </div>
         </details>
@@ -224,16 +226,16 @@
           <div id="commandFlag" class="command-flag" hidden><img id="commandFlagImage" alt=""></div>
           <div class="command-identity"><strong id="commandCountry">World map</strong><small id="commandTechGroup">Observer view</small></div>
         </div>
-        <div class="command-day"><span aria-hidden="true">▦</span><strong id="gameDay">Day —</strong><small>Game time</small></div>
+        <div class="command-day"><span aria-hidden="true">▦</span><strong id="gameDay">Day —</strong><small id="gameClock">Game time</small></div>
         <div class="command-resources" aria-label="Game resources">
-          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">◈</span><span><small>Treasury</small><strong id="treasury">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">◈</span><span><small>Money</small><strong id="treasury">—</strong></span></div>
           <div class="resource-stat"><span class="resource-icon green" aria-hidden="true">▥</span><span><small>Income</small><strong id="income">—</strong></span></div>
           <div class="resource-stat" id="populationStat" hidden><span class="resource-icon gold" aria-hidden="true">♙</span><span><small>Population</small><strong id="populationTotal">—</strong></span></div>
           <div class="resource-stat" id="provinceStat" hidden><span class="resource-icon gold" aria-hidden="true">⚑</span><span><small>Provinces</small><strong id="provinceCount">—</strong></span></div>
           <div class="resource-stat" id="forceStat" hidden><span class="resource-icon" aria-hidden="true">♟</span><span><small>Active units</small><strong id="forceCount">—</strong></span></div>
-          <div class="resource-stat" title="Manpower budget is not implemented yet"><span class="resource-icon" aria-hidden="true">♟</span><span><small>Manpower</small><strong id="manpowerBudget">—</strong></span></div>
-          <div class="resource-stat" title="Supplies budget is not implemented yet"><span class="resource-icon gold" aria-hidden="true">▦</span><span><small>Supplies</small><strong id="suppliesBudget">—</strong></span></div>
-          <div class="resource-stat" title="Energy budget is not implemented yet"><span class="resource-icon gold" aria-hidden="true">ϟ</span><span><small>Energy</small><strong id="energyBudget">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon" aria-hidden="true">♟</span><span><small>Manpower</small><strong id="manpowerBudget">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">▦</span><span><small>Supplies</small><strong id="suppliesBudget">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">ϟ</span><span><small>Fuel</small><strong id="energyBudget">—</strong></span></div>
         </div>
         <span id="commandUser" hidden></span>
       </nav>
@@ -254,21 +256,39 @@
                 <select id="mapColorMode"><option value="terrain">Terrain</option><option value="country">Country</option><option value="diplomatic" selected>Diplomatic (basic)</option></select>
                 <label><input id="mapNames" type="checkbox" checked> Place and territory names</label>
                 <label><input id="mapBorders" type="checkbox" checked> Country borders</label>
-                <p>Diplomatic colors follow territorial ownership. No alliances yet.</p>
+                <label><input id="mapRoutes" type="checkbox"> Province routes · amber = slower crossing</label>
+                <p>Diplomatic: current owners, with unclaimed land tinted by origin. Country: original borders. Dashed lines: provinces.</p>
               </div>
             </details>
-            <span class="hint">Click: select · Drag: box select · Hold then drag: pan · Right: move or attack · Scroll: zoom</span>
+            <span class="hint">Ctrl + click: multi-select · Drag: box select · Hold then drag: pan · Right: move or attack · Shift + right: queue move · Scroll: zoom</span>
           </div>
-          <canvas id="gameCanvas" style="touch-action:none; user-select:none" width="800" height="450" aria-label="World map. Click to select, drag to box-select, hold then drag to pan. Middle or Alt-drag also pans. Right click moves or attacks. Scroll to zoom."></canvas>
+          <canvas id="gameCanvas" style="touch-action:none; user-select:none" width="800" height="450" aria-label="World map. Click to select, drag to box-select, hold then drag to pan. Middle or Alt-drag also pans. Right click moves or attacks. Shift-right-click queues a move. Scroll to zoom."></canvas>
           <aside id="territoryPanel" class="territory-panel" hidden aria-label="Territory information">
             <div class="territory-heading"><span class="territory-emblem" aria-hidden="true">▥</span><h2 id="territoryTitle">Territory</h2><button type="button" id="closeTerritory" aria-label="Close territory information">×</button></div>
             <div class="territory-subtitle" id="provinceRegion">COUNTRY / TERRITORY</div>
             <div id="cityBanner" hidden></div>
             <div class="territory-tab">Overview</div>
+            <div id="seaFacts" hidden></div>
+            <button type="button" id="citySwitch" hidden></button>
+            <div id="cityDefense" hidden></div>
+            <button type="button" id="garrisonBtn" hidden></button>
             <div id="cityStats" hidden>
               <div><small>Population</small><strong id="cityPopulation"></strong><span id="populationBars" aria-hidden="true"></span></div>
-              <div><small>Garrison</small><strong id="cityUnits"></strong><span id="cityBorders"></span></div>
+              <div><small>Garrison</small><strong id="cityUnits"></strong></div>
             </div>
+            <section id="cityManagement" hidden>
+              <strong id="cityYield"></strong>
+              <div id="cityEffects"></div>
+              <small>Changes apply at the next daily payout.</small>
+              <h3>Buildings <button id="buildMenu" type="button" aria-controls="constructionOptions" aria-expanded="false" hidden>Build</button></h3><div id="cityBuildings"></div>
+              <div id="constructionQueue" hidden>
+                <strong id="constructionStatus"></strong>
+                <button id="cancelConstructionActive" type="button">Cancel · 50% refund</button>
+                <progress id="constructionProgress" max="1" aria-label="Construction progress"></progress>
+                <div id="waitingBuildings"></div>
+              </div>
+              <div id="constructionOptions" hidden></div>
+            </section>
             <div id="districtLinks" hidden></div>
             <dl id="provinceInfo" class="territory-facts">
               <div><dt>Owner</dt><dd id="territoryOwner"></dd></div>
@@ -294,7 +314,8 @@
               <div class="command-field"><label for="unitSelect">Your units in this territory</label><select id="unitSelect"></select></div>
               <div class="command-field"><label for="destinationSelect">Move to neighboring territory</label><select id="destinationSelect"></select></div>
               <button id="moveUnitBtn" type="button">Move infantry</button>
-              <button id="recruitBtn" type="button">Recruit infantry · $1</button>
+              <button id="recruitBtn" type="button">Queue infantry · 1 Money</button>
+              <div id="training" hidden></div>
 
             </div>
             
@@ -305,7 +326,7 @@
           
         </div>
       </div>
-      <aside id="featurePanel" hidden aria-live="polite"><button id="closeFeature" type="button" aria-label="Close panel">×</button><h2 id="featureTitle"></h2><p id="featureText"></p></aside>
+      <aside id="featurePanel" hidden aria-live="polite"><button id="closeFeature" type="button" aria-label="Close panel">×</button><h2 id="featureTitle"></h2><p id="featureText"></p><div id="ledger"></div></aside>
       <div id="playerList" hidden></div><div id="gameInfo" hidden></div>
     </div>
   </div>
@@ -324,18 +345,21 @@
   <script src="/public/js/night-atlas.js"></script>
   <script src="/public/js/state-version.js"></script>
   <script src="/public/js/recruit-client.js"></script>
+  <script src="/public/js/sea-zones.js"></script>
   <script src="/public/js/session-recovery.js"></script>
   <script src="/public/js/infantry-model.js"></script>
   <script src="/public/js/unit-markers.js"></script>
   <script src="/public/js/sea-passages.js"></script>
   <script src="/public/js/unit-routing.js"></script>
   <script src="/public/js/movement-eta.js"></script>
+  <script src="/public/js/research-ui.js"></script>
   <script>
     // Game State and UI Management
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
     // Geometry and camera stay in a stable logical space; the bitmap can resize.
     const MAP_WIDTH = 800, MAP_HEIGHT = 450;
+    const UNIT_SCALE = 1.25;
 
     const viewport = MapViewport.createViewport(MAP_WIDTH, MAP_HEIGHT);
     const INITIAL_MAP_SCALE = 1.3;
@@ -345,7 +369,8 @@
     let gamePhase = 'loading';
     let selectedProvinceId = null;
     let inspectedProvinceId = null;
-    const mapDisplay = { mode: 'diplomatic', names: true, borders: true };
+    let inspectedSea = null, selectedCityId = null;
+    const mapDisplay = { mode: 'diplomatic', names: true, borders: true, routes:false };
     let selectedUnitId = null;
     let selectedUnitIds = new Set();
     let targetedUnitId = null;
@@ -357,7 +382,7 @@
     let landMask = null, mapBounds = null;
     let terrainImage = null, terrainLowImage = null, terrainBaseImage = null, terrainMetadata = null, terrainTileLayer = null;
     let oceanImage = null;
-    const TERRAIN_INTENSITY = 0.22;
+    const TERRAIN_INTENSITY = 0.32;
     let unitAnchors = {};
     let countryTechGroups = {};
     let countryIdentities = {};
@@ -365,8 +390,8 @@
     let movingAnimationFrame = null;
     let lastAnimationPaint = 0;
     let arrivalNotice = null;
-    const identityKey = 'qwenrisk9.commandView';
-    const sessionKey = 'qwenrisk9.session';
+    const identityKey = 'fossrisk.commandView';
+    const sessionKey = 'fossrisk.session';
     let pendingJoinRecoveryRunning = false;
 
     async function recoverPendingJoin() {
@@ -434,6 +459,7 @@
     }
 
     function setCommandCountry(countryId) {
+      selectedCityId = inspectedProvinceId = inspectedSea = null;
       const country = gameState.provinces[countryId];
       commandCountryId = country ? countryId : null;
       document.getElementById('commandCountry').textContent = country ? country.name : 'World map';
@@ -454,7 +480,7 @@
         const visibleLeft = Math.max(0, -rect.left);
         const visibleWidth = Math.min(rect.width - visibleLeft, window.innerWidth || rect.width);
         if (country.city && window.innerWidth > 900) inspectedProvinceId = countryId;
-        viewport.scale = country.city ? 15 : 7.5;
+        viewport.scale = country.city ? 22 : 7.5;
         viewport.x = (visibleLeft + visibleWidth * 0.6) * MAP_WIDTH / rect.width - anchor.x * viewport.scale;
         viewport.y = MAP_HEIGHT / 2 - anchor.y * viewport.scale;
       }
@@ -481,6 +507,7 @@
         }
         
         gameState = await response.json();
+        syncClock(response);
         
         // Set default revision if missing (for backward compatibility with old saves)
         if (gameState.revision === undefined || gameState.revision === null) {
@@ -551,12 +578,35 @@
     }
     
     // Update UI elements based on game state
+    let serverOffset = 0;
+    function syncClock(response) {
+      const timestamp = Number(response.headers?.get?.('X-Server-Time'));
+      if (timestamp > 0) serverOffset = timestamp - Date.now();
+    }
+    function updateGameClock(now = Date.now() + serverOffset) {
+      const { day, lastDayAt, dayLengthMs } = gameState?.economy || {};
+      const label = document.getElementById('gameDay');
+      const clock = document.getElementById('gameClock');
+      if (!Number.isFinite(day) || !Number.isFinite(lastDayAt) || !(dayLengthMs > 0)) {
+        label.textContent = Number.isFinite(day) ? `Day ${day}` : 'Day —';
+        clock.textContent = 'Game time';
+        return;
+      }
+      const elapsed = Math.max(0, now - lastDayAt);
+      const rate = 86400000 / dayLengthMs;
+      const time = new Date((elapsed % dayLengthMs) * rate).toISOString().slice(11,19);
+      label.textContent = `Day ${day + Math.floor(elapsed / dayLengthMs)}`;
+      clock.textContent = `${time} · ${Number(rate.toFixed(2))}×`;
+    }
     function updateUI() {
       const liveIds = new Set((gameState.units || []).filter(unit => unit.hp > 0).map(unit => unit.id));
       selectedUnitIds = new Set([...selectedUnitIds].filter(id => liveIds.has(id)));
       if (selectedUnitId && !liveIds.has(selectedUnitId)) selectedUnitId = selectedUnitIds.values().next().value || null;
       const selectedUnit = (gameState.units || []).find(unit => unit.id === selectedUnitId);
-      if (selectedUnit) selectedProvinceId = selectedUnit.provinceId;
+      if (selectedUnit) {
+        selectedCityId = null;
+        selectedProvinceId = selectedUnit.provinceId;
+      }
       else if (selectedUnitId) selectedUnitId = null;
       if (targetedUnitId && !liveIds.has(targetedUnitId)) targetedUnitId = null;
       const playerList = document.getElementById('playerList');
@@ -573,10 +623,10 @@
       
       updateProvinceInfo();
       const player = currentPlayer();
-      document.getElementById('treasury').textContent = player && Number.isFinite(player.cash) ? `$${player.cash.toLocaleString()}` : '—';
+      document.getElementById('treasury').textContent = player && Number.isFinite(player.cash) ? player.cash.toLocaleString() : '—';
       const count = player ? Object.values(gameState.provinces).filter(province => String(province.ownerId || '').split('|')[0] === player.ownerId).length : null;
-      document.getElementById('income').textContent = count === null ? '—' : `+$${count.toLocaleString()} / day`;
-      document.getElementById('gameDay').textContent = Number.isFinite(gameState.economy?.day) ? `Day ${gameState.economy.day}` : 'Day —';
+      document.getElementById('income').textContent = count === null ? '—' : `+${(player.daily?.cash ?? count).toLocaleString()} Money / day`;
+      updateGameClock();
       const districts = !!gameState.provinces[commandCountryId]?.city;
       document.getElementById('populationStat').hidden = !districts;
       document.getElementById('populationTotal').textContent = player ? Object.entries(gameState.provinces).reduce((sum, [id,p]) =>
@@ -585,11 +635,10 @@
       document.getElementById('forceStat').hidden = !districts;
       document.getElementById('provinceCount').textContent = count ?? '—';
       document.getElementById('forceCount').textContent = player ? (gameState.units || []).filter(u => u.ownerId === player.ownerId && u.hp > 0).length : '—';
-      for (const id of ['manpowerBudget', 'suppliesBudget', 'energyBudget']) {
-        const field = document.getElementById(id);
-        field.textContent = '—';
-        if (field.closest) field.closest('.resource-stat').hidden = districts;
+      for (const [id,key] of [['manpowerBudget','manpower'], ['suppliesBudget','supplies'], ['energyBudget','fuel']]) {
+        document.getElementById(id).textContent = player?.stockpile?.[key]?.toLocaleString() ?? '—';
       }
+      if (!document.getElementById('featurePanel').hidden && ledgerMode) renderLedger();
     }
     
     // The map uses the same country IDs as the game state.
@@ -613,17 +662,41 @@
         }
       }
       const fit = MapGeometry.fitProjectedBounds([minX, minY, maxX, maxY], MAP_WIDTH, MAP_HEIGHT, 20);
+      const groups = MapDisplay.buildBorderGroups(countries);
+      const sea = new WeakSet();
+      for (const group of groups) if (!group.neighbor) {
+        for (const [start] of group.segments) sea.add(start);
+      }
+      diplomaticBorders = {};
       function makePath(geom, id) {
         const box = {left:Infinity, top:Infinity, right:-Infinity, bottom:-Infinity};
         provinceBounds.set(id, box);
         const polygons = geom.type === 'Polygon' ? [geom.coordinates] : geom.coordinates;
-        const path = new Path2D();
+        const path = new Path2D(), shore = new Path2D();
+        diplomaticBorders[id] = [{neighbor:null,path:shore}];
         for (const polygon of polygons) for (const ring of polygon) {
-          ring.forEach(([x, y], index) => {
+          const vertices = ring.slice(0,-1).map(([x,y],i) => {
             const point = MapGeometry.projectedToScreen(fit, x, y);
             box.left = Math.min(box.left, point.x); box.right = Math.max(box.right, point.x);
             box.top = Math.min(box.top, point.y); box.bottom = Math.max(box.bottom, point.y);
-            if (index === 0) path.moveTo(point.x, point.y); else path.lineTo(point.x, point.y);
+            const cut = path.quadraticCurveTo ? MapDisplay.coastCut(ring,i,sea) : 0;
+            const toward = ([u,v]) => {
+              const t = cut/Math.hypot(u-x,v-y);
+              return MapGeometry.projectedToScreen(fit,x+t*(u-x),y+t*(v-y));
+            };
+            return {point,cut,enter:cut ? toward(ring[i ? i-1 : ring.length-2]) : point,
+              exit:cut ? toward(ring[i+1]) : point};
+          });
+          // Use the identical rounded contour for the fill, mask and coast ink.
+          path.moveTo(vertices[0].exit.x, vertices[0].exit.y);
+          vertices.forEach(({exit},i) => {
+            const {point,enter,exit:end,cut} = vertices[(i+1)%vertices.length];
+            const trace = target => {
+              target.lineTo(enter.x,enter.y);
+              if (cut) target.quadraticCurveTo(point.x,point.y,end.x,end.y);
+            };
+            trace(path);
+            if (sea.has(ring[i])) { shore.moveTo(exit.x,exit.y); trace(shore); }
           });
           path.closePath();
         }
@@ -636,19 +709,22 @@
       previewGeometry = countries;
       previewPaths = paths;
       previewFit = fit;
-      diplomaticBorders = {};
-      for (const group of MapDisplay.buildBorderGroups(countries)) {
+      for (const group of groups) {
+        // Border groups cover every asset feature; skip subdivided
+        // provinces absent from a state saved before the subdivision.
+        if (!group.neighbor || !diplomaticBorders[group.id]) continue;
         const path = new Path2D();
         for (const [a, b] of group.segments) {
           const start = MapGeometry.projectedToScreen(fit, ...a), end = MapGeometry.projectedToScreen(fit, ...b);
           path.moveTo(start.x, start.y); path.lineTo(end.x, end.y);
         }
-        if (!diplomaticBorders[group.id]) diplomaticBorders[group.id] = [];
+
         diplomaticBorders[group.id].push({ neighbor: group.neighbor, path });
       }
       mapBounds = [minX, minY, maxX, maxY];
       landMask = new Path2D();
       for (const path of Object.values(paths)) landMask.addPath(path);
+      if (districts) window.SeaZones?.load(fit, makePath, invalidateTerrain).catch(error => console.warn('Sea zones unavailable', error));
     }
 
     async function prepareTerrainRelief() {
@@ -665,7 +741,8 @@
         base.src = '/assets/terrain/natural-earth-4096.jpg';
         const ocean = new Image();
         ocean.onload = () => { oceanImage = ocean; invalidateTerrain(); };
-        ocean.src = '/assets/terrain/ocean.webp';
+        ocean.onerror = () => { ocean.onerror = null; ocean.src = '/assets/terrain/ocean.webp'; };
+        ocean.src = '/assets/terrain/shelves.webp';
         for (const [resolution, setImage] of [[1024, image => { terrainLowImage = image; }], [2048, image => { terrainImage = image; }]]) {
           const image = new Image();
           image.onload = () => { setImage(image); invalidateTerrain(); };
@@ -720,7 +797,7 @@
 
     function currentUnitMarkers() {
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);
-      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now(), factor, projectWaypoint, crossingWaypoint);
+      return UnitMarkers.layoutMarkers(gameState.units || [], unitAnchor, viewport, Date.now() + serverOffset, factor * UNIT_SCALE, projectWaypoint, crossingWaypoint);
     }
 
     async function prepareCountryIdentities() {
@@ -751,17 +828,38 @@
     // stay live; ticks that only move units don't invalidate the terrain.
     function drawTerrain() {
       const sx = canvas.width / MAP_WIDTH, sy = canvas.height / MAP_HEIGHT;
-      const key = JSON.stringify([canvas.width, canvas.height, canvas.clientWidth, viewport.scale,
-        mapDisplay.mode, mapDisplay.borders, commandCountryId,
-        [...CountryIdentity.ownerCountries(gameState.players)],
-        Object.values(gameState.provinces).map(p => [p.countryId,p.terrain,p.ownerId,p.population])]);
       const cache = terrainCache;
       const panning = drag?.mode === 'pan' && dragged;
+      // Reuse the signature only during a gesture on the same server snapshot.
+      const signature = panning && cache?.snapshot === gameState ? cache.signature : JSON.stringify([
+        [...CountryIdentity.ownerCountries(gameState.players)],
+        Object.values(gameState.provinces).map(p => [p.countryId,p.terrain,p.ownerId,p.population])]);
+      const key = JSON.stringify([canvas.width, canvas.height, canvas.clientWidth, viewport.scale,
+        mapDisplay.mode, mapDisplay.borders, mapDisplay.routes, commandCountryId, inspectedSea?.id]) + signature;
       const matches = cache && cache.key === key && cache.paths === previewPaths;
       const covered = matches && Math.abs(viewport.x-cache.x) <= cache.padX && Math.abs(viewport.y-cache.y) <= cache.padY;
       // Beyond the cached strip, preview newly exposed land without blocking
       // pointer motion on tile readbacks. Release restores full detail.
-      if (panning && !covered) paintTerrain(ctx, viewport, true);
+      if (panning && !covered) {
+        // Roll a padded preview along with long drags rather than repainting
+        // the exposed land and borders on every pointer event.
+        const padX = Math.min(256, Math.floor(canvas.width * .16))/sx;
+        const padY = Math.min(192, Math.floor(canvas.height * .16))/sy;
+        let preview = drag.preview;
+        if (!preview || preview.key !== key || preview.paths !== previewPaths ||
+            Math.abs(viewport.x-preview.x) > padX || Math.abs(viewport.y-preview.y) > padY) {
+          const image = preview?.image || document.createElement('canvas');
+          const layer = image.getContext?.('2d');
+          if (!layer) return paintTerrain(ctx, viewport, true);
+          image.width = canvas.width + 2*Math.round(padX*sx);
+          image.height = canvas.height + 2*Math.round(padY*sy);
+          layer.setTransform(sx,0,0,sy,0,0);
+          paintTerrain(layer, {...viewport,x:viewport.x+padX,y:viewport.y+padY,width:image.width/sx,height:image.height/sy}, true);
+          preview = drag.preview = {image,key,paths:previewPaths,x:viewport.x,y:viewport.y};
+        }
+        ctx.drawImage(preview.image,viewport.x-preview.x-padX,viewport.y-preview.y-padY,
+          preview.image.width/sx,preview.image.height/sy);
+      }
       if (matches && (panning || (covered && !cache.stale))) {
         ctx.drawImage(cache.image, viewport.x-cache.x-cache.padX, viewport.y-cache.y-cache.padY,
           cache.image.width/sx, cache.image.height/sy);
@@ -779,8 +877,29 @@
       if (image.height !== canvas.height+2*py) image.height = canvas.height+2*py;
       layer.setTransform(sx,0,0,sy,0,0);
       paintTerrain(layer, {...viewport, x:viewport.x+padX, y:viewport.y+padY, width:image.width/sx, height:image.height/sy});
-      terrainCache = {key, image, paths:previewPaths, x:viewport.x, y:viewport.y, padX, padY};
+      terrainCache = {key, signature, snapshot:gameState, image, paths:previewPaths, x:viewport.x, y:viewport.y, padX, padY};
       ctx.drawImage(image, -padX, -padY, image.width/sx, image.height/sy);
+    }
+
+    // Composite the whole political layer once. Per-district color blends
+    // otherwise require a separate destination read for every path.
+    let politicalLayer;
+    function paintPolitical(ctx, visible, owners, scale) {
+      politicalLayer ||= document.createElement('canvas');
+      const layer = politicalLayer.getContext('2d');
+      const {width,height} = ctx.canvas;
+      if (politicalLayer.width !== width) politicalLayer.width = width;
+      if (politicalLayer.height !== height) politicalLayer.height = height;
+      layer.resetTransform(); layer.clearRect(0,0,width,height);
+      layer.setTransform(ctx.getTransform());
+      const close = Math.max(0,Math.min(1,(scale-10)/32));
+      for (const [id,p] of visible) {
+        layer.fillStyle = MapDisplay.politicalInk(mapDisplay.mode,p,countryIdentities,owners);
+        layer.globalAlpha = (mapDisplay.mode === 'country' ? .74 : p.ownerId ? .68 : .59) - .22*close;
+        layer.fill(previewPaths[id],'evenodd');
+      }
+      ctx.save(); ctx.resetTransform(); ctx.globalCompositeOperation = 'color';
+      ctx.drawImage(politicalLayer,0,0); ctx.restore();
     }
 
     function paintTerrain(ctx, viewport, quick = false) {
@@ -804,36 +923,60 @@
         // A faint water-side transition, not measured depth contours. Land
         // fills below cover the inland half and all shared district edges.
         if (viewport.scale >= 4) {
-          ctx.save(); ctx.lineJoin = 'round';
-          for (const [width,alpha] of [[32,.035],[15,.05],[6,.075]]) {
-            ctx.lineWidth = width*pixel; ctx.strokeStyle = `rgba(94,177,177,${alpha})`;
-            for (const [id] of visible) for (const edge of diplomaticBorders[id] || []) {
-              if (!edge.neighbor) ctx.stroke(edge.path);
-            }
+          const shore = new Path2D();
+          for (const [id] of visible) for (const edge of diplomaticBorders[id] || []) {
+            if (!edge.neighbor) shore.addPath(edge.path);
+          }
+          ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
+          for (const [width,alpha] of [[32,.025],[17,.04],[8,.075],[3,.12]]) {
+            ctx.lineWidth = width*pixel; ctx.strokeStyle = `rgba(75,166,181,${alpha})`;
+            ctx.stroke(shore);
           }
           ctx.restore();
         }
         MapDepth.drawLandShadow(ctx, paths, viewport.scale);
+        window.SeaZones?.draw(ctx, viewport, pixel, inspectedSea, mapDisplay.borders);
       }
       const owners = CountryIdentity.ownerCountries(gameState.players);
       for (const [id, province] of visible) {
         ctx.fillStyle = MapDisplay.baseColor(province.terrain);
         ctx.fill(previewPaths[id], 'evenodd');
       }
-      if (!quick) TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
+      // LC100 already includes projected relief. Do not double-shade or fetch
+      // the older relief pyramid once the global overview is available.
+      const legacyTerrain = !quick && !window.NightAtlas?.hasWorld?.();
+      if (legacyTerrain) TerrainRelief.drawBase(ctx, terrainBaseImage, landMask, terrainMetadata, previewFit);
       const dryLand = window.NightAtlas?.detail(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, quick);
+      const revised = window.NightAtlas?.revised?.();
+      if (revised && mapDisplay.mode !== 'terrain') paintPolitical(ctx,visible,owners,viewport.scale);
       for (const [id, province] of visible) {
-        const tint = MapDisplay.overlayColor(mapDisplay.mode, province, countryIdentities, owners);
+        const tint = (revised ? MapDisplay.politicalInk : MapDisplay.overlayColor)(mapDisplay.mode, province, countryIdentities, owners);
         if (tint) {
           ctx.save();
-          ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? .19 : .26;
-          ctx.fillStyle = MapDisplay.landTint(tint);
-          ctx.fill(previewPaths[id], 'evenodd'); ctx.restore();
+          if (!revised) {
+            ctx.globalAlpha = mapDisplay.mode === 'diplomatic' ? (province.ownerId ? .24 : .17) : .28;
+            ctx.fillStyle = MapDisplay.landTint(tint);
+            ctx.fill(previewPaths[id], 'evenodd');
+          }
+          // A narrow inner band identifies each side, even on mixed terrain.
+          if (!quick && mapDisplay.borders && viewport.scale >= 5) {
+            ctx.clip(previewPaths[id], 'evenodd');
+            ctx.strokeStyle = tint;
+            for (const edge of diplomaticBorders[id] || []) {
+              if (!edge.neighbor) continue;
+              const outer = mapDisplay.mode === 'diplomatic' ? MapDisplay.isOuterBorder(gameState.provinces,id,edge.neighbor)
+                : province.countryId !== gameState.provinces[edge.neighbor]?.countryId;
+              if (!outer) continue;
+              ctx.globalAlpha = .14; ctx.lineWidth = 12*pixel; ctx.stroke(edge.path);
+              ctx.globalAlpha = .32; ctx.lineWidth = 4*pixel; ctx.stroke(edge.path);
+            }
+          }
+          ctx.restore();
         }
       }
-      const tiles = !quick && terrainTileLayer && terrainImage && viewport.scale > 1.5 ?
+      const tiles = legacyTerrain && terrainTileLayer && terrainImage && viewport.scale > 1.5 ?
         terrainTileLayer.visible(viewport, width, height, canvas.width / MAP_WIDTH) : [];
-      if (!quick) {
+      if (legacyTerrain) {
         TerrainRelief.draw(ctx, viewport.scale <= 1.5 ? (terrainLowImage || terrainImage) : (terrainImage || terrainLowImage), landMask, terrainMetadata, previewFit, TERRAIN_INTENSITY, tiles);
         window.NightAtlas?.ground(ctx, mapBounds, previewFit, viewport, invalidateTerrain, landMask, dryLand);
       }
@@ -842,19 +985,37 @@
         const diplomatic = mapDisplay.mode === 'diplomatic';
         const active = p => diplomatic && commandCountryId &&
           CountryIdentity.countryFor(countryIdentities,p.countryId,p.ownerId,owners) === commandCountryId;
-        ctx.save(); ctx.lineJoin = 'round';
+        ctx.save(); ctx.lineJoin = ctx.lineCap = 'round';
         for (const [id, province] of visible) for (const {neighbor, path} of diplomaticBorders[id] || []) {
           // A shared land edge belongs to two paths. Ink it only once.
           if (neighbor && id > neighbor && paths[neighbor]) continue;
           const other = gameState.provinces[neighbor];
           const national = other && (diplomatic ? MapDisplay.isOuterBorder(gameState.provinces,id,neighbor)
             : province.countryId !== other.countryId);
-          if (other && !national && viewport.scale < 6) continue;
+          if (other && !national && viewport.scale < 4) continue;
           const focus = national && (active(province) || active(other));
-          ctx.setLineDash(other && !national ? [2*pixel,4*pixel] : []);
-          ctx.strokeStyle = !other ? '#b7d2c75c' : focus ? '#f0d398dd' : national ? '#ede4c9b8' : '#dad7b95e';
-          ctx.lineWidth = pixel * (!other ? .65 : focus ? 1.12 : national ? .9 : .55);
+          ctx.setLineDash(other && !national ? [5*pixel,2*pixel] : []);
+          ctx.strokeStyle = !other ? '#a4d3d5a1' : focus ? '#f7d497ed' : national ? '#ede4c9ce' : '#dad7b95b';
+          ctx.lineWidth = pixel * (!other ? .78 : focus ? 1.35 : national ? 1.04 : .62);
           ctx.stroke(path);
+        }
+        ctx.restore();
+      }
+      if (mapDisplay.routes) {
+        ctx.save(); ctx.lineWidth = pixel;
+        const shown = new Set(visible.map(([id]) => id));
+        for (const slow of [false,true]) {
+          ctx.beginPath();
+          for (const [id,p] of visible) {
+            const a = unitAnchor(id);
+            if (!a) continue;
+            for (const next of p.neighbors || []) {
+              if ((id > next && shown.has(next)) || !!p.crossings?.includes(next) !== slow) continue;
+              const b = unitAnchor(next);
+              if (b) { ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
+            }
+          }
+          ctx.strokeStyle = slow ? '#ffc266a3' : '#f6f1d780'; ctx.stroke();
         }
         ctx.restore();
       }
@@ -873,21 +1034,30 @@
         const size = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
         MapDisplay.drawPassage(ctx, passage, previewFit, 1 / size, SeaPassages.activeBlockaders(gameState, passage).length > 0);
       }
-      if (previewPaths[inspectedProvinceId]) {
+      const focusedCity = gameState.cities?.[selectedCityId];
+      if (focusedCity) {
+        const anchor = unitAnchor(focusedCity.provinceId);
+        if (anchor) {
+          ctx.save(); ctx.beginPath();
+          ctx.arc(anchor.x, anchor.y, cityRadius(focusedCity) * pixel, 0, Math.PI * 2);
+          ctx.strokeStyle = '#09141caa'; ctx.lineWidth = 3 * pixel; ctx.stroke();
+          ctx.strokeStyle = '#ffdb84'; ctx.lineWidth = 1.5 * pixel; ctx.stroke(); ctx.restore();
+        }
+      } else if (previewPaths[inspectedProvinceId]) {
         ctx.save(); ctx.strokeStyle = '#ffdb84cc'; ctx.fillStyle = '#ffc24a0b';
         ctx.lineWidth = 1.25*pixel;
         ctx.fill(previewPaths[inspectedProvinceId], 'evenodd'); ctx.stroke(previewPaths[inspectedProvinceId]); ctx.restore();
       }
 
       cityLabelBoxes.length = 0;
-      if (mapDisplay.names) drawTerritoryNames();
-      const markerScale = (MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH)) / viewport.scale;
       const markers = currentUnitMarkers();
+      if (mapDisplay.names) drawTerritoryNames(markers);
+      const markerScale = pixel * UNIT_SCALE;
       const player = currentPlayer();
       for (const marker of markers) {
         if (!marker.moving || !player || marker.ownerId !== player.ownerId) continue;
         const unit = (gameState.units || []).find(item => item.id === marker.unitIds[0]);
-        const path = UnitMarkers.movementPath(marker, unit, unitAnchor, viewport, Date.now(), projectWaypoint, crossingWaypoint).map(point => ({
+        const path = UnitMarkers.movementPath(marker, unit, unitAnchor, viewport, Date.now() + serverOffset, projectWaypoint, crossingWaypoint).map(point => ({
           x: (point.x - viewport.x) / viewport.scale, y: (point.y - viewport.y) / viewport.scale
         }));
         if (path.length < 2) continue;
@@ -937,7 +1107,7 @@
         ctx.lineWidth = 2 * scale;
         for (const origin of origins) {
           const unit = (gameState.units || []).find(item => origin.unitIds.includes(item.id) && selectedUnitIds.has(item.id));
-          const route = unit && previewRouteFor(unit, cursor);
+          const route = unit && previewRouteFor(unit, cursor, drag.append);
           const end = routePreviewEndpoint(route, cursor);
           const waypoints = route ? route.slice(0, -1).map(id => {
             const anchor = unitAnchor(id);
@@ -957,7 +1127,7 @@
             const name = destination?.city || destination?.name;
             if (name) {
               ctx.font = `bold ${11 * scale}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-              ctx.fillText(name, end.x + 10 * scale, end.y - 10 * scale);
+              ctx.fillText(drag.append ? `Queue: ${name}` : name, end.x + 10 * scale, end.y - 10 * scale);
             }
           }
           ctx.beginPath(); ctx.moveTo(end.x, end.y);
@@ -997,26 +1167,37 @@
       return MapGeometry.projectedToScreen(previewFit, point.x, point.y);
     }
     const cityLabelBoxes = [];
-    function drawTerritoryNames() {
+    function drawTerritoryNames(markers = []) {
       const factor = MAP_WIDTH / (canvas.clientWidth || MAP_WIDTH);
       const size = factor / viewport.scale;
       const placed = window.NightAtlas?.waterNames(ctx, previewFit, viewport, size, landMask) || [];
-      // Center the nation name over its visible mainland cities, away from city pins.
-      if (viewport.scale >= 5 && viewport.scale <= 32) {
+      // Keep names off unit banners and neighboring town centers.
+      placed.push(...markers);
+      const owners = CountryIdentity.ownerCountries(gameState.players);
+      const visibleLabels = [];
+      for (const id of Object.keys(gameState.provinces)) {
+        const anchor = unitAnchor(id);
+        if (!anchor) continue;
+        const x = viewport.x + anchor.x * viewport.scale, y = viewport.y + anchor.y * viewport.scale;
+        if (x >= 0 && y >= 0 && x <= MAP_WIDTH && y <= MAP_HEIGHT)
+          visibleLabels.push({id, province:gameState.provinces[id], anchor, x, y});
+      }
+      if (viewport.scale >= 5) {
         const groups = new Map();
-        for (const [id, p] of Object.entries(gameState.provinces)) {
+        for (const {id, province:p, anchor:a, x, y} of visibleLabels) {
           if (!p.city) continue;
-          const a = unitAnchor(id);
-          const x = viewport.x + a.x * viewport.scale, y = viewport.y + a.y * viewport.scale;
-          if (x < 0 || y < 0 || x > MAP_WIDTH || y > MAP_HEIGHT) continue;
-          if (!groups.has(p.countryId)) groups.set(p.countryId, []);
-          groups.get(p.countryId).push({ ...a, id });
+          const radius = Math.min(30, (window.NightAtlas?.labelGap(window.cityPopulation(id,p), viewport.scale) || 8)*.65)*factor;
+          placed.push({town:id, left:x-radius, right:x+radius, top:y-radius, bottom:y+radius});
+          if (viewport.scale > 32) continue;
+          const identity = mapDisplay.mode === 'diplomatic' ? CountryIdentity.countryFor(countryIdentities,p.countryId,p.ownerId,owners) : p.countryId;
+          if (!groups.has(identity)) groups.set(identity, []);
+          groups.get(identity).push({ ...a, id });
         }
         ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = `${19 * size}px Georgia, serif`; ctx.fillStyle = '#fff6dbda';
         ctx.strokeStyle = '#0a1b29aa'; ctx.lineWidth = 3 * size;
         for (const [countryId, points] of groups) {
-          if (points.length < 3) continue;
+          if (points.length < 3 || !gameState.provinces[countryId]?.name) continue;
           const label = gameState.provinces[countryId].name.toUpperCase().split('').join(' ');
           const half = ctx.measureText(label).width / 2;
           const x = points.reduce((sum, a) => sum + a.x, 0) / points.length;
@@ -1028,33 +1209,34 @@
               return points.some(a => MapGeometry.geometryContains(previewGeometry[a.id].geometry, point.x, point.y));
             }));
           if (row === undefined) continue;
+          const rect = {left:viewport.x+(x-half)*viewport.scale,right:viewport.x+(x+half)*viewport.scale,
+            top:viewport.y+row*viewport.scale-10*factor,bottom:viewport.y+row*viewport.scale+10*factor};
+          if (placed.some(b => rect.left < b.right && rect.right > b.left && rect.top < b.bottom && rect.bottom > b.top)) continue;
+          placed.push(rect);
           ctx.strokeText(label, x, row); ctx.fillText(label, x, row);
         }
         ctx.restore();
       }
       ctx.save(); ctx.font = `${12 * size}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#f1f0df'; ctx.strokeStyle = '#172d3a'; ctx.lineWidth = 3 * size;
-      for (const [id, province] of Object.entries(gameState.provinces)) {
+      for (const {id, province, anchor, x, y} of visibleLabels) {
         if (typeof province.name !== 'string' || !province.name) continue;
-        const anchor = unitAnchor(id);
-        if (!anchor) continue;
-        const x = viewport.x + anchor.x * viewport.scale, y = viewport.y + anchor.y * viewport.scale;
-        if (x < 0 || y < 0 || x > MAP_WIDTH || y > MAP_HEIGHT) continue;
         const local = province.city && viewport.scale >= 5;
         if (viewport.scale < 3 && id !== inspectedProvinceId && province.playable === false) continue;
-        if (!local && province.capital === false) continue;
+        if (!local && province.capital === false && !(province.rural && viewport.scale >= 16)) continue;
         const label = local ? province.city : province.name.toUpperCase();
-        ctx.font = `${(viewport.scale < 3 ? 12 : local && !province.capital ? 13 : 15) * size}px Georgia, serif`;
+        ctx.font = `${(province.rural && !province.capital ? 11 : viewport.scale < 3 ? 12 : local && !province.capital ? 15 : 17) * size}px Georgia, serif`;
         const measured = ctx.measureText(label);
         const width = Number.isFinite(measured?.width) ? measured.width * viewport.scale : label.length * 7 * factor;
-        const selected = id === inspectedProvinceId;
+        const selected = local ? !!selectedCityId && province.cityId === selectedCityId : id === inspectedProvinceId;
         const clearance = local ? window.NightAtlas?.labelGap(window.cityPopulation(id,province), viewport.scale) : 0;
         const side = width/2 + factor * Math.max(province.capital ? 20 : 13, clearance || 0);
-        const positions = local ? [[side,0],[-side,0],[0,Math.max(20, clearance || 0)*factor],[side,16*factor]] : [[0,0]];
+        const above = Math.max(20, clearance || 0)*factor;
+        const positions = local ? [[side,0],[-side,0],[0,above],[0,-above],[side,18*factor],[-side,18*factor]] : [[0,0]];
         for (const [dx,dy] of positions) {
           const rect = { left: x+dx-width/2-3*factor, right: x+dx+width/2+3*factor, top: y+dy-8*factor, bottom: y+dy+8*factor };
           if (rect.left < 0 || rect.right > MAP_WIDTH || rect.top < 0 || rect.bottom > MAP_HEIGHT ||
-              placed.some(other => rect.left < other.right && rect.right > other.left && rect.top < other.bottom && rect.bottom > other.top)) continue;
+              placed.some(other => other.town !== id && rect.left < other.right && rect.right > other.left && rect.top < other.bottom && rect.bottom > other.top)) continue;
           placed.push(rect);
           if (local) cityLabelBoxes.push({ ...rect, id });
           const tx = anchor.x + dx/viewport.scale, ty = anchor.y + dy/viewport.scale;
@@ -1064,7 +1246,7 @@
             const box = [tx-width/(2*viewport.scale)-4*size,ty-10*size,width/viewport.scale+8*size,20*size];
             ctx.fillRect(...box); ctx.strokeRect(...box);
           }
-          ctx.fillStyle = selected ? '#ffe4a0' : '#fff7df'; ctx.strokeStyle = '#04111ada'; ctx.lineWidth = 3*size;
+          ctx.fillStyle = selected ? '#ffe4a0' : province.capital ? '#fff1cb' : '#e1e4d8'; ctx.strokeStyle = '#04111ada'; ctx.lineWidth = 3*size;
           ctx.strokeText(label,tx,ty); ctx.fillText(label,tx,ty); ctx.restore();
           break;
         }
@@ -1073,26 +1255,68 @@
     }
 
     // Inspection is independent of the selected unit and remains closed after dismissal.
+    function selectLand(provinceId, cityHit) {
+      const cityId = gameState.provinces[provinceId]?.cityId;
+      selectedCityId = cityHit && gameState.cities?.[cityId] ? cityId : null;
+      selectedProvinceId = inspectedProvinceId = selectedCityId ? null : provinceId;
+      selectedUnitId = targetedUnitId = null;
+      selectedUnitIds.clear();
+      if (provinceId) inspectedSea = null;
+      document.getElementById('actionMenu').classList.toggle('active', !!selectedCityId || !!selectedProvinceId);
+      updateUI(); drawMap();
+    }
+
+    // Recruitment uses a province address on the wire, not a second selection.
+    function recruitmentProvinceId() {
+      return gameState.cities?.[selectedCityId]?.provinceId ?? selectedProvinceId;
+    }
+
     function updateProvinceInfo() {
-      const p = gameState.provinces?.[inspectedProvinceId];
-      document.getElementById('territoryPanel').hidden = !p;
+      const selectedCity = gameState.cities?.[selectedCityId];
+      const p = gameState.provinces?.[selectedCity?.provinceId ?? inspectedProvinceId];
+      if (p) inspectedSea = null;
+      document.getElementById('territoryPanel').hidden = !p && !inspectedSea;
+      document.getElementById('seaFacts').hidden = !inspectedSea;
+      document.getElementById('provinceInfo').hidden = !p;
+      document.getElementById('cityManagement').hidden = !selectedCity;
+      if (inspectedSea) {
+        for (const id of ['citySwitch','cityStats','cityBanner','cityDefense','districtLinks','garrisonBtn']) document.getElementById(id).hidden = true;
+        document.getElementById('territoryTitle').textContent = inspectedSea.name;
+        document.getElementById('provinceRegion').textContent = `${inspectedSea.region} / Sea zone`;
+        document.getElementById('seaFacts').textContent = `${inspectedSea.neighbors.length} adjoining zones · No land orders`;
+      }
       if (p) {
-        const owner = typeof p.ownerId === 'string' ? p.ownerId.split('|')[0] : '';
+        const owner = selectedCity ? selectedCity.ownerId : typeof p.ownerId === 'string' ? p.ownerId.split('|')[0] : '';
         const player = (gameState.players || []).find(item => String(item.ownerId || '').split('|')[0] === owner);
         const ownerName = !owner ? 'Unclaimed' : player?.name || (owner.startsWith('ai_') ? 'NPC' : 'Player');
-        document.getElementById('territoryTitle').textContent = p.city || p.name || inspectedProvinceId;
+        const city = gameState.cities?.[p.cityId];
+        const showCity = !!selectedCity;
+        const switcher = document.getElementById('citySwitch');
+        switcher.hidden = !city;
+        switcher.textContent = showCity ? 'View surrounding province' : `Inspect city · ${p.city}`;
+        const defense = document.getElementById('cityDefense');
+        defense.hidden = !city || !showCity;
+        if (city) defense.textContent = 'Garrison defense +66%';
+        const garrison = document.getElementById('garrisonBtn');
+        const soldier = gameState.units?.find(u => u.id === selectedUnitId && u.provinceId === inspectedProvinceId);
+        garrison.hidden = !city || !soldier || soldier.status !== 'idle' || soldier.typeId !== 'infantry' || soldier.ownerId !== owner || !canCommandUnit(soldier);
+        garrison.textContent = soldier?.cityId ? 'Leave garrison' : 'Garrison in city';
+        document.getElementById('territoryTitle').textContent = showCity ? selectedCity.name : city ? `${city.name} district` : p.name || inspectedProvinceId;
         const nation = gameState.provinces[p.countryId];
-        document.getElementById('provinceRegion').textContent = `${nation?.name || p.name}  /  ${p.city ? (p.capital ? 'NATIONAL CAPITAL' : 'CITY PROVINCE') : 'NPC TERRITORY'}`;
+        document.getElementById('provinceRegion').textContent = `${nation?.name || p.name}  /  ${showCity ? (p.capital ? 'NATIONAL CAPITAL' : 'CITY') : p.city || !p.capital ? 'PROVINCE' : 'NPC TERRITORY'}`;
         const banner = document.getElementById('cityBanner');
-        banner.hidden = !p.city;
-        document.getElementById('cityStats').hidden = !p.city;
-        if (p.city) {
-          const stationed = gameState.units.filter(unit => unit.provinceId === inspectedProvinceId && unit.hp > 0).length;
-          const population = window.cityPopulation(inspectedProvinceId, p);
+        banner.hidden = !showCity;
+        document.getElementById('cityStats').hidden = !showCity;
+        if (showCity) {
+          const stationed = gameState.units.filter(unit => unit.hp > 0 && unit.status === 'idle' && unit.cityId === selectedCityId).length;
+          const population = selectedCity.population;
+          document.getElementById('cityYield').textContent = `${yieldLabel(selectedCity)} / day`;
+          document.getElementById('cityEffects').textContent = `${selectedCity.coastal ? 'Coastal' : 'Inland'} · Growth ${selectedCity.growth/100}% (+${selectedCity.growthRate/100}% / day) · ${selectedCity.heal} HP / day · Fortifications +${selectedCity.defense}%`;
+          renderConstruction(selectedCity);
           document.getElementById('cityPopulation').textContent = population;
           document.getElementById('populationBars').style.setProperty('--level', Math.min(6, population));
           document.getElementById('cityUnits').textContent = `${stationed} ${stationed === 1 ? 'unit' : 'units'}`;
-          document.getElementById('cityBorders').textContent = `${p.neighbors.length} land borders`;
+
           banner.hidden = population === 0;
           if (population) banner.style.backgroundImage = `linear-gradient(transparent 65%,#07121ba6),url('/public/city-${Math.min(6,population)}.webp')`;
         }
@@ -1101,7 +1325,7 @@
         if (p.city && links.dataset.country !== p.countryId) {
           links.dataset.country = p.countryId;
           links.replaceChildren();
-          for (const district of Object.values(gameState.provinces).filter(item => item.countryId === p.countryId)) {
+          for (const district of Object.values(gameState.provinces).filter(item => item.city && item.countryId === p.countryId)) {
             const button = document.createElement('button');
             button.type = 'button'; button.value = district.provinceId;
             button.textContent = district.city;
@@ -1112,9 +1336,7 @@
               viewport.scale = Math.max(12, viewport.scale);
               viewport.x = (window.innerWidth * 0.58 - rect.left) * MAP_WIDTH / rect.width - anchor.x * viewport.scale;
               viewport.y = MAP_HEIGHT / 2 - anchor.y * viewport.scale;
-              selectedUnitId = null; selectedUnitIds.clear(); targetedUnitId = null;
-              selectedProvinceId = inspectedProvinceId = district.provinceId;
-              updateProvinceInfo(); drawMap();
+              selectLand(district.provinceId, true);
             });
             links.appendChild(button);
           }
@@ -1122,7 +1344,7 @@
         if (p.city) for (const button of links.children) {
           const district = gameState.provinces[button.value];
           button.title = `${district.capital ? 'Capital · ' : ''}Population ${window.cityPopulation(button.value, district)}`;
-          button.setAttribute('aria-pressed', String(button.value === inspectedProvinceId));
+          button.setAttribute('aria-pressed', String(showCity && district.cityId === selectedCityId));
         }
         document.getElementById('territoryOwner').textContent = ownerName;
         const facts = [
@@ -1131,14 +1353,15 @@
           ['territoryTech', 'territoryTechRow', countryTechGroups[p.countryId || inspectedProvinceId] ? `${countryTechGroups[p.countryId || inspectedProvinceId]} (provisional)` : null]
         ];
         for (const [valueId, rowId, value] of facts) {
-          document.getElementById(rowId).hidden = value === null;
-          document.getElementById(valueId).textContent = value ?? '';
+          document.getElementById(rowId).hidden = showCity || value === null;
+          document.getElementById(valueId).textContent = showCity ? '' : value ?? '';
         }
       }
       updateUnitControls();
     }
 
     function updateUnitControls() {
+      document.getElementById('actionMenu').classList.toggle('city-selected', !!selectedCityId);
       const player = currentPlayer();
       const province = gameState.provinces[selectedProvinceId];
       const select = document.getElementById('unitSelect');
@@ -1180,9 +1403,9 @@
         const stack = position >= 0 && sameStack.length > 1 ? ` · ${position + 1}/${sameStack.length} (click stack again to cycle)` : '';
         const owner = selected.ownerId === player?.ownerId ? 'Your' : 'Other player’s';
         const count = selectedUnitIds.size > 1 ? ` · ${selectedUnitIds.size} selected` : '';
-        selection.textContent = `${owner} ${selected.typeId || 'unit'} · HP ${selected.hp} · ${selected.status}${stack}${count}. ${selected.ownerId === player?.ownerId && selected.status === 'idle' ? 'Right-click a neighbor to move or an enemy to attack.' : ''}`;
+        selection.textContent = `${owner} ${selected.typeId || 'unit'} · HP ${selected.hp} · ${selected.status}${stack}${count}. ${selected.ownerId === player?.ownerId ? 'Right-click to move or attack. Shift-right-click to queue a move.' : ''}`;
       } else {
-        selection.textContent = 'Click to select. Drag to box-select. Hold then drag to pan. Right-click to move or attack.';
+        selection.textContent = 'Ctrl-click to add or remove units. Drag to box-select. Hold then drag to pan. Right-click to move or attack.';
       }
       if (player && !sessionToken()) document.getElementById('unitMessage').textContent = 'Session unavailable. This country needs a new session to issue orders.';
       document.getElementById('moveUnitBtn').disabled = !sessionToken() || !unit || unit.status !== 'idle' || !destinations.value;
@@ -1192,10 +1415,14 @@
       try {
         if (player) pending = RecruitClient.createClient({ storage: sessionStorage }).pending({ gameId: gameState.id, ownerId: player.ownerId });
       } catch (_) { pendingError = true; }
-      recruitButton.textContent = pending ? `Retry recruitment · ${pending.provinceId}` : 'Recruit infantry · $1';
+      updateTraining();
+      const site = gameState.cities?.[selectedCityId] ?? province;
+      const baseCity = selectedCityId || site?.cityId;
+      const needsBase = (baseCity || site?.rural) && !Object.values(gameState.buildings || {}).some(b => b.cityId === baseCity && b.type === 'army');
+      recruitButton.textContent = pending ? `Retry recruitment · ${pending.provinceId}` : needsBase ? 'Army Base required' : 'Queue infantry · 1 Money · 1 day';
       recruitButton.disabled = pendingError || !sessionToken() || !player || (pending
-        ? pending.provinceId !== selectedProvinceId
-        : String(province?.ownerId || '').split('|')[0] !== player.ownerId || player.cash < 1);
+        ? pending.provinceId !== recruitmentProvinceId()
+        : !!needsBase || String(site?.ownerId || '').split('|')[0] !== player.ownerId || player.cash < 1);
     }
     
     // Get country name from country ID
@@ -1218,11 +1445,20 @@
         width: canvas.clientWidth, height: canvas.clientHeight
       }, MAP_WIDTH, MAP_HEIGHT);
     }
+    function cityRadius(city) {
+      return Math.max(12, (window.NightAtlas?.labelGap(city.population, viewport.scale) || 0) - 6);
+    }
+    function cityLabelAt(screen) {
+      return cityLabelBoxes.find(box => screen.x >= box.left && screen.x <= box.right && screen.y >= box.top && screen.y <= box.bottom);
+    }
     function territoryAtScreen(screen) {
       const marker = UnitMarkers.hitMarker(currentUnitMarkers(), screen.x, screen.y);
       if (marker) return marker.provinceId;
-      const label = cityLabelBoxes.find(box => screen.x >= box.left && screen.x <= box.right && screen.y >= box.top && screen.y <= box.bottom);
+      const label = cityLabelAt(screen);
       if (label) return label.id;
+      return landAtScreen(screen);
+    }
+    function landAtScreen(screen) {
       const point = MapViewport.screenToWorld(viewport, screen.x, screen.y);
       const projected = MapGeometry.screenToProjected(previewFit, point.x, point.y);
       const entries = Object.entries(gameState.provinces || {}).reverse();
@@ -1241,15 +1477,16 @@
       }
       return nearest;
     }
-    function previewRouteFor(unit, screen) {
+    function previewRouteFor(unit, screen, append = false) {
       const destination = territoryAtScreen(screen);
       if (!destination || !canCommandUnit(unit)) return null;
       if (unit.status === 'moving' && unit.movement) {
-        const next = unit.movement.to;
+        const stops = [unit.movement.to, ...(append ? unit.movement.remaining || [] : [])];
+        const next = stops.at(-1);
         if (!UnitRouting.canEnter(gameState, unit.ownerId, next, unit.id)) return null;
-        if (next === destination) return [next];
+        if (next === destination) return append ? null : stops;
         const remaining = UnitRouting.findRoute(gameState, unit.ownerId, unit.id, next, destination);
-        return remaining ? [next, ...remaining] : null;
+        return remaining ? [...stops, ...remaining] : null;
       }
       if (unit.status !== 'idle') return null;
       return UnitRouting.findRoute(gameState, unit.ownerId, unit.id, unit.provinceId, destination);
@@ -1277,7 +1514,8 @@
       if (drag || ![0,1,2].includes(e.button)) return;
       const point = canvasPoint(e);
       const mode = e.button === 2 ? 'order' : e.button === 1 || e.altKey ? 'pan' : 'pending';
-      drag = { mode, id:e.pointerId, time:e.timeStamp, x:e.clientX, y:e.clientY, start:point, last:point };
+      drag = { mode, id:e.pointerId, time:e.timeStamp, x:e.clientX, y:e.clientY, start:point, last:point, additive:e.ctrlKey || e.metaKey };
+      if (mode === 'order') drag.append = !!e.shiftKey;
       if (mode === 'pending') drag.timer = window.setTimeout?.(() => {
         if (drag?.mode === 'pending') canvas.style.cursor = 'grab';
       }, PAN_HOLD_MS);
@@ -1300,6 +1538,7 @@
         const dx = point.x - drag.last.x, dy = point.y - drag.last.y;
         if (dx || dy) { MapViewport.panBy(viewport, dx, dy); dragged = true; }
       }
+      if (drag.mode === 'order' && e.shiftKey) drag.append = true;
       drag.last = point;
       queueMap();
     }
@@ -1309,17 +1548,19 @@
       moveGesture(e);
       if (drag?.mode === 'order') {
         const point = drag.last;
+        const append = drag.append;
         finishGesture();
-        if (gameState) { drawMap(); issueUnitOrder(point); }
+        if (gameState) { drawMap(); issueUnitOrder(point, append); }
         return;
       }
       if (drag?.mode === 'select' && dragged && gameState) {
         const player = currentPlayer();
         const markers = UnitMarkers.markersInRect(currentUnitMarkers(), drag.start, canvasPoint(e));
-        selectedUnitIds = new Set(markers.filter(marker => player && marker.ownerId === player.ownerId).flatMap(marker => marker.unitIds));
+        const keep = drag.additive ? friendlySelection(player) : [];
+        selectedUnitIds = new Set([...keep, ...markers.filter(marker => player && marker.ownerId === player.ownerId).flatMap(marker => marker.unitIds)]);
         selectedUnitId = selectedUnitIds.values().next().value || null;
         targetedUnitId = null;
-        document.getElementById('actionMenu').classList.toggle('active', !!selectedUnitId || !!selectedProvinceId);
+        document.getElementById('actionMenu').classList.toggle('active', !!selectedUnitId || !!selectedProvinceId || !!selectedCityId);
         document.getElementById('unitMessage').textContent = selectedUnitIds.size ? `${selectedUnitIds.size} unit(s) selected.` : 'No friendly units in selection.';
         updateUI();
       }
@@ -1347,12 +1588,27 @@
       if (['terrain', 'country', 'diplomatic'].includes(value)) mapDisplay.mode = value;
       if (gameState) drawMap();
     });
-    for (const [id, key] of [['mapNames', 'names'], ['mapBorders', 'borders']]) {
+    for (const [id, key] of [['mapNames', 'names'], ['mapBorders', 'borders'], ['mapRoutes','routes']]) {
       document.getElementById(id).addEventListener('change', () => { mapDisplay[key] = document.getElementById(id).checked; if (gameState) drawMap(); });
     }
+    document.getElementById('citySwitch').addEventListener('click', () => {
+      const id = gameState.cities?.[selectedCityId]?.provinceId ?? inspectedProvinceId;
+      if (id) selectLand(id, !selectedCityId);
+    });
+    document.getElementById('garrisonBtn').addEventListener('click', () => {
+      const unit = gameState.units.find(u => u.id === selectedUnitId);
+      if (unit) sendUnitOrder('/api/units/garrison', { unitId: unit.id, active: !unit.cityId });
+    });
     document.getElementById('closeTerritory').addEventListener('click', () => {
+      if (selectedCityId) {
+        selectedCityId = null;
+        document.getElementById('actionMenu').classList.remove('active');
+        updateUnitControls();
+      }
+      inspectedSea = null;
       inspectedProvinceId = null;
       document.getElementById('territoryPanel').hidden = true;
+      drawMap();
     });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') cancelGesture(event);
@@ -1362,35 +1618,50 @@
       MapViewport.zoomAt(viewport, MAP_WIDTH / 2, MAP_HEIGHT / 2, INITIAL_MAP_SCALE);
       if (gameState) drawMap();
     });
+    function friendlySelection(player) {
+      return (gameState.units || []).filter(u => player && u.ownerId === player.ownerId && u.hp > 0 && selectedUnitIds.has(u.id)).map(u => u.id);
+    }
     canvas.addEventListener('click', e => {
       if (!gameState || !previewFit || dragged) return;
       const screen = canvasPoint(e);
       const marker = UnitMarkers.hitMarker(currentUnitMarkers(), screen.x, screen.y);
+      const additive = e.ctrlKey || e.metaKey;
+      if (additive && (!marker || !currentPlayer() || marker.ownerId !== currentPlayer().ownerId)) return;
       if (marker) {
         const current = marker.unitIds.indexOf(selectedUnitId);
-        selectedUnitId = marker.unitIds[(current + 1) % marker.unitIds.length];
-        selectedUnitIds = new Set([selectedUnitId]);
+        const next = marker.unitIds[(current + 1) % marker.unitIds.length];
+        selectedUnitIds = new Set(additive ? friendlySelection(currentPlayer()) : []);
+        const add = marker.unitIds.find(id => !selectedUnitIds.has(id));
+        if (additive && !add) {
+          selectedUnitIds.delete(next);
+          selectedUnitId = selectedUnitIds.values().next().value || null;
+        } else {
+          selectedUnitId = additive ? add : next;
+          selectedUnitIds.add(selectedUnitId);
+        }
         targetedUnitId = null;
         selectedProvinceId = marker.provinceId;
         inspectedProvinceId = marker.provinceId;
+        selectedCityId = null;
         document.getElementById('actionMenu').classList.add('active');
         document.getElementById('unitMessage').textContent = '';
         updateUI(); drawMap();
         return;
       }
-      const found = territoryAtScreen(screen);
-      selectedUnitId = null;
-      selectedUnitIds.clear();
-      targetedUnitId = null;
-      selectedProvinceId = found;
-      inspectedProvinceId = selectedProvinceId;
-      document.getElementById('actionMenu').classList.toggle('active', !!found);
-      updateUI();
-      drawMap();
+      const label = cityLabelAt(screen);
+      if (label) return selectLand(label.id, true);
+      const found = landAtScreen(screen);
+      inspectedSea = found ? null : window.SeaZones?.pick(screen);
+      const anchor = found && unitAnchor(found);
+      const point = MapViewport.screenToWorld(viewport, screen.x, screen.y);
+      const city = gameState.cities?.[gameState.provinces[found]?.cityId];
+      const cityHit = city && anchor && viewport.scale >= 5 &&
+        Math.hypot(anchor.x-point.x, anchor.y-point.y) * viewport.scale * canvas.clientWidth / MAP_WIDTH <= cityRadius(city);
+      selectLand(found, cityHit);
     });
 
     canvas.addEventListener('contextmenu', e => e.preventDefault());
-    function issueUnitOrder(screen) {
+    function issueUnitOrder(screen, append = false) {
       if (!gameState || !previewFit) return;
       const player = currentPlayer();
       const selected = (gameState.units || []).filter(unit => selectedUnitIds.has(unit.id) && unit.ownerId === player?.ownerId && unit.hp > 0);
@@ -1411,7 +1682,7 @@
         return;
       }
       targetedUnitId = null;
-      sendUnitOrders('/api/units/move', selected.map(unit => ({ unitId: unit.id, destinationId })));
+      sendUnitOrders('/api/units/move', selected.map(unit => ({ unitId: unit.id, destinationId, ...(append ? { append:true } : {}) })));
     }
     
     document.getElementById('countrySelect').addEventListener('change', updateCountryChoice);
@@ -1433,20 +1704,164 @@
       document.getElementById('startScreen').hidden = false;
       document.getElementById('recoveryDetails').open = true;
     });
+    const resourceNames = { cash:'Money', manpower:'Manpower', supplies:'Supplies', components:'Components', fuel:'Fuel', research:'Research' };
+    let buildingCity = null, ledgerMode = null;
+    const buildMenu = document.getElementById('buildMenu');
+    buildMenu.addEventListener('click', () => {
+      buildingCity = buildingCity === selectedCityId ? null : selectedCityId;
+      updateProvinceInfo();
+      if (buildingCity) buildMenu.scrollIntoView?.({block:'nearest'});
+    });
+    function yieldLabel(city) {
+      return `+${city.output} Money · +${city.manpower} Manpower`;
+    }
+
+    function constructionLabel(job) {
+      return `${gameState.buildingCatalog?.[job.type]?.name || job.type} · Lv. ${job.level}`;
+    }
+    function updateConstruction(now = Date.now() + serverOffset) {
+      const job = gameState?.construction?.find(item => item.cityId === selectedCityId);
+      if (!job) return;
+      const remaining = Math.max(0, Math.ceil((job.readyAt - now) / 1000));
+      const time = `${Math.floor(remaining / 3600)}h ${Math.floor(remaining / 60) % 60}m ${remaining % 60}s`;
+      document.getElementById('constructionStatus').textContent = `${constructionLabel(job)} · ${remaining ? time : 'Finishing…'}`;
+      document.getElementById('constructionProgress').value = Math.max(0, Math.min(1, (now - job.startedAt) / (job.readyAt - job.startedAt)));
+    }
+    function cancelConstruction(job) {
+      return sendUnitOrder('/api/cities/cancel-construction', {
+        gameId: gameState.id, cityId: job.cityId, type: job.type
+      });
+    }
+    function renderConstruction(city) {
+      const built = Object.values(gameState.buildings || {}).filter(b => b.cityId === city.id);
+      const queue = (gameState.construction || []).filter(b => b.cityId === city.id);
+      const catalog = Object.entries(gameState.buildingCatalog || {});
+      document.getElementById('cityBuildings').textContent = built.map(constructionLabel).join('\n') ||
+        (catalog.length ? 'No completed buildings' : 'No building types available');
+      document.getElementById('constructionQueue').hidden = !queue.length;
+      const player = currentPlayer();
+      const canCancel = !!player && !!sessionToken() && city.ownerId === player.ownerId;
+      const activeCancel = document.getElementById('cancelConstructionActive');
+      activeCancel.hidden = !queue.length || !canCancel;
+      if (queue.length) activeCancel.setAttribute('aria-label', `Cancel ${constructionLabel(queue[0])} for a 50% refund`);
+      activeCancel.onclick = () => queue[0] && cancelConstruction(queue[0]);
+      const waiting = document.getElementById('waitingBuildings');
+      waiting.replaceChildren();
+      for (const job of queue.slice(1)) {
+        const row = document.createElement('div');
+        const label = document.createElement('span');
+        label.textContent = `Queued: ${constructionLabel(job)} `;
+        row.appendChild(label);
+        if (canCancel) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = 'Cancel · 50% refund';
+          button.setAttribute('aria-label', `Cancel queued ${constructionLabel(job)} for a 50% refund`);
+          button.onclick = () => cancelConstruction(job);
+          row.appendChild(button);
+        }
+        waiting.appendChild(row);
+      }
+      updateConstruction();
+      const options = document.getElementById('constructionOptions');
+      options.replaceChildren();
+      buildMenu.hidden = !catalog.length || !player || !sessionToken() || city.ownerId !== player.ownerId;
+      if (buildMenu.hidden || buildingCity !== city.id) buildingCity = null;
+      options.hidden = !buildingCity;
+      buildMenu.textContent = buildingCity ? 'Close' : 'Build';
+      buildMenu.setAttribute('aria-expanded', String(!options.hidden));
+      if (options.hidden) return;
+      for (const [type,def] of catalog) {
+        if (def.coastal && !city.coastal) continue;
+        if (queue.some(job => job.type === type)) continue;
+        const level = (built.find(b => b.type === type)?.level || 0) + 1;
+        const spec = def.levels[level - 1];
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.disabled = !spec;
+        button.textContent = `${def.name} · Maximum level`;
+        if (spec) {
+          const costs = Object.entries(spec.cost);
+          const cost = costs.map(([key,n]) => `${n} ${resourceNames[key]}`).join(', ');
+          const bonus = [spec.effect, spec.money && `+${spec.money}% Money`, spec.growth && `+${spec.growth}% growth`,
+            spec.heal && `${10+spec.heal} HP/day`, spec.defense && `+${spec.defense}% defense`,
+            spec.manpower && `+${spec.manpower} Manpower per population`].filter(Boolean).join(' · ');
+          button.disabled = costs.some(([key,n]) => (key === 'cash' ? player.cash : player.stockpile[key]) < n);
+          button.textContent = `${level === 1 ? 'Build' : 'Upgrade'} ${def.name} · Lv. ${level}\n${cost || 'Free'} · ${spec.days} game day${spec.days === 1 ? '' : 's'}${bonus ? `\n${bonus}` : ''}${button.disabled ? '\nInsufficient resources' : ''}`;
+          const body = { gameId: gameState.id, cityId: city.id, type, level };
+          button.onclick = () => sendUnitOrder('/api/cities/upgrade', body);
+        }
+        options.appendChild(button);
+      }
+    }
+    const researchUI = ResearchUI.create({
+      root: document.getElementById('ledger'),
+      note: document.getElementById('featureText'),
+      fetch: window.fetch.bind(window),
+      getToken: sessionToken,
+      getPlayer: currentPlayer,
+      getNow: () => Date.now() + serverOffset
+    });
     function showFeature(title, text) {
+      researchUI.close();
+      ledgerMode = null;
+      document.getElementById('ledger').replaceChildren();
       document.getElementById('featureTitle').textContent = title;
       document.getElementById('featureText').textContent = text;
       document.getElementById('featurePanel').hidden = false;
     }
-    document.getElementById('buildQueueBtn').addEventListener('click', () => showFeature('Build queue', 'Construction queues are not implemented yet.'));
-    document.getElementById('economyBtn').addEventListener('click', () => {
+    function renderLedger() {
       const player = currentPlayer();
-      const minutes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format((gameState.economy?.dayLengthMs || 300000) / 60000);
-      const territories = player ? Object.values(gameState.provinces).filter(province => String(province.ownerId || '').split('|')[0] === player.ownerId).length : 0;
-      showFeature('Economy', player ? `Treasury: $${player.cash}. Income: $${territories} per game day from ${territories} territories (${minutes} minutes per day). Infantry costs $1.` : 'Select a country to view its economy.');
+      const ledger = document.getElementById('ledger');
+      const note = document.getElementById('featureText');
+      ledger.replaceChildren();
+      if (!player?.daily) { note.textContent = 'Join a country to manage its cities.'; return; }
+      const cities = Object.values(gameState.cities).filter(c => c.ownerId === player.ownerId).sort((a,b) => b.output - a.output);
+      function row(label, value, city) {
+        const line = document.createElement(city ? 'button' : 'div');
+        line.textContent = label;
+        const amount = document.createElement('span');
+        amount.textContent = value; line.appendChild(amount);
+        if (city) line.onclick = () => {
+          document.getElementById('featurePanel').hidden = true;
+          selectLand(city.provinceId, true);
+          document.getElementById('territoryPanel').scrollTop = 0;
+        };
+        ledger.appendChild(line);
+      }
+      if (ledgerMode === 'Economy') {
+        note.textContent = 'Cities produce 10 Money and 1 Manpower per population before bonuses. Non-city provinces pay 1 Money per day. Infantry costs 1 Money.';
+        row('Resource', 'Held / daily output');
+        for (const [key,label] of Object.entries(resourceNames)) {
+          const held = key === 'cash' ? player.cash : player.stockpile[key];
+          row(label, `${held.toLocaleString()}  /  +${player.daily[key].toLocaleString()}`);
+        }
+      } else {
+        note.textContent = `${cities.length} controlled cities. Select one to manage production.`;
+        const counts = new Map();
+        for (const b of Object.values(gameState.buildings)) counts.set(b.cityId, (counts.get(b.cityId) || 0) + 1);
+        row('City · buildings', 'Daily output');
+        const pending = new Map();
+        for (const job of gameState.construction || []) pending.set(job.cityId, (pending.get(job.cityId) || 0) + 1);
+        for (const city of cities) {
+          const work = pending.get(city.id);
+          row(`${city.name} · ${counts.get(city.id) || 0}${work ? ` · ${work} in queue` : ''}`, yieldLabel(city), city);
+        }
+      }
+    }
+    for (const [id,title] of [['economyBtn','Economy'], ['buildQueueBtn','Cities & buildings']]) {
+      document.getElementById(id).addEventListener('click', event => {
+        event.currentTarget.closest('details').open = false;
+        showFeature(title, ''); ledgerMode = title; renderLedger();
+      });
+    }
+    document.getElementById('researchBtn').addEventListener('click', event => {
+      event.currentTarget.closest('details').open = false;
+      showFeature('Research', '');
+      researchUI.open();
     });
     document.getElementById('overviewBtn').addEventListener('click', () => showFeature('Overview', `Territories: ${Object.keys(gameState.provinces).length} · Players: ${(gameState.players || []).length}`));
-    document.getElementById('closeFeature').addEventListener('click', () => { document.getElementById('featurePanel').hidden = true; });
+    document.getElementById('closeFeature').addEventListener('click', () => { researchUI.close(); document.getElementById('featurePanel').hidden = true; });
 
     // A selected country is registered with the existing server join flow.
     document.getElementById('joinBtn').addEventListener('click', async () => {
@@ -1525,8 +1940,15 @@
     });
 
     let orderPending = false;
+    const pendingMoves = [];
     async function sendUnitOrders(route, bodies) {
       const message = document.getElementById('unitMessage');
+      // Capture the selection at click time and submit batches in issue order.
+      if (orderPending && route === '/api/units/move') {
+        pendingMoves.push({ gameId: gameState.id, owner: currentPlayer()?.ownerId, bodies });
+        message.textContent = `Sending moves… ${pendingMoves.length} pending.`;
+        return;
+      }
       if (orderPending) { message.textContent = 'An order is already being processed.'; return; }
       orderPending = true;
       if (route.endsWith('/move')) arrivalNotice = null;
@@ -1582,19 +2004,26 @@
         const refreshedState = await state.json();
         if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
         if (route.endsWith('/move')) targetedUnitId = null;
-        const action = route.endsWith('/move') ? 'Move' : route.endsWith('/attack') ? 'Attack' : 'Recruitment';
+        const action = route.endsWith('/cancel-construction') ? 'Construction cancellation' : route.endsWith('/upgrade') ? 'Construction' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
         const rejected = failures.length - unconfirmed - notSent;
         message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();
       } catch (error) { message.textContent = `${accepted} order(s) accepted. ${error.message}`; }
-      finally { orderPending = false; }
+      finally {
+        orderPending = false;
+        const next = pendingMoves.shift();
+        if (next && next.gameId === gameState?.id && next.owner === currentPlayer()?.ownerId && sessionToken()) {
+          void sendUnitOrders('/api/units/move', next.bodies);
+        } else if (next) pendingMoves.length = 0;
+      }
     }
 
     function sendUnitOrder(route, body) { return sendUnitOrders(route, [body]); }
 
     document.getElementById('recruitBtn').addEventListener('click', async () => {
-      if (!selectedProvinceId) return;
-      await sendUnitOrder('/api/units/recruit', { provinceId: selectedProvinceId });
+      const provinceId = recruitmentProvinceId();
+      if (!provinceId) return;
+      await sendUnitOrder('/api/units/recruit', { provinceId });
     });
     document.getElementById('moveUnitBtn').addEventListener('click', () => sendUnitOrder('/api/units/move', {
       unitId: document.getElementById('unitSelect').value,
@@ -1611,19 +2040,37 @@
     
 
     // Poll for game updates
+    function updateTraining() {
+      const siteId = recruitmentProvinceId();
+      const queue = (gameState.recruitQueue || []).filter(order => order.provinceId === siteId && order.ownerId === currentPlayer()?.ownerId);
+      const label = document.getElementById('training');
+      label.hidden = !queue.length;
+      if (queue.length) label.textContent = `Infantry × ${queue.length} · Next ready in ${Math.max(0, Math.ceil((queue[0].readyAt - Date.now() - serverOffset) / 1000))}s`;
+    }
     setInterval(async () => {
       if (gameState) {
+        updateGameClock();
+        updateConstruction();
+        updateTraining();
         try {
           const pollGameId = gameState.id;
-          const response = await fetch('/api/game');
+          const version = `${pollGameId}:${gameState.revision}:${gameState.economy?.dayLengthMs}`;
+          const response = await fetch('/api/game', { headers:{'X-Game-Version':version} });
+          if (response.status === 204) {
+            if (version === `${gameState.id}:${gameState.revision}:${gameState.economy?.dayLengthMs}`) syncClock(response);
+            return;
+          }
           if (!response.ok) throw new Error('Unable to poll game state');
           const newGameState = await response.json();
+          if (StateVersion.isObsolete(gameState, newGameState, pollGameId)) return;
+          syncClock(response);
           
           // Check if state changed using revision number (more reliable than game ID)
           const currentRevision = gameState?.revision;
           const newRevision = newGameState.revision;
           
-          if ((newGameState.id !== gameState.id || newRevision !== currentRevision) && !StateVersion.isObsolete(gameState, newGameState, pollGameId)) {
+          if (newGameState.id !== gameState.id || newRevision !== currentRevision ||
+              newGameState.economy?.dayLengthMs !== gameState.economy?.dayLengthMs) {
             const previousUnit = (gameState.units || []).find(unit => unit.id === selectedUnitId);
             const updatedUnit = (newGameState.units || []).find(unit => unit.id === selectedUnitId);
             if (previousUnit?.status === 'moving' && updatedUnit?.status === 'idle') {

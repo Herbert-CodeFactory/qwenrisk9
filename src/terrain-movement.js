@@ -12,16 +12,14 @@ function createTerrainPlanner({ terrain, territories, anchors, project, unprojec
       territories.length !== terrain.width * terrain.height || !anchors || typeof project !== 'function') {
     throw new Error('Invalid terrain planner data');
   }
-  return ({ state, ownerId, unitId, origin, destinationId, timing }) => {
+  return ({ state, ownerId, unitId, origin, destinationId, timing, startPath }) => {
     const { dayMs, speedKmPerGameHour, minDurationMs } = timing || {};
     if (![dayMs, speedKmPerGameHour, minDurationMs].every(Number.isFinite) ||
         dayMs <= 0 || speedKmPerGameHour <= 0 || minDurationMs <= 0) throw new Error('Invalid movement timing');
     let startEntry = Object.prototype.hasOwnProperty.call(anchors, origin) ? anchors[origin] : null;
     const endEntry = Object.prototype.hasOwnProperty.call(anchors, destinationId) ? anchors[destinationId] : null;
-    const unit = state.units.find(candidate => candidate.id === unitId);
-    if (unit?.status === 'moving' && unit.movement?.waypoints !== undefined &&
-        (!Array.isArray(unit.movement.waypoints) || unit.movement.waypoints.length < 2)) throw new Error('Invalid terrain endpoint');
-    const endpoint = unit?.status === 'moving' && Array.isArray(unit.movement?.waypoints) ? unit.movement.waypoints.at(-1) : null;
+    if (startPath !== undefined && (!Array.isArray(startPath) || startPath.length < 2)) throw new Error('Invalid terrain endpoint');
+    const endpoint = startPath?.at(-1);
     if (endpoint) {
       if (!Number.isFinite(endpoint.x) || !Number.isFinite(endpoint.y)) throw new Error('Invalid terrain endpoint');
       const anchorPoint = startEntry && typeof startEntry === 'object' && project(startEntry.geographic);

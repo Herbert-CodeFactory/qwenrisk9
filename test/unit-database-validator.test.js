@@ -10,7 +10,7 @@ const path = require('path');
 const validator = require('../src/unit-database-validator.js');
 
 describe('Unit Database Validator', () => {
-  const dbPath = path.join(__dirname, '..', 'docs', 'military-unit-database.txt');
+  const dbPath = path.join(__dirname, '..', 'references', 'military-unit-database.txt');
   
   it('should exist and be readable', () => {
     expect(fs.existsSync(dbPath)).toBe(true);

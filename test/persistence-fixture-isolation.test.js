@@ -15,7 +15,7 @@ test('persistence simulations leave no fixture files behind', () => {
       timeout: 30000
     });
     expect(result.status).toBe(0);
-    expect(fs.readdirSync(directory).filter(name => name.startsWith('qwenrisk-') || name.startsWith('persistence-simulation-'))).toEqual([]);
+    expect(fs.readdirSync(directory).filter(name => name.startsWith('fossrisk-') || name.startsWith('persistence-simulation-'))).toEqual([]);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

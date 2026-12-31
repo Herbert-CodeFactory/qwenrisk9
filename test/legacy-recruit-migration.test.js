@@ -13,6 +13,7 @@ function request(options, method, route, body, token) {
     const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ ...options, method, path: route, headers }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (error) { reject(error); } });
@@ -39,10 +40,10 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'legacy-owner|mystery:3,infantry:0|research:1', troops: 2, neighbors: [], custom: 'keep' } } });
   fs.writeFileSync(save, original);
   fs.chmodSync(save, 0o640);
-  xattr.setSync(save, 'user.qwenrisk-legacy-test', Buffer.from([0, 1, 255]));
+  xattr.setSync(save, 'user.fossrisk-legacy-test', Buffer.from([0, 1, 255]));
   const savedStat = fs.statSync(save);
   const expectMetadata = () => {
-    expect(xattr.getSync(save, 'user.qwenrisk-legacy-test')).toEqual(Buffer.from([0, 1, 255]));
+    expect(xattr.getSync(save, 'user.fossrisk-legacy-test')).toEqual(Buffer.from([0, 1, 255]));
     const stat = fs.statSync(save);
     expect([stat.uid, stat.gid, stat.mode & 0o7777]).toEqual([savedStat.uid, savedStat.gid, savedStat.mode & 0o7777]);
   };
@@ -86,7 +87,8 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
     expectMetadata();
     const after = (await request(publicServer, 'GET', '/api/game')).data;
     expect(after.players[0]).toMatchObject({ cash: 0, custom: 'preserve' });
-    expect(after.units).toHaveLength(2);
+    expect(after.units).toHaveLength(1);
+    expect(after.recruitQueue).toEqual([recruited.data.unit]);
     expect(after.provinces.SWE).toMatchObject({ ownerId: 'legacy-owner|mystery:3,infantry:0|research:1', troops: 2, custom: 'keep' });
     const persistedIds = after.units.map(unit => unit.id).sort();
     await stop();
@@ -103,7 +105,8 @@ test('legacy player can recover and recruit without a startup rewrite, then rest
     expectMetadata();
     expect(replay.data.unit.id).toBe(recruited.data.unit.id);
     const final = (await request(publicServer, 'GET', '/api/game')).data;
-    expect(final.units).toHaveLength(2);
+    expect(final.units).toHaveLength(1);
+    expect(final.recruitQueue).toEqual(after.recruitQueue);
     expect(final.players[0].cash).toBe(0);
   } finally {
     await stop();
