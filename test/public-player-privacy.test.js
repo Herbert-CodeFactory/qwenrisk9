@@ -33,7 +33,7 @@ test.each(['array', 'invalid-object', 'invalid-null', 'invalid-string'])('public
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'public-player-privacy-'));
   const save = path.join(directory, 'state.json');
   const port = await availablePort();
-  const state = { gameState: 'idle', turn: 1, day: 1, revision: 1, units: [],
+  const state = { id: 'privacy-test-game', revision: 1, units: [],
     economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 }, players: [{
     name: 'Existing', country: 'SWE', ownerId: 'p_existing', custom: 'keep',
     cash: 1, infantryInitialized: true,

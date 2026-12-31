@@ -18,6 +18,10 @@ beforeEach(() => {
 });
 afterEach(() => { global.gameStateObj = previousState; jest.restoreAllMocks(); });
 
+test('legacy end-turn mutation is not exposed by the engine', () => {
+  expect(engine.endTurn).toBeUndefined();
+});
+
 test('direct player attack rejects friendly, unowned, non-neighbor and inherited targets without mutation', () => {
   const before = structuredClone(global.gameStateObj);
   for (const [from, to, error] of [

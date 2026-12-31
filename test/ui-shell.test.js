@@ -14,4 +14,7 @@ test('provides a separate country selection screen and full-screen command contr
   expect(html).not.toContain('id="endTurnBtn"');
   expect(html).not.toContain('/api/actions/attack');
   expect(html).not.toContain('/api/actions/end-turn');
+  expect(html).not.toMatch(/gameState\.(?:turn|day|gameState)\b/);
+  expect(html).not.toContain('gamePhase');
+  expect(html).not.toContain('for backward compatibility with old saves');
 });

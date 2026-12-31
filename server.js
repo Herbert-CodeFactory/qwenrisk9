@@ -3,13 +3,6 @@ const path = require('path');
 const fs = require('fs');
 const { AsyncLocalStorage } = require('async_hooks');
 
-// Import unit system definitions
-const UnitsModule = require('./src/unit-system.js');
-const UNIT_TYPES = UnitsModule.UNIT_TYPES;
-
-// Import resource generation module
-const ResourceSystem = require('./src/resource-generation.js');
-
 // NOTE: State filtering (fog-of-war) removed to restore test stability.
 // Can be re-added from scratch when ready with proper cleanup patterns.
 
@@ -20,114 +13,13 @@ function setGlobalGameState(g) {
   global.gameStateObj = g;
 }
 
-/**
- * Semi-real-time game loop integration
- */
-const GameLoopManager = require('./src/game-loop.js');
-const DEFAULT_LOOP_CONFIG = GameLoopManager.DEFAULT_CONFIG;
-
-/**
- * Session management for player authentication
- */
-class PlayerSessionStore {
-  constructor() {
-    this.sessions = new Map();  // sessionId -> { playerId, token, expires }
-    this.players = new Map();   // playerId -> { name, country, ownerId: serialized format }
-  }
-
-  /**
-   * Generate a cryptographically random session token
-   */
-  generateToken() {
-    return require('crypto').randomBytes(16).toString('hex');
-  }
-
-  /**
-   * Register a new player and issue a session token
-   */
-  register(name, country) {
-    const playerId = `p_${require('crypto').randomUUID().replace(/-/g, '')}`;
-    const sessionToken = this.generateToken();
-    
-    const player = {
-      name,
-      country,
-      ownerId: null,  // Will be set when they claim a province
-      createdAt: Date.now()
-    };
-    
-    const session = {
-      playerId,
-      token: sessionToken,
-      expires: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
-      lastActivity: Date.now()
-    };
-    
-    this.players.set(playerId, player);
-    this.sessions.set(sessionToken, session);
-    
-    return { playerId, token: sessionToken };
-  }
-
-  /**
-   * Validate session token
-   */
-  validateSession(token) {
-    const session = this.sessions.get(token);
-    if (!session) return null;
-    if (Date.now() > session.expires) {
-      // Expired - cleanup and return null
-      this.sessions.delete(token);
-      return null;
-    }
-    return session;
-  }
-
-  /**
-   * Get player by ID
-   */
-  getPlayer(playerId) {
-    return this.players.get(playerId) || null;
-  }
-
-  /**
-   * Delete expired sessions (cleanup)
-   */
-  cleanup() {
-    const now = Date.now();
-    for (const [token, session] of this.sessions.entries()) {
-      if (now > session.expires) {
-        this.sessions.delete(token);
-      }
-    }
-  }
-
-  /**
-   * Get all active player IDs for API /api/players endpoint
-   */
-  getAllPlayers() {
-    return Array.from(this.players.values());
-  }
-}
-
-// Global session store instance
-const playerStore = new PlayerSessionStore();
-
-/**
- * Cleanup expired sessions periodically
- */
-setInterval(() => playerStore.cleanup(), 60 * 1000);
-
 function getGameState() {
   return global.gameStateObj || {};
 }
 
 
-// Game engine functions (combat, turn logic)
-const gameEngine = require('./src/game-engine.js');
 const { createProvinceWorld, getCountryCatalog, applyCountryNeighbors, initializePopulations } = require('./src/map/country-world.js');
 const humanCountries = new Set(getCountryCatalog().filter(c => c.playable).map(c => c.code));
-const { getAttackTargets, validateAttack, validCombatModifier } = require('./src/attack-rules.js');
 const WorldOperations = require('./src/world-operations.js');
 const Cities = require('./src/cities');
 const CityEconomy = require('./src/city-economy');
@@ -225,18 +117,12 @@ let gameState;
 const saveContext = new AsyncLocalStorage();
 
 function captureSaveRollback() {
-  return {
-    state: structuredClone(gameState),
-    players: structuredClone(playerStore.players),
-    sessions: structuredClone(playerStore.sessions)
-  };
+  return { state: structuredClone(gameState) };
 }
 
 function restoreSaveRollback(rollback) {
   for (const key of Object.keys(gameState)) delete gameState[key];
   Object.defineProperties(gameState, Object.getOwnPropertyDescriptors(rollback.state));
-  playerStore.players = rollback.players;
-  playerStore.sessions = rollback.sessions;
 }
 
 // Request handlers mutate state synchronously; preserve a pre-request rollback point.
@@ -276,18 +162,25 @@ function loadGameState() {
         !province || typeof province !== 'object' || Array.isArray(province))) {
         throw new Error('Saved game contains an invalid province');
       }
+      if (['turn', 'day', 'gameState'].some(key => Object.prototype.hasOwnProperty.call(savedState, key))) {
+        throw new Error('Turn-based saves are unsupported');
+      }
       if (Object.prototype.hasOwnProperty.call(savedState, 'players') && !Array.isArray(savedState.players)) {
         throw new Error('Saved game has invalid player list');
+      }
+      if (!Number.isSafeInteger(savedState.revision) || savedState.revision < 0) {
+        throw new Error('Saved game has invalid revision');
+      }
+      if (!savedState.economy || typeof savedState.economy !== 'object' || Array.isArray(savedState.economy) ||
+          !Number.isFinite(savedState.economy.lastDayAt)) {
+        throw new Error('Saved game has invalid economy');
       }
       if (Array.isArray(savedState.players) && savedState.players.some(player =>
         player && typeof player === 'object' && Object.prototype.hasOwnProperty.call(player, 'cash') &&
         (!Number.isFinite(player.cash) || player.cash < 0 || player.cash > Number.MAX_SAFE_INTEGER))) {
         throw new Error('Saved game contains an invalid player balance');
       }
-      if (!Object.prototype.hasOwnProperty.call(savedState, 'id')) {
-        // Keep the legacy file unchanged until an explicit save commits its new identity.
-        savedState.id = `GAME_${require('crypto').randomUUID()}`;
-      } else if (typeof savedState.id !== 'string' || !savedState.id) {
+      if (typeof savedState.id !== 'string' || !savedState.id) {
         throw new Error('Saved game has invalid game ID');
       }
       
@@ -302,7 +195,7 @@ function loadGameState() {
         global.gameStateObj = gameState;
       }
       
-      console.log(`Loaded game state from disk. Turn: ${gameState.turn}, Provinces: ${Object.keys(gameState.provinces || {}).length}`);
+      console.log(`Loaded game state from disk. Provinces: ${Object.keys(gameState.provinces || {}).length}`);
     } else {
       // No state file exists - create new game
       console.log('No game-state.json found - initializing new game');
@@ -314,10 +207,6 @@ function loadGameState() {
     throw e;
   }
   
-  // Expose gameEngine as Express singleton so routes can access it
-  if (gameEngine) {
-    app.set('gameEngine', gameEngine);
-  }
   return loadedExisting;
 }
 
@@ -332,7 +221,7 @@ function saveGameState() {
   try {
     const gameStatePath = STATE_FILE;
 
-    // Every save must invalidate polling clients, including saves from legacy actions.
+    // Every save must invalidate polling clients.
     const revision = gameState.revision;
     gameState.revision = Number.isSafeInteger(revision) && revision >= 0 && revision < Number.MAX_SAFE_INTEGER
       ? revision + 1 : 1;
@@ -363,9 +252,6 @@ function saveGameState() {
 function initializeNewGame() {
   gameState = {
     id: 'GAME_' + Date.now().toString(36).toUpperCase(),
-    turn: 0,
-    day: 1,
-    gameState: 'setup', // setup -> idle -> combat
     revision: 0,  // State revision number for client polling
     provinces: {},
     players: [],
@@ -379,26 +265,7 @@ function initializeNewGame() {
     .filter(province => province.capital && !province.playable && province.provinceId !== 'ALD')
     .map(province => ({ id: province.ownerId, homeProvince: province.provinceId }));
   
-  // Register gameState with game engine
-  gameEngine.setGameState(gameState);
-  
-  // Expose gameEngine as Express singleton for request handlers
-  app.set('gameEngine', gameEngine);
-  
-  // Initial game state is setup, then automatically goes to idle for recruitment
-  if (gameState.gameState === 'setup') {
-    gameState.gameState = 'idle';
-  }
-  
-  // Ensure proper initial phase: start in idle (recruitment) mode
-  if (!gameState.combatPhase) {
-    // combatPhase is false by default, but ensure it's explicitly set for clarity
-    // This allows recruit endpoint to work on first load
-  } else {
-    gameState.combatPhase = false; // Normalize: start in recruitment phase
-  }
-  
-  // Export to global for game-engine module to access (race-condition fix)
+  // Export the loaded game state for request handlers.
   if (typeof global !== 'undefined') {
     global.gameStateObj = gameState;
   }
@@ -590,8 +457,7 @@ function addAdjacency() {
 
 // REST API endpoints
 app.get('/api/game', (req, res) => {
-  // Get full game state for backward compatibility
-  const gameState = global.gameStateObj || require('./src/game.js').createInitialGameState();
+  const gameState = global.gameStateObj;
 
   if (gameState.players != null && !Array.isArray(gameState.players)) {
     return res.status(500).json({ error: 'Invalid player list in game state' });
@@ -658,18 +524,16 @@ app.get('/api/players', (req, res) => {
     sessionId: null  // Never expose session token in responses
   }));
   
-  res.json({ players: playersInfo, turn: gameState.turn });
+  res.json({ players: playersInfo });
 });
 
 app.post('/api/join', (req, res) => {
   const player = req.body;
-  if (typeof player?.name !== 'string' || !player.name || typeof player.country !== 'string' || !player.country) {
-    return res.status(400).json({ error: 'Missing name and country' });
+  if (typeof player?.name !== 'string' || !player.name || typeof player.country !== 'string' || !player.country ||
+      typeof player.gameId !== 'string' || !player.gameId) {
+    return res.status(400).json({ error: 'Missing name, country, or game ID' });
   }
-  if (Object.prototype.hasOwnProperty.call(player, 'gameId')) {
-    if (typeof player.gameId !== 'string' || !player.gameId) return res.status(400).json({ error: 'Invalid game ID' });
-    if (player.gameId !== gameState.id) return res.status(409).json({ error: 'Game has changed' });
-  }
+  if (player.gameId !== gameState.id) return res.status(409).json({ error: 'Game has changed' });
   if (!Array.isArray(gameState.players)) {
     return res.status(500).json({ error: 'Invalid player list in game state' });
   }
@@ -682,14 +546,14 @@ app.post('/api/join', (req, res) => {
   if (homeProv.ownerId) 
     return res.status(409).json({ error: 'Country is already taken' });
 
-  const joinResult = playerStore.register(player.name, player.country);
-  const { playerId, token: sessionToken } = joinResult;
+  const playerId = `p_${require('crypto').randomUUID().replace(/-/g, '')}`;
+  const sessionToken = require('crypto').randomBytes(16).toString('hex');
 
   const joined = { 
     name: player.name, 
     country: player.country, 
+    gameId: gameState.id,
     playerId,
-    sessionToken,
     ownerId: `p_${playerId}`
   };
   
@@ -698,6 +562,7 @@ app.post('/api/join', (req, res) => {
     name: joined.name,
     ownerId: joined.ownerId,
     country: joined.country,
+    gameId: joined.gameId,
     sessionHash: require('crypto').createHash('sha256').update(sessionToken).digest('hex'),
     sessionExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
   };
@@ -723,10 +588,6 @@ app.post('/api/join', (req, res) => {
   });
 });
 
-app.post('/api/start-game', (req, res) => {
-  res.status(410).json({ error: 'Legacy game setup is unavailable; choose a country via /api/join.' });
-});
-
 function isOwnedByPlayer(ownerId, playerId) {
   if (typeof ownerId !== 'string' || typeof playerId !== 'string' || !ownerId || !playerId) return false;
   const baseOwner = ownerId.split('|')[0];
@@ -744,6 +605,7 @@ function findWorldPlayer(token) {
   const matches = tokenHash ? players.filter(p => p && typeof p === 'object' && p.sessionHash === tokenHash) : [];
   const player = matches.length === 1 ? matches[0] : null;
   if (!player || typeof player.ownerId !== 'string' || !player.ownerId ||
+      player.gameId !== gameState.id ||
       !Number.isSafeInteger(player.sessionExpiresAt) || player.sessionExpiresAt <= Date.now() ||
       !uniqueOwner(players, player.ownerId)) {
     return null;
@@ -869,308 +731,6 @@ app.post('/api/units/attack', requireWorldPlayer, (req, res) => {
   res.json(result);
 });
 
-function optionalActionSession(req) {
-  const body = req.body || {};
-  const hasBodyToken = Object.prototype.hasOwnProperty.call(body, 'sessionId');
-  const hasHeader = Object.prototype.hasOwnProperty.call(req.headers, 'authorization');
-  if (!hasBodyToken && !hasHeader) return { valid: true, playerId: null };
-
-  const bodyToken = hasBodyToken ? body.sessionId : null;
-  const header = hasHeader ? req.headers.authorization : null;
-  if ((hasBodyToken && (typeof bodyToken !== 'string' || !bodyToken)) ||
-      (hasHeader && (typeof header !== 'string' || !header.startsWith('Bearer ') || !header.slice(7))) ||
-      (hasBodyToken && hasHeader && bodyToken !== header.slice(7))) return { valid: false };
-
-  const player = findWorldPlayer(hasBodyToken ? bodyToken : header.slice(7));
-  return player ? { valid: true, playerId: player.ownerId } : { valid: false };
-}
-
-app.post('/api/actions/recruit', (req, res) => {
-  const { provinceId } = req.body;
-  
-  if (!provinceId || typeof provinceId !== 'string') {
-    return res.status(400).json({ error: 'Missing or invalid provinceId' });
-  }
-  
-  // Security: Validate session token if provided (optional for backward compatibility)
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  const playerId = actionSession.playerId;
-  
-  // Access gameState directly (initialized via loadGameState() on startup)
-  const gs = global.gameStateObj;
-  if (!gs || !gs.provinces) {
-    console.log('[recruit] ERROR: gameState not loaded');
-    return res.status(500).json({ error: 'No provinces loaded - initialize game first' });
-  }
-  
-  // Do not allow the old troop counter to bypass production in district games.
-  if (Object.keys(gs.cities || {}).length) {
-    if (!playerId) return res.status(401).json({ error: 'Valid player session required' });
-    if (Object.hasOwn(gs.provinces, provinceId) && !isOwnedByPlayer(gs.provinces[provinceId].ownerId, playerId)) {
-      return res.status(403).json({ error: 'Territory is not owned by player' });
-    }
-    req.worldPlayer = gs.players.find(player => player.ownerId === playerId);
-    return queueInfantry(req, res);
-  }
-  const normalizedProvinceId = provinceId.trim();
-  
-  console.log(`[recruit] Looking for: "${normalizedProvinceId}" in ${Object.keys(gs.provinces).length} provinces`);
-  
-  // Normalize province ID to match actual key format in gameState.provinces
-  // Try: direct match (e.g., 'country_USA'), then fallback strategies
-
-  let targetProv = null;
-  let targetKey = null;
-
-  // Strategy 1: Direct exact key match
-  if (Object.prototype.hasOwnProperty.call(gs.provinces, normalizedProvinceId) && gs.provinces[normalizedProvinceId]) {
-    targetProv = gs.provinces[normalizedProvinceId];
-    targetKey = normalizedProvinceId;
-  }
-
-  // Strategy 2: Try matching by country name from internal key format (e.g., 'usa_0' -> 'country_USA')
-  if (!targetProv) {
-    const countryMatches = Object.entries(gs.provinces).filter(([key, prov]) => {
-      if (!prov || typeof prov !== 'object') return false;
-      const expectedKey = `country_${key.split('_')[0].toUpperCase()}`;
-      return normalizedProvinceId === key || normalizedProvinceId === expectedKey;
-    });
-    if (countryMatches.length > 1) return res.status(400).json({ error: 'Ambiguous province ID' });
-    if (countryMatches.length === 1) {
-      [targetKey, targetProv] = countryMatches[0];
-    }
-  }
-
-  // Strategy 3: Case-insensitive base key match
-  if (!targetProv) {
-    const baseMatches = Object.entries(gs.provinces).filter(([key, prov]) => {
-      if (!prov || typeof prov !== 'object') return false;
-      const baseKey = key.split('_')[0].toLowerCase();
-      return normalizedProvinceId.toLowerCase() === baseKey;
-    });
-    if (baseMatches.length > 1) return res.status(400).json({ error: 'Ambiguous province ID' });
-    if (baseMatches.length === 1) {
-      [targetKey, targetProv] = baseMatches[0];
-    }
-  }
-
-  // If found, check ownership (if using sessions) and increment troops
-  if (targetProv && targetProv.troops !== undefined) {
-    // If playerId is set from session validation, verify province belongs to that player
-    if (playerId) {
-      if (!isOwnedByPlayer(targetProv.ownerId, playerId)) {
-        return res.status(403).json({ error: "Cannot perform action on another player's territory" });
-      }
-    }
-    
-    if (!Number.isFinite(targetProv.troops) || targetProv.troops < 0 || targetProv.troops >= Number.MAX_SAFE_INTEGER) {
-      return res.status(400).json({ error: 'Invalid troop count in province' });
-    }
-    targetProv.troops = targetProv.troops + 1;
-    saveGameState();
-    return res.json({ success: true, provinceId: targetKey, troops: targetProv.troops });
-  }
-
-  // If still not found, error
-  return res.status(400).json({ error: `Province '${normalizedProvinceId}' not found in game state` });
-});
-
-// Resource collection & research - Phase 2 Milestone 2
-app.post('/api/actions/resource', (req, res) => {
-  const { provinceId } = req.body;
-  
-  if (typeof provinceId !== 'string' || !provinceId ||
-      !Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId) || !gameState.provinces[provinceId]) {
-    return res.status(400).json({ error: 'Invalid province' });
-  }
-
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  if (actionSession.playerId && !isOwnedByPlayer(gameState.provinces[provinceId].ownerId, actionSession.playerId)) {
-    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
-  }
-  
-  // Must be combat phase to collect resources
-  if (gameState.gameState !== 'combat') {
-    return res.status(400).json({ 
-      error: 'Can only collect resources during combat phase' 
-    });
-  }
-  
-  const province = gameState.provinces[provinceId];
-  
-  // Check if owner has research unlocked for this resource type
-  const currentResearchLevel = gameEngine.getProvinceResearchLevel(provinceId);
-  const maxResearchLevel = gameEngine.maxGlobalResearch;
-  
-  // Calculate resources generated by terrain
-  const terrainYields = RESOURCES.terrainYields[province.terrain] || { minerals: 0, fuel: 0, rare_metals: 0, tech: 0 };
-  
-  // Check which research unlocks are available
-  const hasMinerals = currentResearchLevel >= RESOURCES.researchCosts.mining;
-  const hasFuel = currentResearchLevel >= RESOURCES.researchCosts.oilTech;
-  const hasRareMetals = currentResearchLevel >= RESOURCES.researchCosts.metallurgy;
-  const hasTech = currentResearchLevel >= RESOURCES.researchCosts.science;
-  
-  // Calculate total resources generated this turn (multiply by province size/development)
-  const provinceFactor = 1 + (province.terrain === 'coast' ? 0.5 : 0);
-  
-  const generatedResources = {
-    minerals: hasMinerals ? Math.floor(terrainYields.minerals * provinceFactor) : 0,
-    fuel: hasFuel ? Math.floor(terrainYields.fuel * provinceFactor) : 0,
-    rare_metals: hasRareMetals ? Math.floor(terrainYields.rare_metals * provinceFactor) : 0,
-    tech: hasTech ? Math.floor(terrainYields.tech * provinceFactor) : 0
-  };
-  
-  // Convert resources to research points
-  const newTechPoints = RESOURCES.calculateResourceToTechConversion(generatedResources);
-  
-  // Add to province research if below global max
-  if (currentResearchLevel < maxResearchLevel && currentResearchLevel >= 1) {
-    gameEngine.addProvinceResearch(provinceId, Math.min(newTechPoints, maxResearchLevel - currentResearchLevel));
-  }
-  
-  const result = {
-    success: true,
-    generatedResources,
-    totalResources: Object.values(generatedResources).reduce((a, b) => a + b, 0),
-    researchProgress: {
-      currentLevel: currentResearchLevel,
-      techPointsEarned: newTechPoints,
-      availableUpgrades: RESEARCH.getAvailableUpgrades(currentResearchLevel),
-      nextUnlock: currentResearchLevel < maxResearchLevel ? 
-        (RESEARCH.getTechProgression(Object.keys(UNIT_TYPES)[currentResearchLevel], currentResearchLevel) || { unlocked: false }) : null
-    }
-  };
-  
-  console.log(`[Resource] ${provinceId}: generated ${Object.values(generatedResources).reduce((a,b)=>a+b,0)} resources`);
-  
-  saveGameState();
-  res.json(result);
-});
-
-app.post('/api/actions/naval-spawn', (req, res) => {
-  const { provinceId, unitType } = req.body;
-  
-  if (typeof provinceId !== 'string' || !provinceId || typeof unitType !== 'string' || !unitType) {
-    return res.status(400).json({ 
-      error: 'Missing required fields: provinceId, unitType' 
-    });
-  }
-
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
-    ? gameState.provinces[provinceId] : null;
-  if (!province) {
-    return res.status(400).json({ error: 'Province not found' });
-  }
-  if (actionSession.playerId && !isOwnedByPlayer(province.ownerId, actionSession.playerId)) {
-    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
-  }
-  
-  // Call game engine naval spawn function
-  const result = gameEngine.spawnNavalUnit(provinceId, unitType);
-  if (result && result.success === false) return res.status(400).json(result);
-  res.json(result);
-});
-
-// Unit deployment - add units to a province
-app.post('/api/actions/unit-deploy', (req, res) => {
-  const { provinceId, unitType, count } = req.body;
-  
-  if (typeof provinceId !== 'string' || !provinceId || typeof unitType !== 'string' || !unitType ||
-      !Number.isSafeInteger(count) || count <= 0) {
-    return res.status(400).json({ 
-      error: 'provinceId and unitType must be strings; count must be a positive safe integer'
-    });
-  }
-
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  
-  const province = Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)
-    ? gameState.provinces[provinceId] : null;
-  if (!province) {
-    return res.status(400).json({ error: 'Province not found' });
-  }
-  if (actionSession.playerId && !isOwnedByPlayer(province.ownerId, actionSession.playerId)) {
-    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
-  }
-  
-  // Must be combat phase to deploy units
-  if (gameState.gameState !== 'combat') {
-    return res.status(400).json({ 
-      error: 'Can only deploy units during combat phase' 
-    });
-  }
-  
-  // Keep unrelated roster entries and metadata intact when changing one unit.
-  const ownerId = province.ownerId === null || province.ownerId === undefined ? '' : province.ownerId;
-  if (typeof ownerId !== 'string') {
-    return res.status(400).json({ error: 'Invalid owner roster' });
-  }
-  const sections = ownerId.split('|');
-  
-  // Parse unitType - convert lowercase to uppercase to match UNIT_TYPES keys
-  const normalizedUnitTypeKey = typeof unitType === 'string' ? unitType.toUpperCase() : unitType;
-  const unitTypeDef = UNIT_TYPES[normalizedUnitTypeKey];
-  
-  if (!unitTypeDef) {
-    return res.status(400).json({ error: 'Unknown unit type' });
-  }
-  
-  let match = null;
-  for (let sectionIndex = 1; sectionIndex < sections.length; sectionIndex++) {
-    const entries = sections[sectionIndex].split(',');
-    for (let entryIndex = 0; entryIndex < entries.length; entryIndex++) {
-      const entry = entries[entryIndex];
-      const separator = entry.indexOf(':');
-      const name = separator < 0 ? entry : entry.slice(0, separator);
-      if (name.toUpperCase() !== normalizedUnitTypeKey) continue;
-      const value = separator < 0 ? '' : entry.slice(separator + 1);
-      const currentCount = Number(value);
-      if (match || !/^\d+$/.test(value) || !Number.isSafeInteger(currentCount)) {
-        return res.status(400).json({ error: 'Invalid or ambiguous unit roster' });
-      }
-      match = { sectionIndex, entryIndex, entries, name, currentCount };
-    }
-  }
-  
-  // Add units up to the requested count
-  const currentCount = match ? match.currentCount : 0;
-  const toAdd = Math.min(count - currentCount, 10); // Max 10 per deployment
-
-  if (toAdd <= 0) {
-    return res.status(400).json({ 
-      error: 'Unit type already deployed' 
-    });
-  }
-
-  const totalCount = currentCount + toAdd;
-  if (match) {
-    match.entries[match.entryIndex] = `${match.name}:${totalCount}`;
-    sections[match.sectionIndex] = match.entries.join(',');
-  } else {
-    if (sections.length === 1) sections.push('');
-    sections[1] += `${sections[1] ? ',' : ''}${unitTypeDef.id}:${totalCount}`;
-  }
-  province.ownerId = sections.join('|');
-
-  console.log('DEBUG after update:', {provinceId, ownerId: province.ownerId});
-
-  // Save game state with serialization
-  saveGameState();
-  
-  res.json({
-    success: true,
-    provinceId,
-    unitType: normalizedUnitTypeKey || 'infantry',  // Use the uppercase normalized key or default
-    deployed: toAdd,
-    totalCount
-  });
-});
 
 app.get('/api/research', requireWorldPlayer, (req, res) => {
   advanceWorld();
@@ -1201,242 +761,6 @@ app.post('/api/actions/research', requireWorldPlayer, (req, res) => {
   return res.status(202).json({ success: true, order: result.order });
 });
 
-/** Resource actions for economic management */
-app.post('/api/actions/resource', (req, res) => {
-  const { provinceId, action } = req.body;
-  
-  if (!provinceId || !action) {
-    return res.status(400).json({ error: 'Missing required fields: provinceId, action' });
-  }
-  
-  const province = gameState.provinces[provinceId];
-  if (!province) {
-    return res.status(400).json({ error: 'Province not found' });
-  }
-  
-  // Must own the province to use resources
-  if (!province.ownerId) {
-    return res.status(403).json({ 
-      error: 'Must own this province first' 
-    });
-  }
-  
-  let response;
-  
-  switch (action) {
-    case 'collect':
-      // Collect resource income from owned provinces
-      const myProvinces = Object.values(gameState.provinces).filter(
-        p => p.ownerId && p.ownerId.startsWith(req.body?.playerId || '')
-      );
-      
-      let totalMinerals = 0;
-      let totalFuel = 0;
-      let totalTech = 0;
-      let baseSpawnBonus = 1.0;
-      
-      for (const prov of myProvinces) {
-        if (prov.resources) {
-          // Calculate income from each resource type
-          const mineralIncome = (prov.resources.minerals || 0) * 3;
-          const fuelIncome = (prov.resources.fuel || 0) * 2;
-          const techIncome = (prov.resources.tech || 0) * 1;
-          const rareIncome = (prov.resources.RARE_METALS || 0) * 5;
-          
-          totalMinerals += mineralIncome;
-          totalFuel += fuelIncome;
-          totalTech += techIncome;
-          baseSpawnBonus *= 1.0 + ((prov.resources.minerals || 0) * 0.05); // Resource bonus to spawns
-        }
-      }
-      
-      response = {
-        success: true,
-        provinceId,
-        collected: {
-          minerals: totalMinerals,
-          fuel: totalFuel,
-          tech: totalTech,
-          baseSpawnBonus: Math.floor(baseSpawnBonus * 100) / 100 // Round to 2 decimals
-        },
-        message: `Collected resources. Spawn rate increased by ${(baseSpawnBonus - 1) * 100}%.`
-      };
-      
-      break;
-      
-    case 'scavenge':
-      // Discover random resources in unclaimed provinces
-      const resourceType = Object.keys(RESOURCES)[Math.floor(Math.random() * 3)];
-      if (resourceType && !province.resources[resourceType]) {
-        province.resources[resourceType] = Math.floor(Math.random() * 2) + 1;
-        
-        response = {
-          success: true,
-          provinceId,
-          discoveredResource: resourceType,
-          level: province.resources[resourceType],
-          message: `Scavenge successful! Found ${resourceType}: ${province.resources[resourceType]}`
-        };
-      } else if (province.ownerId) {
-        response = {
-          success: false,
-          provinceId,
-          error: 'This resource is already discovered',
-          availableResources: Object.keys(RESOURCES).filter(k => !province.resources[k])
-        };
-      } else {
-        response = {
-          success: false,
-          provinceId,
-          error: 'You must own this province to scavenge'
-        };
-      }
-      
-      break;
-      
-    default:
-      response = {
-        success: false,
-        error: `Unknown resource action: ${action}`
-      };
-  }
-  
-  saveGameState();
-  res.json(response);
-});
-
-/** Helper to get available units string */
-function getAvailableUnitsString(level) {
-  if (!level || level < 2) return 'infantry';
-  
-  const available = [];
-  for (const unitId of ['INFANTRY', 'CAVALRY', 'ARTILLERY', 'TANK', 'AIRBORNE']) {
-    const config = UnitsModule.UNIT_TYPES[unitId];
-    if (config && level >= config.unlockLevel) {
-      available.push(config.shortName);
-    }
-  }
-  
-  return available.join(', ');
-}
-
-app.get('/api/actions/attack', (req, res) => {
-  const provinceId = req.query.province;
-  if (typeof provinceId !== 'string' || !provinceId) {
-    return res.status(400).json({ error: 'Missing province ID' });
-  }
-  if (!Object.prototype.hasOwnProperty.call(gameState.provinces, provinceId)) {
-    return res.status(404).json({ error: 'Province not found' });
-  }
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  if (actionSession.playerId && !isOwnedByPlayer(gameState.provinces[provinceId]?.ownerId, actionSession.playerId)) {
-    return res.status(403).json({ error: "Cannot perform action on another player's territory" });
-  }
-  if (gameState.gameState !== 'combat' || !validCombatModifier(gameState.settings?.combatModifier)) return res.json({ targets: [] });
-  return res.json({ targets: getAttackTargets(gameState.provinces, provinceId) });
-});
-
-app.post('/api/actions/attack', (req, res) => {
-  const { attackerProvinceId, defenderProvinceId } = req.body;
-  
-  // Security: Validate session token if provided (optional for backward compatibility with old saves)
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  const playerId = actionSession.playerId;
-  
-  if (!attackerProvinceId || !defenderProvinceId) {
-    return res.status(400).json({ error: 'Missing province IDs' });
-  }
-
-  // If using sessions, verify attacker owns the source province
-  if (playerId) {
-    const attackerProv = gameState.provinces[attackerProvinceId];
-    if (!attackerProv || !attackerProv.ownerId) {
-      return res.status(403).json({ error: 'Cannot attack from unowned territory' });
-    }
-    
-    if (!isOwnedByPlayer(attackerProv.ownerId, playerId)) {
-      return res.status(403).json({ error: 'Cannot attack from another player\'s territory' });
-    }
-  }
-  const validation = validateAttack(gameState.provinces, attackerProvinceId, defenderProvinceId);
-  if (!validation.valid) {
-    const response = { error: validation.error };
-    if (validation.error === 'Cannot attack friendly territory') {
-      response.attacker = gameState.provinces[attackerProvinceId].provinceId;
-      response.defender = gameState.provinces[defenderProvinceId].provinceId;
-    }
-    return res.status(400).json(response);
-  }
-  const result = gameEngine.processPlayerAttack(attackerProvinceId, defenderProvinceId);
-  if (result && result.success === false) return res.status(400).json(result);
-  saveGameState();
-  res.json(result);
-});
-
-app.post('/api/actions/end-turn', (req, res) => {
-  const actionSession = optionalActionSession(req);
-  if (!actionSession.valid) return res.status(401).json({ error: 'Invalid or expired session' });
-  const gs = global.gameStateObj;
-  
-  if (!gs || !gs.provinces) {
-    console.log('[endTurn] ERROR: gameState not loaded');
-    return res.status(500).json({ error: 'No game state available - initialize game first' });
-  }
-
-  if (![gs.turn, gs.day].every(value => Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER)) {
-    return res.status(400).json({ error: 'Invalid turn or day in game state' });
-  }
-  
-  // Probe the same filesystem as the configured save, without a shared fixed path.
-  const health = require('./src/disk-health').checkDiskHealth(path.dirname(STATE_FILE));
-  if (!health.healthy) {
-    console.log('[endTurn] WARNING: Cannot write state - rejecting end turn:', health.message);
-    return res.status(503).json({ 
-      error: 'Service unavailable',
-      reason: 'Cannot persist state right now - try again later'
-    });
-  }
-  
-  // Safety check 2: Check game loop is not in an invalid state
-  if (global.gameLoopManager && global.gameLoopManager.isPaused() === true) {
-    console.log('[endTurn] WARNING: Game loop paused, but proceeding anyway');
-  }
-  
-  // Advance turn counter and phase
-  gs.turn++;
-  gs.day++;
-  gs.gameState = 'combat';
-  
-  // A successful preflight does not guarantee this write will succeed.
-  saveGameState();
-  
-  return res.json({
-    newTurn: gs.turn,
-    newDay: gs.day,
-    phase: gs.gameState
-  });
-});
-
-function validateRecoverySocket(socketPath) {
-  if (!socketPath) return null;
-  if (!path.isAbsolute(socketPath) || typeof process.getuid !== 'function') throw new Error('Recovery socket requires an absolute Unix path');
-  const directory = path.dirname(socketPath);
-  const directoryStat = fs.lstatSync(directory);
-  if (!directoryStat.isDirectory() || directoryStat.uid !== process.getuid() || (directoryStat.mode & 0o077) !== 0 || fs.realpathSync(directory) !== directory) {
-    throw new Error('Recovery socket directory must be private and owned by the server account');
-  }
-  try {
-    fs.lstatSync(socketPath);
-    throw new Error('Recovery socket path already exists');
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
-  return socketPath;
-}
-
-const recoverySocketPath = validateRecoverySocket(process.env.ADMIN_RECOVERY_SOCKET);
 function advanceWorld(now = Date.now()) {
   if (WorldOperations.advanceWorld(gameState, now, ECONOMY_DAY_MS)) saveGameState();
 }
@@ -1445,11 +769,6 @@ function startGame() {
 console.log(`FossRisk server starting at http://localhost:${PORT}`);
 const loadedExisting = loadGameState();
 const savedDayLength = gameState.economy?.dayLengthMs;
-setInterval(() => {
-  if (gameState.turn > 0 && gameState.gameState === 'combat') {
-    saveGameState();
-  }
-}, 30000);
 WorldOperations.initializeWorld(gameState, Date.now());
 const dayLengthChanged = WorldOperations.changeDayLength(gameState, Date.now(), ECONOMY_DAY_MS);
 gameState.economy.moveDurationMs = MOVEMENT_TIMING.minDurationMs;
@@ -1460,79 +779,6 @@ gameState.economy.infantrySpeedKmPerGameHour = INFANTRY_SPEED_KMH;
 if (dayLengthChanged && (!loadedExisting || (Number.isFinite(savedDayLength) && savedDayLength > 0))) saveGameState();
 advanceWorld();
 setInterval(advanceWorld, Math.min(1000, ECONOMY_DAY_MS, UNIT_MOVE_MS));
-
-// Initialize semi-real-time game loop if not disabled
-const shouldEnableGameLoop = process.env.ENABLE_GAME_LOOP !== 'false';
-if (shouldEnableGameLoop) {
-  const gameLoop = new GameLoopManager(
-    {
-      resourceCollectionIntervalMs: parseInt(process.env.RESOURCE_INTERVAL_MS, 10) || DEFAULT_LOOP_CONFIG.resourceCollectionIntervalMs,
-      aiDecisionIntervalMs: parseInt(process.env.AI_DECISION_INTERVAL_MS, 10) || DEFAULT_LOOP_CONFIG.aiDecisionIntervalMs
-    },
-    app
-  );
-  
-  global.gameLoop = gameLoop;
-  
-  // Register resource collection handler
-  gameLoop.onResourceCollection((state) => {
-    const collectors = ResourceSystem.getCollectors();
-    if (collectors) {
-      for (const collector of collectors) {
-        collector.collectResources(global.gameStateObj, DEFAULT_LOOP_CONFIG.resourceCollectionIntervalMs);
-        saveGameState();
-      }
-    }
-  });
-  
-  // Register AI decision handler (placeholder - actual implementation later)
-  gameLoop.onAiDecision(() => {
-    console.log('[GameLoop] AI decision trigger fired');
-    // TODO: Implement AI decision logic
-  });
-  
-  console.log('[GameLoop] Semi-real-time loop initialized');
-  console.log(`  Resource collection interval: ${DEFAULT_LOOP_CONFIG.resourceCollectionIntervalMs / 1000}s`);
-  console.log(`  AI decision interval: ${DEFAULT_LOOP_CONFIG.aiDecisionIntervalMs / 1000}s`);
-  
-  // Add endpoints for game loop control
-  app.get('/api/game-loop/status', (req, res) => {
-    const loop = global.gameLoop;
-    if (!loop) {
-      return res.json({ enabled: false });
-    }
-    res.json({
-      enabled: true,
-      simulationTime: loop.getSimulationTime(),
-      tickRateMs: DEFAULT_LOOP_CONFIG.tickRateMs,
-      resourceCollectionIntervalMs: DEFAULT_LOOP_CONFIG.resourceCollectionIntervalMs,
-      aiDecisionIntervalMs: DEFAULT_LOOP_CONFIG.aiDecisionIntervalMs
-    });
-  });
-  
-  app.post('/api/game-loop/start', (req, res) => {
-    // Ensure loop is initialized and running
-    if (!global.gameLoop) {
-      global.gameLoop = new GameLoopManager(DEFAULT_LOOP_CONFIG);
-    }
-    console.log('[GameLoop] Loop ensured active');
-    saveGameState();
-    res.json({ enabled: true });
-  });
-  
-  app.post('/api/game-loop/stop', (req, res) => {
-    if (global.gameLoop) {
-      global.gameLoop.shutdown();
-      delete global.gameLoop;
-    }
-    console.log('[GameLoop] Loop stopped');
-    saveGameState();
-    res.json({ enabled: false });
-  });
-} else {
-  // Disable game loop for testing or old saves compatibility
-  console.log('[GameLoop] Disabled by environment variable');
-}
 
 // Do not return Express's HTML error pages or stack traces to API clients.
 app.use((error, req, res, next) => {
@@ -1551,50 +797,11 @@ app.listen(PORT, process.env.HOST || undefined, () => {
   console.log('  - GET /api/map - Province data for rendering');
   console.log('  - GET /api/players - Active players');
   console.log('  - POST /api/join - Player joins game');
-  console.log('  - POST /api/start-game - Initialize new game with players');
+
   console.log('State file:', STATE_FILE);
 });
 module.exports.gameState = gameState;
 }
 
-// Optional local-only administration. Bind before loading or advancing state.
-function startRecoverySocket(socketPath) {
-  const recoveryApp = express();
-  recoveryApp.use(express.json({ limit: '1kb' }));
-  recoveryApp.post('/recover', (req, res) => {
-    res.set('Cache-Control', 'no-store');
-    const ownerId = req.body?.ownerId;
-    if (typeof ownerId !== 'string' || !ownerId) return res.status(400).json({ error: 'Invalid owner ID' });
-    const players = Array.isArray(gameState.players) ? gameState.players : [];
-    const matches = players.filter(player => player && player.ownerId === ownerId);
-    if (matches.length !== 1 || !uniqueOwner(players, ownerId)) return res.status(404).json({ error: 'Player not found or ambiguous' });
-    const rollback = captureSaveRollback();
-    try {
-      const token = playerStore.generateToken();
-      const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
-      const oldHash = matches[0].sessionHash;
-      matches[0].sessionHash = require('crypto').createHash('sha256').update(token).digest('hex');
-      matches[0].sessionExpiresAt = expiresAt;
-      for (const oldToken of playerStore.sessions.keys()) {
-        if (oldHash && require('crypto').createHash('sha256').update(oldToken).digest('hex') === oldHash) playerStore.sessions.delete(oldToken);
-      }
-      playerStore.sessions.set(token, { playerId: ownerId, token, expires: expiresAt, lastActivity: Date.now() });
-      saveContext.run(rollback, saveGameState);
-      return res.json({ sessionId: token, expiresAt });
-    } catch (error) {
-      if (!error.saveRenamed) restoreSaveRollback(rollback);
-      console.error('[recovery] Request failed:', error.name);
-      return res.status(500).json({ error: 'Recovery failed' });
-    }
-  });
-  recoveryApp.use((_error, _req, res, _next) => res.status(400).json({ error: 'Invalid request' }));
-  const recoveryServer = recoveryApp.listen(socketPath, () => {
-    fs.chmodSync(socketPath, 0o600);
-    startGame();
-  });
-  recoveryServer.on('error', error => { console.error('[recovery] Socket failed:', error.message); process.exitCode = 1; process.exit(); });
-}
-
 module.exports = { app, gameState };
-if (recoverySocketPath) startRecoverySocket(recoverySocketPath);
-else startGame();
+startGame();
