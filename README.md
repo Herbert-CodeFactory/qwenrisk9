@@ -1,5 +1,7 @@
 # FossRisk — territory conquest strategy game
 
+<p align="center"><img src="assets/brand/fossrisk-logo.svg" width="180" alt="FossRisk strategy map emblem"></p>
+
 **Development status:** The map uses generated province-level districts. NPCs defend their home territory; they do not plan invasions. Visual acceptance belongs to the user.
 
 **Project name:** FossRisk. See the [branding notes](docs/brand-transition.md).
