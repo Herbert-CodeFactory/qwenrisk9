@@ -21,6 +21,7 @@ function getGameState() {
 const { createProvinceWorld, getCountryCatalog, applyCountryNeighbors, initializePopulations } = require('./src/map/country-world.js');
 const humanCountries = new Set(getCountryCatalog().filter(c => c.playable).map(c => c.code));
 const WorldOperations = require('./src/world-operations.js');
+const GameLoopManager = require('./src/game-loop.js');
 const Cities = require('./src/cities');
 const CityEconomy = require('./src/city-economy');
 const TechnologyResearch = require('./src/technology-research');
@@ -761,6 +762,12 @@ app.post('/api/actions/research', requireWorldPlayer, (req, res) => {
   return res.status(202).json({ success: true, order: result.order });
 });
 
+/**
+ * Settle due persisted gameplay deadlines through one epoch-millisecond sample.
+ * WorldOperations owns daily economy and NPC garrison recovery, completed
+ * construction/recruitment, movement arrivals and captures, and research;
+ * this server wrapper only persists when that authoritative transition changes state.
+ */
 function advanceWorld(now = Date.now()) {
   if (WorldOperations.advanceWorld(gameState, now, ECONOMY_DAY_MS)) saveGameState();
 }
@@ -778,7 +785,12 @@ gameState.economy.infantrySpeedKmPerGameHour = INFANTRY_SPEED_KMH;
 // Creating missing economy fields in memory is not itself a migration write.
 if (dayLengthChanged && (!loadedExisting || (Number.isFinite(savedDayLength) && savedDayLength > 0))) saveGameState();
 advanceWorld();
-setInterval(advanceWorld, Math.min(1000, ECONOMY_DAY_MS, UNIT_MOVE_MS));
+const gameLoop = new GameLoopManager({
+  onTick: advanceWorld,
+  intervalMs: Math.min(1000, ECONOMY_DAY_MS, UNIT_MOVE_MS),
+  clock: Date.now
+});
+gameLoop.start();
 
 // Do not return Express's HTML error pages or stack traces to API clients.
 app.use((error, req, res, next) => {
