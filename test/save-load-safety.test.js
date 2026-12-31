@@ -30,7 +30,7 @@ test('corrupt existing save aborts startup without replacing it', () => {
 
 test('a save without a province map aborts startup without replacing it', () => {
   const stateFile = path.join(directory, 'state.json');
-  const original = JSON.stringify({ turn: 8, provinces: [] });
+  const original = JSON.stringify({ id: 'modern-game', revision: 1, provinces: [] });
   fs.writeFileSync(stateFile, original);
   const result = start(stateFile);
   expect(result.status).toBe(1);
@@ -38,9 +38,19 @@ test('a save without a province map aborts startup without replacing it', () => 
   expect(fs.readFileSync(stateFile, 'utf8')).toBe(original);
 });
 
+test('a save without current economy state aborts startup without replacing it', () => {
+  const stateFile = path.join(directory, 'state.json');
+  const original = JSON.stringify({ id: 'modern-game', revision: 1, players: [], provinces: {} });
+  fs.writeFileSync(stateFile, original);
+  const result = start(stateFile);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('Saved game has invalid economy');
+  expect(fs.readFileSync(stateFile, 'utf8')).toBe(original);
+});
+
 test.each([null, [], 7, 'invalid'])('a malformed province entry %j aborts without replacing the save', value => {
   const stateFile = path.join(directory, 'state.json');
-  const original = JSON.stringify({ turn: 1, day: 1, gameState: 'idle', players: [], provinces: { bad: value } });
+  const original = JSON.stringify({ id: 'modern-game', revision: 1, players: [], provinces: { bad: value } });
   fs.writeFileSync(stateFile, original);
   const result = start(stateFile);
   expect(result.status).toBe(1);
@@ -50,7 +60,7 @@ test.each([null, [], 7, 'invalid'])('a malformed province entry %j aborts withou
 
 test.each(['1', null, -1, Number.MAX_SAFE_INTEGER + 1])('invalid saved cash %j aborts before offline income changes the save', cash => {
   const stateFile = path.join(directory, 'state.json');
-  const original = JSON.stringify({ turn: 1, day: 1, revision: 1, gameState: 'idle', units: [],
+  const original = JSON.stringify({ id: 'modern-game', revision: 1, units: [],
     economy: { lastDayAt: Date.now() - 600000, day: 0, dayLengthMs: 240000 },
     players: [{ name: 'Existing', country: 'SWE', ownerId: 'owner', cash, infantryInitialized: true }],
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] } } });
@@ -63,7 +73,7 @@ test.each(['1', null, -1, Number.MAX_SAFE_INTEGER + 1])('invalid saved cash %j a
 
 test.each([undefined, 0, 1.5])('a saved cash balance of %j still starts without changing the save', cash => {
   const stateFile = path.join(directory, 'state.json');
-  const original = JSON.stringify({ turn: 1, day: 1, revision: 1, gameState: 'idle', units: [],
+  const original = JSON.stringify({ id: 'modern-game', revision: 1, units: [],
     economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     players: [{ name: 'Existing', country: 'SWE', ownerId: 'owner', cash, infantryInitialized: true }],
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] } } });
@@ -99,7 +109,8 @@ test.each([
   ['province with metadata', { example: { ownerId: 'player|unknown:2|research:1', troops: 2, customMetadata: { preserved: true } } }]
 ])('a valid existing save with %s still loads without replacement', async (_label, provinces) => {
   const stateFile = path.join(directory, 'state.json');
-  const original = JSON.stringify({ turn: 8, day: 9, gameState: 'idle', provinces, players: [] });
+  const original = JSON.stringify({ id: 'modern-game', revision: 1,
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 }, provinces, players: [] });
   fs.writeFileSync(stateFile, original);
   const child = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
@@ -116,7 +127,7 @@ test.each([
         output += chunk;
         if (output.includes('FossRisk HTTP server running')) {
           clearTimeout(timer);
-          if (output.includes('Loaded game state from disk. Turn: 8')) resolve();
+          if (output.includes('Loaded game state from disk. Provinces:')) resolve();
           else reject(new Error('expected save was not loaded'));
         }
       });

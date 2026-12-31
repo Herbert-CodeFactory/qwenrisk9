@@ -457,23 +457,6 @@ function spawnNavalUnit(provinceId, unitType) {
 }
 
 /**
- * End Turn - Advance to next turn/day
- */
-function endTurn() {
-  // Initialize gameState from global - must be done FIRST inside this function
-  const gameState = typeof global !== 'undefined' && global.gameStateObj ? global.gameStateObj : {};
-  getGameState().turn++;
-  getGameState().day++;
-  getGameState().gameState = 'combat'; // Allow combat actions
-  
-  return {
-    newTurn: getGameState().turn,
-    newDay: getGameState().day,
-    phase: getGameState().gameState
-  };
-}
-
-/**
  * Process player attack action
  */
 function processPlayerAttack(attackerProvinceId, defenderProvinceId) {
@@ -653,91 +636,6 @@ module.exports = {
     }
     
     return unlocks.length ? unlocks : [];
-  },
-  
-  /**
-   * End turn: advance game state and collect resources
-   */
-  endTurn: function() {
-    // Use provinces index from server (set by /api/game endpoint)
-    const provIndex = typeof global !== 'undefined' && global.gameStateProvincesIndex ? 
-      global.gameStateProvincesIndex : {};
-    
-    if (!provIndex || Object.keys(provIndex).length === 0) {
-      return { error: 'No provinces loaded - call /api/game first' };
-    }
-    
-    // Get players from gameState (set by server via setGameState) or global
-    const gameState = typeof global !== 'undefined' && global.gameStateObj ? 
-      global.gameStateObj : {};
-    const players = gameState.players || (typeof global !== 'undefined' && global.gameStateObj) ? global.gameStateObj.players : {};
-    
-    if (!players) {
-      // Gracefully handle missing players (tests context) - STILL advance turn counter first!
-      const provIndex = typeof global !== 'undefined' && global.gameStateProvincesIndex ? 
-        global.gameStateProvincesIndex : {};
-      
-      if (provIndex && Object.keys(provIndex).length > 0) {
-        // Increment turn even in test context
-        const newTurn = typeof global !== 'undefined' && global.gameStateObj?.turn 
-          ? global.gameStateObj.turn + 1 
-          : parseInt(Object.values(provIndex)[0]?.['provTurn'] || '0') + 1;
-        
-        return { 
-          success: true, 
-          skippedResources: true, 
-          turn: newTurn,
-          reason: 'Resource collection is Phase 2 feature - skipping in test context',
-          message: `Turn ${newTurn} advanced (combat phase)`
-        };
-      }
-      
-      return { 
-        success: true, 
-        skippedResources: true, 
-        turn: 1, // fallback default for first end-turn call
-        reason: 'Resource collection is Phase 2 feature - skipping in test context',
-        message: `Turn 1 advanced (combat phase)`
-      };
-    }
-    
-    for (const province of Object.values(provIndex)) {
-      if (!province.ownerId) continue;
-      
-      const player = players[province.ownerId];
-      if (!player) continue;
-      
-      // Calculate resource yields based on terrain and existing resources
-      let minerals = 0, fuel = 0, rare_metals = 0, tech = 0;
-      
-      switch (province.terrain) {
-        case 'mountain':  minerals = 15; fuel = 8;  break;
-        case 'jungle':    minerals = 12; fuel = 3;  rare_metals = 5; break;
-        case 'desert':    minerals = 10; fuel = 12; rare_metals = 8; break;
-        case 'plains':    minerals = 8;  fuel = 10; break;
-        case 'coast':     minerals = 7;  fuel = 6;  tech = 3;   break;
-        case 'ocean':     rare_metals = 20; tech = 5;  break;
-        default:          minerals = 10; fuel = 8; break;
-      }
-      
-      province.minerals += minerals || 0;
-      province.fuel += fuel || 0;
-      province.rare_metals += rare_metals || 0;
-      province.tech += tech || 0;
-    }
-    
-    // Switch from recruitment phase to combat phase (skip economic subphase)
-    gameState.combatPhase = false;
-    gameState.researchLevel++;
-    
-    // AI strategic turn after player action
-    aiTurn();
-    
-    return {
-      message: `Turn ${gameState.turn} advanced`,
-      researchLevel: gameState.researchLevel,
-      combatPhase: gameState.combatPhase
-    };
   },
   
   maxGlobalResearch: 15

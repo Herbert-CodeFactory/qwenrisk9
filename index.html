@@ -366,7 +366,6 @@
     MapViewport.zoomAt(viewport, MAP_WIDTH / 2, MAP_HEIGHT / 2, INITIAL_MAP_SCALE);
     
     let gameState = null;
-    let gamePhase = 'loading';
     let selectedProvinceId = null;
     let inspectedProvinceId = null;
     let inspectedSea = null, selectedCityId = null;
@@ -509,44 +508,14 @@
         gameState = await response.json();
         syncClock(response);
         
-        // Set default revision if missing (for backward compatibility with old saves)
-        if (gameState.revision === undefined || gameState.revision === null) {
-          gameState.revision = 0;
-        }
-        
-        // Log what we received for debugging
+        // Log the current-format state received from the server.
         console.log('Loaded game state:', {
           id: gameState.id,
-          turn: gameState.turn,
-          gameState: gameState.gameState,
-          revision: gameState.revision,  // New polling mechanism
+          revision: gameState.revision,
           provincesCount: Object.keys(gameState.provinces || {}).length,
-          hasPlayers: !!gameState.players,
-          aiOpponents: Array.isArray(gameState.aiOpponents) ? gameState.aiOpponents.length : 0
+          hasPlayers: !!gameState.players
         });
-        
-        gamePhase = gameState.gameState || 'idle';
         selectedProvinceId = null;
-        
-        // Update Game Info panel with actual status
-        const gameInfoEl = document.getElementById('gameInfo');
-        if (gameInfoEl) {
-          if (gameState.players && gameState.players.length > 0) {
-            const playerCount = Object.keys(gameState.players).length;
-            const aiCount = Array.isArray(gameState.aiOpponents) ? gameState.aiOpponents.length : 0;
-            gameInfoEl.innerHTML = `
-              🟢 <strong>Game Active</strong><br>
-              Turn: ${gameState.turn} • Day: ${gameState.day}<br>
-              Players: ${playerCount} (AI: ${aiCount})<br>
-              Territories: ${Object.keys(gameState.provinces).length} provinces on map
-            `;
-          } else {
-            gameInfoEl.innerHTML = `
-              🟡 <strong>Game Initializing</strong><br>
-              Waiting for players to join...
-            `;
-          }
-        }
         
         await Promise.all([prepareGeographicPreview(), prepareTechGroups(), prepareCountryIdentities()]);
         prepareTerrainRelief();
@@ -1892,14 +1861,16 @@
         const response = await fetch('/api/join', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: 'Commander', country, ...(typeof joinedRequestGameId === 'string' && joinedRequestGameId ? { gameId: joinedRequestGameId } : {}) })
+          body: JSON.stringify({ name: 'Commander', country, gameId: joinedRequestGameId })
         });
         if (!response.ok) throw new Error((await response.json()).error || 'Unable to join');
         const joined = await response.json();
+        if (joined.gameId !== joinedRequestGameId || joined.player?.gameId !== joinedRequestGameId || joined.player?.country !== country) {
+          throw new Error('Join response did not match this game.');
+        }
         try {
-          if (joined.gameId !== joinedRequestGameId || joined.player?.country !== country) throw new Error('Invalid joined identity');
           SessionRecovery.stagePendingJoin(sessionStorage, { gameId: joined.gameId, country, ownerId: joined.player?.ownerId, token: joined.sessionId });
-        } catch (_) { throw new Error('Country may have been selected, but the new session could not be retained. Contact an administrator for recovery.'); }
+        } catch (_) { throw new Error('Country may have been claimed, but this session was not retained. Select another available country.'); }
         await recoverPendingJoin();
       } catch (error) {
         errorText.textContent = error.message;
@@ -2079,7 +2050,6 @@
               document.getElementById('unitMessage').textContent = `Movement ended in ${destination}.`;
             }
             gameState = newGameState;
-            gamePhase = gameState.gameState || 'idle';
             
             // Poll for players
             if (gameState.players) {

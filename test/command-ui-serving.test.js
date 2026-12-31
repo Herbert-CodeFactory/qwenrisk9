@@ -63,9 +63,14 @@ test('serves the command screen and required country assets', async () => {
 });
 
 test('registers a selected available country in disposable state', async () => {
-  const joined = await request('POST', '/api/join', { name: 'Commander', country: 'SWE' });
+  const gameId = JSON.parse((await request('GET', '/api/game')).text).id;
+  const joined = await request('POST', '/api/join', { name: 'Commander', country: 'SWE', gameId });
   expect(joined.status).toBe(200);
   const game = JSON.parse((await request('GET', '/api/game')).text);
   expect(game.players.some(player => player.country === 'SWE')).toBe(true);
   expect(game.provinces.SWE.ownerId).toBeTruthy();
+});
+
+test('does not serve the obsolete phase-one page that calls removed mutation routes', async () => {
+  expect((await request('GET', '/verify-phase1.html')).status).toBe(404);
 });

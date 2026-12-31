@@ -15,6 +15,10 @@ async function request(method, route, body, token) {
   const res = await fetch(`http://127.0.0.1:${port}${route}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   return { status: res.status, data: await res.json() };
 }
+async function joinPlayer(name, country) {
+  const gameId = (await request('GET', '/api/game')).data.id;
+  return request('POST', '/api/join', { name, country, gameId });
+}
 async function start() {
   child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: {
     ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json'),
@@ -44,8 +48,8 @@ beforeAll(async () => {
 afterAll(async () => { await stop(); if (dir) fs.rmSync(dir, { recursive: true, force: true }); });
 
 test('authenticated hostile ship blockades the crossing, persists and can release it', async () => {
-  const land = (await request('POST', '/api/join', { name: 'Land', country: 'SWE' })).data;
-  const navy = (await request('POST', '/api/join', { name: 'Navy', country: 'FIN' })).data;
+  const land = (await joinPlayer('Land', 'SWE')).data;
+  const navy = (await joinPlayer('Navy', 'FIN')).data;
   const state = (await request('GET', '/api/game')).data;
   const infantry = state.units.find(unit => unit.ownerId === land.player.ownerId);
   await stop();
@@ -75,8 +79,8 @@ test('authenticated hostile ship blockades the crossing, persists and can releas
 }, 15000);
 
 test('Gibraltar blockade stops a crossing, survives restart and can be released', async () => {
-  const land = (await request('POST', '/api/join', { name: 'Spain', country: 'ESP' })).data;
-  const navy = (await request('POST', '/api/join', { name: 'Fleet', country: 'BRA' })).data;
+  const land = (await joinPlayer('Spain', 'ESP')).data;
+  const navy = (await joinPlayer('Fleet', 'BRA')).data;
   const infantry = (await request('GET', '/api/game')).data.units.find(unit => unit.ownerId === land.player.ownerId);
   await stop();
   const file = path.join(dir, 'state.json');

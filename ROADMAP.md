@@ -20,13 +20,15 @@ Keep city design simple and comparable: cities with the same population and comp
 - Let players choose an available playable country. Keep a documented, curated list of small countries and city states NPC-only; review the list with the user.
 - Preserve the previous game-state file without migrating it. The new country game uses a separate state file.
 - Verify map appearance with the user; test selection, zoom, pan, resize and player choice in an isolated browser. Resolve country-border and disputed-territory policy deliberately.
-- Validate the derived Natural Earth land-border graph and design sea routes. Attack submissions enforce land adjacency, but player authentication, other action validation, NPC behavior and a playable combat loop remain unfinished. Rendering and generated neighbors alone do not establish gameplay.
+- At this superseded country-level milestone, attack submissions enforced land adjacency; player authentication, other action validation, NPC behavior and a playable combat loop were unfinished at that time. Rendering and generated neighbors alone did not establish gameplay.
 
 ## Remaining work
 
+- Future development task: add multi-game hosting with explicit game identity, per-game sessions and isolated save routing. The current server remains a single-game process; this is outside the authentication and turn-removal milestone.
+- Future development task: decide whether and how to connect the standalone `src/game-loop.js` prototype to the active `advanceWorld()` path. The current server does not register that prototype's player-controlled start/stop/status API; integration is not a blocker for this milestone.
 - Continue validating future regenerated map assets against the integrated 4,697-record baseline and the full-v2 topology audit.
-- Finish mandatory actor authorization across legacy mutation routes; the current server still permits anonymous compatibility actions.
-- Replace or reconcile the duplicate `/api/actions/resource` handlers and define resource/research rules before enabling their broken success paths.
+- Active mutation routes now require a current game-bound player session, except public player registration. Sessions are possession-based and public state reads remain broad; this development server is not cheat-resistant or suitable as a trusted multiplayer service.
+- The obsolete `/api/actions/resource` duplicate handlers and other legacy mutation routes have been removed. Resource collection rules remain undefined and are not exposed as a working action.
 - Connect the selected 39-type unit definitions to gameplay, then complete and verify timed movement, combat, capture, naval operations and autonomous NPC behavior in the military plan's dependency order.
 - Continue current-format persistence and recovery verification. Old-save migration is not a prerequisite: preserve historical saves and use fresh/disposable state for development.
 - Complete representative real-browser map and gameplay checks and obtain the user's visual approval; API/tests alone are not visual acceptance.

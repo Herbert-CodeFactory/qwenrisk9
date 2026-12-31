@@ -276,7 +276,7 @@ test('storage preflight preserves existing data and still submits a valid join',
   expect(elements.joinError.textContent).toBe('Country is already taken');
 });
 
-test('a session write failure after joining directs the player to recovery', async () => {
+test('a session write failure after joining explains that the session was not retained', async () => {
   const { context, elements, listeners, fetch } = await loadMapPage();
   elements.countrySelect.value = 'USA';
   const values = new Map();
@@ -287,13 +287,13 @@ test('a session write failure after joining directs the player to recovery', asy
   });
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
   fetch.mockClear();
-  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'owner' }, sessionId: 'disposable-session' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { gameId: 'game-one', country: 'USA', ownerId: 'owner' }, sessionId: 'disposable-session' }) });
   await listeners['joinBtn:click']();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
-  expect(elements.joinError.textContent).toMatch(/country may have been selected.*administrator.*recovery/i);
+  expect(elements.joinError.textContent).toBe('Country may have been claimed, but this session was not retained. Select another available country.');
 });
 
-test('a join with a silently discarded session directs the player to recovery', async () => {
+test('a silently discarded session after joining is not presented as recoverable', async () => {
   const { context, elements, listeners, fetch } = await loadMapPage();
   elements.countrySelect.value = 'USA';
   const values = new Map();
@@ -301,10 +301,10 @@ test('a join with a silently discarded session directs the player to recovery', 
   context.sessionStorage.setItem = jest.fn((key, value) => { if (key !== 'fossrisk.pendingJoin') values.set(key, value); });
   context.sessionStorage.removeItem = jest.fn(key => values.delete(key));
   fetch.mockClear();
-  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'owner' }, sessionId: 'disposable-session' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { gameId: 'game-one', country: 'USA', ownerId: 'owner' }, sessionId: 'disposable-session' }) });
   await listeners['joinBtn:click']();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
-  expect(elements.joinError.textContent).toMatch(/country may have been selected.*administrator.*recovery/i);
+  expect(elements.joinError.textContent).toBe('Country may have been claimed, but this session was not retained. Select another available country.');
 });
 
 test('a join bound to a different server game does not replace the current session', async () => {
@@ -323,7 +323,7 @@ test('a join bound to a different server game does not replace the current sessi
   expect(values.get('fossrisk.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/join']);
-  expect(elements.joinError.textContent).toMatch(/administrator.*recovery/i);
+  expect(elements.joinError.textContent).toBe('Join response did not match this game.');
 });
 
 test('a join response from a previous game does not overwrite the current session', async () => {
@@ -341,7 +341,7 @@ test('a join response from a previous game does not overwrite the current sessio
   const pending = listeners['joinBtn:click']();
   expect(typeof release).toBe('function');
   vm.runInNewContext("gameState.id = 'game-two'", context);
-  release({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'old-game-session' }) });
+  release({ ok: true, json: async () => ({ gameId: 'game-one', player: { gameId: 'game-one', country: 'USA', ownerId: 'new-owner' }, sessionId: 'old-game-session' }) });
   await pending;
   expect(values.get('fossrisk.session')).toBe('existing-session');
   expect(context.localStorage.setItem).not.toHaveBeenCalled();
@@ -362,7 +362,7 @@ test('a committed join survives failed verification without replacing the active
   context.window.isSecureContext = true;
   context.window.fetch = context.fetch;
   fetch.mockClear();
-  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'new-test-session' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { gameId: 'game-one', country: 'USA', ownerId: 'new-owner' }, sessionId: 'new-test-session' }) });
   fetch.mockRejectedValueOnce(new Error('offline'));
   await listeners['joinBtn:click']();
   expect(values.get('fossrisk.session')).toBe('existing-test-session');
@@ -392,7 +392,7 @@ test('a game switch while refreshing after join does not enter the wrong game', 
   context.localStorage.setItem = jest.fn();
   let release;
   fetch.mockClear();
-  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { country: 'USA', ownerId: 'new-owner' }, sessionId: 'old-game-session' }) });
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', player: { gameId: 'game-one', country: 'USA', ownerId: 'new-owner' }, sessionId: 'old-game-session' }) });
   fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ gameId: 'game-one', country: 'USA', ownerId: 'new-owner' }) });
   fetch.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
   const pending = listeners['joinBtn:click']();
