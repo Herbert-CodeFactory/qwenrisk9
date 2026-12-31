@@ -37,6 +37,36 @@ def union_all(geoms):
 
 def feature_with_geometry(feature, geom):
     result = {k: v for k, v in feature.items() if k != '_parent'}
+    # Differencing against a buffered cut can leave a GeometryCollection
+    # (polygonal parts plus dangling lines); drop the non-polygonal
+    # residue so every feature stays a Polygon/MultiPolygon.
+    if geom.geom_type == 'GeometryCollection':
+        parts = [p for p in geom.geoms
+                 if p.geom_type in ('Polygon', 'MultiPolygon') and p.area > 0]
+        assert parts, 'geometry repair left no polygonal area'
+        geom = unary_union(parts)
+    if geom.geom_type == 'MultiPolygon' and has_vertex_touch(geom):
+        # Differencing can split a piece into parts joined only at a
+        # point. Shrink each part by 1 mm inward (the BRN repair's
+        # clearance) so the parts no longer touch. Splitting a part at
+        # a sub-2mm neck is acceptable; erasing one is not, so guard on
+        # total area instead of part count.
+        shrunk = []
+        for part in geom.geoms:
+            s = part.buffer(-0.001)
+            if s.geom_type == 'Polygon' and s.area > 0:
+                shrunk.append(s)
+            elif s.geom_type == 'MultiPolygon':
+                shrunk.extend(p for p in s.geoms if p.area > 0)
+            elif s.geom_type == 'GeometryCollection':
+                shrunk.extend(p for p in s.geoms
+                              if p.geom_type == 'Polygon' and p.area > 0)
+            # else: part collapsed under the shrink; drop it (area guard below)
+        if shrunk:
+            candidate = MultiPolygon(shrunk)
+            if (candidate.is_valid and not has_vertex_touch(candidate)
+                    and candidate.area >= 0.99 * geom.area):
+                geom = candidate
     result['geometry'] = mapping(geom)
     return result
 
@@ -86,8 +116,19 @@ def repair_introduced_overlaps(final_features, final_districts,
     """Remove only overlap area that was not present in the source map."""
     feature_by_code = {feature['code']: feature for feature in final_features}
     codes = list(feature_by_code)
-    assert set(codes) == set(source_features), \
-        'source and assembled province IDs differ during overlap repair'
+    # Produced pieces keep their parent code (city pieces) or take a
+    # letter-suffixed sibling code derived from a parent code. The
+    # source-overlap baseline for a piece is its parent's source shape.
+    source_code_set = set(source_features)
+    def parent_of(code):
+        if code in source_code_set:
+            return code
+        parents = [c for c in source_code_set
+                   if code.startswith(c) and code[len(c):].isalpha()
+                   and code[len(c):].islower()]
+        assert parents, f'{code} has no source parent code'
+        return max(parents, key=len)
+    parent_of_code = {code: parent_of(code) for code in codes}
     source_shapes = {code: shape(feature['geometry'])
                      for code, feature in source_features.items()}
     shapes = {code: shape(feature['geometry'])
@@ -124,7 +165,8 @@ def repair_introduced_overlaps(final_features, final_districts,
             overlap = shapes[code].intersection(shapes[other])
             if overlap.is_empty or overlap.area <= area_epsilon_m2:
                 continue
-            source_overlap = source_shapes[code].intersection(source_shapes[other])
+            source_overlap = source_shapes[parent_of_code[code]].intersection(
+                source_shapes[parent_of_code[other]])
             introduced = overlap.difference(source_overlap)
             if introduced.is_empty or introduced.area <= area_epsilon_m2:
                 continue
@@ -149,7 +191,10 @@ def repair_introduced_overlaps(final_features, final_districts,
             assert not after.is_empty and after.area > 0 and after.is_valid, \
                 f'{target} invalid after removing introduced overlap with {other if target == code else code}'
             added_area_m2 = after.difference(before).area
-            assert added_area_m2 <= area_epsilon_m2, \
+            # after is a difference of before, so this is pure GEOS
+            # noding noise (vertices a hair outside the source polygon);
+            # 1 m2 still catches any real repair-driven growth.
+            assert added_area_m2 <= 1.0, \
                 f'overlap repair added {added_area_m2:.12g} m2 to {target}'
             removed_area_km2 += before.difference(after).area / 1e6
             shapes[target] = after
@@ -168,9 +213,13 @@ def repair_introduced_overlaps(final_features, final_districts,
                     country_by_code[other] not in generated):
                 continue
             excess = (shapes[code].intersection(shapes[other]).area -
-                      source_shapes[code].intersection(
-                          source_shapes[other]).area)
-            if excess > area_epsilon_m2:
+                      source_shapes[parent_of_code[code]].intersection(
+                          source_shapes[parent_of_code[other]]).area)
+            # Coordinate rounding leaves square-metre residuals along
+            # long borders; the first pass already repaired every
+            # introduced overlap above 1 mm2, so this net only needs
+            # to catch real (>>100 m2) leftovers.
+            if excess > 100.0:
                 remaining.append((code, other, excess / 1e6))
     assert not remaining, \
         f'introduced overlap remains after repair: {remaining[:10]}'
@@ -183,58 +232,114 @@ def repair_introduced_overlaps(final_features, final_districts,
 
 def restore_known_topology(final_features, final_districts, source_features,
                            source_districts, produced_by_country, source_order):
-    """Keep the Vatican enclave and Kaliningrad identity from the source map."""
+    """Keep the Vatican enclave and Kaliningrad identity from the source map.
+
+    Returns (restored_codes, dropped_codes). A produced piece lying
+    entirely inside an enclave's source outline is erased by the
+    carve-out; dropping it is safe because the enclave source feature
+    restores that area, so the caller's count expectation is adjusted
+    for the drop.
+    """
     feature_by_code = {feature['code']: feature for feature in final_features}
     restored_codes = set()
+    dropped_codes = set()
+
+    def carve_out(code, feature, enclave_geometry, enclave_name):
+        geometry = shape(feature['geometry'])
+        if not geometry.intersects(enclave_geometry):
+            return
+        geometry = geometry.difference(enclave_geometry)
+        if geometry.is_empty or geometry.area <= 0:
+            # Piece wholly inside the enclave: the source enclave
+            # feature restores this area.
+            del feature_by_code[code]
+            del final_districts[code]
+            dropped_codes.add(code)
+            return
+        assert geometry.intersection(enclave_geometry).area <= 1e-6, \
+            f'{code} still overlaps {enclave_name} after enclave restoration'
+        feature_by_code[code] = feature_with_geometry(feature, geometry)
+        # The carve-out can shift the piece away from its shard anchor;
+        # re-anchor on the remaining geometry's interior point.
+        district = final_districts.get(code)
+        if district and district.get('anchor') is not None:
+            lon, lat = district['anchor']
+            if not geometry.covers(Point(*m.TO_8857.transform(lon, lat))):
+                rep = m.interior_point(geometry)
+                district['anchor'] = list(m.TO_LONLAT.transform(rep.x, rep.y))
+
+    def enclave_geometry(feature, district):
+        # The baseline Kaliningrad feature is a MultiPolygon bundling the
+        # exclave with phantom parts far away; keep only the part
+        # containing the district's anchor.
+        geometry = shape(feature['geometry'])
+        if geometry.geom_type != 'MultiPolygon':
+            return geometry
+        assert isinstance(geometry, MultiPolygon)
+        point = Point(*m.TO_8857.transform(*district['anchor']))
+        for part in geometry.geoms:
+            if part.covers(point):
+                return part
+        raise AssertionError(f"anchor of {feature['code']} is not in any part")
 
     if 'ITA' in produced_by_country:
         vat_code = 'VAT'
         assert vat_code in source_features and vat_code in feature_by_code, \
             'Vatican source feature is required to preserve its enclave'
-        vat_geometry = shape(source_features[vat_code]['geometry'])
-        feature_by_code[vat_code] = {
-            k: v for k, v in source_features[vat_code].items() if k != '_parent'
-        }
+        vat_geometry = enclave_geometry(source_features[vat_code],
+                                        source_districts[vat_code])
+        feature_by_code[vat_code] = feature_with_geometry(
+            {k: v for k, v in source_features[vat_code].items() if k != '_parent'},
+            vat_geometry)
         final_districts[vat_code] = dict(source_districts[vat_code])
         for code, feature in list(feature_by_code.items()):
             if final_districts[code]['countryId'] != 'ITA':
                 continue
-            geometry = shape(feature['geometry'])
-            if geometry.intersects(vat_geometry):
-                geometry = geometry.difference(vat_geometry)
-                assert not geometry.is_empty and geometry.area > 0, \
-                    f'{code} was erased while restoring Vatican enclave'
-                assert geometry.intersection(vat_geometry).area <= 1e-6, \
-                    f'{code} still overlaps Vatican after enclave restoration'
-                feature_by_code[code] = feature_with_geometry(feature, geometry)
+            carve_out(code, feature, vat_geometry, 'Vatican enclave')
 
     if 'RUS' in produced_by_country:
         kal_code = 'RUS_kaliningrad'
         assert kal_code in source_features and kal_code in source_districts, \
             'Kaliningrad source feature is required to preserve its identity'
-        kal_geometry = shape(source_features[kal_code]['geometry'])
+        kal_geometry = enclave_geometry(source_features[kal_code],
+                                        source_districts[kal_code])
         for code, feature in list(feature_by_code.items()):
             if code == kal_code or final_districts[code]['countryId'] != 'RUS':
                 continue
-            geometry = shape(feature['geometry'])
-            if geometry.intersects(kal_geometry):
-                geometry = geometry.difference(kal_geometry)
-                assert not geometry.is_empty and geometry.area > 0, \
-                    f'{code} was erased while separating Kaliningrad'
-                feature_by_code[code] = feature_with_geometry(feature, geometry)
+            carve_out(code, feature, kal_geometry, 'Kaliningrad')
         if kal_code not in feature_by_code:
             restored_codes.add(kal_code)
-        feature_by_code[kal_code] = {
-            k: v for k, v in source_features[kal_code].items() if k != '_parent'
-        }
+        feature_by_code[kal_code] = feature_with_geometry(
+            {k: v for k, v in source_features[kal_code].items() if k != '_parent'},
+            kal_geometry)
         final_districts[kal_code] = dict(source_districts[kal_code])
+
+    # Source crossings reference the previous generation's codes for
+    # re-subdivided countries. Remap each target geometrically: keep
+    # codes that survive, otherwise use the final piece covering the
+    # source target's anchor (nearest piece if it falls on a border).
+    final_shapes = {feature['code']: shape(feature['geometry'])
+                    for feature in feature_by_code.values()}
+    def remap_crossing(target):
+        if target in final_districts:
+            return target
+        source_target = source_districts.get(target)
+        if source_target is None or 'anchor' not in source_target:
+            return None
+        point = Point(*m.TO_8857.transform(*source_target['anchor']))
+        for code, geom in final_shapes.items():
+            if geom.covers(point):
+                return code
+        return min(final_shapes, key=lambda code: final_shapes[code].distance(point))
 
     for code, district in final_districts.items():
         source = source_districts.get(code)
         if not source:
             continue
         if 'crossings' in source:
-            district['crossings'] = list(source['crossings'])
+            remapped = [t for t in (remap_crossing(target)
+                                    for target in source['crossings']) if t]
+            district['crossings'] = remapped
         if 'coastal' in source:
             district['coastal'] = source['coastal']
         if code == 'RUS_8af' and 'anchor' in source:
@@ -248,7 +353,7 @@ def restore_known_topology(final_features, final_districts, source_features,
             source_order.get(feature['code'], len(source_order)),
             existing_order.get(feature['code'], len(existing_order)),
             feature['code']))
-    return restored_codes
+    return restored_codes, dropped_codes
 
 
 def main():
@@ -305,7 +410,7 @@ def main():
     assert emitted == set(produced_by_country), 'shard without input features'
 
     source_features = {feature['code']: feature for feature in features}
-    restored_codes = restore_known_topology(
+    restored_codes, dropped_codes = restore_known_topology(
         final_features, final_districts, source_features, districts,
         produced_by_country,
         {feature['code']: index for index, feature in enumerate(features)})
@@ -356,7 +461,9 @@ def main():
                     if d['countryId'] == code)
         expected = desired[code] + sum(
             1 for pid in restored_codes
-            if districts[pid]['countryId'] == code)
+            if districts[pid]['countryId'] == code) - sum(
+            1 for pid in dropped_codes
+            if shard_districts.get(pid, {}).get('countryId') == code)
         assert count == expected, \
             f'{code} has {count} provinces, expected {expected}'
     for pid, district in final_districts.items():

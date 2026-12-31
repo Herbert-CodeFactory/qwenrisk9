@@ -59,7 +59,7 @@ test('Kaliningrad is one distinct Russian province with only local land borders'
 
 test('USA_6 lists only province borders longer than one metre and reciprocates them', () => {
   const provinces = createProvinceWorld();
-  expect(provinces.USA_6.neighbors).toEqual(['USA_4c', 'USA_6a', 'USA_6d', 'USA_6e', 'USA_6y']);
+  expect(provinces.USA_6.neighbors).toEqual(['USA_6a', 'USA_6ao', 'USA_r16cd', 'USA_r23bx', 'USA_r24br']);
   for (const id of provinces.USA_6.neighbors) expect(provinces[id].neighbors).toContain('USA_6');
 });
 
@@ -172,10 +172,9 @@ test('every playable country has a capital and eight distinct city provinces wit
     expect(group.length).toBeGreaterThan(9);
     expect(group.filter(p => p.city)).toHaveLength(9);
   }
-  for (const [code, count] of Object.entries({ USA: 100, CAN: 100, CHN: 100, IND: 100, BRA: 100, AUS: 100, ARG: 100, KAZ: 100 })) {
+  for (const [code, count] of Object.entries({ USA: 100, CAN: 100, CHN: 100, IND: 100, BRA: 100, AUS: 100, ARG: 100, KAZ: 100, RUS: 101 })) {
     expect(Object.values(world).filter(p => p.countryId === code)).toHaveLength(count);
   }
-  expect(Object.values(world).filter(p => p.countryId === 'RUS')).toHaveLength(101);
   expect(world.SWE.city).toBe('Stockholm');
   expect(world.SWE_1.city).toBe('Malmö');
 
@@ -277,12 +276,12 @@ test('each name source witness is inside the province it labels', () => {
   }
 });
 
-test('RUS_4a uses the settlement inside its actual province footprint', () => {
+test('RUS_4cl uses the settlement inside its actual province footprint', () => {
   const provinces = createProvinceWorld();
-  expect(provinces.RUS_4a.name).toBe('Andreapol');
-  expect(districtMetadata.RUS_4a.nameSource).toMatchObject({
+  expect(provinces.RUS_4cl.name).toBe('Parfino');
+  expect(districtMetadata.RUS_4cl.nameSource).toMatchObject({
     dataset: 'GeoNames',
-    reference: 'geonameid:582105',
+    reference: 'geonameid:512570',
     match: 'point-in-province'
   });
 });
