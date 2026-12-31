@@ -1,6 +1,6 @@
 # dev-muse agent status — subdivide-countries.py
 
-Updated: 2026-12-27. Agent working in `/workspace/QwenRisk9-worktrees/dev-muse`.
+Historical work-in-progress note last updated 2026-12-27. The former `/workspace/FossRisk-worktrees/dev-muse` worktree is no longer active; this file is not current coordination status. Use `/workspace/FossRisk-agent-board.md` and `/workspace/FossRisk-agent-reports/` for current status.
 
 ## What I'm working on
 
