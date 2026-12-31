@@ -37,9 +37,8 @@ function requestStatus(method, route, payload) {
   });
 }
 
-// Poll until a unit reaches the expected state. Leg durations have a
-// 400 ms floor and advanceWorld ticks every 200 ms, so a fixed sleep
-// races the tick; wait for the observed state instead.
+// Poll until a unit reaches the expected state. Test legs have a 2 s floor
+// and advanceWorld ticks every 1 s, so wait for observed progress, not a sleep.
 async function joinPlayer(name, country) {
   const gameId = (await request('GET', '/api/game')).data.id;
   return request('POST', '/api/join', { name, country, gameId });
@@ -59,7 +58,7 @@ async function waitForUnit(unitId, predicate, timeoutMs = 10000) {
 async function startServer() {
   child = spawn(process.execPath, ['server.js'], { cwd: path.join(__dirname, '..'), env: {
     ...process.env, HOST: '127.0.0.1', PORT: String(port), GAME_STATE_FILE: path.join(dir, 'state.json'),
-    ENABLE_GAME_LOOP: 'false', ECONOMY_DAY_MS: '600000', UNIT_MOVE_MS: '200', INFANTRY_SPEED_KMH: '25000'
+    ENABLE_GAME_LOOP: 'false', ECONOMY_DAY_MS: '600000', UNIT_MOVE_MS: '1000', INFANTRY_SPEED_KMH: '25000'
   }, stdio: 'ignore' });
   for (let i = 0; i < 80; i++) {
     if (child.exitCode !== null) throw new Error('test server exited');
@@ -135,19 +134,50 @@ test('country receives infantry and can recruit and move only with its session',
   const canadian = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === other.data.player.ownerId);
   const longMove = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA_6' }, other.data.sessionId);
   expect(longMove.status).toBe(200);
-  expect(longMove.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', remaining: ['USA_r27by','USA_r24br','USA_6'] });
-  expect(longMove.data.unit.movement.durationMs).toBeGreaterThanOrEqual(400);
-  expect(longMove.data.unit.movement.remainingDurationsMs[0]).toBeGreaterThanOrEqual(400);
+  const initialMovement = longMove.data.unit.movement;
+  expect(initialMovement).toMatchObject({ from: 'CAN', to: 'CAN_3', remaining: ['USA_r27by','USA_r24br','USA_6'] });
+  expect(initialMovement.durationMs).toBeGreaterThanOrEqual(2000);
+  expect(initialMovement.arrivesAt).toBe(initialMovement.startedAt + initialMovement.durationMs);
+  expect(initialMovement.remainingDurationsMs).toHaveLength(initialMovement.remaining.length);
+  expect(initialMovement.remainingDurationsMs.every(duration => duration >= 2000)).toBe(true);
   const queued = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA', append: true }, other.data.sessionId);
   expect(queued.status).toBe(200);
-  expect(queued.data.unit.movement).toMatchObject({ arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USA_r27by','USA_r24br','USA_6','USA_r16cd','USA'] });
+  expect(queued.data.unit.movement).toMatchObject({
+    from: 'CAN', to: 'CAN_3', startedAt: initialMovement.startedAt, arrivesAt: initialMovement.arrivesAt,
+    remaining: ['USA_r27by','USA_r24br','USA_6','USA_r16cd','USA']
+  });
+  expect(queued.data.unit.movement.remainingDurationsMs).toHaveLength(5);
+  expect(queued.data.unit.movement.remainingDurationsMs.every(duration => duration >= 2000)).toBe(true);
   const redirected = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA_r19p' }, other.data.sessionId);
   expect(redirected.status).toBe(200);
-  expect(redirected.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USA_r19p'] });
+  expect(redirected.data.unit.movement).toMatchObject({
+    from: 'CAN', to: 'CAN_3', startedAt: initialMovement.startedAt, arrivesAt: initialMovement.arrivesAt,
+    remaining: ['USA_r19p']
+  });
+  expect(redirected.data.unit.movement.remainingDurationsMs).toHaveLength(1);
+  const reachedCan3 = await waitForUnit(canadian.id, u => u.provinceId === 'CAN_3' && u.status === 'moving');
+  expect(reachedCan3).toMatchObject({
+    provinceId: 'CAN_3', status: 'moving',
+    movement: { from: 'CAN_3', to: 'USA_r19p', startedAt: initialMovement.arrivesAt, remaining: [] }
+  });
+  expect(reachedCan3.movement.arrivesAt).toBe(reachedCan3.movement.startedAt + reachedCan3.movement.durationMs);
   const redirectedAgain = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA' }, other.data.sessionId);
   expect(redirectedAgain.status).toBe(200);
-  expect(redirectedAgain.data.unit.movement).toMatchObject({ from: 'CAN', to: 'CAN_3', arrivesAt: longMove.data.unit.movement.arrivesAt, remaining: ['USA_r19p','USAaa','USA'] });
-  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === canadian.id).movement.remaining).toEqual(['USA_r19p','USAaa','USA']);
+  const redirectedAgainMovement = redirectedAgain.data.unit.movement;
+  expect(redirectedAgainMovement).toMatchObject({
+    from: reachedCan3.movement.from, to: reachedCan3.movement.to,
+    startedAt: reachedCan3.movement.startedAt, arrivesAt: reachedCan3.movement.arrivesAt,
+    durationMs: reachedCan3.movement.durationMs, remaining: ['USAaa','USA']
+  });
+  expect(redirectedAgainMovement.remainingDurationsMs).toHaveLength(2);
+  expect(redirectedAgainMovement.remainingDurationsMs.every(duration => duration >= 2000)).toBe(true);
+  const persistedMovement = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === canadian.id).movement;
+  expect(persistedMovement).toMatchObject({
+    from: redirectedAgainMovement.from, to: redirectedAgainMovement.to,
+    startedAt: redirectedAgainMovement.startedAt, arrivesAt: redirectedAgainMovement.arrivesAt,
+    remaining: ['USAaa','USA']
+  });
+  expect(persistedMovement.remainingDurationsMs).toEqual(redirectedAgainMovement.remainingDurationsMs);
   const arrivedUs = await waitForUnit(canadian.id, u => u.provinceId === 'USA' && u.status === 'idle');
   expect(arrivedUs).toMatchObject({ provinceId: 'USA', status: 'idle' });
   const routed = (await request('GET', '/api/game')).data;
@@ -199,4 +229,4 @@ test('country receives infantry and can recruit and move only with its session',
   await stopped;
   await startServer();
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'AUT' }, token)).status).toBe(200);
-}, 15000);
+}, 30000);
