@@ -8,18 +8,21 @@
 
   // Øresund fixed link: bridge from Malmö to Peberholm and tunnel toward Copenhagen.
   // The marker is the bridge midpoint, projected from 55°34′14″N 12°50′58″E to EPSG:8857.
-  function baltic(id, name, countries, seaZoneId, a, b) {
+  function districtPassage(id, name, countries, seaZoneId, a, b) {
     return Object.freeze({ id, name, countries, seaZoneId, districtOnly:true,
       projected:[(a[0]+b[0])/2,(a[1]+b[1])/2], displayEndpoints:[a,b] });
   }
   const aland = [1445219,6945235];
   const passages = Object.freeze({
-    alandWest:baltic('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
-    alandEast:baltic('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9',aland,[1600679,6962920]),
-    oland:baltic('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1217227,6629836],[1239052,6629824]),
+    alandWest:districtPassage('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
+    alandEast:districtPassage('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9',aland,[1600679,6962920]),
+    oland:districtPassage('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1217227,6629836],[1239052,6629824]),
     // Strategic gameplay link across the western Baltic, not a physical bridge.
-    gotland:baltic('gotland','Gotland – Kalmar coast',['SWE','SWE'],'baltic-3',
+    gotland:districtPassage('gotland','Gotland – Kalmar coast',['SWE','SWE'],'baltic-3',
       [1345645.98,6683470.89],[1265540.2,6686857.81]),
+    // Strategic gameplay link across the Strait of Belle Isle; endpoints sit inside the mapped districts.
+    saintAugustin:districtPassage('saintAugustin','Saint-Augustin – St. John\'s',['CAN','CAN'],'sea-16-13',
+      [-4444171.42,6136364.14],[-4434837.83,6118816.96]),
     // Gameplay link across the Strait of Messina, not a physical land border.
     messina: Object.freeze({ id:'messina', name:'Strait of Messina crossing', countries:Object.freeze(['ITA','ITA']),
       seaZoneId:'sea-15-18', projected:Object.freeze([1341029.9385,4718722.2279]),
@@ -37,7 +40,7 @@
 
   const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'], messina: ['ITA_2','ITA_8'],
     alandWest:['SWE','ALD'], alandEast:['ALD','FIN_2'], oland:['SWE_kalmar','SWE_oland'],
-    gotland:['SWE_gotland','SWE_kalmara'] };
+    gotland:['SWE_gotland','SWE_kalmara'], saintAugustin:['CAN_r36cf','CAN_5'] };
   function endpoints(state, passage) {
     const ids = shores[passage.id];
     return ids.every((id, i) => state.provinces[id]?.countryId === passage.countries[i]) ? ids : passage.countries;
