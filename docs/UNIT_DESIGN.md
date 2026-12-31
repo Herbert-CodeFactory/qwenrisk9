@@ -29,7 +29,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Soft
 - **HP:** 30
-- **Speed:** 1.20
+- **Speed:** 2.40
 - **Sight:** 48
 
 **Combat**
@@ -54,7 +54,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Soft
 - **HP:** 30
-- **Ground speed:** 0.12
+- **Ground speed:** 0.24
 - **Sight:** 48
 
 **Combat**
@@ -79,7 +79,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Soft
 - **HP:** 30
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 48
 
 **Combat**
@@ -104,7 +104,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Soft
 - **HP:** 30
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 30
 
 **Combat**
@@ -134,7 +134,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 40
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 48
 
 **Combat**
@@ -157,7 +157,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 60
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 30
 
 **Combat**
@@ -180,7 +180,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 50
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 30
 
 **Combat**
@@ -204,7 +204,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 100
-- **Speed:** 1.20
+- **Speed:** 2.40
 - **Sight:** 30
 
 **Combat**
@@ -230,7 +230,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 50
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 30
 
 **Combat**
@@ -257,7 +257,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Soft
 - **HP:** 20
-- **Speed:** 1.20
+- **Speed:** 2.40
 - **Sight:** 30
 - **Range:** 60
 
@@ -282,7 +282,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 52
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 30
 - **Range:** 78
 
@@ -307,7 +307,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 30
-- **Speed:** 1.20
+- **Speed:** 2.40
 - **Sight:** 30
 - **Range:** 90
 
@@ -338,7 +338,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 50
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 31
 
 **Combat**
@@ -364,7 +364,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 30
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 30
 
 **Combat**
@@ -391,7 +391,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 28
-- **Speed:** 0.60
+- **Speed:** 1.20
 - **Sight:** 30
 
 **Combat**
@@ -416,7 +416,7 @@ The default is one generic Attack and one generic Defense per unit. Aircraft may
 
 - **Class:** Hard
 - **HP:** 30
-- **Speed:** 1.56
+- **Speed:** 3.12
 - **Sight:** 30
 
 **Combat**
