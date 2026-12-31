@@ -216,18 +216,30 @@ test('terrain-planned Gotland movement follows the mapped passage in both direct
       { x: shores[1][0], y: shores[1][1] }, getAnchor(to)];
     const waypoints = unit.movement.waypoints;
     let previousIndex = -1;
+    const expectedIndices = [];
     for (const point of expected) {
       const index = waypoints.findIndex((waypoint, offset) => offset > previousIndex &&
         Math.hypot(waypoint.x - point.x, waypoint.y - point.y) < 0.01);
       expect(index).toBeGreaterThan(previousIndex);
+      expectedIndices.push(index);
       previousIndex = index;
     }
 
-    const crossing = waypoints[previousIndex - 2];
-    const marker = Markers.layoutMarkers([unit], getAnchor, viewport, crossing.at, 1,
-      point => ({ x: point.x, y: point.y }))[0];
+    const crossingIndex = expectedIndices[2];
+    const crossing = waypoints[crossingIndex];
+    const projectWaypoint = point => ({ x: point.x, y: point.y });
+    const marker = Markers.layoutMarkers([unit], getAnchor, viewport, crossing.at, 1, projectWaypoint)[0];
     expect(marker.x).toBeCloseTo(passage.projected[0], 3);
     expect(marker.y).toBeCloseTo(passage.projected[1], 3);
+
+    for (const index of [crossingIndex - 1, crossingIndex]) {
+      const start = waypoints[index];
+      const end = waypoints[index + 1];
+      const midway = Markers.layoutMarkers([unit], getAnchor, viewport, (start.at + end.at) / 2,
+        1, projectWaypoint)[0];
+      expect(midway.x).toBeCloseTo((start.x + end.x) / 2, 3);
+      expect(midway.y).toBeCloseTo((start.y + end.y) / 2, 3);
+    }
   }
 });
 
