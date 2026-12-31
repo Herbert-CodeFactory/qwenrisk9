@@ -12,6 +12,7 @@ function request(port, method, route, body, token) {
     const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (error) { reject(error); } });
@@ -27,8 +28,8 @@ test.each(['write-failure', 'hard-link', 'directory-failure'])('server handles s
   const linked = path.join(directory, 'linked.json');
   const shim = path.join(directory, 'inject.js');
   const marker = path.join(directory, 'session-token');
-  const original = JSON.stringify({ turn: 1, day: 1, revision: 1, gameState: 'idle', players: [], units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
+  const original = JSON.stringify({ id: 'atomic-save-game', revision: 1, players: [], units: [],
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] },
       JPN: { provinceId: 'JPN', ownerId: null, troops: 0, neighbors: [], playable: true } } });
   fs.writeFileSync(save, original);
@@ -70,12 +71,24 @@ test.each(['write-failure', 'hard-link', 'directory-failure'])('server handles s
     }
     if (!ready) throw new Error('test server did not start');
     const before = (await request(port, 'GET', '/api/game')).data;
-    const result = await request(port, 'POST', '/api/actions/end-turn');
+    const result = await request(port, 'POST', '/api/join', {
+      name: 'Persistence test', country: 'JPN', gameId: 'atomic-save-game'
+    });
     expect(result.status).toBe(500);
     if (mode === 'directory-failure') {
       const after = (await request(port, 'GET', '/api/game')).data;
-      expect(after).toMatchObject({ turn: 2, day: 2, revision: 2, gameState: 'combat' });
-      expect(JSON.parse(fs.readFileSync(save, 'utf8'))).toEqual(after);
+      expect(after).toMatchObject({ id: 'atomic-save-game', players: [{ country: 'JPN' }] });
+      expect(after.revision).toBeGreaterThan(before.revision);
+      const persisted = JSON.parse(fs.readFileSync(save, 'utf8'));
+      delete persisted.researchQueue;
+      delete persisted.researchedTechnologies;
+      persisted.players = persisted.players.map((player, index) => {
+        const visible = { ...player, daily: after.players[index].daily };
+        delete visible.sessionHash;
+        delete visible.sessionExpiresAt;
+        return visible;
+      });
+      expect(persisted).toEqual(after);
       return;
     }
     expect(fs.readFileSync(save, 'utf8')).toBe(original);
@@ -84,11 +97,11 @@ test.each(['write-failure', 'hard-link', 'directory-failure'])('server handles s
       expect(fs.readFileSync(linked, 'utf8')).toBe(original);
       expect(fs.statSync(save).ino).toBe(fs.statSync(linked).ino);
     }
-    const join = await request(port, 'POST', '/api/join', { name: 'Tester', country: 'JPN' });
+    const join = await request(port, 'POST', '/api/join', { name: 'Tester', country: 'JPN', gameId: 'atomic-save-game' });
     expect(join.status).toBe(500);
     const orphanToken = fs.readFileSync(marker, 'utf8');
-    const orphanAction = await request(port, 'POST', '/api/actions/recruit', { provinceId: 'JPN' }, orphanToken);
-    expect(orphanAction.status).toBe(401);
+    const orphanSession = await request(port, 'POST', '/api/session/restore', {}, orphanToken);
+    expect(orphanSession.status).toBe(401);
     expect((await request(port, 'GET', '/api/game')).data).toEqual(before);
     expect(fs.readFileSync(save, 'utf8')).toBe(original);
   } finally {

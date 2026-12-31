@@ -54,7 +54,7 @@ test('recruits an explicit infantry unit for one dollar only in owned territory'
   expect(state.units).toHaveLength(1);
   expect(recruitInfantry(state, player.ownerId, 'NOR').error).toMatch(/owned/);
   const result = recruitInfantry(state, player.ownerId, 'SWE');
-  expect(result.unit).toMatchObject({ typeId: 'infantry', ownerId: player.ownerId, provinceId: 'SWE', status: 'idle' });
+  expect(result.unit).toMatchObject({ typeId: 'infantry', ownerId: player.ownerId, provinceId: 'SWE', status: 'queued' });
   expect(player.cash).toBe(0);
   expect(recruitInfantry(state, player.ownerId, 'SWE').error).toMatch(/funds/);
 });
@@ -208,6 +208,26 @@ test('rerouting keeps the active planned leg and replaces later waypoints', () =
   expect(state).toEqual(before);
   expect(orderMovement(state, player.ownerId, unit.id, 'USA', 1500, { routePlanner: () => [leg('USA', 99, 3)] })).toHaveProperty('error');
   expect(state).toEqual(before);
+});
+
+test('queued moves extend the final leg, survive reload and reject invalid extensions atomically', () => {
+  const { state, player } = fixture();
+  const unit = state.units[0];
+  state.provinces.NOR.neighbors.push('USA');
+  state.provinces.USA.neighbors.push('NOR');
+  const append = (id, ms) => orderMovement(state, player.ownerId, unit.id, id, 1000, ms, true);
+  expect(append('USA', 5000).unit).toBe(unit);
+  expect(append('NOR', 7000).unit).toBe(unit);
+  expect(append('SWE', 8000).unit).toBe(unit);
+  expect(unit.movement).toMatchObject({ to:'NOR', arrivesAt:6000, remaining:['USA','NOR','SWE'], remainingDurationsMs:[5000,7000,8000] });
+  const snapshot = structuredClone(state);
+  expect(append('FIN', 5000)).toHaveProperty('error');
+  expect(state).toEqual(snapshot);
+  const saved = JSON.parse(JSON.stringify(state));
+  advanceWorld(saved, 18000, 100000);
+  expect(saved.units[0].movement).toMatchObject({ from:'NOR', to:'SWE', arrivesAt:26000 });
+  advanceWorld(saved, 26000, 100000);
+  expect(saved.units[0]).toMatchObject({ status:'idle', provinceId:'SWE' });
 });
 
 test('rerouting a moving unit preserves its current leg and changes its later route', () => {

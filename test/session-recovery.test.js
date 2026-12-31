@@ -14,7 +14,7 @@ test('does not report recovery when browser storage silently discards the new se
   const fetch = jest.fn().mockResolvedValueOnce(ok(identity)).mockResolvedValueOnce(ok(game));
   await expect(restoreSession({ token: 'test-token', expectedGameId: 'game-1', secureContext: true, storage, fetch }))
     .rejects.toThrow('Unable to store recovered session');
-  expect(storage.getItem('qwenrisk9.session')).toBe('previous-session');
+  expect(storage.getItem('fossrisk.session')).toBe('previous-session');
 });
 
 test('validates the recovered session and matching game before storing the token', async () => {
@@ -22,7 +22,7 @@ test('validates the recovered session and matching game before storing the token
   const storage = { setItem: jest.fn(), getItem: jest.fn(() => 'test-token') };
   const fetch = jest.fn().mockResolvedValueOnce(ok(identity)).mockResolvedValueOnce(ok(game));
   expect(await restoreSession({ token: 'test-token', expectedGameId: 'game-1', secureContext: true, storage, fetch })).toEqual({ identity, game });
-  expect(storage.setItem).toHaveBeenCalledWith('qwenrisk9.session', 'test-token');
+  expect(storage.setItem).toHaveBeenCalledWith('fossrisk.session', 'test-token');
   expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/session/restore', '/api/game']);
 });
 

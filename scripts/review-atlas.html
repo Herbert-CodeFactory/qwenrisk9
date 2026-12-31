@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terrain atlas · Regional comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d171d;color:#edf2ed;font:15px/1.5 system-ui,sans-serif}main{max-width:1090px;margin:auto;padding:clamp(12px,3vw,34px)}h1{font-size:clamp(24px,4vw,36px);font-weight:550;letter-spacing:-.04em;margin:4px 0 16px}small,label{color:#b4c6c8}small{font-size:12px;letter-spacing:.14em;color:#e3bf80}nav,.tools{display:flex;flex-wrap:wrap;gap:6px}button,select{font:inherit;background:#18282f;border:1px solid #354952;color:inherit;padding:8px 12px;border-radius:6px;cursor:pointer}button[aria-pressed=true]{color:#102126;background:#e6c88c;border-color:transparent}.tools{margin:15px 0;align-items:end}label{flex:1;min-width:125px;font-size:13px}select{display:block;color:white;width:100%;margin-top:4px}button:hover,select:hover{border-color:#e6c88c}figure{position:relative;margin:0;aspect-ratio:958/488;overflow:hidden;background:#14252c;border-radius:7px;--cut:50%}img{position:absolute;width:100%;height:100%;inset:0}#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#divider{position:absolute;left:var(--cut);top:0;bottom:0;width:2px;background:#ffeac1;transform:translateX(-1px)}#divider:after{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff0cd;color:#0d171d;font-size:21px;border-radius:50%;padding:0 6px}input{margin:0;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}figure:focus-within{outline:2px solid #e6c88c;outline-offset:3px}aside{display:flex;justify-content:space-between;gap:12px;color:#bed2d3;margin:10px 0;font-size:13px}footer{color:#96acaf;border-top:1px solid #33434a;padding-top:12px;font-size:12px}#note{min-height:44px} @media(max-width:600px){button,select{font-size:13px;padding:7px}.tools label:last-of-type{flex-basis:70%}aside{flex-wrap:wrap}}
+</style>
+<main><small>DEV2 &nbsp; / &nbsp; REGIONAL STUDY</small><h1>Terrain atlas comparison</h1>
+<nav aria-label="Region"></nav>
+<div class="tools"><label>Left<select id="left"></select></label><label>Right<select id="right"></select></label><label>Map mode<select id="mode"><option value="terrain">Terrain only</option><option value="diplomatic">Diplomatic</option></select></label><button id="swap">Swap sides</button></div>
+<figure><img id="after" alt="Right-hand terrain"><img id="before" alt="Left-hand terrain"><div id="divider"></div><input id="split" type="range" min="0" max="100" value="50" aria-label="Amount of left image visible"></figure>
+<aside><span id="camera"></span><span>Drag the divider or use the arrow keys.</span></aside>
+<p id="note" aria-live="polite"></p>
+<footer>Matched Chromium captures · Spectator game, no player claims. Diplomatic mode shows country colours for unclaimed land. These are fixed views, not a live game.<br>Modified Copernicus LC100, Buchhorn et al. (2019 epoch, CC BY 4.0, doi:10.5281/zenodo.3939050) · NOAA ETOPO 2022 · Natural Earth · Manaus height study: UMD GLAD, Potapov et al. (doi:10.1016/j.rse.2020.112165).</footer></main>
+<script>
+const frames=/*FRAMES*/,cases=/*CASES*/;
+const $=id=>document.getElementById(id), names={original:'Existing atlas',study:'First LC100 study',dense:'Refined LC100',height:'Refined + height'};
+const tips=['Compare forest boundaries, farmland and the Baltic coast.','Look at small clearings and the colour of field margins.','Compare valley floors with exposed ridges and snow.','Check whether the relief reads clearly without vegetation.','Compare the texture of closed forest with the riverbanks.','Height is modelled, not surveyed at every pixel. Look north of the river for diagonal features.'];
+let index=0;
+function paint(){
+ const [region,lon,lat,z]=cases[index], data=frames[region][$('mode').value];
+ for(const [id,side] of [['before','left'],['after','right']]){
+  const variant=$(side).value;$(id).src='data:image/webp;base64,'+data[variant];$(id).alt=region+' · '+names[variant];
+ }
+ $('camera').textContent=`${region} · ${z}× · ${Math.abs(lat)}°${lat<0?'S':'N'} ${Math.abs(lon)}°${lon<0?'W':'E'}`;
+ $('note').textContent=tips[index];
+}
+function changeRegion(i){
+ const previous=index;index=i;
+ for(const [j,button] of [...document.querySelectorAll('nav button')].entries())button.setAttribute('aria-pressed',j===i);
+ for(const side of ['left','right']){
+  const menu=$(side),old=menu.value;menu.replaceChildren();
+  for(const key of Object.keys(frames[cases[i][0]].terrain))menu.add(new Option(names[key],key));
+  menu.value=old && old!=='height'?old:side==='left'?'original':'dense';
+ }
+ if(i===5 && previous!==5){$('left').value='dense';$('right').value='height'}
+ if($('left').value===$('right').value)$('left').value=$('right').value==='original'?'study':'original';
+ paint();
+}
+cases.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>changeRegion(i);document.querySelector('nav').append(b)});
+for(const side of ['left','right','mode'])$(side).onchange=()=>{
+ if(side!=='mode' && $('left').value===$('right').value)$(side==='left'?'right':'left').value=$(side).value==='original'?'dense':'original';paint();
+};
+$('swap').onclick=()=>{const l=$('left').value;$('left').value=$('right').value;$('right').value=l;paint()};
+$('split').oninput=e=>document.querySelector('figure').style.setProperty('--cut',e.target.value+'%');changeRegion(0);
+</script></html>

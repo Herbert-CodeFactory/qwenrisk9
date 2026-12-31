@@ -1,3 +1,4 @@
 # Offline geographic preparation and geometry tests; not needed by the server.
-shapely==2.1.2
-pyproj==3.7.2
+shapely==2.2.0
+pyproj==3.8.0
+geonamescache==3.0.2

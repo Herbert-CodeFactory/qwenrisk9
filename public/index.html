@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QwenRisk9 - Territory Conquest Game</title>
+  <title>FossRisk - Territory Conquest Game</title>
     
   <!-- Leaflet.js for interactive map with zoom/pan -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -14,7 +14,7 @@
   <div id="game-container">
     <!-- Header -->
     <header>
-      <h1>QwenRisk9</h1>
+      <h1>FossRisk</h1>
       <p>Territory Conquest Game</p>
     </header>
 
@@ -195,15 +195,15 @@
     // Wait for DOMContentLoaded then initialize
     document.addEventListener('DOMContentLoaded', async () => {
       try {
-        console.log('[QwenRisk9] App initializing...');
+        console.log('[FossRisk] App initializing...');
       
         // Use standalone GameApp class (handles engine internally)
         window.app = new window.GameApp();
         await window.app.init();
       
-        console.log('[QwenRisk9] App initialized successfully');
+        console.log('[FossRisk] App initialized successfully');
       } catch (e) {
-        console.error('[QwenRisk9] Initialization error:', e.message, e.stack);
+        console.error('[FossRisk] Initialization error:', e.message, e.stack);
       }
     });
   </script>

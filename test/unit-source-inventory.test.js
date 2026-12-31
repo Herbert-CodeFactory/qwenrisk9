@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { extractUnitBlocks } = require('../src/unit-database-validator');
 
-const source = fs.readFileSync(path.join(__dirname, '..', 'docs', 'military-unit-database.txt'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'references', 'military-unit-database.txt'), 'utf8');
 
 test('inventories all source unit blocks, including parenthesized aircraft names', () => {
   const blocks = extractUnitBlocks(source);

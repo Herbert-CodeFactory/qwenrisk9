@@ -11,6 +11,7 @@ function request(port, method, route, body) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' } }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text), text }); } catch (error) { reject(error); } });
@@ -32,8 +33,8 @@ test.each(['array', 'invalid-object', 'invalid-null', 'invalid-string'])('public
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'public-player-privacy-'));
   const save = path.join(directory, 'state.json');
   const port = await availablePort();
-  const state = { gameState: 'idle', turn: 1, day: 1, revision: 1, units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 }, players: [{
+  const state = { id: 'privacy-test-game', revision: 1, units: [],
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 }, players: [{
     name: 'Existing', country: 'SWE', ownerId: 'p_existing', custom: 'keep',
     cash: 1, infantryInitialized: true,
     sessionHash: 'test-hash-secret', sessionExpiresAt: 123456, sessionToken: 'test-session-token',
@@ -70,7 +71,9 @@ test.each(['array', 'invalid-object', 'invalid-null', 'invalid-string'])('public
     }
     if (!game) throw new Error('test server did not start');
     expect(game.status).toBe(200);
-    expect(game.data.players).toEqual([{ name: 'Existing', country: 'SWE', ownerId: 'p_existing', custom: 'keep', cash: 1, infantryInitialized: true }]);
+    const stockpile = { manpower: 0, supplies: 0, fuel: 0, components: 0, research: 0, electronics: 0 };
+    expect(game.data.players).toEqual([{ name: 'Existing', country: 'SWE', ownerId: 'p_existing', custom: 'keep',
+      cash: 1, infantryInitialized: true, stockpile, daily: { ...stockpile, cash: 1 } }]);
     for (const secret of ['test-hash-secret', 'test-session-token', 'test-session-id', 'test-token']) expect(game.text).not.toContain(secret);
     expect(fs.readFileSync(save, 'utf8')).toBe(original);
   } finally {

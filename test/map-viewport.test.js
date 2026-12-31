@@ -26,7 +26,7 @@ test('panning and zoom clamping preserve usable coordinates', () => {
   panBy(view, 30, -20);
   expect(screenToWorld(view, 30, -20)).toEqual({ x: 0, y: 0 });
   zoomAt(view, 0, 0, 1000);
-  expect(view.scale).toBe(128);
+  expect(view.scale).toBe(192);
   zoomAt(view, 0, 0, 0.000001);
   expect(view.scale).toBe(1);
 });

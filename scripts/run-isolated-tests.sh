@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-workdir=$(mktemp -d "${TMPDIR:-/tmp}/qwenrisk-ci.XXXXXX")
+workdir=$(mktemp -d "${TMPDIR:-/tmp}/fossrisk-ci.XXXXXX")
 export GAME_STATE_FILE="$workdir/state.json"
 export TEST_SERVER_LOG="$workdir/server.log"
 export TEST_PORT="$(node -e "const n=require('net').createServer();n.listen(0,'127.0.0.1',()=>{console.log(n.address().port);n.close()})")"
@@ -17,7 +17,7 @@ for _ in {1..100}; do
     printf 'Isolated server exited before becoming ready.\n' >&2
     exit 1
   fi
-  if grep -Fq "QwenRisk9 HTTP server running at http://localhost:$TEST_PORT" "$workdir/server.log" && curl -fsS "$BASE_URL/api/game" > /dev/null; then
+  if grep -Fq "FossRisk HTTP server running at http://localhost:$TEST_PORT" "$workdir/server.log" && curl -fsS "$BASE_URL/api/game" > /dev/null; then
     ready=true
     break
   fi

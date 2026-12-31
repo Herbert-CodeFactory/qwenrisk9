@@ -28,6 +28,7 @@ function request(method, route, payload, token) {
     const headers = payload === undefined ? {} : { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text) }); } catch (error) { reject(error); } });
@@ -50,7 +51,7 @@ beforeEach(async () => {
     world.advanceWorld = function(state, ...args) {
       if (fs.existsSync(${JSON.stringify(trigger)})) {
         fs.unlinkSync(${JSON.stringify(trigger)}); fs.writeFileSync(${JSON.stringify(flag)}, '0');
-        state.day++; state.revision++; return true;
+        state.economy.day++; state.revision++; return true;
       }
       return advance.call(this, state, ...args);
     };
@@ -67,7 +68,8 @@ beforeEach(async () => {
     fs.closeSync = function(fd) { failed.delete(fd); return close.call(this, fd); };
   `);
   const future = Date.now() + 600000;
-  fs.writeFileSync(save, JSON.stringify({ gameState: 'idle', turn: 1, day: 1, revision: 1,
+  const gameId = 'recruit-safety-game';
+  fs.writeFileSync(save, JSON.stringify({ id: gameId, revision: 1,
     economy: { lastDayAt: Date.now(), day: 0 }, units: [],
     players: [
       { name: 'Owner', country: 'SWE', ownerId: 'owner', cash: 1, infantryInitialized: true, sessionHash: hash(ownToken), sessionExpiresAt: future },
@@ -88,7 +90,7 @@ beforeEach(async () => {
         recruitRequests: Array.from({ length: 2 }, () => ({ requestId: 'damaged-request', provinceId: 'D9', unit: { id: 'u1', ownerId: 'history-duplicate', provinceId: 'D9', typeId: 'infantry' } })) },
       { name: 'Wrong owner history', country: 'D10', ownerId: 'history-owner', cash: 1, infantryInitialized: true, sessionHash: hash(wrongOwnerHistoryToken), sessionExpiresAt: future,
         recruitRequests: [{ requestId: 'damaged-request', provinceId: 'D10', unit: { id: 'u1', ownerId: 'other', provinceId: 'D10', typeId: 'infantry' } }] }
-    ],
+    ].map(player => ({ ...player, gameId })),
     provinces: { SWE: { provinceId: 'SWE', ownerId: 'owner', troops: 2, neighbors: [] }, CAN: { provinceId: 'CAN', ownerId: 'other', troops: 2, neighbors: [] }, BAD: { provinceId: 'BAD', ownerId: 42, troops: 0, neighbors: [] }, D1: { provinceId: 'D1', ownerId: 'duplicate-one', troops: 0, neighbors: [] }, D2: { provinceId: 'D2', ownerId: 'duplicate-two', troops: 0, neighbors: [] }, D3: { provinceId: 'D3', ownerId: 'invalid-expiry', troops: 0, neighbors: [] }, D4: { provinceId: 'D4', ownerId: 'shared-owner', troops: 0, neighbors: [] }, D5: { provinceId: 'D5', ownerId: 'shared-owner', troops: 0, neighbors: [] }, D6: { provinceId: 'D6', ownerId: '', troops: 0, neighbors: [] } }
   }));
   port = await new Promise((resolve, reject) => {
@@ -138,14 +140,20 @@ test('unauthorized and malformed recruitment requests do not alter game or save'
   }
 });
 
-test('duplicate credentials, invalid owners and expired sessions cannot authorize unit orders', async () => {
+test('duplicate credentials, invalid owners and expired sessions cannot authorize active mutation routes', async () => {
   const before = (await request('GET', '/api/game')).data;
   const bytes = fs.readFileSync(save, 'utf8');
   for (const [token, provinceId] of [[duplicateToken, 'D1'], [invalidExpiryToken, 'D3'], [duplicateOwnerToken, 'D4'], [emptyOwnerToken, 'D6'], [expiredToken, 'D7'], [ambiguousBaseToken, 'D11'], [emptyBaseToken, 'D13']]) {
     for (const [route, payload] of [
+      ['/api/session/restore', {}],
+      ['/api/cities/upgrade', { gameId: 'game', cityId: 'city:x', type: 'industry', level: 1 }],
+      ['/api/cities/cancel-construction', { gameId: 'game', cityId: 'city:x', type: 'industry' }],
+      ['/api/units/garrison', { unitId: 'x', active: true }],
+      ['/api/units/blockade', { unitId: 'x', active: true, passageId: 'x' }],
       ['/api/units/recruit', { provinceId }],
       ['/api/units/move', { unitId: 'x', destinationId: provinceId }],
-      ['/api/units/attack', { unitId: 'x', targetId: 'y' }]
+      ['/api/units/attack', { unitId: 'x', targetId: 'y' }],
+      ['/api/actions/research', { technologyId: 'motorized-infantry-l1' }]
     ]) {
       expect((await request('POST', route, payload, token)).status).toBe(401);
       expect((await request('GET', '/api/game')).data).toEqual(before);
@@ -171,7 +179,8 @@ test('one successful recruitment charges once; another fails when funds are exha
   expect(result.data.unit).toMatchObject({ ownerId: 'owner', provinceId: 'SWE', typeId: 'infantry' });
   const after = (await request('GET', '/api/game')).data;
   expect(after.players.find(player => player.ownerId === 'owner').cash).toBe(0);
-  expect(after.units).toHaveLength(1);
+  expect(after.units).toHaveLength(0);
+  expect(after.recruitQueue).toEqual([result.data.unit]);
   const bytes = fs.readFileSync(save, 'utf8');
   const repeat = await request('POST', '/api/units/recruit', { provinceId: 'SWE' }, ownToken);
   expect(repeat.status).toBe(400);
@@ -227,7 +236,7 @@ test('a hard-linked save rejects recruitment and rolls back cash, unit and revis
   fs.unlinkSync(linked);
   const retried = await request('POST', '/api/units/recruit', payload, ownToken);
   expect(retried.status).toBe(200);
-  expect((await request('GET', '/api/game')).data.units).toHaveLength(1);
+  expect((await request('GET', '/api/game')).data.recruitQueue).toEqual([retried.data.unit]);
 });
 
 test('failure of a second save retains an earlier commit from the same request', async () => {
@@ -237,11 +246,11 @@ test('failure of a second save retains an earlier commit from the same request',
   expect(result.status).toBe(500);
   const after = (await request('GET', '/api/game')).data;
   const persisted = JSON.parse(fs.readFileSync(save, 'utf8'));
-  expect(after.day).toBe(before.day + 1);
+  expect(after.economy.day).toBe(before.economy.day + 1);
   expect(after.revision).toBe(before.revision + 2);
   expect(after.units).toEqual(before.units);
   expect(after.players.find(player => player.ownerId === 'owner').cash).toBe(1);
-  expect(persisted.day).toBe(after.day);
+  expect(persisted.economy.day).toBe(after.economy.day);
   expect(persisted.revision).toBe(after.revision);
   expect(persisted.units).toEqual(after.units);
   expect(persisted.players.find(player => player.ownerId === 'owner').cash).toBe(1);

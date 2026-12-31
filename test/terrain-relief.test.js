@@ -4,10 +4,13 @@ const TerrainRelief = require('../public/js/terrain-relief');
 
 test('ocean colour and subdued relief share the same projection', () => {
   const calls = [];
-  const ctx = { save() {}, restore() {}, drawImage: (...args) => calls.push(args) };
+  const opacity = [];
+  const ctx = { globalAlpha: 1, save() {}, restore() {}, drawImage(...args) { calls.push(args); opacity.push(this.globalAlpha); } };
   TerrainRelief.drawOcean(ctx,'shade',{bounds:[-10,-5,10,5]},{x:100,y:50,scale:2},'water');
   expect(calls).toEqual([['water',80,40,40,20],['shade',80,40,40,20]]);
-  expect(ctx.globalAlpha).toBeLessThan(.35);
+  expect(opacity[0]).toBeGreaterThan(.4);
+  expect(opacity[0]).toBeLessThan(.75);
+  expect(opacity[1]).toBeLessThan(.12);
 });
 
 test('draws subdued global relief beneath the ocean without changing land geometry', () => {

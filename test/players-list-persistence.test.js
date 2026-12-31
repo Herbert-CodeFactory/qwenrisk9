@@ -11,6 +11,7 @@ function request(port, method, route, body) {
   return new Promise((resolve, reject) => {
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' } }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => { try { resolve({ status: res.statusCode, data: JSON.parse(text), text }); } catch (error) { reject(error); } });
@@ -56,11 +57,16 @@ test('player listing reflects persisted participants before and after a join and
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'players-list-'));
   const save = path.join(directory, 'state.json');
   const port = await availablePort();
-  const saved = { gameState: 'idle', turn: 1, day: 1, revision: 1,
-    players: [{ name: 'Existing', country: 'SWE', ownerId: 'p_existing', sessionHash: 'private-test-hash' }],
+  const ownerStrings = ['p_player', 'p_other|unit1:2,unit2:3', 'ai_region|infantry:0,unknown:4'];
+  const saved = { id: 'players-list-game', revision: 1,
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
+    players: [{ name: 'Existing', country: 'SWE', gameId: 'players-list-game', ownerId: 'p_existing', sessionHash: 'private-test-hash' }],
     provinces: {
       SWE: { provinceId: 'SWE', ownerId: 'p_existing', troops: 2, neighbors: [] },
-      JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] }
+      JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] },
+      T0: { provinceId: 'T0', ownerId: ownerStrings[0], troops: 2, neighbors: [] },
+      T1: { provinceId: 'T1', ownerId: ownerStrings[1], troops: 2, neighbors: [] },
+      T2: { provinceId: 'T2', ownerId: ownerStrings[2], troops: 2, neighbors: [] }
     } };
   fs.writeFileSync(save, JSON.stringify(saved));
   let child;
@@ -70,11 +76,14 @@ test('player listing reflects persisted participants before and after a join and
     const first = await request(port, 'GET', '/api/players');
     expect(first.data.players).toEqual([existing]);
     expect(first.text).not.toContain('private-test-hash');
-    const joined = await request(port, 'POST', '/api/join', { name: 'New', country: 'JPN' });
+    const gameId = (await request(port, 'GET', '/api/game')).data.id;
+    const joined = await request(port, 'POST', '/api/join', { name: 'New', country: 'JPN', gameId });
     expect(joined.status).toBe(200);
     const added = { name: 'New', country: 'JPN', ownerId: joined.data.player.ownerId, sessionId: null };
     expect((await request(port, 'GET', '/api/players')).data.players).toEqual([existing, added]);
     const savedAfterJoin = fs.readFileSync(save, 'utf8');
+    const roundTripped = JSON.parse(savedAfterJoin);
+    expect(ownerStrings.map((_, index) => roundTripped.provinces[`T${index}`].ownerId)).toEqual(ownerStrings);
     await stop(child);
     child = await start(port, save);
     const afterRestart = await request(port, 'GET', '/api/players');

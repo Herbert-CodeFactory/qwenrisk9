@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CI Test Suite - QwenRisk9 Server Health Tests
+ * CI Test Suite - FossRisk Server Health Tests
  * Runs via Jest framework
  */
 
@@ -12,7 +12,7 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   throw new Error('TEST_PORT must point to an isolated test server');
 }
 
-describe('QwenRisk9 CI - Server Health', () => {
+describe('FossRisk CI - Server Health', () => {
   // Test 1: /api/game endpoint responds
   test('/api/game returns game state', async () => {
     return new Promise((resolve, reject) => {
@@ -22,8 +22,10 @@ describe('QwenRisk9 CI - Server Health', () => {
           res.on('data', chunk => data += chunk);
           res.on('end', () => {
             const parsed = JSON.parse(data);
-            expect(parsed).toHaveProperty('turn');
-            resolve(`Turn: ${parsed.turn}`);
+            expect(parsed).toHaveProperty('id');
+            expect(parsed).toHaveProperty('revision');
+            expect(parsed).not.toHaveProperty('turn');
+            resolve(`Game: ${parsed.id}`);
           });
         } else {
           reject(new Error(`Unexpected /api/game status ${res.statusCode}`));
@@ -89,6 +91,16 @@ describe('QwenRisk9 CI - Server Health', () => {
   // Test 6: A join creates a valid disposable save.
   test('joining persists valid JSON to the configured test save', async () => {
     if (!process.env.GAME_STATE_FILE) throw new Error('GAME_STATE_FILE must point to disposable test state');
+    const game = await new Promise((resolve, reject) => {
+      http.get(`http://127.0.0.1:${PORT}/api/game`, response => {
+        let data = '';
+        response.on('data', chunk => { data += chunk; });
+        response.on('end', () => {
+          if (response.statusCode !== 200) return reject(new Error(`Unexpected /api/game status ${response.statusCode}`));
+          resolve(JSON.parse(data));
+        });
+      }).on('error', reject);
+    });
     const status = await new Promise((resolve, reject) => {
       const request = http.request({ hostname: '127.0.0.1', port: PORT, path: '/api/join', method: 'POST',
         headers: { 'Content-Type': 'application/json' } }, response => {
@@ -96,7 +108,7 @@ describe('QwenRisk9 CI - Server Health', () => {
         response.on('end', () => resolve(response.statusCode));
       });
       request.on('error', reject);
-      request.end(JSON.stringify({ name: 'CI smoke test', country: 'USA' }));
+      request.end(JSON.stringify({ name: 'CI smoke test', country: 'USA', gameId: game.id }));
     });
     expect(status).toBe(200);
     const content = fs.readFileSync(process.env.GAME_STATE_FILE, 'utf8');

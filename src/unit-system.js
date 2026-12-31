@@ -1,5 +1,5 @@
 /**
- * QwenRisk9 Unit System Constants - Exported for both browser and Node.js
+ * FossRisk Unit System Constants - Exported for both browser and Node.js
  * Phase 3: Added naval units (CORVETTE, DESTROYER, CARRIER)
  */
 
@@ -544,8 +544,9 @@ exports = {
 
 // Make available globally for browser use
 if (typeof window !== 'undefined') {
-  window.QwenRisk9 = window.QwenRisk9 || {};
-  window.QwenRisk9.Units = exports;
+  const fossNamespace = window.FossRisk || {};
+  window.FossRisk = fossNamespace;
+  window.FossRisk.Units = exports;
 }
 
 // Module.exports for Node.js require()

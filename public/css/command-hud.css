@@ -9,8 +9,28 @@
 #cityBanner { margin: 0 4px 9px; height: clamp(56px, 10vh, 105px); border: 1px solid #6c746f; background: #192936 center / cover; }
 #cityStats:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; margin:0 4px; background:linear-gradient(120deg,#1d2b37,#101920); border:1px solid #5f665e; }
 #cityStats > div { display:grid; gap:3px; padding:9px 14px; border-right:1px solid #41505a; }
-#cityStats small, #cityBorders { font:11px 'Segoe UI',sans-serif; color:#b8c5cb; }
+#cityStats small { font:11px 'Segoe UI',sans-serif; color:#b8c5cb; }
+#actionMenu.city-selected :is(.command-field, #moveUnitBtn, #infantryModel) { display:none; }
 #cityStats strong { font: 20px Georgia,serif; color:#ffe3a3; }
+#cityManagement:not([hidden]) { display:grid; gap:7px; padding:10px; margin:4px; background:#0b1821; border:1px solid #41505a; font:13px 'Segoe UI',sans-serif; color:#d5e0e6; }
+#cityManagement label, #ledger > * { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+#buildMenu { margin-left:12px; padding:5px 16px; background:#443823; color:#ffe3a3; border:1px solid #b59655; cursor:pointer; }
+#cityEffects { font-size:12px; line-height:1.55; color:#c3d6dc; }
+#constructionOptions { padding:5px; background:#0a1c27; border-left:2px solid #b59655; }
+#cityManagement small { color:#b8c5cb; }
+#cityManagement h3 { border-top:1px solid #41505a; padding-top:8px; color:#e4ca94; font:14px Georgia,serif; }
+#cityBuildings, #waitingBuildings { white-space:pre-line; line-height:1.55; }
+#constructionQueue { padding:8px; background:#162b36; color:#f1d197; }
+#constructionProgress { width:100%; height:9px; accent-color:#87cba2; }
+#constructionOptions button { display:block; width:100%; padding:8px; margin:4px 0; white-space:pre-line; text-align:left; font:13px/1.45 'Segoe UI',sans-serif; background:#1b3441; color:#dfecf0; border:1px solid #977b48; }
+#constructionOptions button:enabled:hover { background:#294856; cursor:pointer; }
+#constructionOptions button:disabled { color:#b0bec6; background:#12212b; border-color:#394852; }
+#cityYield, #ledger span { color:#95dbb0; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#gameContent #featurePanel { max-height:calc(100dvh - var(--bar-height) - 36px); overflow:auto; }
+#ledger > * { width:100%; padding:9px 5px; color:#d5e0e6; background:transparent; border:0; border-bottom:1px solid #374957; font:13px 'Segoe UI',sans-serif; text-align:left; }
+#ledger > :first-child, #ledger > :first-child span { color:#e4ca94; font:13px Georgia,serif; }
+#ledger button:is(:hover,:focus-visible) { background:#294353; cursor:pointer; }
+@media (max-width:1450px) { #gameContent .command-resources { justify-content:flex-start; } }
 #populationBars { align-self:center; width:90px; height:6px; background: repeating-linear-gradient(90deg, transparent 0 12px,#14212a 12px 15px),linear-gradient(90deg,#ebc87d calc(var(--level)*15px),#41505a 0); }
 #gameContent .command-bar { background:linear-gradient(#1a2731,#0a121b); border-color:#967b4b; }
 #gameContent .command-nation { min-width:0; }
@@ -52,6 +72,10 @@
 .command-resources .resource-stat { flex: 1 0 auto; justify-content: center; max-width: 190px; }
 @media (max-width: 1000px) { .command-bar .command-resources { flex: 0 0 100%; justify-content: flex-start; } }
 #districtLinks:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 4px; }
+#citySwitch, #garrisonBtn { padding: 6px; border: 1px solid #73664e; color: #ead7ac; background: #23313a; font-size: 12px; }
+#cityDefense, #training, #seaFacts { padding: 5px 3px; font: 12px/1.45 'Segoe UI', sans-serif; color: #bcdae3; }
+#training { flex-basis: 100%; color: #ebce91; }
+#gameContent :is(#training,#garrisonBtn,#citySwitch,#cityDefense,#seaFacts,#provinceInfo,#cityStats,#districtLinks)[hidden] { display: none; }
 #districtLinks button { padding: 4px 7px; color: #d3e2e2; background: #192b36; border: 1px solid #475960; font: 12px Georgia, serif; }
 #districtLinks button:is(:hover,[aria-pressed=true]) { color: #ffe4a8; background: #413c2e; border-color: #b6985b; }
 #gameContent {
@@ -90,7 +114,7 @@
 .command-day { display: flex; align-items: center; gap: 8px; padding: 0 13px; height: 30px; border-right: 1px solid var(--hud-line); white-space: nowrap; }
 .command-day > span { color: var(--hud-gold); font: 18px Georgia, serif; }
 .command-day strong { font: 700 13px Georgia, serif; color: #e8e7dc; }
-.command-day small { color: #899a9c; font: 10px 'Segoe UI', sans-serif; }
+.command-day small { color: #d3c298; font: 11px 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums; }
 .command-resources { display: flex; align-items: stretch; margin-left: auto; min-width: 0; height: 36px; overflow-x: auto; scrollbar-width: thin; }
 .resource-stat { display: flex; align-items: center; gap: 6px; min-width: 108px; padding: 0 10px; border-left: 1px solid var(--hud-line); white-space: nowrap; }
 .resource-stat > span:last-child { display: flex; flex-direction: column; gap: 2px; }
@@ -155,7 +179,8 @@
   .command-identity strong { font-size: 13px; }
   .command-identity small { display: none; }
   .command-day { height: 30px; padding: 0 8px; border-right: 0; }
-  .command-day small { display: none; }
+  .command-day { flex-direction: column; justify-content: center; gap: 0; }
+  .command-day > span { display: none; }
   .command-resources { flex: 0 0 100%; height: 41px; margin: 0; }
   .resource-stat { flex: 1 0 auto; min-width: 100px; padding: 0 7px; }
   .resource-stat small { font-size: 9px; }
@@ -174,4 +199,29 @@
   #resetMapBtn span { display: none; }
   .map-display-menu summary { display: grid; place-items: center; width: 38px; padding: 0; font: 18px Georgia, serif; }
   .map-display-menu summary span { display: none; }
+}
+#gameContent #featurePanel { width: min(920px, calc(100vw - 48px)); }
+#researchBtn { color: #e6cf96; }
+.research-list { display: grid; max-height: min(66dvh, 700px); gap: 12px; padding-right: 7px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; white-space: normal; }
+#gameContent #ledger > .research-list { display: grid; justify-content: initial; align-items: stretch; gap: 9px; padding: 0; border: 0; background: transparent; text-align: left; }
+.research-tier { display: grid; gap: 8px; }
+.research-tier-heading { position: sticky; top: 0; z-index: 1; margin: 0; padding: 7px 10px; background: #111d23; border-bottom: 1px solid #53656a; color: #e6cf96; font: 14px Georgia, serif; }
+.research-tier-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 9px; }
+.research-card { display: grid; gap: 5px; padding: 11px; background: #14252d; border: 1px solid #40555d; }
+.research-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px 10px; flex-wrap: wrap; }
+.research-card h4 { margin: 0; color: #f0dfb2; font: 16px Georgia, serif; }
+.research-card p { overflow-wrap: anywhere; }
+.research-provisional { margin: 0; color: #b6a170; font-size: 11px; font-style: italic; }
+.research-status { flex: none; color: #a9bbb6; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.research-completed .research-status { color: #95dbb0; }
+.research-reason, .research-cost, .research-duration, .research-remaining { margin: 0; color: #bdcbc9; font-size: 12px; line-height: 1.4; }
+.research-cost { color: #e1d4b0; }
+.research-reason { color: #e6bca3; }
+.research-progress { width: 100%; height: 7px; accent-color: #95dbb0; }
+.research-start { margin: 4px 0 0; padding: 8px; background: #33463e; border-color: #887b55; color: #f0e2bd; font-size: 12px; }
+.research-error { color: #ffaaa0; font-size: 13px; }
+.research-empty { color: #c1ccc4; font-size: 13px; line-height: 1.5; }
+@media (max-width: 500px) {
+  #gameContent #featurePanel { width: calc(100vw - 20px); right: 10px; }
+  .research-tier-list { grid-template-columns: 1fr; }
 }

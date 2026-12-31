@@ -8,11 +8,23 @@ test('land tints balance dark and light flags without flattening hue differences
   const sweden = MapDisplay.landTint('#005293');
   const finland = MapDisplay.landTint('#79a8c9');
   expect(sweden).not.toEqual(finland);
+  expect(Number(sweden.match(/\d+/g)[2]) - Number(finland.match(/\d+/g)[2])).toBeGreaterThan(60);
   for (const tint of [sweden,finland]) {
     const [r,g,b] = tint.match(/\d+/g).map(Number);
     expect(b).toBeGreaterThan(r);
     expect(Math.abs(.3*r + .59*g + .11*b - 104)).toBeLessThan(1);
   }
+});
+
+test('land palette keeps blue ownership distinct from green forest and tempers saturated red', () => {
+  const rgb = hex => MapDisplay.landTint(hex).match(/\d+/g).map(Number);
+  const [r,g,b] = rgb('#005293');
+  expect(b-g).toBeGreaterThan(115);
+  expect(g-r).toBeLessThan(30);
+  const [red,green,blue] = rgb('#c8102e');
+  expect(red-green).toBeLessThan(125);
+  expect(red-blue).toBeGreaterThan(50);
+  expect(rgb('#777777')).toEqual([104,104,104]);
 });
 
 test('terrain, country and basic diplomatic styles use existing game data', () => {
@@ -25,6 +37,16 @@ test('terrain, country and basic diplomatic styles use existing game data', () =
   expect(MapDisplay.overlayColor('country', territory, catalog, owners)).toBe('#005293');
   expect(MapDisplay.overlayColor('diplomatic', territory, catalog, owners)).toBe('#c8102e');
   expect(MapDisplay.overlayColor('diplomatic', { ...territory, ownerId: null }, catalog, owners)).toBe('#005293');
+});
+
+test('political paint follows control and leaves unpainted terrain alone', () => {
+  const p = {countryId:'SWE',ownerId:'n'};
+  const owners = new Map([['n','NOR']]);
+  const catalog = {SWE:{color:'#005293'}, NOR:{color:'#ba0c2f'}};
+  const ink = mode => MapDisplay.politicalInk(mode,p,catalog,owners);
+  expect(ink('terrain')).toBeNull();
+  expect(ink('diplomatic')).not.toBe(ink('country'));
+  expect(ink('diplomatic')).toBe(MapDisplay.politicalInk('country',{countryId:'NOR'},catalog,owners));
 });
 
 test('dotted Øresund route is anchored through the real bridge midpoint', () => {
@@ -54,6 +76,15 @@ test('crossing endpoints meet their mapped country polygons', () => {
       expect(MapGeometry.geometryContains(feature.geometry, ...passage.displayEndpoints[index])).toBe(true);
     });
   }
+});
+
+test('only round vertices between two sea edges, with bounded displacement', () => {
+  const ring = [[0,0],[10000,0],[10000,20000],[0,20000],[0,0]];
+  const sea = new WeakSet([ring[3],ring[0]]);
+  expect(MapDisplay.coastCut(ring,1,sea)).toBe(0);
+  expect(MapDisplay.coastCut(ring,3,sea)).toBe(0);
+  expect(MapDisplay.coastCut(ring,0,sea)).toBe(2400);
+  expect(MapDisplay.coastCut([[0,0],[10,0],[0,10],[0,0]],0,{has:()=>true})).toBeLessThan(4);
 });
 
 test('shared borders have a separate inner side per entity and disappear when ownership matches', () => {

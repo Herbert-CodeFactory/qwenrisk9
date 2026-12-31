@@ -11,6 +11,7 @@ function request(method, route, payload) {
   return new Promise((resolve, reject) => {
     const body = payload === undefined ? undefined : JSON.stringify(payload);
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers: body ? { 'Content-Type': 'application/json' } : {} }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => resolve({ status: res.statusCode, text }));
@@ -21,7 +22,7 @@ function request(method, route, payload) {
 }
 
 beforeAll(async () => {
-  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'qwenrisk-ui-'));
+  dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'fossrisk-ui-'));
   port = await new Promise((resolve, reject) => {
     const socket = net.createServer();
     socket.on('error', reject);
@@ -62,9 +63,14 @@ test('serves the command screen and required country assets', async () => {
 });
 
 test('registers a selected available country in disposable state', async () => {
-  const joined = await request('POST', '/api/join', { name: 'Commander', country: 'SWE' });
+  const gameId = JSON.parse((await request('GET', '/api/game')).text).id;
+  const joined = await request('POST', '/api/join', { name: 'Commander', country: 'SWE', gameId });
   expect(joined.status).toBe(200);
   const game = JSON.parse((await request('GET', '/api/game')).text);
   expect(game.players.some(player => player.country === 'SWE')).toBe(true);
   expect(game.provinces.SWE.ownerId).toBeTruthy();
+});
+
+test('does not serve the obsolete phase-one page that calls removed mutation routes', async () => {
+  expect((await request('GET', '/verify-phase1.html')).status).toBe(404);
 });

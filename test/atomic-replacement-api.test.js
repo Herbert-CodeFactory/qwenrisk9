@@ -14,6 +14,7 @@ function request(port, method, route, payload, token) {
     const headers = body === undefined ? {} : { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
     const req = http.request({ hostname: '127.0.0.1', port, path: route, method, headers }, response => {
+      response.setEncoding('utf8');
       let body = '';
       response.on('data', chunk => { body += chunk; });
       response.on('end', () => { try { resolve({ status: response.statusCode, data: JSON.parse(body) }); } catch (error) { reject(error); } });
@@ -24,20 +25,19 @@ function request(port, method, route, payload, token) {
 }
 
 test.each([
-  ['partial', 'end-turn'], ['partial', 'join'], ['hardlink', 'end-turn'],
-  ['missing-xattr', 'end-turn'], ['metadata-fail', 'end-turn'], ['metadata-discard', 'end-turn'],
-  ['directory-sync', 'end-turn'], ['none', 'join']
-])('save case %s during %s preserves the correct disk and memory boundary', async (mode, action) => {
+  'partial', 'hardlink', 'missing-xattr', 'metadata-fail', 'metadata-discard', 'directory-sync', 'none'
+])('save case %s during join preserves the correct disk and memory boundary', async mode => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'atomic-replacement-api-'));
   const save = path.join(directory, 'state.json');
   const shim = path.join(directory, 'injection.js');
   const marker = path.join(directory, 'token-marker');
-  const original = JSON.stringify({ id: 'test-game', turn: 3, day: 4, revision: 1, gameState: 'idle', players: [],
+  const original = JSON.stringify({ id: 'test-game', revision: 1,
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 }, players: [],
     provinces: { SWE: { provinceId: 'SWE', name: 'Sverige', ownerId: 'owner', troops: 2, neighbors: [] },
       NOR: { provinceId: 'NOR', name: 'Norway', playable: true, ownerId: null, troops: 0, neighbors: [] } } });
   fs.writeFileSync(save, original);
   fs.chmodSync(save, 0o640);
-  xattr.setSync(save, 'user.qwenrisk-api-test', Buffer.from([0, 1, 255]));
+  xattr.setSync(save, 'user.fossrisk-api-test', Buffer.from([0, 1, 255]));
   const originalStat = fs.statSync(save);
   const hardlink = path.join(directory, 'linked.json');
   if (mode === 'hardlink') fs.linkSync(save, hardlink);
@@ -93,37 +93,35 @@ test.each([
       await new Promise(resolve => setTimeout(resolve, 100));
     }
     expect(before).toBeDefined();
-    const response = action === 'join'
-      ? await request(port, 'POST', '/api/join', { name: 'Test commander', country: 'NOR' })
-      : await request(port, 'POST', '/api/actions/end-turn');
+    const response = await request(port, 'POST', '/api/join', { name: 'Test commander', country: 'NOR', gameId: before.id });
     if (mode === 'none') {
       expect(response.status).toBe(200);
       const issuedToken = fs.readFileSync(marker, 'utf8');
       expect(issuedToken).toBe(response.data.sessionId);
-      expect((await request(port, 'POST', '/api/actions/recruit', { provinceId: 'NOR' }, issuedToken)).status).toBe(200);
+      expect((await request(port, 'POST', '/api/session/restore', {}, issuedToken)).status).toBe(200);
       expect(JSON.parse(fs.readFileSync(save, 'utf8')).players).toHaveLength(1);
     } else if (mode === 'directory-sync') {
       expect(response.status).toBe(500);
       expect(response.data).toEqual({ error: 'Internal server error' });
       const saved = JSON.parse(fs.readFileSync(save, 'utf8'));
-      expect(saved).toMatchObject({ turn: 4, day: 5, revision: 2, gameState: 'combat' });
-      expect((await request(port, 'GET', '/api/game')).data).toEqual(saved);
+      expect(saved.revision).toBeGreaterThan(before.revision);
+      expect(saved.players).toHaveLength(1);
+      expect(saved.players[0].country).toBe('NOR');
+      expect((await request(port, 'GET', '/api/game')).data.players.map(player => player.country)).toEqual(['NOR']);
     } else {
       expect(response.status).toBe(500);
       expect(response.data).toEqual({ error: 'Internal server error' });
       expect(fs.readFileSync(save, 'utf8')).toBe(original);
       expect((await request(port, 'GET', '/api/game')).data).toEqual(before);
-      if (action === 'join') {
-        const issuedToken = fs.readFileSync(marker, 'utf8');
-        expect((await request(port, 'POST', '/api/actions/recruit', { provinceId: 'SWE' }, issuedToken)).status).toBe(401);
-        expect((await request(port, 'GET', '/api/game')).data).toEqual(before);
-      }
+      const issuedToken = fs.readFileSync(marker, 'utf8');
+      expect((await request(port, 'POST', '/api/session/restore', {}, issuedToken)).status).toBe(401);
+      expect((await request(port, 'GET', '/api/game')).data).toEqual(before);
       if (mode === 'hardlink') {
         expect(fs.readFileSync(hardlink, 'utf8')).toBe(original);
         expect(fs.statSync(save).ino).toBe(fs.statSync(hardlink).ino);
       }
     }
-    expect(xattr.getSync(save, 'user.qwenrisk-api-test')).toEqual(Buffer.from([0, 1, 255]));
+    expect(xattr.getSync(save, 'user.fossrisk-api-test')).toEqual(Buffer.from([0, 1, 255]));
     const actualStat = fs.statSync(save);
     expect([actualStat.uid, actualStat.gid, actualStat.mode & 0o7777])
       .toEqual([originalStat.uid, originalStat.gid, originalStat.mode & 0o7777]);

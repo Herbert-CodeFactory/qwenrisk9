@@ -28,31 +28,31 @@ test('creates and atomically replaces a regular UTF-8 save while preserving its 
 test('preserves accessible extended attributes on atomic replacement', () => {
   const save = path.join(directory, 'save.json');
   fs.writeFileSync(save, 'original');
-  xattr.setSync(save, 'user.qwenrisk-test', Buffer.from([0, 1, 255]));
+  xattr.setSync(save, 'user.fossrisk-test', Buffer.from([0, 1, 255]));
   writeAtomicSave(save, 'replacement');
   expect(fs.readFileSync(save, 'utf8')).toBe('replacement');
-  expect(xattr.getSync(save, 'user.qwenrisk-test')).toEqual(Buffer.from([0, 1, 255]));
+  expect(xattr.getSync(save, 'user.fossrisk-test')).toEqual(Buffer.from([0, 1, 255]));
 });
 
 test('a metadata copy failure preserves the original contents and attributes', () => {
   const save = path.join(directory, 'save.json');
   fs.writeFileSync(save, 'original');
-  xattr.setSync(save, 'user.qwenrisk-test', 'keep');
+  xattr.setSync(save, 'user.fossrisk-test', 'keep');
   jest.spyOn(xattr, 'setSync').mockImplementation(() => { throw new Error('injected metadata failure'); });
   expect(() => writeAtomicSave(save, 'replacement')).toThrow('injected metadata failure');
   expect(fs.readFileSync(save, 'utf8')).toBe('original');
-  expect(xattr.getSync(save, 'user.qwenrisk-test').toString()).toBe('keep');
+  expect(xattr.getSync(save, 'user.fossrisk-test').toString()).toBe('keep');
   expect(fs.readdirSync(directory)).toEqual(['save.json']);
 });
 
 test('a silently discarded metadata write cannot replace the original save', () => {
   const save = path.join(directory, 'save.json');
   fs.writeFileSync(save, 'original');
-  xattr.setSync(save, 'user.qwenrisk-test', 'keep');
+  xattr.setSync(save, 'user.fossrisk-test', 'keep');
   jest.spyOn(xattr, 'setSync').mockImplementation(() => {});
   expect(() => writeAtomicSave(save, 'replacement')).toThrow('Extended metadata verification failed');
   expect(fs.readFileSync(save, 'utf8')).toBe('original');
-  expect(xattr.getSync(save, 'user.qwenrisk-test').toString()).toBe('keep');
+  expect(xattr.getSync(save, 'user.fossrisk-test').toString()).toBe('keep');
   expect(fs.readdirSync(directory)).toEqual(['save.json']);
 });
 
@@ -156,7 +156,7 @@ test('signals when cleanup fails after replacement has happened', () => {
   fs.writeFileSync(save, 'original');
   const realRemove = fs.rmSync;
   jest.spyOn(fs, 'rmSync').mockImplementation((target, options) => {
-    if (String(target).includes('.qwenrisk-save-')) throw new Error('cleanup failed');
+    if (String(target).includes('.fossrisk-save-')) throw new Error('cleanup failed');
     return realRemove(target, options);
   });
   let failure;

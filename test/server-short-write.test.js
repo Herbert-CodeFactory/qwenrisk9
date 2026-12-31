@@ -8,15 +8,17 @@ const path = require('path');
 const { spawn } = require('child_process');
 const xattr = require('fs-xattr');
 
-function request(port, method, route) {
+function request(port, method, route, body) {
   return new Promise((resolve, reject) => {
-    const req = http.request({ hostname: '127.0.0.1', port, path: route, method }, res => {
+    const req = http.request({ hostname: '127.0.0.1', port, path: route, method,
+      headers: body === undefined ? {} : { 'Content-Type': 'application/json' } }, res => {
+      res.setEncoding('utf8');
       let text = '';
       res.on('data', chunk => { text += chunk; });
       res.on('end', () => resolve({ status: res.statusCode, data: JSON.parse(text) }));
     });
     req.on('error', reject);
-    req.end();
+    req.end(body === undefined ? undefined : JSON.stringify(body));
   });
 }
 
@@ -25,11 +27,14 @@ test('server completes short writes without corrupting UTF-8 saves', async () =>
   const save = path.join(directory, 'state.json');
   const marker = path.join(directory, 'write-count');
   const shim = path.join(directory, 'shim.js');
-  const state = { turn: 3, day: 4, revision: 1, gameState: 'idle', players: [], units: [],
-    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 240000 },
-    provinces: { SWE: { provinceId: 'SWE', name: 'Sverige åäö', ownerId: 'owner|mystery:3', troops: 2, neighbors: [] } } };
+  const state = { id: 'short-write-game', revision: 1, players: [], units: [],
+    economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 },
+    provinces: {
+      SWE: { provinceId: 'SWE', name: 'Sverige åäö', ownerId: 'owner|mystery:3', troops: 2, neighbors: [] },
+      USA: { provinceId: 'USA', playable: true, ownerId: null, troops: 0, neighbors: [] }
+    } };
   fs.writeFileSync(save, JSON.stringify(state));
-  xattr.setSync(save, 'user.qwenrisk-test', Buffer.from([0, 1, 255]));
+  xattr.setSync(save, 'user.fossrisk-test', Buffer.from([0, 1, 255]));
 
   fs.writeFileSync(shim, `
     const fs = require('fs');
@@ -68,11 +73,15 @@ test('server completes short writes without corrupting UTF-8 saves', async () =>
       await new Promise(resolve => setTimeout(resolve, 100));
     }
     if (!ready) throw new Error('test server did not start');
-    const result = await request(port, 'POST', '/api/actions/end-turn');
+    const result = await request(port, 'POST', '/api/join', {
+      name: 'Short write test', country: 'USA', gameId: 'short-write-game'
+    });
     expect(result.status).toBe(200);
     const persisted = JSON.parse(fs.readFileSync(save, 'utf8'));
-    expect(persisted).toMatchObject({ turn: 4, day: 5, revision: 2, gameState: 'combat', provinces: state.provinces });
-    expect(xattr.getSync(save, 'user.qwenrisk-test')).toEqual(Buffer.from([0, 1, 255]));
+    expect(persisted).toMatchObject({ id: 'short-write-game', provinces: { SWE: state.provinces.SWE } });
+    expect(persisted.revision).toBeGreaterThan(state.revision);
+    expect(persisted.players.map(player => player.country)).toEqual(['USA']);
+    expect(xattr.getSync(save, 'user.fossrisk-test')).toEqual(Buffer.from([0, 1, 255]));
     expect(fs.readFileSync(marker, 'utf8').length).toBeGreaterThan(1);
   } finally {
     if (child.exitCode === null && child.signalCode === null) {

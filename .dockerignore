@@ -1,0 +1,11 @@
+# Keep container build contexts free of Git history, local dependencies and user state.
+.git
+node_modules
+coverage
+dist
+build
+.env
+.env.*
+country-game-state*.json
+game-state*.json
+*.log
