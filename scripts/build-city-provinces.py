@@ -181,7 +181,8 @@ for item in world['features']:
             seat = max(valid,key=lambda item:min(item[1].distance(q) for _,q in cities))
             keys.append(f'{code}_r{len(cities)}')
             cities.append(seat)
-        budget = {'SWE':32-5, 'IDN':38}.get(code,round(target*1.35))
+        # Keep Sweden at 32 provinces: one Öland and one united Gotland region.
+        budget = {'SWE':32-2, 'IDN':38}.get(code,round(target*1.35))
         cells = expand(code,geom.difference(union_all(list(islands.values()))) if islands else geom,cities,keys,budget)
     else:
         cells = list(voronoi_polygons(MultiPoint([point for _, point in cities]), extend_to=geom, ordered=True).geoms) if len(cities)>1 else [geom]
@@ -195,10 +196,8 @@ for item in world['features']:
     if islands:
         oland = islands['oland']
         keys.append('SWE_oland'); cities.append(('Öland',oland.representative_point())); cells.append(oland)
-        seats_g = [('Visby',18.34,57.63),('Slite',18.78,57.70),('Klintehamn',18.23,57.38),('Hemse',18.38,57.24)]
-        seeds = [(name,nearest_points(islands['gotland'].buffer(-500),Point(project.transform(x,y)))[0]) for name,x,y in seats_g]
-        cells.extend([cell.intersection(islands['gotland']) for cell in voronoi_polygons(MultiPoint([p for _,p in seeds]),extend_to=islands['gotland'],ordered=True).geoms])
-        cities.extend(seeds); keys.extend(f'SWE_gotland{i}' for i in range(4))
+        gotland = islands['gotland']
+        keys.append('SWE_gotland'); cities.append(('Gotland',gotland.representative_point())); cells.append(gotland)
     coast = geom.boundary
     for other in land[code]:
         coast = coast.difference(countries[other].boundary.buffer(25))

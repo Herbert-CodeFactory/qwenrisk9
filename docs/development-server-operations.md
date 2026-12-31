@@ -27,7 +27,7 @@ Use the wrappers rather than launching a second Node process. `start` and `resta
 ./scripts/dev-server-service.sh check
 ```
 
-`start` is idempotent and does not restart an already-running server. If the s6 scan process is absent, the wrapper launches it detached and waits up to five seconds for supervision to come online. `check` performs read-only checks of the page, `/api/game`, `/api/map`, and the province asset. It derives speed from `economy.dayLengthMs` (`86,400,000 / dayLengthMs`), requires `dayLengthMs=4,320,000`, and checks that both API shapes represent the expected 4,697 provinces: `/api/game.provinces` is an object keyed by ID, while `/api/map` is a top-level array.
+`start` is idempotent and does not restart an already-running server. If the s6 scan process is absent, the wrapper launches it detached and waits up to five seconds for supervision to come online. `check` performs read-only checks of the page, `/api/game`, `/api/map`, and the province asset. It derives speed from `economy.dayLengthMs` (`86,400,000 / dayLengthMs`), requires `dayLengthMs=4,320,000`, and checks that both API shapes represent the expected 4,698 provinces: `/api/game.provinces` is an object keyed by ID, while `/api/map` is a top-level array.
 
 ## Development and test isolation
 

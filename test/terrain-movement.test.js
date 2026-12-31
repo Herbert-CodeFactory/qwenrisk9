@@ -1,7 +1,12 @@
 'use strict';
 
 const { createTerrainPlanner } = require('../src/terrain-movement');
-const { initializeWorld, initializePlayer, orderMovement, advanceWorld } = require('../src/world-operations');
+const { initializeWorld, initializePlayer, orderMovement, advanceWorld, setPassageBlockade } = require('../src/world-operations');
+const SeaPassages = require('../public/js/sea-passages');
+const Markers = require('../public/js/unit-markers');
+const { createProvinceWorld } = require('../src/map/country-world');
+const districts = require('../assets/city-districts.json');
+const proj4 = require('proj4');
 
 function fixture() {
   const state = { revision: 0, players: [], provinces: {
@@ -171,4 +176,94 @@ test('terrain movement fails closed on water edges, defended countries and missi
   expect(orderMovement(state, player.ownerId, unit.id, 'NOR', 1000, { ...timing, routePlanner: createTerrainPlanner(options) })).toHaveProperty('error');
   expect(state).toEqual(invalid);
   expect(() => createTerrainPlanner({ ...options, terrain: { ...terrain, canCross: undefined } })).toThrow('Invalid terrain planner data');
+});
+
+test('terrain-planned Gotland movement follows the mapped passage in both directions', () => {
+  const provinces = createProvinceWorld();
+  provinces.SWE_gotland.ownerId = 'player';
+  provinces.SWE_kalmara.ownerId = 'player';
+  const unit = { id: 'infantry', typeId: 'infantry', ownerId: 'player', provinceId: 'SWE_gotland', status: 'idle', hp: 10 };
+  const state = { revision: 0, players: [], provinces, units: [unit] };
+  const passage = SeaPassages.passages.gotland;
+  const projection = '+proj=eqearth +datum=WGS84 +units=m +no_defs';
+  const project = coordinate => {
+    const [x, y] = proj4('WGS84', projection, coordinate);
+    return { x, y };
+  };
+  const unproject = ({ x, y }) => proj4(projection, 'WGS84', [x, y]);
+  const anchors = {
+    SWE_kalmara: { index: 0, geographic: districts.SWE_kalmara.anchor },
+    SWE_gotland: { index: 1, geographic: districts.SWE_gotland.anchor }
+  };
+  const terrain = { width: 2, height: 1, west: 10, east: 23, north: 59, south: 56,
+    values: [0, 0], land: [1, 1], canCross: () => false };
+  const routePlanner = createTerrainPlanner({ terrain, territories: ['SWE_kalmara', 'SWE_gotland'], anchors, project, unproject });
+  const timing = { dayMs: 48000, speedKmPerGameHour: 2, minDurationMs: 100, routePlanner };
+  const viewport = { x: 0, y: 0, scale: 1 };
+  const getAnchor = id => project(districts[id].anchor);
+
+  for (const [from, to] of [['SWE_gotland', 'SWE_kalmara'], ['SWE_kalmara', 'SWE_gotland']]) {
+    unit.provinceId = from;
+    unit.status = 'idle';
+    unit.movement = null;
+    const result = orderMovement(state, 'player', unit.id, to, 1000, timing);
+
+    expect(result.unit).toBe(unit);
+    const shores = from === 'SWE_gotland' ? passage.displayEndpoints : [...passage.displayEndpoints].reverse();
+    const expected = [getAnchor(from),
+      { x: shores[0][0], y: shores[0][1] },
+      { x: passage.projected[0], y: passage.projected[1] },
+      { x: shores[1][0], y: shores[1][1] }, getAnchor(to)];
+    const waypoints = unit.movement.waypoints;
+    let previousIndex = -1;
+    const expectedIndices = [];
+    for (const point of expected) {
+      const index = waypoints.findIndex((waypoint, offset) => offset > previousIndex &&
+        Math.hypot(waypoint.x - point.x, waypoint.y - point.y) < 0.01);
+      expect(index).toBeGreaterThan(previousIndex);
+      expectedIndices.push(index);
+      previousIndex = index;
+    }
+
+    const crossingIndex = expectedIndices[2];
+    const crossing = waypoints[crossingIndex];
+    const projectWaypoint = point => ({ x: point.x, y: point.y });
+    const marker = Markers.layoutMarkers([unit], getAnchor, viewport, crossing.at, 1, projectWaypoint)[0];
+    expect(marker.x).toBeCloseTo(passage.projected[0], 3);
+    expect(marker.y).toBeCloseTo(passage.projected[1], 3);
+
+    for (const index of [crossingIndex - 1, crossingIndex]) {
+      const start = waypoints[index];
+      const end = waypoints[index + 1];
+      const midway = Markers.layoutMarkers([unit], getAnchor, viewport, (start.at + end.at) / 2,
+        1, projectWaypoint)[0];
+      expect(midway.x).toBeCloseTo((start.x + end.x) / 2, 3);
+      expect(midway.y).toBeCloseTo((start.y + end.y) / 2, 3);
+    }
+  }
+});
+
+test('a blockaded Gotland passage falls back to a valid alternate terrain route', () => {
+  const passage = SeaPassages.passages.gotland;
+  const state = { revision: 0, players: [], provinces: {
+    SWE_gotland: { countryId: 'SWE', ownerId: 'player', neighbors: ['SWE_7'], troops: 0 },
+    SWE_7: { countryId: 'SWE', ownerId: null, neighbors: ['SWE_gotland', 'SWE_kalmara'], troops: 0 },
+    SWE_kalmara: { countryId: 'SWE', ownerId: null, neighbors: ['SWE_7'], troops: 0 }
+  }, units: [
+    { id: 'infantry', typeId: 'infantry', ownerId: 'player', provinceId: 'SWE_gotland', status: 'idle', hp: 10 },
+    { id: 'blockader', typeId: 'destroyer', ownerId: 'enemy', status: 'idle', hp: 5, seaZoneId: passage.seaZoneId }
+  ] };
+  const unit = state.units[0];
+  expect(setPassageBlockade(state, 'enemy', 'blockader', passage.id, true)).toEqual({ ok: true });
+
+  const terrain = { width: 3, height: 1, west: 0, east: 0.03, north: 0.01, south: 0,
+    values: [0, 0, 0], land: [1, 1, 1], canCross: () => true };
+  const routePlanner = createTerrainPlanner({ terrain, territories: ['SWE_kalmara', 'SWE_7', 'SWE_gotland'],
+    anchors: { SWE_gotland: 2, SWE_kalmara: 0 }, project: ([x, y]) => ({ x, y }), unproject: ({ x, y }) => [x, y] });
+  const result = orderMovement(state, 'player', unit.id, 'SWE_kalmara', 1000,
+    { dayMs: 48000, speedKmPerGameHour: 2, minDurationMs: 100, routePlanner });
+
+  expect(result.unit).toBe(unit);
+  expect(unit.movement.to).toBe('SWE_7');
+  expect(unit.movement.remaining).toEqual(['SWE_kalmara']);
 });
