@@ -508,16 +508,76 @@ test('polling does not replace game state with an HTTP error', async () => {
   expect(vm.runInNewContext('gameState.revision', context)).toBe(10);
 });
 
-test('starts and resets with a centered 1.3-times map while allowing full zoom out', async () => {
+test('starts in a camera scaled for the larger view and zooms back to full-world scale', async () => {
   const { context, listeners } = await loadMapPage();
-  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(1.3);
+  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(2.2);
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).x', context)).toBeCloseTo(400);
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).y', context)).toBeCloseTo(225);
-  vm.runInNewContext('MapViewport.zoomAt(viewport, 400, 225, 0.1)', context);
+  listeners['zoomOutBtn:click']();
+  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(2.2 / 1.5);
+  listeners['zoomOutBtn:click']();
   expect(vm.runInNewContext('viewport.scale', context)).toBe(1);
+  listeners['zoomOutBtn:click']();
+  expect(vm.runInNewContext('viewport.scale', context)).toBe(1);
+  vm.runInNewContext('MapViewport.panBy(viewport, 180, -70)', context);
   listeners['resetMapBtn:click']();
-  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(1.3);
+  expect(vm.runInNewContext('viewport.scale', context)).toBeCloseTo(2.2);
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).x', context)).toBeCloseTo(400);
+  expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).y', context)).toBeCloseTo(225);
+});
+
+test('map canvas fits compact and desktop viewports without overflow', () => {
+  const css = fs.readFileSync(require('path').join(__dirname, '../public/css/command-ui.css'), 'utf8');
+  const rule = css.match(/#gameCanvas\s*\{([^}]+)\}/)?.[1] || '';
+  expect(rule).toMatch(/width:\s*min\(100vw,\s*calc\(100dvh\s*\*\s*16\s*\/\s*9\)\)/);
+  expect(rule).toMatch(/max-width:\s*100%/);
+  expect(rule).toMatch(/max-height:\s*100dvh/);
+  for (const [width, height] of [[780, 380], [1440, 900]]) {
+    const canvasWidth = Math.min(width, height * 16 / 9);
+    const canvasHeight = canvasWidth * 9 / 16;
+    expect(canvasWidth).toBeLessThanOrEqual(width);
+    expect(canvasHeight).toBeLessThanOrEqual(height);
+  }
+});
+
+test('polygon hit testing tracks the camera and resized canvas', async () => {
+  const { context } = await loadMapPage();
+  const hits = vm.runInNewContext(`(() => {
+    const projected = MapGeometry.projectedToScreen(previewFit, 7, 1);
+    const hitProjectedPoint = () => territoryAtScreen({
+      x: viewport.x + projected.x * viewport.scale,
+      y: viewport.y + projected.y * viewport.scale
+    });
+    const initial = hitProjectedPoint();
+    MapViewport.panBy(viewport, 61, -33);
+    const panned = hitProjectedPoint();
+    MapViewport.zoomAt(viewport, 400, 225, 1.7);
+    const zoomed = hitProjectedPoint();
+    return { projected, initial, panned, zoomed };
+  })()`, context);
+  expect(hits.initial).toBe('USA');
+  expect(hits.panned).toBe('USA');
+  expect(hits.zoomed).toBe('USA');
+
+  const resizedHit = vm.runInNewContext(`(() => {
+    const rect = { left: 18, top: 24, width: 780, height: 438 };
+    const screen = {
+      x: viewport.x + ${hits.projected.x} * viewport.scale,
+      y: viewport.y + ${hits.projected.y} * viewport.scale
+    };
+    window.innerWidth = rect.width;
+    window.innerHeight = rect.height;
+    canvas.clientWidth = rect.width;
+    canvas.clientHeight = rect.height;
+    canvas.getBoundingClientRect = () => rect;
+    resizeMapCanvas();
+    const client = {
+      clientX: rect.left + screen.x * rect.width / MAP_WIDTH,
+      clientY: rect.top + screen.y * rect.height / MAP_HEIGHT
+    };
+    return territoryAtScreen(canvasPoint(client));
+  })()`, context);
+  expect(resizedHit).toBe('USA');
 });
 
 test('the map is the default viewport and no expansion control is offered', async () => {
@@ -566,6 +626,8 @@ test('clicking a unit stack selects and cycles individual units', async () => {
 
 test('right-clicking a neighboring country moves only the selected unit', async () => {
   const { context, listeners, fetch } = await loadMapPage();
+  listeners['zoomOutBtn:click']();
+  listeners['zoomOutBtn:click']();
   vm.runInNewContext(`
     commandCountryId = 'USA';
     gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
@@ -609,6 +671,8 @@ test('Shift-right-click previews and appends from the last stop, not the current
 
 test('right-drag previews without ordering until release', async () => {
   const { context, listeners, fetch } = await loadMapPage();
+  listeners['zoomOutBtn:click']();
+  listeners['zoomOutBtn:click']();
   vm.runInNewContext(`
     commandCountryId = 'USA';
     gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
@@ -850,6 +914,8 @@ test('camera reuses terrain until a layer, ownership, population or scale change
 
 test('left-drag selects a stack and right-click sends an order for each selected unit', async () => {
   const { context, listeners, fetch } = await loadMapPage();
+  listeners['zoomOutBtn:click']();
+  listeners['zoomOutBtn:click']();
   vm.runInNewContext(`
     commandCountryId = 'USA';
     gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
