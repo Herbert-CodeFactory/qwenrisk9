@@ -4,6 +4,7 @@ const World = require('../src/world-operations');
 const Routing = require('../public/js/unit-routing');
 const SeaPassages = require('../public/js/sea-passages');
 const districtData = require('../assets/city-districts.json');
+const seaZones = require('../assets/sea-zones.json');
 
 function state() {
   const provinces = {};
@@ -24,6 +25,13 @@ function state() {
     units: [{ id: 'infantry', typeId: 'infantry', ownerId: 'player', provinceId: 'CAN_r36cf', status: 'idle', hp: 10 }]
   };
 }
+
+test('the existing Åland–Turku passage keeps its registered blockade sea zone', () => {
+  const passage = SeaPassages.passages.alandEast;
+
+  expect(passage.seaZoneId).toBe('baltic-9');
+  expect(seaZones.some(zone => zone.id === passage.seaZoneId)).toBe(true);
+});
 
 test('Saint-Augustin passage enables both district directions without changing land neighbors', () => {
   const passage = SeaPassages.passages.saintAugustin;

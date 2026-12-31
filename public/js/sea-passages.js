@@ -15,7 +15,7 @@
   const aland = [1445219,6945235];
   const passages = Object.freeze({
     alandWest:districtPassage('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
-    alandEast:districtPassage('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9-east',aland,[1600679,6962920]),
+    alandEast:districtPassage('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9',aland,[1600679,6962920]),
     oland:districtPassage('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1217227,6629836],[1239052,6629824]),
     // Strategic gameplay link across the Strait of Belle Isle; endpoints sit inside the mapped districts.
     saintAugustin:districtPassage('saintAugustin','Saint-Augustin – St. John\'s',['CAN','CAN'],'sea-16-13',
