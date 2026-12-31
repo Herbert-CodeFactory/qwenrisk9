@@ -60,7 +60,7 @@ if move_speed_override is not None:
 assert not game.get("players"), "progression smoke requires a fresh disposable state"
 provinces = game.get("provinces")
 assert isinstance(provinces, dict), "game state provinces must be an object keyed by ID"
-assert len(provinces) == 4_697, f"fresh game has {len(provinces)} provinces, expected 4697"
+assert len(provinces) == 4_698, f"fresh game has {len(provinces)} provinces, expected 4698"
 map_data = request("/api/map")
 assert isinstance(map_data, list), "map API must return a top-level province array"
 assert len(map_data) == len(provinces), "map API province count differs from game state"

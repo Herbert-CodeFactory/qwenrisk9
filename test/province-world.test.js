@@ -124,14 +124,14 @@ test('integrated district inventory matches the documented baseline', () => {
   const ruralDistricts = Object.values(world).filter(province => playableCodes.has(province.countryId) && !province.city);
   const nonPlayableDistricts = Object.values(world).filter(province => !playableCodes.has(province.countryId));
 
-  expect(asset.features).toHaveLength(4697);
+  expect(asset.features).toHaveLength(4698);
   expect(Object.keys(world).sort()).toEqual(featureIds);
   expect(Object.keys(districts).sort()).toEqual(featureIds);
   expect(countries).toHaveLength(242);
   expect(countries.filter(country => country.playable)).toHaveLength(157);
   expect(Object.values(world).filter(province => province.city)).toHaveLength(1413);
-  expect(Object.values(world).filter(province => !province.city)).toHaveLength(3284);
-  expect(ruralDistricts).toHaveLength(3199);
+  expect(Object.values(world).filter(province => !province.city)).toHaveLength(3285);
+  expect(ruralDistricts).toHaveLength(3200);
   expect(nonPlayableDistricts).toHaveLength(85);
   expect(nonPlayable).toHaveLength(85);
   expect(nonPlayable.every(country => districtCounts[country.code] === 1)).toBe(true);
@@ -189,7 +189,7 @@ const provinceGeometries = new Map(require('../assets/provinces-8857.json').feat
 
 test('every map province exposes a human-readable display name', () => {
   const provinces = createProvinceWorld();
-  expect(Object.keys(provinces)).toHaveLength(4697);
+  expect(Object.keys(provinces)).toHaveLength(4698);
   for (const [id, province] of Object.entries(provinces)) {
     expect(province.name).toEqual(expect.any(String));
     expect(province.name.trim()).not.toBe('');
@@ -213,9 +213,52 @@ function geometryContainsPoint(geometry, point) {
   return polygons.some(rings => pointInRing(point, rings[0]) && !rings.slice(1).some(ring => pointInRing(point, ring)));
 }
 
+test('Gotland is one standalone Swedish province with its own island geometry', () => {
+  const provinces = createProvinceWorld();
+  const asset = require('../assets/provinces-8857.json');
+  const features = new Map(asset.features.map(feature => [feature.code, feature]));
+  const gotland = features.get('SWE_gotland');
+  const kalmara = features.get('SWE_kalmara');
+  const proj4 = require('proj4');
+  const projected = '+proj=eqearth +datum=WGS84 +units=m +no_defs';
+  const project = coordinate => proj4('WGS84', projected, coordinate);
+
+  expect(provinces.SWE_gotland).toMatchObject({
+    countryId: 'SWE', city: null, name: 'Gotland', neighbors: []
+  });
+  expect(gotland.geometry.type).toBe('MultiPolygon');
+  expect(gotland.geometry.coordinates).toHaveLength(2);
+  for (const coordinate of [[18.3, 57.6], [19.08, 57.88]]) {
+    expect(geometryContainsPoint(gotland.geometry, project(coordinate))).toBe(true);
+    expect(geometryContainsPoint(kalmara.geometry, project(coordinate))).toBe(false);
+  }
+});
+
+test('Gotland asset generation partitions its source geometry without changing coordinates', () => {
+  const asset = require('../assets/provinces-8857.json');
+  const features = new Map(asset.features.map(feature => [feature.code, feature]));
+  const parent = features.get('SWE_kalmara');
+  const gotland = features.get('SWE_gotland');
+  const originalParts = [...parent.geometry.coordinates, ...gotland.geometry.coordinates];
+  const sourceCollection = {
+    ...asset,
+    features: [{ ...parent, geometry: { type: 'MultiPolygon', coordinates: originalParts } }]
+  };
+  const sourceDistricts = { SWE_kalmara: districtMetadata.SWE_kalmara };
+  const { extractGotland } = require('../scripts/extract-gotland-province');
+  const result = extractGotland(sourceCollection, sourceDistricts);
+  const generated = new Map(result.collection.features.map(feature => [feature.code, feature]));
+
+  expect(result.changed).toBe(true);
+  expect(generated.get('SWE_kalmara').geometry.coordinates.concat(generated.get('SWE_gotland').geometry.coordinates))
+    .toEqual(originalParts);
+  expect(generated.get('SWE_gotland').geometry).toEqual(gotland.geometry);
+  expect(result.districts.SWE_gotland).toMatchObject({ name: 'Gotland', countryId: 'SWE', neighbors: [] });
+});
+
 test('every rural subprovince has a sourced location-aware name', () => {
   const rural = Object.entries(districtMetadata).filter(([id, district]) => id !== district.countryId && !district.city);
-  expect(rural).toHaveLength(3199);
+  expect(rural).toHaveLength(3200);
   for (const [id, district] of rural) {
     expect(district.name).toEqual(expect.any(String));
     expect(district.name.trim()).not.toBe('');

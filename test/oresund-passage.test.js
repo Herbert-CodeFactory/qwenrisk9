@@ -3,6 +3,8 @@
 const World = require('../src/world-operations');
 const Routing = require('../public/js/unit-routing');
 const Markers = require('../public/js/unit-markers');
+const SeaPassages = require('../public/js/sea-passages');
+const { createProvinceWorld } = require('../src/map/country-world');
 
 function state() {
   return {
@@ -13,6 +15,31 @@ function state() {
     },
     units: [{ id: 'infantry', typeId: 'infantry', ownerId: 'player', provinceId: 'DNK', status: 'idle', hp: 10 }]
   };
+}
+
+function gotlandState(origin = 'SWE_gotland') {
+  const provinces = createProvinceWorld();
+  provinces.SWE_gotland.ownerId = 'player';
+  provinces.SWE_kalmara.ownerId = 'player';
+  return {
+    revision: 1, economy: { lastDayAt: 0, dayLengthMs: 600000 }, players: [], provinces,
+    units: [{ id: 'infantry', typeId: 'infantry', ownerId: 'player', provinceId: origin, status: 'idle', hp: 10 }]
+  };
+}
+
+function pointInRing([x, y], ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function geometryContainsPoint(geometry, point) {
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  return polygons.some(rings => pointInRing(point, rings[0]) && !rings.slice(1).some(ring => pointInRing(point, ring)));
 }
 
 test('Øresund permits bidirectional land movement without changing land borders', () => {
@@ -96,4 +123,70 @@ test('moving markers and their drawn routes pass through the bridge waypoint', (
   expect(Markers.movementPath(after, game.units[0], anchor, viewport, 1750, null, waypoint)).toEqual([
     { x: 15, y: 5 }, { x: 20, y: 0 }
   ]);
+});
+
+test('Gotland crossing follows mapped shores and the Baltic zone in both directions', () => {
+  const passage = SeaPassages.passages.gotland;
+  const game = gotlandState();
+  const features = new Map(require('../assets/provinces-8857.json').features.map(feature => [feature.code, feature]));
+  const seaZones = require('../assets/sea-zones.json');
+  const baltic = seaZones.find(zone => zone.id === 'baltic-3');
+
+  expect(SeaPassages.exists(game, passage)).toBe(true);
+  expect(SeaPassages.endpoints(game, passage)).toEqual(['SWE_gotland', 'SWE_kalmara']);
+  expect(SeaPassages.between('SWE_gotland', 'SWE_kalmara')).toBe(passage);
+  expect(SeaPassages.between('SWE_kalmara', 'SWE_gotland')).toBe(passage);
+  expect(game.provinces.SWE_gotland.neighbors).not.toContain('SWE_kalmara');
+  expect(geometryContainsPoint(features.get('SWE_gotland').geometry, passage.displayEndpoints[0])).toBe(true);
+  expect(geometryContainsPoint(features.get('SWE_kalmara').geometry, passage.displayEndpoints[1])).toBe(true);
+  expect(geometryContainsPoint(baltic.geometry, passage.projected)).toBe(true);
+
+  const anchor = id => {
+    const center = features.get(id).center;
+    return { x: center[0] / 100000, y: center[1] / 100000 };
+  };
+  const getWaypoint = (from, to) => {
+    const crossing = SeaPassages.between(from, to);
+    return crossing ? { x: crossing.projected[0] / 100000, y: crossing.projected[1] / 100000 } : null;
+  };
+  const viewport = { x: 0, y: 0, scale: 1 };
+  const unit = game.units[0];
+  for (const [from, to] of [['SWE_gotland', 'SWE_kalmara'], ['SWE_kalmara', 'SWE_gotland']]) {
+    unit.provinceId = from;
+    unit.status = 'idle';
+    unit.movement = null;
+    expect(Routing.findRoute(game, 'player', 'infantry', from, to)).toEqual([to]);
+    expect(World.orderMovement(game, 'player', 'infantry', to, 1000, 1000).unit.movement.to).toBe(to);
+    const marker = Markers.layoutMarkers([unit], anchor, viewport, 1000, 1, null, getWaypoint)[0];
+    expect(Markers.movementPath(marker, unit, anchor, viewport, 1000, null, getWaypoint)).toEqual([
+      anchor(from), getWaypoint(from, to), anchor(to)
+    ]);
+
+    const start = anchor(from);
+    const crossing = getWaypoint(from, to);
+    const end = anchor(to);
+    unit.status = 'moving';
+    unit.movement = {
+      from, to, startedAt: 0, arrivesAt: 2000, remaining: [],
+      waypoints: [
+        { ...start, at: 0 },
+        { ...crossing, at: 1000 },
+        { ...end, at: 2000 }
+      ]
+    };
+    const projectWaypoint = point => ({ x: point.x, y: point.y });
+    const beforeCrossing = Markers.layoutMarkers([unit], anchor, viewport, 500, 1, projectWaypoint)[0];
+    expect(beforeCrossing.x).toBeCloseTo((start.x + crossing.x) / 2, 8);
+    expect(beforeCrossing.y).toBeCloseTo((start.y + crossing.y) / 2, 8);
+    const afterCrossing = Markers.layoutMarkers([unit], anchor, viewport, 1500, 1, projectWaypoint)[0];
+    expect(afterCrossing.x).toBeCloseTo((crossing.x + end.x) / 2, 8);
+    expect(afterCrossing.y).toBeCloseTo((crossing.y + end.y) / 2, 8);
+  }
+
+  game.units.push({ id: 'ship', typeId: 'destroyer', ownerId: 'enemy', hp: 5, status: 'idle', seaZoneId: 'baltic-3' });
+  expect(World.setPassageBlockade(game, 'enemy', 'ship', 'gotland', true)).toEqual({ ok: true });
+  expect(unit).toMatchObject({ provinceId: 'SWE_kalmara', status: 'idle' });
+  expect(Routing.findRoute(game, 'player', 'infantry', 'SWE_gotland', 'SWE_kalmara')).toBeNull();
+  expect(World.setPassageBlockade(game, 'enemy', 'ship', 'gotland', false)).toEqual({ ok: true });
+  expect(Routing.findRoute(game, 'player', 'infantry', 'SWE_gotland', 'SWE_kalmara')).toEqual(['SWE_kalmara']);
 });

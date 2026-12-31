@@ -203,8 +203,8 @@ function orderMovement(state, ownerId, unitId, destinationId, now, timing, appen
       let from = origin, at = start;
       let endpoint = startPath?.at(-1);
       for (const leg of legs) {
-        if (!leg || typeof leg.to !== 'string' || !Array.isArray(state.provinces[from]?.neighbors) ||
-            !state.provinces[from].neighbors.includes(leg.to) || !canEnter(state, ownerId, leg.to, unit.id) ||
+        if (!leg || typeof leg.to !== 'string' || !canTraverse(state, ownerId, from, leg.to) ||
+            !canEnter(state, ownerId, leg.to, unit.id) ||
             !Number.isSafeInteger(leg.durationMs) || leg.durationMs <= 0 || !Number.isSafeInteger(at + leg.durationMs) ||
             !Array.isArray(leg.waypoints) || leg.waypoints.length < 2) throw new Error('Invalid route plan');
         let last = -1;

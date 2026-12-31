@@ -26,7 +26,7 @@ Keep city design simple and comparable: cities with the same population and comp
 
 - Future development task: add multi-game hosting with explicit game identity, per-game sessions and isolated save routing. The current server remains a single-game process; this is outside the authentication and turn-removal milestone.
 - Future development task: decide whether and how to connect the standalone `src/game-loop.js` prototype to the active `advanceWorld()` path. The current server does not register that prototype's player-controlled start/stop/status API; integration is not a blocker for this milestone.
-- Continue validating future regenerated map assets against the integrated 4,697-record baseline and the full-v2 topology audit.
+- Continue validating future regenerated map assets against the 4,698-record baseline, including standalone Gotland, and the full-v2 topology audit.
 - Active mutation routes now require a current game-bound player session, except public player registration. Sessions are possession-based and public state reads remain broad; this development server is not cheat-resistant or suitable as a trusted multiplayer service.
 - The obsolete `/api/actions/resource` duplicate handlers and other legacy mutation routes have been removed. Resource collection rules remain undefined and are not exposed as a working action.
 - Connect the selected 39-type unit definitions to gameplay, then complete and verify timed movement, combat, capture, naval operations and autonomous NPC behavior in the military plan's dependency order.

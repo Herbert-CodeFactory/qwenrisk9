@@ -17,6 +17,9 @@
     alandWest:baltic('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
     alandEast:baltic('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9',aland,[1600679,6962920]),
     oland:baltic('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1217227,6629836],[1239052,6629824]),
+    // Strategic gameplay link across the western Baltic, not a physical bridge.
+    gotland:baltic('gotland','Gotland – Kalmar coast',['SWE','SWE'],'baltic-3',
+      [1345645.98,6683470.89],[1265540.2,6686857.81]),
     // Gameplay link across the Strait of Messina, not a physical land border.
     messina: Object.freeze({ id:'messina', name:'Strait of Messina crossing', countries:Object.freeze(['ITA','ITA']),
       seaZoneId:'sea-15-18', projected:Object.freeze([1341029.9385,4718722.2279]),
@@ -33,7 +36,8 @@
   const navalTypes = new Set(['corvette', 'destroyer', 'carrier']);
 
   const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'], messina: ['ITA_2','ITA_8'],
-    alandWest:['SWE','ALD'], alandEast:['ALD','FIN_2'], oland:['SWE_kalmar','SWE_oland'] };
+    alandWest:['SWE','ALD'], alandEast:['ALD','FIN_2'], oland:['SWE_kalmar','SWE_oland'],
+    gotland:['SWE_gotland','SWE_kalmara'] };
   function endpoints(state, passage) {
     const ids = shores[passage.id];
     return ids.every((id, i) => state.provinces[id]?.countryId === passage.countries[i]) ? ids : passage.countries;
