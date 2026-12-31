@@ -35,13 +35,12 @@ beforeAll(async () => {
   const now = Date.now();
   fs.writeFileSync(stateFile, JSON.stringify({
     id: 'research-test-game',
-    turn: 0,
-    gameState: 'idle',
     revision: 0,
     players: [{
       name: 'Research Tester',
       ownerId: 'p_research-tester',
       country: 'SWE',
+      gameId: 'research-test-game',
       sessionHash: crypto.createHash('sha256').update(token).digest('hex'),
       sessionExpiresAt: now + 7 * 24 * 60 * 60 * 1000,
       cash: 5000,
@@ -50,6 +49,7 @@ beforeAll(async () => {
       name: 'Other Tester',
       ownerId: 'p_other-tester',
       country: 'NOR',
+      gameId: 'research-test-game',
       sessionHash: crypto.createHash('sha256').update(otherToken).digest('hex'),
       sessionExpiresAt: now + 7 * 24 * 60 * 60 * 1000,
       cash: 5000,
@@ -135,9 +135,11 @@ test('research API rejects anonymous and unknown technology starts without charg
   const savedBefore = fs.readFileSync(stateFile, 'utf8');
   const anonymous = await request('POST', '/api/actions/research', { technologyId: 'motorized-infantry-l1' });
   expect(anonymous.status).toBe(401);
-  const unknown = await request('POST', '/api/actions/research', { technologyId: 'not-configured' }, {
-    Authorization: `Bearer ${token}`
-  });
-  expect(unknown.status).toBe(400);
-  expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  for (const technologyId of ['not-configured', '__proto__', 'constructor', ['motorized-infantry-l1']]) {
+    const invalid = await request('POST', '/api/actions/research', { technologyId }, {
+      Authorization: `Bearer ${token}`
+    });
+    expect(invalid.status).toBe(400);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(savedBefore);
+  }
 });

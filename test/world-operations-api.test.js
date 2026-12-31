@@ -40,6 +40,11 @@ function requestStatus(method, route, payload) {
 // Poll until a unit reaches the expected state. Leg durations have a
 // 400 ms floor and advanceWorld ticks every 200 ms, so a fixed sleep
 // races the tick; wait for the observed state instead.
+async function joinPlayer(name, country) {
+  const gameId = (await request('GET', '/api/game')).data.id;
+  return request('POST', '/api/join', { name, country, gameId });
+}
+
 async function waitForUnit(unitId, predicate, timeoutMs = 10000) {
   const deadline = Date.now() + timeoutMs;
   let last;
@@ -91,12 +96,16 @@ test('public API does not expose a city production-focus action', async () => {
 });
 
 test('country receives infantry and can recruit and move only with its session', async () => {
-  const joined = await request('POST', '/api/join', { name: 'Commander', country: 'AUT' });
+  const joined = await joinPlayer('Commander', 'AUT');
   expect(joined.status).toBe(200);
   const token = joined.data.sessionId;
   let state = (await request('GET', '/api/game')).data;
   const player = state.players.find(p => p.country === 'AUT');
   const unit = state.units.find(u => u.ownerId === player.ownerId);
+  for (const payload of [undefined, null]) {
+    expect((await request('POST', '/api/units/move', payload, token)).status).toBe(400);
+    expect((await request('POST', '/api/units/attack', payload, token)).status).toBe(400);
+  }
   expect(player.cash).toBe(300);
   const project = { gameId: state.id, cityId: 'city:AUT', type: 'industry', level: 1 };
   for (const invalid of [{ gameId: 'other' }, { cityId: 'city:CAN' }, { type: '__proto__' }, {type:'port'}]) {
@@ -121,7 +130,7 @@ test('country receives infantry and can recruit and move only with its session',
 
   expect(unit).toMatchObject({ typeId: 'infantry', provinceId: 'AUT', status: 'idle' });
   expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT' })).status).toBe(401);
-  const other = await request('POST', '/api/join', { name: 'Other', country: 'CAN' });
+  const other = await joinPlayer('Other', 'CAN');
   expect(other.status).toBe(200);
   const canadian = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === other.data.player.ownerId);
   const longMove = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA_6' }, other.data.sessionId);
@@ -144,7 +153,7 @@ test('country receives infantry and can recruit and move only with its session',
   const routed = (await request('GET', '/api/game')).data;
   expect(routed.units.find(u => u.id === canadian.id)).toMatchObject({ provinceId: 'USA', status: 'idle' });
   expect(routed.provinces.USA.ownerId).toBe(other.data.player.ownerId);
-  const defender = await request('POST', '/api/join', { name: 'Defender', country: 'SVK' });
+  const defender = await joinPlayer('Defender', 'SVK');
   expect(defender.status).toBe(200);
   // Vienna's capital piece is interior now; the Slovak border runs
   // through its sibling AUTa, so hop there before attacking.
@@ -177,8 +186,8 @@ test('country receives infantry and can recruit and move only with its session',
   expect(state.recruitQueue).toContainEqual(recruit.data.unit);
   expect(state.provinces.HUN_6.ownerId).toBe(player.ownerId);
   expect(state.cities[state.provinces.HUN_6.cityId]).toMatchObject({ provinceId: 'HUN_6', ownerId: player.ownerId });
-  expect((await request('POST', '/api/join', { name: 'Late arrival', country: 'USA' })).status).toBe(409);
-  expect((await request('POST', '/api/join', { name: 'Hungary', country: 'HUN' })).status).toBe(200);
+  expect((await joinPlayer('Late arrival', 'USA')).status).toBe(409);
+  expect((await joinPlayer('Hungary', 'HUN')).status).toBe(200);
   expect((await request('GET', '/api/game')).data.provinces.HUN_6.ownerId).toBe(player.ownerId);
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8'));
   expect(saved.units.find(u => u.id === unit.id).provinceId).toBe('HUN_6');

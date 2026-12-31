@@ -36,7 +36,7 @@ test.each([undefined, null, {}, 'invalid'])('join fails without registering a gh
   const mutationMarker = path.join(directory, 'mutation');
   const shim = path.join(directory, 'observe-registration.js');
   const port = await availablePort();
-  const state = { gameState: 'idle', turn: 1, day: 1, revision: 1, players: [], units: [],
+  const state = { id: 'invalid-players-game', revision: 1, players: [], units: [],
     economy: { lastDayAt: Date.now(), day: 0, dayLengthMs: 86400000 }, provinces: {
     JPN: { provinceId: 'JPN', ownerId: null, troops: 0, playable: true, neighbors: [] }
   } };
@@ -64,7 +64,9 @@ test.each([undefined, null, {}, 'invalid'])('join fails without registering a gh
     const mapBefore = (await request(port, 'GET', '/api/map')).data;
     const savedBefore = fs.readFileSync(save, 'utf8');
     const registrationsBefore = fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8') : '';
-    const result = await request(port, 'POST', '/api/join', { name: 'Tester', country: 'JPN' });
+    const result = await request(port, 'POST', '/api/join', {
+      name: 'Tester', country: 'JPN', gameId: 'invalid-players-game'
+    });
     expect(fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8') : '').toBe(registrationsBefore);
     expect((await request(port, 'GET', '/api/players')).data).toEqual(before);
     expect(result.status).toBe(500);

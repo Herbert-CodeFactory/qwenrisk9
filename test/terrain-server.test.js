@@ -29,7 +29,8 @@ test('isolated server uses configured terrain for authenticated movement and per
   try {
     let ready = false; for (let i = 0; i < 80; i++) { if (child.exitCode !== null) throw new Error('test server exited'); try { if ((await request('GET', '/api/game')).status === 200) { ready = true; break; } } catch (_) { /* wait for startup */ } await new Promise(resolve => setTimeout(resolve, 100)); }
     expect(ready).toBe(true);
-    const joined = await request('POST', '/api/join', { name: 'Terrain tester', country: 'CHE' }); expect(joined.status).toBe(200);
+    const gameId = (await request('GET', '/api/game')).data.id;
+    const joined = await request('POST', '/api/join', { name: 'Terrain tester', country: 'CHE', gameId }); expect(joined.status).toBe(200);
     const state = (await request('GET', '/api/game')).data; const unit = state.units.find(u => u.ownerId === joined.data.player.ownerId);
     const moved = await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'CHE_6' }, joined.data.sessionId); expect(moved.status).toBe(200);
     expect(moved.data.unit.movement.waypoints).toHaveLength(4);
