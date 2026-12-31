@@ -23,7 +23,14 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000. The new game defaults to `country-game-state.json`; the previous `game-state.json` is not migrated. `GAME_STATE_FILE` overrides the save path. Run `bash scripts/run-isolated-tests.sh` to execute tests against disposable state and a separate server. Do not run state-changing tests against a shared game.
+For a local manual run, choose an unused port and a unique disposable state path:
+
+```bash
+state_file="/workspace/FossRisk-runtime/state/local-$(date -u +%Y%m%dT%H%M%SZ)-$$.json"
+PORT=3002 GAME_SPEED=20 GAME_STATE_FILE="$state_file" npm start
+```
+
+On the shared development environment, port `3000` is reserved for the supervised 20x service; use `./start-server.sh` or `./scripts/dev-server-service.sh status|check` rather than launching an unmanaged server there. Run `bash scripts/run-isolated-tests.sh` for the isolated test suite. Development state is disposable; do not create backups or add legacy-save compatibility. See [continuous development server operations](docs/development-server-operations.md) for deployment, verification and rollback.
 
 ## Main game files
 
@@ -45,7 +52,7 @@ Open http://localhost:3000. The new game defaults to `country-game-state.json`; 
 
 Tests cover country identity, starting-country validation and map helpers, but do not establish end-to-end playability. Some historical integration tests contain conditional or weak assertions. `npm run lint` checks the country-world module, not the entire repository. See [Architecture](ARCHITECTURE.md), [Map design](MAP_DESIGN.md), [Roadmap](ROADMAP.md), [persistence notes](references/database-support.md), and [history](references/HISTORY.md).
 
-For the next development agent, see the [50-step development handoff](references/DEVELOPMENT_HANDOFF.md). Supporting implementation, research and agent notes are indexed in [Reference notes](references/README.md).
+For design context and a historical validation diary, see the [development handoff](references/DEVELOPMENT_HANDOFF.md). Supporting implementation, research and agent notes are indexed in [Reference notes](references/README.md).
 
 ## License
 

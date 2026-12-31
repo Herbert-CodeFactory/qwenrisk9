@@ -2,6 +2,7 @@
 set -euo pipefail
 
 workdir=$(mktemp -d "${TMPDIR:-/tmp}/fossrisk-ci.XXXXXX")
+export FOSSRISK_TEST_STATE_DIR="$workdir"
 export GAME_STATE_FILE="$workdir/state.json"
 export TEST_SERVER_LOG="$workdir/server.log"
 export TEST_PORT="$(node -e "const n=require('net').createServer();n.listen(0,'127.0.0.1',()=>{console.log(n.address().port);n.close()})")"

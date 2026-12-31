@@ -1,6 +1,4 @@
-#!/bin/bash
+#!/bin/sh
+set -eu
 cd "$(dirname "$0")"
-node server.js > /tmp/server.log 2>&1 &
-echo "Server PID: $!"
-sleep 8
-curl http://localhost:3000/api/game | head -c 150
+exec ./scripts/dev-server-service.sh start

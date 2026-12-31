@@ -1,8 +1,8 @@
 # FossRisk: development handoff
 
-This is the working checklist for the next agent. See [FossRisk branding notes](../docs/brand-transition.md). Work in order where dependencies require it; take one small, independently testable change at a time. A checked-in plan is not proof that a feature works. Ask the user when a decision changes gameplay, saved data or security; do not silently invent the answer.
+This document preserves design context and a historical validation diary. Its snapshot paths, SHAs, branch/PR statuses, and game-state notes are not current. For current worktree/remote/board status, use `/workspace/FossRisk-agent-board.md`; for the live service, use [continuous development server operations](../docs/development-server-operations.md). Do not use any historical state path below for cleanup or mutation.
 
-## Integration baseline — 2026-12-29 (before FossRisk branding merge)
+## Historical integration baseline — 2026-12-29 (superseded)
 
 - **Integrated target:** `dev` / `origin/dev` is at `0db750b5087664734292741028f316ae199b6bc6`, including PR #44's full-v2 map and PR #45's 39-type roster documentation. Both active province assets contain 4,697 records, including `RUS_kaliningrad`.
 - **Exact-SHA CI:** PRs #44 and #45 passed Test Suite, Test Coverage, Lint Check, Build Verification and Server Start Check. The local branding branch also passed the isolated Jest suite (102 suites / 622 tests) and `npm run lint` before syncing with PR #45.
