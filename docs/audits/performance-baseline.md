@@ -1,20 +1,20 @@
 # Performance and scalability baseline
 
-- **Measured:** 2026-12-30 UTC
-- **Code baseline:** `origin/dev` at `310f03ff9657a2b9134c3ba32951d9ccaf18d4ec`
+- **Measured:** 2026-12-31 UTC
+- **Code baseline:** refreshed `origin/dev` at `e273f808cff9b75ecb6c382238b3f97653895aab`
 - **Scope:** Independent read-only audit. No production or gameplay code was changed.
 
 ## Executive summary
 
-The single-process server is quiet at idle, and the unchanged-state poll path is cheap: a matching game revision returns an empty `204` before snapshot construction. The scale-sensitive paths are different: each changed-state `GET /api/game` rebuilds and gzips a full world snapshot; every POST takes full-state rollback clones and synchronous persistence work; and the first request for the large province geometry asset performs expensive compression and retains a large per-process cache.
+The unchanged-state poll path remains cheap: a matching game revision returns an empty `204` before snapshot construction. A refreshed one-player run measured a 0.68 ms median for that path. The most significant update since the first audit is the province geometry asset: it has grown from 65.09 MB to 223.16 MB on disk (3.43×); gzip delivery is now 73.35 MB (2.63× the earlier compressed payload). A cold loopback request took 2.19 s and raised process RSS by about 328 MiB in a separate probe. Full snapshot generation, POST rollback clones and synchronous persistence remain scale-sensitive paths.
 
-The tested world had 4,697 provinces, 1,413 cities, one player, and revision 3. A 20-request gzip burst (five concurrent workers) measured 0.85 process CPU-seconds in 0.554 wall-seconds, with median response latency 121 ms and p95 222 ms. The geometry asset was 65.09 MB on disk and 27.86 MB over gzip; its cold request took 1.03 s and raised RSS from 61.8 MB to 179.5 MB. These are local WSL measurements, not production capacity limits.
+The refreshed test world had 4,697 provinces, 1,413 cities, one player, and revision 3. Twenty full gzip reads at concurrency 5 completed in 0.384 s, with median latency 95.47 ms and p95 117.77 ms; process CPU was 0.63 s (163.91% of one core). Measurements are local WSL loopback results, not production capacity limits.
 
 ## Measurement method and limits
 
-- Started an isolated server from this worktree on `127.0.0.1:31741`, with `ENABLE_GAME_LOOP=true` and a disposable save under `/opt/data/cache/scratch/`. No live save or other agent's server was used.
-- Used `scripts/benchmarks/performance-baseline.js` for read-only GET measurements and Linux `/proc` CPU/RSS samples. Its optional map-asset probe can trigger cold compression; use it deliberately.
-- Measured the join/write path once against a second short-lived server and a disposable copy of the save. That process was stopped and its temporary directory removed. The saved-state hash for the read-only benchmark server was identical before and after the benchmark.
+- Started isolated servers from the refreshed worktree on dynamically selected loopback ports, with `ENABLE_GAME_LOOP=true` and disposable saves under `/opt/data/cache/scratch/`. No live save or other agent's server was used.
+- Used `scripts/benchmarks/performance-baseline.js` for read-only GET measurements and Linux `/proc` CPU/RSS samples. The `--include-map-asset` option is opt-in because it triggers compression of the full 223 MB asset.
+- Prepared a one-player disposable state with one `POST /api/join`, then confirmed its save hash was unchanged across the GET-only harness run. A separate two-request probe measured the cold and warm geometry calls individually; all test servers and temporary saves were removed after use.
 - Environment: Linux x86_64 (WSL), Node `v26.12.1`, 24 logical CPUs, approximately 16.7 GB reported memory.
 - API samples were small (10 sequential samples; three `/api/map` samples); their empirical p95 is therefore not a stable service-level percentile. The 20-request burst is a stress point, not a saturation curve. All HTTP timing was loopback timing.
 
@@ -22,33 +22,34 @@ The tested world had 4,697 provinces, 1,413 cities, one player, and revision 3. 
 
 | Path / scenario | Observed result |
 |---|---|
-| Idle process, 60 s after geometry cache was warm | CPU increased about 0.02 s; RSS stayed near 179.5–179.9 MB. A separate 10 s idle sample recorded zero CPU ticks. |
-| `GET /api/game`, identity | 1,727,235 response bytes; median 16.70 ms, p95 42.57 ms (10 samples). |
-| `GET /api/game`, gzip | 232,024 response bytes; median 22.72 ms, p95 54.95 ms (10 samples). Gzip reduced the response by 86.57%. |
-| Unchanged conditional `GET /api/game` | `204`, zero body bytes; median 0.77 ms, p95 1.54 ms (10 samples). A separate 50-sample run measured a 0.52 ms median. |
-| `GET /api/map` | 1,119,493 identity bytes; median 11.28 ms, p95 13.97 ms (three samples). |
-| 20 gzip game reads, concurrency 5 | 232,024 bytes each; median 121.49 ms, p95 221.73 ms; 0.554 s wall time; 0.85 process CPU-seconds (153.45% of one core); RSS 173,404 → 216,996 KB. |
-| Cold `GET /assets/provinces-8857.json` | 65,087,724 source bytes; 27,859,174 gzip bytes; 1,033.7 ms. RSS 61,756 → 179,476 KB and process CPU time 4.32 → 5.64 s. |
-| Warm geometry request | 27,859,174 bytes in 33.05 ms. RSS remained about 179.5 MB; after another 60 s idle it was about 179.9 MB. |
-| One successful join on a disposable save | 61.98 ms end-to-end (one sample); serialized save grew from 2,543,713 to 2,545,389 bytes (+1,676). Process CPU advanced five 10 ms ticks. This does **not** isolate serialization, write, or fsync time. |
+| Refreshed state | 4,697 provinces, 1,413 cities, one player, revision 3. |
+| Idle process, 60 s after geometry load | CPU increased 0.01 s; RSS was 547,972 → 548,004 KB. A later burst sample read 548,004 → 289,364 KB, so RSS was not monotonic; exact heap/native allocation attribution remains unmeasured. |
+| `GET /api/game`, identity | 1,749,039 response bytes; median 16.64 ms, p95 23.21 ms (10 samples). |
+| `GET /api/game`, gzip | 233,719 response bytes; median 19.85 ms, p95 30.69 ms (10 samples). Gzip reduced this response by 86.64%. |
+| Unchanged conditional `GET /api/game` | `204`, zero body bytes; median 0.68 ms, p95 1.05 ms (10 samples). |
+| `GET /api/map` | 1,155,497 identity bytes; median 7.09 ms, p95 7.35 ms (three samples). |
+| 20 full gzip game reads, concurrency 5 | 233,719 bytes each; median 95.47 ms, p95 117.77 ms, max 117.97 ms; 0.384 s wall time; 0.63 process CPU-seconds (163.91% of one core). |
+| Current province geometry asset | 223,163,362 source bytes; 73,354,796 gzip bytes. One cold request took 2,189.27 ms and about 2.45 process CPU-seconds, with RSS 163,028 → 499,064 KB (+328.16 MiB). A warm request took 113.69 ms and about 0.05 CPU-seconds; RSS was 499,064 → 499,100 KB. One request per condition; not a percentile estimate. |
+| One successful join on a disposable save | 59.75 ms end-to-end (one sample); serialized save grew from 2,537,068 to 2,541,544 bytes (+4,476). This does **not** isolate serialization, write, or fsync time. |
+| Current geometry conditional GET | After the gzip response established an ETag, `If-None-Match` returned `304` with zero body bytes. |
 
 The per-client browser interval is 1 s (`index.html:2050–2110`): 3,600 poll attempts per connected client per hour. This is a source-derived rate, not a load-test extrapolation. Most unchanged polls are efficient `204`s, but each changed-state response still carries the full snapshot.
 
 ## Findings ranked by severity
 
-### 1. High for cold starts and each server process: large map asset cold compression and retained cache
+### 1. Critical for map-first startup and per-process memory: large map asset cold compression and retained cache
 
-`assets/provinces-8857.json` is 65.09 MB. The route at `server.js:199–215` reads and gzips the full file at level 1 on first access to a version, then retains the compressed buffer in the process-local `mapTransfers` map. The cold request took 1.03 s, consumed about 1.32 process CPU-seconds, and coincided with an RSS rise of about 115 MiB; RSS remained near 180 MB after a minute. The browser preloads this asset (`index.html:4`) and fetches it for map drawing (`index.html:646–648`). Conditional ETag requests were also verified to return `304`, so repeat transfer can be avoided after a client has the asset; this does not remove the first-download cost.
+`assets/provinces-8857.json` is now 223.16 MB, up from 65.09 MB at the first audit baseline. The route at `server.js:199–215` reads and gzips the full file at level 1 on first access to a version, then retains the compressed buffer in the process-local `mapTransfers` map. The current gzip response is 73.35 MB, up 2.63× from 27.86 MB. A separate cold request took 2.19 s and 2.45 process CPU-seconds; process RSS rose by 328.16 MiB (163,028 → 499,064 KB). A warm request took 114 ms. In a separate full-harness run RSS stayed near 548 MB through a 60 s idle sample, then fell after a request burst; this is a measured RSS pattern, not proof that all of the increase is live cached memory. The browser preloads this asset (`index.html:4`) and fetches it for map drawing (`index.html:646–648`). Current ETag validation returned `304` with no body, avoiding repeat transfer for a client with a matching validator; it does not reduce first-download cost.
 
 **Recommendation:** Pre-generate immutable compressed assets during build/deploy, use a content-versioned immutable cache policy, and evaluate simplified/progressive geometry or regional/LOD delivery. Avoid recompressing and retaining a full asset separately in every game process.
 
 **Complexity:** Low–medium for build-time precompression and cache headers; medium–high for geometry LOD/progressive delivery.
 
-**Expected benefit:** Remove first-view compression CPU and reduce first-download latency. Build-time delivery can also avoid the runtime cache; the observed post-cold RSS increase was about 115 MiB, but heap/native allocation profiling is needed to determine how much is reclaimable.
+**Expected benefit:** Remove about 2.45 CPU-seconds of cold compression per asset-version/process and reduce first-view latency. Pre-compressed streaming or external static delivery could avoid materializing the full 223 MB source in each game process. Profile heap/native allocations before claiming a specific RSS reduction.
 
-### 2. High under concurrent changed-state polling: full snapshot construction and gzip per response
+### 2. High under concurrent full-state polling: snapshot construction and gzip per response
 
-`server.js:592–626` reconstructs public players, walks provinces and cities, calculates economy bonuses/forecasts, assembles a snapshot, stringifies it, and gzips each non-conditional response. `CityEconomy.forecast` walks provinces (`src/city-economy.js:38–50`). The 1.73 MB uncompressed snapshot becomes 232 KB, but the measured 20-request burst took 0.85 CPU-seconds and produced p95 latency of 222 ms. The one-second poll is in `index.html:2050–2110`; the version check at `server.js:601–602` is an effective fast path for unchanged state.
+`server.js:592–626` reconstructs public players, walks provinces and cities, calculates economy bonuses/forecasts, assembles a snapshot, stringifies it, and gzips each full response. `CityEconomy.forecast` walks provinces (`src/city-economy.js:38–50`). The current one-player response is 1.75 MB uncompressed and 233.7 KB gzip. Twenty full gzip reads measured 0.63 CPU-seconds in 0.384 s with p95 117.77 ms. The one-second poll is in `index.html:2050–2110`; the version check at `server.js:601–602` is an effective fast path for unchanged state. The burst forced full responses and is not a multi-client changed-state simulation.
 
 **Recommendation:** Preserve the `204` fast path. Profile and consider caching the serialized/compressed snapshot by a complete state-version key, calculating derived values once per relevant revision, and/or sending a bounded delta/event stream. Add jitter/backoff for clients and guard against overlapping requests if a response exceeds the poll period.
 
@@ -58,7 +59,7 @@ The per-client browser interval is 1 s (`index.html:2050–2110`): 3,600 poll at
 
 ### 3. High for mutation bursts: whole-world rollback copies plus synchronous save path
 
-Every POST enters the `/api` middleware and creates structured clones of the full game state and session/player maps (`server.js:227–247`), even before the handler determines whether it will save. `saveGameState` normalizes every province, pretty-serializes the complete state, writes an atomic snapshot, and captures another rollback copy after commit (`server.js:330–355`). `src/atomic-save.js:24–109` uses synchronous file operations, file `fsync`, atomic rename, and directory `fsync`. The one successful join probe took 61.98 ms end-to-end for a 2.54 MB save; this measurement cannot attribute time to disk versus cloning, normalization, or serialization.
+Every POST enters the `/api` middleware and creates structured clones of the full game state and session/player maps (`server.js:227–247`), even before the handler determines whether it will save. `saveGameState` normalizes every province, pretty-serializes the complete state, writes an atomic snapshot, and captures another rollback copy after commit (`server.js:330–355`). `src/atomic-save.js:24–109` uses synchronous file operations, file `fsync`, atomic rename, and directory `fsync`. The refreshed successful join probe took 59.75 ms end-to-end and grew a 2.54 MB save by 4,476 bytes; this single measurement cannot attribute time to disk versus cloning, normalization, or serialization.
 
 **Recommendation:** Instrument each phase first. Then consider a serialized writer queue/coalescing policy and a mutation-specific rollback or draft strategy, while preserving atomic durability and request ordering. Do not remove fsync guarantees without a separate durability decision.
 
@@ -98,26 +99,22 @@ Every POST enters the `/api` middleware and creates structured clones of the ful
 
 ## Delegable follow-up tasks
 
-1. **Map delivery:** Compare build-time gzip/Brotli and at least two geometry LODs; report cold/warm latency, bytes, CPU, and RSS for one and several server processes.
-2. **Snapshot fan-out:** Build a reproducible 1/5/20/50/100-client changed/unchanged polling test; compare current full snapshots with revision-keyed cached gzip and a delta prototype.
-3. **Persistence profile:** Add disposable-state instrumentation for clone, normalize, stringify, write, file fsync, rename, and directory fsync. Propose a serialized writer design without changing durability semantics.
-4. **Multi-instance spike:** Prototype per-game contexts or a process-per-game dispatcher using two disposable games; verify isolation of game state, player sessions, timers, save files, and asset memory.
-5. **State growth:** Stress joins/session expiry and recruit/attack/movement; quantify retained player records, `units`, `recruitQueue`, save size, rollback-clone cost, and response size over long runs. Recommend safe retention/index structures.
-6. **Simulation scheduling:** Benchmark `GameLoopManager` and `advanceWorld` with increasing event, moving-unit, and due-order counts; compare the current array scans/sorts with an indexed due-event structure.
+The prioritized backlog, with independent scopes, complexity estimates, dependencies and expected benefits, is in [`docs/audits/performance-baseline-backlog.md`](performance-baseline-backlog.md). Priorities are P0 map asset delivery, P1 snapshot fan-out/polling, P2 persistence and rollback profiling, P3 bounded state retention, P4 multi-instance hosting model, and P5 future simulation scheduling.
 
 ## Validation performed
 
 - `node --check scripts/benchmarks/performance-baseline.js` and `node scripts/benchmarks/performance-baseline.js --help` passed.
 - `npm run lint` passed.
 - `npm run test -- --runInBand --silent` passed: 105 suites, 654 tests. Because the isolated worktree had no local dependency install, the run used a temporary symlink to the existing `dev` worktree's `node_modules`; it was removed afterward. The test server and save were disposable and isolated.
-- `git diff --cached --check` passed after removing Markdown trailing whitespace.
+- `git diff --check` and `git diff --cached --check` passed after staging the intended audit files.
 
 ## Reproduction
 
 Run the read-only harness against an already-running isolated server:
 
-```text
-node scripts/benchmarks/performance-baseline.js --url http://127.0.0.1:PORT --requests 10 --concurrency 5 --pid PID
+```sh
+PERF_CLK_TCK="$(getconf CLK_TCK)" node scripts/benchmarks/performance-baseline.js \
+  --url http://127.0.0.1:PORT --requests 10 --concurrency 5 --pid PID
 ```
 
-Add `--include-map-asset` to fetch the large geometry asset; this can exercise cold compression and should not be pointed at a shared/live server. The harness sends GET requests only. It does not start a server or mutate game state.
+Set `PERF_CLK_TCK` from `getconf` when measuring process CPU on Linux; the harness has a default of 100 ticks/second. Add `--include-map-asset` to fetch the large geometry asset; this can exercise cold compression and should not be pointed at a shared/live server. The harness sends GET requests only. It does not start a server or mutate game state.
