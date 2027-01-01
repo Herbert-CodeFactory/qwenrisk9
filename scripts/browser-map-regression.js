@@ -46,7 +46,10 @@ async function main() {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => errors.push(`page: ${error.message}`));
+    page.on('console', message => {
+      if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+    });
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.locator('#spectateBtn:not([disabled])').waitFor({ timeout: 60000 });
     await page.locator('#spectateBtn').click();
@@ -55,12 +58,22 @@ async function main() {
     async function checkLayout(width, height) {
       await page.setViewportSize({ width, height });
       await page.waitForFunction(() => canvas.width === Math.round(canvas.clientWidth * devicePixelRatio) && canvas.height === Math.round(canvas.clientHeight * devicePixelRatio));
-      const box = await page.locator('#gameCanvas').boundingBox();
-      assert.ok(box && box.width > 0 && box.height > 0, 'canvas is visible');
-      assert.ok(box.x >= -1 && box.y >= -1 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1, `canvas must fit ${width}x${height}: ${JSON.stringify(box)}`);
-      assert.ok(Math.abs(box.width / box.height - 16 / 9) < 0.02, 'canvas retains 16:9 aspect');
+      const bounds = await page.evaluate(() => {
+        const canvasRect = canvas.getBoundingClientRect();
+        const paneRect = document.getElementById('mapPane').getBoundingClientRect();
+        return {
+          canvas: { left: canvasRect.left, top: canvasRect.top, right: canvasRect.right, bottom: canvasRect.bottom, width: canvasRect.width, height: canvasRect.height },
+          pane: { left: paneRect.left, top: paneRect.top, right: paneRect.right, bottom: paneRect.bottom },
+          document: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }
+        };
+      });
+      assert.ok(bounds.canvas.left <= 1 && bounds.canvas.top <= 1 && bounds.canvas.right >= width - 1 && bounds.canvas.bottom >= height - 1,
+        `canvas must cover ${width}x${height}: ${JSON.stringify(bounds.canvas)}`);
+      assert.ok(Math.abs(bounds.canvas.width / bounds.canvas.height - 16 / 9) < 0.02, 'canvas retains 16:9 aspect while covering viewport');
+      assert.deepEqual(bounds.pane, { left: 0, top: 0, right: width, bottom: height }, 'map pane matches viewport');
+      assert.deepEqual(bounds.document, { width, height }, 'cover crop does not create page overflow');
       for (const id of ['zoomInBtn', 'zoomOutBtn', 'resetMapBtn']) assert.ok(await page.locator(`#${id}`).isVisible(), `${id} visible`);
-      console.log(`PASS layout ${width}x${height}: ${box.width.toFixed(1)}x${box.height.toFixed(1)}`);
+      console.log(`PASS layout ${width}x${height}: covering canvas ${bounds.canvas.width.toFixed(1)}x${bounds.canvas.height.toFixed(1)}`);
     }
 
     async function selectNigeria() {
@@ -82,8 +95,77 @@ async function main() {
       await page.locator('#closeTerritory').click();
     }
 
+    async function checkMapDisplayOptions() {
+      await page.locator('.map-display-menu summary').click();
+      await page.locator('#mapNames').uncheck();
+      await page.waitForFunction(() => mapDisplay.names === false && cityLabelBoxes.length === 0);
+      await page.locator('#mapNames').check();
+      await page.waitForFunction(() => mapDisplay.names === true);
+      await page.locator('#mapBorders').uncheck();
+      await page.waitForFunction(() => mapDisplay.borders === false);
+      await page.locator('#mapBorders').check();
+      await page.waitForFunction(() => mapDisplay.borders === true);
+      await page.locator('.map-display-menu summary').click();
+      await page.waitForFunction(() => !document.querySelector('.map-display-menu').open);
+      console.log('PASS map names and borders toggles');
+    }
+
+    async function selectCity() {
+      await page.evaluate(() => {
+        const anchor = unitAnchor('NGA_3');
+        if (!anchor) throw new Error('Port Harcourt map anchor is unavailable');
+        viewport.scale = 20;
+        viewport.x = MAP_WIDTH / 2 - anchor.x * viewport.scale;
+        viewport.y = MAP_HEIGHT / 2 - anchor.y * viewport.scale;
+        drawMap();
+      });
+      await page.waitForFunction(() => cityLabelBoxes.some(box => box.id === 'NGA_3'), null, { timeout: 10000 });
+      const point = await page.evaluate(() => {
+        const box = cityLabelBoxes.find(item => item.id === 'NGA_3');
+        const rect = canvas.getBoundingClientRect();
+        return { x: rect.left + (box.left + box.right) / 2 * rect.width / MAP_WIDTH,
+          y: rect.top + (box.top + box.bottom) / 2 * rect.height / MAP_HEIGHT };
+      });
+      assert.equal(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, point), 'gameCanvas');
+      await page.mouse.click(point.x, point.y);
+      await page.waitForFunction(() => selectedCityId !== null, null, { timeout: 10000 });
+      const result = await page.evaluate(() => ({
+        provinceId: gameState.cities[selectedCityId]?.provinceId,
+        name: gameState.cities[selectedCityId]?.name,
+        title: document.getElementById('territoryTitle').textContent,
+        panel: !document.getElementById('territoryPanel').hidden
+      }));
+      assert.deepEqual(result, { provinceId: 'NGA_3', name: 'Port Harcourt', title: 'Port Harcourt', panel: true });
+      console.log('PASS real pointer selection city Port Harcourt');
+      await page.locator('#closeTerritory').click();
+      await page.locator('#resetMapBtn').click();
+      await page.waitForFunction(() => viewport.scale === 2.2);
+    }
+
+    async function panMap() {
+      const before = await page.evaluate(() => ({ x: viewport.x, y: viewport.y }));
+      await page.keyboard.down('Alt');
+      try {
+        await page.mouse.move(720, 450);
+        await page.mouse.down();
+        await page.mouse.move(820, 500, { steps: 3 });
+        await page.mouse.up();
+      } finally {
+        await page.keyboard.up('Alt');
+      }
+      await page.waitForFunction(({ x, y }) => Math.hypot(viewport.x - x, viewport.y - y) > 1, before, { timeout: 10000 });
+      console.log('PASS real pointer pan changes the camera');
+    }
+
     assert.equal(await page.evaluate(() => viewport.scale), 2.2);
+    await checkLayout(2560, 1440);
+    await checkLayout(2560, 1360);
+    await selectNigeria();
+    await checkMapDisplayOptions();
+    await selectCity();
     await checkLayout(1440, 900);
+    await selectNigeria();
+    await panMap();
     await selectNigeria();
     await checkLayout(780, 380);
     await selectNigeria();
@@ -94,8 +176,8 @@ async function main() {
     await selectNigeria();
     await checkLayout(1440, 900);
     await selectNigeria();
-    assert.deepEqual(errors, [], `browser page errors: ${errors.join('; ')}`);
-    console.log('PASS zoom/reset and no browser page errors');
+    assert.deepEqual(errors, [], `browser errors: ${errors.join('; ')}`);
+    console.log('PASS zoom/reset and no browser page/console errors');
   } finally {
     if (browser) await browser.close();
     server.kill('SIGTERM');
