@@ -16,6 +16,7 @@ const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
 const SessionRecovery = require('../public/js/session-recovery');
 const ResearchUI = require('../public/js/research-ui');
+const UnitCapabilities = require('../public/js/unit-capabilities');
 
 async function loadMapPage() {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
@@ -46,7 +47,7 @@ async function loadMapPage() {
     window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {}, fetch },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, ResearchUI, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, UnitCapabilities, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, ResearchUI, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
@@ -63,6 +64,119 @@ test('resource bar displays live dollars and game day without inventing future b
   expect(elements.manpowerBudget.textContent).toBe('—');
   expect(elements.suppliesBudget.textContent).toBe('—');
   expect(elements.energyBudget.textContent).toBe('—');
+});
+
+test('unit roster and recruitment identify Motorized Infantry and its capture capability', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext(`
+    gameState.players = [{ ownerId: 'player', country: 'USA', cash: 1 }];
+    gameState.provinces.USA.ownerId = 'player';
+    gameState.units = [{ id: 'unit-1', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 30, status: 'idle' }];
+    setCommandCountry('USA'); selectedProvinceId = 'USA'; selectedUnitId = 'unit-1'; updateUnitControls();
+  `, context);
+  expect(elements.unitSelect.options[0].textContent).toBe('Motorized Infantry 1 · idle');
+  expect(elements.unitSelection.textContent).toContain('Your Motorized Infantry · HP 30');
+  expect(elements.recruitBtn.textContent).toBe('Queue Motorized Infantry · 1 Money · 1 day');
+  expect(elements.unitCapabilityNote.textContent).toBe('Motorized Infantry captures unguarded territory after arrival.');
+});
+
+test('poll announces a newly captured territory owned by the active player', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  elements.unitMessage = vm.runInNewContext("document.getElementById('unitMessage')", context);
+  elements.unitMessage.textContent = '';
+  const previous = {
+    id: 'game-one', revision: 1,
+    economy: { day: 1, lastDayAt: 1000, dayLengthMs: 4320000 },
+    players: [{ ownerId: 'player-1', country: 'USA', cash: 1 }],
+    provinces: {
+      USA: { countryId: 'USA', ownerId: 'player-1', name: 'United States' },
+      AUT: { countryId: 'AUT', ownerId: null, name: 'Austria', city: 'Vienna' }
+    },
+    units: [{ id: 'unit-1', ownerId: 'player-1', provinceId: 'USA', typeId: 'infantry', hp: 30, status: 'moving' }],
+    cities: {}, recruitQueue: []
+  };
+  const next = structuredClone(previous);
+  next.revision = 2;
+  next.provinces.AUT.ownerId = 'player-1';
+  next.units[0].provinceId = 'AUT';
+  next.units[0].status = 'idle';
+  vm.runInNewContext(`
+    gameState = ${JSON.stringify(previous)};
+    commandCountryId = 'USA';
+    updateUI = () => {};
+    drawMap = () => {};
+    updateConstruction = () => {};
+    updateTraining = () => {};
+    recoverPendingJoin = async () => {};
+  `, context);
+  fetch.mockImplementationOnce(async () => ({
+    ok: true, status: 200,
+    headers: { get: () => '2000' },
+    json: async () => next
+  }));
+
+  await listeners.poll();
+
+  expect(elements.unitMessage.textContent).toBe('Captured Vienna.');
+});
+
+test('capture completed before the post-order refresh is still announced', async () => {
+  const { context, elements, fetch } = await loadMapPage();
+  elements.unitMessage = vm.runInNewContext("document.getElementById('unitMessage')", context);
+  const previous = {
+    id: 'game-one', revision: 1,
+    economy: { day: 1, lastDayAt: 1000, dayLengthMs: 4320000 },
+    players: [{ ownerId: 'player-1', country: 'USA', cash: 1 }],
+    provinces: {
+      USA: { countryId: 'USA', ownerId: 'player-1', name: 'United States' },
+      AUT: { countryId: 'AUT', ownerId: null, name: 'Austria', city: 'Vienna' }
+    },
+    units: [{ id: 'unit-1', ownerId: 'player-1', provinceId: 'USA', typeId: 'infantry', hp: 30, status: 'idle' }],
+    cities: {}, recruitQueue: []
+  };
+  const captured = structuredClone(previous);
+  captured.revision = 2;
+  captured.provinces.AUT.ownerId = 'player-1';
+  captured.units[0].provinceId = 'AUT';
+  vm.runInNewContext(`
+    gameState = ${JSON.stringify(previous)};
+    commandCountryId = 'USA';
+    selectedUnitId = 'unit-1';
+    updateUI = () => {};
+    drawMap = () => {};
+  `, context);
+  fetch.mockImplementation(async route => route === '/api/units/move'
+    ? { ok: true, status: 200, json: async () => ({ unit: { id: 'unit-1' } }) }
+    : { ok: true, status: 200, json: async () => captured });
+
+  await vm.runInNewContext("sendUnitOrder('/api/units/move', { unitId: 'unit-1', destinationId: 'AUT' })", context);
+
+  expect(elements.unitMessage.textContent).toBe('Captured Vienna.');
+});
+
+test('attack feedback reports damage and the target unit health after the order', async () => {
+  const { context, elements, fetch } = await loadMapPage();
+  elements.unitMessage = vm.runInNewContext("document.getElementById('unitMessage')", context);
+  const state = {
+    id: 'game-one', revision: 1,
+    economy: { day: 1, lastDayAt: 1000, dayLengthMs: 4320000 },
+    players: [{ ownerId: 'player-1', country: 'USA', cash: 1 }],
+    provinces: { USA: { countryId: 'USA', ownerId: 'player-1', name: 'United States' } },
+    units: [], cities: {}, recruitQueue: []
+  };
+  vm.runInNewContext(`
+    gameState = ${JSON.stringify(state)};
+    commandCountryId = 'USA';
+    updateUI = () => {};
+    drawMap = () => {};
+  `, context);
+  fetch.mockImplementation(async route => route === '/api/units/attack'
+    ? { ok: true, status: 200, json: async () => ({ damage: 0.6, target: { hp: 4.4, status: 'idle' } }) }
+    : { ok: true, status: 200, json: async () => state });
+
+  await vm.runInNewContext("sendUnitOrder('/api/units/attack', { unitId: 'attacker', targetId: 'defender' })", context);
+
+  expect(elements.unitMessage.textContent).toBe('Attack: 1 accepted · 0.6 HP damage · target 4.4 HP remaining.');
 });
 
 test('clock shows server time at development speed without waiting for a revision', async () => {
@@ -526,12 +640,14 @@ test('starts in a camera scaled for the larger view and zooms back to full-world
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).y', context)).toBeCloseTo(225);
 });
 
-test('map canvas declares viewport-constrained sizing', () => {
+test('map canvas covers wide and tall viewports with a centered 16:9 crop', () => {
   const css = fs.readFileSync(require('path').join(__dirname, '../public/css/command-ui.css'), 'utf8');
   const rule = css.match(/#gameCanvas\s*\{([^}]+)\}/)?.[1] || '';
-  expect(rule).toMatch(/width:\s*min\(100vw,\s*calc\(100dvh\s*\*\s*16\s*\/\s*9\)\)/);
-  expect(rule).toMatch(/max-width:\s*100%/);
-  expect(rule).toMatch(/max-height:\s*100dvh/);
+  expect(rule).toMatch(/width:\s*max\(100vw,\s*calc\(100dvh\s*\*\s*16\s*\/\s*9\)\)/);
+  expect(rule).toMatch(/height:\s*max\(100dvh,\s*calc\(100vw\s*\*\s*9\s*\/\s*16\)\)/);
+  expect(rule).toMatch(/transform:\s*translate\(-50%,\s*-50%\)/);
+  expect(rule).toMatch(/max-width:\s*none/);
+  expect(rule).toMatch(/max-height:\s*none/);
 });
 
 test('polygon hit testing tracks the camera and resized canvas', async () => {
@@ -663,6 +779,30 @@ test('right-clicking a neighboring country moves only the selected unit', async 
   expect(JSON.parse(action[1].body)).toEqual({ unitId: 'unit-b', destinationId: 'CAN' });
 });
 
+test('right-click release on an enemy marker sends an authenticated attack, not a move', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [
+      { id: 'attacker', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' },
+      { id: 'defender', ownerId: 'enemy', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }
+    ];
+    selectedUnitId = 'attacker'; selectedUnitIds = new Set(['attacker']);
+    drawMap();
+  `, context);
+  const enemy = vm.runInNewContext("currentUnitMarkers().find(marker => marker.ownerId === 'enemy')", context);
+  listeners['gameCanvas:pointerdown']({ button: 2, pointerId: 1, clientX: enemy.x, clientY: enemy.y, preventDefault() {} });
+  listeners['gameCanvas:pointerup']({ button: 2, pointerId: 1, clientX: enemy.x, clientY: enemy.y });
+  await new Promise(resolve => setImmediate(resolve));
+  const attack = fetch.mock.calls.find(([url]) => url === '/api/units/attack');
+  expect(attack).toBeDefined();
+  expect(attack[1].headers.Authorization).toBe('Bearer test-session');
+  expect(JSON.parse(attack[1].body)).toEqual({ unitId: 'attacker', targetId: 'defender' });
+  expect(fetch.mock.calls.some(([url]) => url === '/api/units/move')).toBe(false);
+  expect(elements.unitMessage.textContent).toMatch(/^Attack: 1 accepted/);
+});
+
 test('Shift-right-click previews and appends from the last stop, not the current leg', async () => {
   const { context, listeners, fetch } = await loadMapPage();
   vm.runInNewContext(`
@@ -772,7 +912,7 @@ test('enemy units can be selected for inspection without issuing an order', asyn
   const marker = vm.runInNewContext('currentUnitMarkers()[0]', context);
   listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
   expect(vm.runInNewContext('selectedUnitId', context)).toBe('enemy');
-  expect(elements.unitSelection.textContent).toContain('Other player’s infantry · HP 7');
+  expect(elements.unitSelection.textContent).toContain('Other player’s Motorized Infantry · HP 7');
   expect(fetch.mock.calls.some(([url]) => url === '/api/units/move')).toBe(false);
 });
 

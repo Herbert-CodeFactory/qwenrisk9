@@ -197,9 +197,9 @@ test('country receives infantry and can recruit and move only with its session',
   const hit = await request('POST', '/api/units/attack', attack, token);
   expect(hit.status).toBe(200);
   expect(hit.data.damage).toBeCloseTo(1 / 1.66);
-  expect(hit.data.target.hp).toBeCloseTo(10 - 1 / 1.66);
+  expect(hit.data.target.hp).toBeCloseTo(30 - 1 / 1.66);
   expect((await request('POST', '/api/units/attack', attack, token)).status).toBe(400);
-  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === enemy.id).hp).toBeCloseTo(10 - 1 / 1.66);
+  expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === enemy.id).hp).toBeCloseTo(30 - 1 / 1.66);
   expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT' }, other.data.sessionId)).status).toBe(400);
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'HUN_6' }, other.data.sessionId)).status).toBe(400);
   const recruit = await request('POST', '/api/units/recruit', { provinceId: 'AUT' }, token);

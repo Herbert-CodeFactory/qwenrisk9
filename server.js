@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const { AsyncLocalStorage } = require('async_hooks');
+const { gzip } = require('node:zlib');
 
 // NOTE: State filtering (fog-of-war) removed to restore test stability.
 // Can be re-added from scratch when ready with proper cleanup patterns.
@@ -25,6 +26,7 @@ const GameLoopManager = require('./src/game-loop.js');
 const Cities = require('./src/cities');
 const CityEconomy = require('./src/city-economy');
 const TechnologyResearch = require('./src/technology-research');
+const { createMapAssetHandler } = require('./src/map-asset-delivery');
 
 
 const app = express();
@@ -88,25 +90,9 @@ app.use((error, _req, res, next) => {
   return next(error);
 });
 // Serve only public files and map assets, with paths used by the main page.
-const { gzip } = require('node:zlib');
-const mapTransfers = new Map();
-// Compress large public data once per file version, not once per viewer.
 for (const asset of ['provinces-8857.json','sea-zones.json','terrain/waterways.json']) {
   const file = path.join(BASE_DIR,'assets',asset);
-  app.get(`/assets/${asset}`, (req,res,next) => {
-    res.vary('Accept-Encoding');
-    if (!req.headers['accept-encoding'] || !req.acceptsEncodings('gzip')) return next();
-    fs.stat(file,(error,stat) => {
-      if (error) return next();
-      const stamp = `${stat.mtimeMs}:${stat.size}`;
-      if (mapTransfers.get(asset)?.stamp !== stamp) {
-        const bytes = fs.promises.readFile(file).then(data => new Promise((resolve,reject) =>
-          gzip(data,{level:1},(err,out) => err ? reject(err) : resolve(out))));
-        mapTransfers.set(asset,{stamp,bytes});
-      }
-      mapTransfers.get(asset).bytes.then(bytes => res.type('json').set('Content-Encoding','gzip').send(bytes),next);
-    });
-  });
+  app.get(`/assets/${asset}`, createMapAssetHandler({ file }));
 }
 app.use('/public', express.static(path.join(BASE_DIR, 'public')));
 app.use('/assets', express.static(path.join(BASE_DIR, 'assets')));

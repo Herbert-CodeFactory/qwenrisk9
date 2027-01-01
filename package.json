@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
+    "build:map-assets": "node scripts/build-map-assets.js",
     "lint": "eslint src/map/country-world.js",
     "test": "jest",
     "test:browser": "node scripts/browser-map-regression.js",

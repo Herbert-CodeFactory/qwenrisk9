@@ -55,6 +55,7 @@ test('recruits an explicit infantry unit for one dollar only in owned territory'
   expect(recruitInfantry(state, player.ownerId, 'NOR').error).toMatch(/owned/);
   const result = recruitInfantry(state, player.ownerId, 'SWE');
   expect(result.unit).toMatchObject({ typeId: 'infantry', ownerId: player.ownerId, provinceId: 'SWE', status: 'queued' });
+  expect(result.unit).toMatchObject({ hp: 30, maxHp: 30 });
   expect(player.cash).toBe(0);
   expect(recruitInfantry(state, player.ownerId, 'SWE').error).toMatch(/funds/);
 });
@@ -120,6 +121,20 @@ test('captures an adjacent neutral territory only after arrival', () => {
   advanceWorld(state, 6000, 100000);
   expect(unit).toMatchObject({ provinceId: 'NOR', status: 'idle' });
   expect(state.provinces.NOR.ownerId).toBe(player.ownerId);
+});
+
+test('a non-capturing unit cannot take neutral territory when its movement arrives', () => {
+  const { state, player } = fixture();
+  const unit = state.units[0];
+  unit.type = 'special-forces';
+  unit.typeId = 'special-forces';
+  unit.status = 'moving';
+  unit.movement = { from: 'SWE', to: 'NOR', startedAt: 1000, arrivesAt: 2000, durationMs: 1000, remaining: [] };
+
+  advanceWorld(state, 2000, 1000);
+
+  expect(unit).toMatchObject({ provinceId: 'SWE', status: 'idle', movement: null, ownerId: player.ownerId });
+  expect(state.provinces.NOR.ownerId).toBeNull();
 });
 
 test('a distant order chains adjacent moves and captures each territory in time order', () => {
@@ -434,4 +449,25 @@ test('a lethal hit marks the target destroyed and does not change territory owne
   state.units.push(enemy);
   expect(attackUnit(state, player.ownerId, state.units[0].id, enemy.id, 1000)).toMatchObject({ damage: 1, target: { hp: 0, isAlive: false, status: 'destroyed' } });
   expect(state.provinces.FIN.ownerId).toBe('player-b');
+});
+
+test('the current infantry prototype captures after lethal direct fire and separate movement', () => {
+  const { state, player } = fixture();
+  const attacker = state.units[0];
+  // This locks current one-type behavior, not eligibility for the proposed 39-type roster.
+  expect(attacker.typeId).toBe('infantry');
+  state.provinces.FIN.troops = 0;
+  const enemy = { id: 'enemy', ownerId: 'player-b', provinceId: 'FIN', hp: 1, isAlive: true, status: 'idle' };
+  state.units.push(enemy);
+
+  const attack = attackUnit(state, player.ownerId, attacker.id, enemy.id, 1000);
+  expect(attack.target).toMatchObject({ hp: 0, isAlive: false, status: 'destroyed' });
+  expect(state.provinces.FIN.ownerId).toBe('player-b');
+
+  const movement = orderMovement(state, player.ownerId, attacker.id, 'FIN', 1001, 1000);
+  expect(movement.unit.status).toBe('moving');
+  expect(state.provinces.FIN.ownerId).toBe('player-b');
+  advanceWorld(state, movement.unit.movement.arrivesAt, 1000);
+  expect(state.provinces.FIN.ownerId).toBe(player.ownerId);
+  expect(attacker.provinceId).toBe('FIN');
 });
