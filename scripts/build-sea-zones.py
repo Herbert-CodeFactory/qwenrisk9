@@ -1,162 +1,154 @@
-"""Build projected playable-water sectors. Requires shapely >=2.1 / GEOS >=3.12 and pyproj."""
+"""Build the subdivided water-zone asset from its checked-in canonical source.
+
+Requires shapely >=2.1 / GEOS >=3.12 and pyproj. The canonical source is a pre-target-subdivision
+snapshot captured from the checked-in asset at 32b153091ea2780158cdbfd19f2e4f6378f19ac3.
+It avoids baseline Voronoi drift across supported GEOS/PROJ environments.
+"""
+import copy
 import json
 from pathlib import Path
 import sys
+
 import shapely as s
-from shapely.geometry import shape, mapping
 from pyproj import Transformer
+from shapely.geometry import mapping, shape
 
+SOURCE = Path('assets/sea-zones-canonical.json')
 project = Transformer.from_crs(4326, 8857, always_xy=True).transform
-features = json.loads(Path('assets/provinces-8857.json').read_text())['features']
-land = s.union_all([s.make_valid(shape(f['geometry'])) for f in features], grid_size=1)
-edge = [project(-180, i) for i in range(-90, 91)] + [project(180, i) for i in range(90, -91, -1)]
-world = s.Polygon(edge)
-# Exclude inland holes. The open ocean is the largest connected component.
-ocean = max(s.get_parts(world.difference(land)), key=lambda g: g.area)
-s.prepare(ocean)
-seeds = []
+zones = json.loads(SOURCE.read_text())
+if len({zone['id'] for zone in zones}) != len(zones):
+    raise ValueError(f'duplicate ids in {SOURCE}')
 
-def add(code, name, lon, lat, region='Ocean'):
-    pt = s.Point(project(lon, lat))
-    if not ocean.contains(pt):
-        raise ValueError(name)
-    seeds.append((code, name, pt, region))
+# New sectors are clipped only from these four canonical water cells. The
+# source geometry is retained exactly as the union of its pieces; non-target
+# geometries and unrelated metadata are never regenerated.
+def clip_partition(source_id, specs):
+    source = next(zone for zone in zones if zone['id'] == source_id)
+    source_geometry = shape(source['geometry'])
+    pieces = []
+    for ident, name, anchor, clip in specs:
+        geometry = source_geometry.intersection(clip)
+        point = s.Point(anchor)
+        if not geometry.is_valid or geometry.area <= 0 or not geometry.contains(point):
+            raise ValueError(f'invalid or anchorless partition {ident}')
+        piece = copy.deepcopy(source)
+        piece.update(id=ident, name=name, anchor=list(point.coords[0]),
+                     geometry=mapping(geometry), neighbors=[])
+        pieces.append(piece)
 
-for i, (name, lon, lat) in enumerate([
-        ('Arkona Basin', 13.9, 55),
-        ('Gdańsk Basin', 19.3, 54.95), ('Western Gotland', 17.45, 57.65),
-        ('Eastern Gotland', 20.25, 57.45), ('Gulf of Riga', 23.5, 57.55),
-        ('Gulf of Finland', 26, 59.85), ('Bothnian Sea', 19.4, 61.6),
-        ('Bothnian Bay', 22.8, 64.7), ('Åland Sea', 19.25, 59.9)], 1):
-    add(f'baltic-{i}', name, lon, lat, 'Baltic')
-add('oresund', 'Øresund', 12.75, 55.85)
-add('gibraltar', 'Strait of Gibraltar', -5.55, 35.965)
-add('kattegat', 'Kattegat', 11.6, 57.15)
-add('skagerrak', 'Skagerrak', 9.2, 58)
-add('north-sea', 'North Sea', 3, 56)
+    geometries = [shape(piece['geometry']) for piece in pieces]
+    for i, geometry in enumerate(geometries):
+        for other in geometries[:i]:
+            if geometry.intersection(other).area != 0:
+                raise ValueError(f'partition overlap in {source_id}')
+    union = s.union_all(geometries)
+    delta = union.symmetric_difference(source_geometry).area
+    if delta > max(1e-6, source_geometry.area * 1e-12):
+        raise ValueError(f'partition union changed {source_id}: symmetric difference {delta}')
+    return source, pieces
 
-for row, y in enumerate(range(-8000000, 8400000, 850000)):
-    for col, x in enumerate(range(-17000000 + (row % 2)*500000, 17100000, 1000000)):
-        pt = s.Point(x, y)
-        if ocean.contains(pt) and not any(pt.distance(a[2]) < 520000 for a in seeds):
-            seeds.append((f'sea-{row}-{col}', f'Open sea · {chr(65+row)}{col+1}', pt, 'Ocean'))
+# Åland Sea: west for Stockholm, stable baltic-9 east for Turku.
+aland = next(zone for zone in zones if zone['id'] == 'baltic-9')
+ax0, ay0, ax1, ay1 = shape(aland['geometry']).bounds
+aland_x = project(19.15, 59.9)[0]
+aland_parts = [
+    ('baltic-9-west', 'Western Åland Sea', (1379619.5, 6905225.5),
+     s.box(ax0 - 1, ay0 - 1, aland_x, ay1 + 1)),
+    ('baltic-9', 'Eastern Åland Sea', (1522949.0, 6954077.5),
+     s.box(aland_x, ay0 - 1, ax1 + 1, ay1 + 1)),
+]
 
-cells = s.voronoi_polygons(s.MultiPoint([z[2] for z in seeds]), extend_to=world, ordered=True).geoms
-zones = []
-for (code, name, anchor, region), cell in zip(seeds, cells, strict=True):
-    water = s.set_precision(cell.intersection(ocean), 1)
-    assert water.contains(anchor) and water.is_valid
-    zones.append(dict(id=code, name=name, region=region, anchor=list(anchor.coords[0]),
-                      geometry=mapping(water), neighbors=[]))
-# Check the shared edge in water, not just touching outlines or adjacent land.
-for i, cell in enumerate(cells):
-    for j in range(i):
-        if cell.intersects(cells[j]) and cell.intersection(cells[j]).intersection(ocean).length > 100:
-            zones[i]['neighbors'].append(zones[j]['id'])
-            zones[j]['neighbors'].append(zones[i]['id'])
-# Split the Bothnian Sea (baltic-7, labelled "Gulf of Bothnia" on the
-# atlas) vertically: clip its cell by the north-south line through its
-# own anchor (the former single seed at 19.4°E). Adding a second Voronoi
-# seed instead would also steal water from neighbouring zones, whose
-# cells are not subsets of the original one; clipping keeps the union of
-# the two halves exactly the original cell and leaves every other zone
-# untouched. Anchors stay at 61.6°N, east and west of the split line.
-_orig = next(z for z in zones if z['id'] == 'baltic-7')
-_cell = shape(_orig['geometry'])
-_split_x = _orig['anchor'][0]
-_minx, _miny, _maxx, _maxy = _cell.bounds
-_halves = []
-for _code, _name, _lon, _box in [
-        ('baltic-7', 'Western Bothnian Sea', 18.3, s.box(_minx - 1, _miny - 1, _split_x, _maxy + 1)),
-        ('baltic-7-east', 'Eastern Bothnian Sea', 20.5, s.box(_split_x, _miny - 1, _maxx + 1, _maxy + 1))]:
-    _half = s.set_precision(_cell.intersection(_box), 1)
-    assert _half.is_valid and _half.area > 0, _code
-    _anchor = s.Point(project(_lon, 61.6))
-    assert _half.contains(_anchor), _code
-    _halves.append(dict(id=_code, name=_name, region=_orig['region'],
-                        anchor=list(_anchor.coords[0]), geometry=mapping(_half), neighbors=[]))
-_union = shape(_halves[0]['geometry']).union(shape(_halves[1]['geometry']))
-assert shape(_halves[0]['geometry']).intersection(shape(_halves[1]['geometry'])).area == 0
-assert abs(_union.area - _cell.area) < _cell.area * 1e-4  # set_precision rounding only
-# The western half still contains a disconnected component west/north of
-# Norway (lon 11.3-15.8, lat 65.1-68.7) that leaked around the north cape
-# into the Baltic seed's Voronoi cell. Split it off by connected component:
-# the component holding the western anchor stays Western Bothnian Sea, the
-# rest becomes the Norwegian Sea (region Ocean, like Skagerrak/North Sea).
-_west_geom = shape(_halves[0]['geometry'])
-_west_parts = list(_west_geom.geoms) if _west_geom.geom_type == 'MultiPolygon' else [_west_geom]
-_west_anchor_pt = s.Point(_halves[0]['anchor'])
-_kept = [p for p in _west_parts if p.contains(_west_anchor_pt)]
-_leaked = [p for p in _west_parts if not p.contains(_west_anchor_pt)]
-assert _kept and _leaked, 'expected a leaked component in the western half'
-_halves[0]['geometry'] = mapping(s.MultiPolygon(_kept) if len(_kept) > 1 else _kept[0])
-_leaked_geom = _leaked[0] if len(_leaked) == 1 else s.union_all(_leaked)
-_norwegian_anchor = s.Point(project(13.2, 67.0))
-assert _leaked_geom.contains(_norwegian_anchor)
-_norwegian = dict(id='norwegian-sea', name='Norwegian Sea', region='Ocean',
-                  anchor=list(_norwegian_anchor.coords[0]),
-                  geometry=mapping(_leaked_geom), neighbors=[])
-zones = [h for z in zones for h in ((_halves[0], _norwegian, _halves[1]) if z['id'] == 'baltic-7' else [z])]
-# Split Skagerrak horizontally: clip its cell by the east-west line
-# through its own anchor (the former single seed at 58.0°N). Clipping
-# keeps the union exactly the original cell; the halves share an
-# east-west border along 58°N. Anchors stay at 9.2°E,
-# north and south of the split line.
-_ska = next(z for z in zones if z['id'] == 'skagerrak')
-_ska_cell = shape(_ska['geometry'])
-_ska_split_y = _ska['anchor'][1]
-_ska_halves = []
-for _code, _name, _lat, _box in [
-        ('skagerrak', 'Southern Skagerrak', 57.0, s.box(-1e7, -1e7, 1e7, _ska_split_y)),
-        ('skagerrak-north', 'Northern Skagerrak', 64.0, s.box(-1e7, _ska_split_y, 1e7, 1e7))]:
-    _half = s.set_precision(_ska_cell.intersection(_box), 1)
-    assert _half.is_valid and _half.area > 0, _code
-    _anchor = s.Point(project(9.2, _lat))
-    assert _half.contains(_anchor), _code
-    _ska_halves.append(dict(id=_code, name=_name, region=_ska['region'],
-                            anchor=list(_anchor.coords[0]), geometry=mapping(_half), neighbors=[]))
-assert shape(_ska_halves[0]['geometry']).intersection(shape(_ska_halves[1]['geometry'])).area == 0
-assert abs(shape(_ska_halves[0]['geometry']).union(shape(_ska_halves[1]['geometry'])).area - _ska_cell.area) < _ska_cell.area * 1e-4
-zones = [h for z in zones for h in (_ska_halves if z['id'] == 'skagerrak' else [z])]
-# Split Northern Skagerrak into coastal segments along Norway's west
-# coast: clip it by east-west lines at 60/64/66 deg N. The northern
-# half otherwise spans from the Skagerrak mouth to Troms as a single
-# tile whose straight Voronoi edge cuts across coastal land provinces;
-# horizontal cuts keep every segment a coastal strip hugging the water,
-# and clipping keeps the union exactly the northern half. (A 62 deg
-# cut was tried first but a peninsula interrupts it, leaving the
-# 62-64 band a dead end touching only the band north of it.) The
-# 64-66 deg band keeps the skagerrak-north id; the others get -1..-3.
-_north = next(z for z in zones if z['id'] == 'skagerrak-north')
-_north_cell = shape(_north['geometry'])
-_north_anchors = [(5.5, 59.0), (7.0, 63.2), (9.2, 64.4), (10.0, 66.2)]
-_north_bands = []
-_edges = [-1e7] + [project(9.2, lat)[1] for lat in (60.0, 64.0, 66.0)] + [1e7]
-_n = 0
-for _i, (_lo, _hi) in enumerate(zip(_edges, _edges[1:])):
-    _band = s.set_precision(_north_cell.intersection(s.box(-1e7, _lo, 1e7, _hi)), 1)
-    assert _band.is_valid and _band.area > 0, f'skagerrak-north band {_i}'
-    _anchor = s.Point(project(*_north_anchors[_i]))
-    assert _band.contains(_anchor), f'skagerrak-north band {_i} anchor'
-    if _i == 2:
-        _band_id, _band_name = 'skagerrak-north', 'Northern Skagerrak'
+# North Sea: seven contiguous approximate latitudinal strips. The original
+# id and seed stay in the 55.5–57 degree strip.
+north = next(zone for zone in zones if zone['id'] == 'north-sea')
+nx0, ny0, nx1, ny1 = shape(north['geometry']).bounds
+north_edges = [ny0 - 1] + [project(0, lat)[1] for lat in (51.5, 53, 54.5, 55.5, 57, 58.5)] + [ny1 + 1]
+north_anchors = [(-2, 50), (2, 52), (2, 54), (0, 55), None, (0, 58), (4, 60)]
+north_names = ['Southern North Sea', 'Southern-Central North Sea', 'South-Central North Sea',
+               'Central North Sea South', 'North Sea Central-West', 'North-Central North Sea',
+               'Northern North Sea']
+north_specs = []
+for i, (low, high) in enumerate(zip(north_edges, north_edges[1:])):
+    ident = 'north-sea' if i == 4 else f'north-sea-{i + 1 if i < 4 else i}'
+    anchor = north['anchor'] if i == 4 else project(*north_anchors[i])
+    north_specs.append((ident, north_names[i], anchor, s.box(nx0 - 1, low, nx1 + 1, high)))
+
+# S18: four west/east clips, retaining the original id around its 0E seed.
+s18 = next(zone for zone in zones if zone['id'] == 'sea-18-17')
+sx0, sy0, sx1, sy1 = shape(s18['geometry']).bounds
+s18_edges = [sx0 - 1] + [project(lon, 65)[0] for lon in (-7, -2, 3)] + [sx1 + 1]
+s18_anchors = [(-10, 65), (-5, 65), None, (6, 65)]
+s18_names = ['Greenland Sea', 'Iceland Sea', 'Norwegian Sea', 'Eastern Norwegian Sea']
+s18_specs = []
+for i, (low, high) in enumerate(zip(s18_edges, s18_edges[1:])):
+    ident = 'sea-18-17' if i == 2 else f'sea-18-17-{i + 1 if i < 2 else i}'
+    anchor = s18['anchor'] if i == 2 else project(*s18_anchors[i])
+    s18_specs.append((ident, s18_names[i], anchor, s.box(low, sy0 - 1, high, sy1 + 1)))
+
+# P19: central/eastern Mediterranean gameplay sectors. The existing Messina
+# waypoint remains inside the stable sea-15-18 (Ionian Sea) partition.
+p19 = next(zone for zone in zones if zone['id'] == 'sea-15-18')
+px0, py0, px1, py1 = shape(p19['geometry']).bounds
+p15 = project(15, 38)[0]
+p175 = project(17.5, 42)[0]
+p22 = project(22, 38)[0]
+p355 = project(0, 35.5)[1]
+p415 = project(0, 41.5)[1]
+messina_anchor = (1341029.9385, 4718722.2279)
+p19_specs = [
+    ('sea-15-18-ligurian', 'Ligurian Sea', project(14, 44), s.box(px0 - 1, p415, p175, py1 + 1)),
+    ('sea-15-18-tyrrhenian', 'Tyrrhenian Sea', project(14, 40), s.box(px0 - 1, py0 - 1, p15, p415)),
+    ('sea-15-18', 'Ionian Sea', messina_anchor, s.box(p15, py0 - 1, p22, p415)),
+    ('sea-15-18-adriatic', 'Adriatic Sea', project(18, 42), s.box(p175, p415, p22, py1 + 1)),
+    ('sea-15-18-aegean', 'Aegean Sea', project(26, 38), s.box(p22, p355, px1 + 1, py1 + 1)),
+    ('sea-15-18-east-basin', 'Mediterranean Sea Eastern Basin', project(24, 34),
+     s.box(p22, py0 - 1, px1 + 1, p355)),
+]
+
+replacements = {}
+for source_id, specs in [('baltic-9', aland_parts), ('north-sea', north_specs),
+                         ('sea-18-17', s18_specs), ('sea-15-18', p19_specs)]:
+    source, pieces = clip_partition(source_id, specs)
+    replacements[source_id] = pieces
+
+# Expand only the original adjacency edges involving a subdivided source.
+# For all other zones, original neighbor order and metadata remain intact.
+expanded = {zone['id']: [piece['id'] for piece in replacements[zone['id']]]
+            if zone['id'] in replacements else [zone['id']] for zone in zones}
+geom_by_id = {piece['id']: shape(piece['geometry']) for group in replacements.values() for piece in group}
+geom_by_id.update({zone['id']: shape(zone['geometry']) for zone in zones if zone['id'] not in replacements})
+
+final = []
+for zone in zones:
+    if zone['id'] in replacements:
+        final.extend(replacements[zone['id']])
     else:
-        _n += 1
-        _band_id, _band_name = f'skagerrak-north-{_n}', f'Northern Skagerrak {_n}'
-    _north_bands.append(dict(id=_band_id, name=_band_name, region=_north['region'],
-                             anchor=list(_anchor.coords[0]), geometry=mapping(_band), neighbors=[]))
-assert abs(s.union_all([shape(b['geometry']) for b in _north_bands]).area - _north_cell.area) < _north_cell.area * 1e-4
-zones = [b for z in zones for b in (_north_bands if z['id'] == 'skagerrak-north' else [z])]
-# Recompute neighbour lists from the final geometries with the same
-# shared-water-edge rule as above (unchanged zones keep the same lists).
-_geoms = [shape(z['geometry']) for z in zones]
-for z in zones:
-    z['neighbors'] = []
-for i, geom in enumerate(_geoms):
-    for j in range(i):
-        if geom.intersection(_geoms[j]).length > 100:
-            zones[i]['neighbors'].append(zones[j]['id'])
-            zones[j]['neighbors'].append(zones[i]['id'])
-with open(sys.argv[1], 'x') as out:
-    json.dump(zones, out, separators=(',', ':'), ensure_ascii=False)
-print(len(zones), 'zones;', [z['name'] for z in zones if z['region']=='Baltic'])
+        final.append(copy.deepcopy(zone))
+
+for zone in final:
+    if zone['id'] in geom_by_id and zone['id'] not in {piece['id'] for group in replacements.values() for piece in group}:
+        old = next(item for item in zones if item['id'] == zone['id'])
+        candidates = [new_id for old_id in old['neighbors'] for new_id in expanded[old_id]]
+    else:
+        source_id = next(old_id for old_id, pieces in replacements.items()
+                         if zone['id'] in {piece['id'] for piece in pieces})
+        source = next(item for item in zones if item['id'] == source_id)
+        candidates = [new_id for old_id in source['neighbors'] for new_id in expanded[old_id]]
+        candidates.extend(piece['id'] for piece in replacements[source_id])
+    zone['neighbors'] = []
+    for other_id in candidates:
+        if other_id != zone['id'] and other_id not in zone['neighbors'] and \
+                geom_by_id[zone['id']].intersection(geom_by_id[other_id]).length > 100:
+            zone['neighbors'].append(other_id)
+
+by_id = {zone['id']: zone for zone in final}
+for zone in final:
+    for neighbor in zone['neighbors']:
+        if zone['id'] not in by_id[neighbor]['neighbors']:
+            raise ValueError(f'non-reciprocal edge {zone["id"]} - {neighbor}')
+
+if len({zone['id'] for zone in final}) != len(final):
+    raise ValueError('duplicate ids in output')
+with open(sys.argv[1], 'x', encoding='utf-8') as output:
+    json.dump(final, output, separators=(',', ':'), ensure_ascii=False)
+print(f'{len(final)} zones; canonical={len(zones)}; added={len(final) - len(zones)}')

@@ -14,7 +14,7 @@
   }
   const aland = [1445219,6945235];
   const passages = Object.freeze({
-    alandWest:districtPassage('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
+    alandWest:districtPassage('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9-west',[1314020,6865216],aland),
     alandEast:districtPassage('alandEast','Åland – Turku',['ALD','FIN'],'baltic-9',aland,[1600679,6962920]),
     oland:districtPassage('oland','Kalmar – Öland',['SWE','SWE'],'baltic-3',[1217227,6629836],[1239052,6629824]),
     // Strategic gameplay link across the western Baltic, not a physical bridge.
