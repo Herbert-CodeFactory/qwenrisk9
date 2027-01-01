@@ -15,6 +15,7 @@ build/
 *.min.js
 *.map
 *.json.gz
+*.json.gz.meta
 .github/coverage
 .github/test-results
 tests/test-results.json

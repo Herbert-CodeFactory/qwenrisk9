@@ -40,7 +40,7 @@ Use the wrappers rather than launching a second Node process. `start` and `resta
 
 Deploy only a release whose exact commit is integrated into `origin/dev`, whose required local suite and CI checks are green, and whose candidate server passes the checks below. A merge alone is not deployment approval.
 
-1. Fetch `origin/dev` and record its SHA. Create a clean detached release worktree at that exact SHA under `releases/dev-<short-sha>`; install or copy the matching dependencies there, then run `npm run build:map-assets` in the release. Never point `current` at a dirty worktree. The generated `.gz` sidecars are ignored build artifacts; the server falls back to runtime compression if a sidecar is missing or stale.
+1. Fetch `origin/dev` and record its SHA. Create a clean detached release worktree at that exact SHA under `releases/dev-<short-sha>`; install or copy the matching dependencies there, then run `npm run build:map-assets` in the release. Never point `current` at a dirty worktree. The generated `.gz` sidecars and `.gz.meta` provenance files are ignored build artifacts; the server falls back to runtime compression if either file is missing or their recorded source/sidecar identity does not match.
 2. Start the candidate from that release on an alternate port (for example 3002), with `GAME_SPEED=20`, a unique disposable candidate-state path, and test-only movement overrides. These overrides speed up only the candidate's movement test; they do not change the 20x game clock and must never be set on the live service. For example, from the release checkout in a separate terminal:
 
    ```bash
