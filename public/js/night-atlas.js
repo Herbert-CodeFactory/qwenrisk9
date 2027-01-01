@@ -662,7 +662,7 @@
   }
   function cityScale(count, zoom) {
     const scale = zoom <= 18 ? zoom/20 : .9 + Math.min(32,zoom-18)*.04 + Math.max(0,zoom-50)*.019;
-    return 1.3 * scale * (count > 6 ? Math.min(1.45, Math.sqrt(count / 6)) : 1);
+    return 1.56 * scale * (count > 6 ? Math.min(1.45, Math.sqrt(count / 6)) : 1);
   }
   function labelGap(count, zoom) {
     const reach = [0,5,9,13,18,24,32][Math.min(6,count)];
@@ -744,7 +744,7 @@
     ctx.restore();
     return boxes;
   }
-  const api = { detail, studyTiles, worldLevel, worldTiles, ground, detailBands, closeWeight, streetAxis, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, labelGap, lights, tilesFor, waterNames };
+  const api = { detail, studyTiles, worldLevel, worldTiles, ground, detailBands, closeWeight, streetAxis, waterRuns, plan, buildings, settleLots, projectLot, sharpen, grade, tileEdge, cityScale, labelGap, lights, tilesFor, waterNames };
   api.hasWorld = () => !!(classified && overview?.naturalWidth);
   api.displayLevels = displayLevels;
   api.revised = () => classified && !baseline;
