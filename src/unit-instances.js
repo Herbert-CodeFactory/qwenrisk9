@@ -7,11 +7,13 @@
 
 'use strict';
 
+const UnitCapabilities = require('../public/js/unit-capabilities');
+
 /**
  * Default unit type definitions (fallback when UNIT_TYPES not available)
  */
 const DEFAULT_UNITS = {
-  infantry: { id: 'infantry', maxHp: 10, basePower: 1.0 },
+  infantry: { id: 'infantry', maxHp: UnitCapabilities.getUnitSpec('infantry').maxHp, basePower: 1.0 },
   cavalry: { id: 'cavalry', maxHp: 8, basePower: 1.3 },
   artillery: { id: 'artillery', maxHp: 12, basePower: 1.5 },
   armor: { id: 'armor', maxHp: 6, basePower: 1.8 },

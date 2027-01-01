@@ -1,10 +1,11 @@
 /* Shared country-route and traversal rules for the client and server. */
 (function (root, factory) {
   const passages = typeof module !== 'undefined' && module.exports ? require('./sea-passages') : root.SeaPassages;
-  const api = factory(passages);
+  const capabilities = typeof module !== 'undefined' && module.exports ? require('./unit-capabilities') : root.UnitCapabilities;
+  const api = factory(passages, capabilities);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.UnitRouting = api;
-})(typeof window !== 'undefined' ? window : null, function (SeaPassages) {
+})(typeof window !== 'undefined' ? window : null, function (SeaPassages, UnitCapabilities) {
   'use strict';
 
   function canEnter(state, ownerId, destinationId, movingUnitId) {
@@ -14,7 +15,7 @@
     const targetOwner = typeof target.ownerId === 'string' ? target.ownerId.split('|')[0] : null;
     if (targetOwner !== ownerId) {
       const movingUnit = state.units.find(unit => unit.id === movingUnitId);
-      if (!movingUnit || movingUnit.typeId !== 'infantry' || movingUnit.hp <= 0) return false;
+      if (!movingUnit || !UnitCapabilities.canCapture(movingUnit) || movingUnit.hp <= 0) return false;
       if (target.troops > 0) return false;
       const roster = typeof target.ownerId === 'string' ? target.ownerId.split('|').slice(1).join('|') : '';
       for (const entry of roster.split(/[|,]/).filter(Boolean)) {

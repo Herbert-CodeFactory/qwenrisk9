@@ -3,6 +3,7 @@
 const DEFENSE = 1.66;
 const Buildings = require('./buildings');
 const { focuses } = require('./city-economy');
+const UnitCapabilities = require('../public/js/unit-capabilities');
 
 const ownerOf = province => typeof province?.ownerId === 'string' ? province.ownerId.split('|')[0] : null;
 
@@ -33,7 +34,7 @@ function initialize(state) {
 
 function garrison(state, unit) {
   const province = state.provinces[unit.provinceId];
-  if (unit.typeId === 'infantry' && province?.cityId && ownerOf(province) === unit.ownerId) unit.cityId = province.cityId;
+  if (UnitCapabilities.isMotorizedInfantry(unit) && province?.cityId && ownerOf(province) === unit.ownerId) unit.cityId = province.cityId;
 }
 
 function controlled(state, ownerId, cityId) {

@@ -313,8 +313,9 @@
               <canvas id="infantryModel" width="100" height="100" aria-label="Isometric infantry model"></canvas>
               <div class="command-field"><label for="unitSelect">Your units in this territory</label><select id="unitSelect"></select></div>
               <div class="command-field"><label for="destinationSelect">Move to neighboring territory</label><select id="destinationSelect"></select></div>
-              <button id="moveUnitBtn" type="button">Move infantry</button>
-              <button id="recruitBtn" type="button">Queue infantry · 1 Money</button>
+              <button id="moveUnitBtn" type="button">Move Motorized Infantry</button>
+              <button id="recruitBtn" type="button">Queue Motorized Infantry · 1 Money · 1 day</button>
+              <p id="unitCapabilityNote">Motorized Infantry captures unguarded territory after arrival.</p>
               <div id="training" hidden></div>
 
             </div>
@@ -350,6 +351,7 @@
   <script src="/public/js/infantry-model.js"></script>
   <script src="/public/js/unit-markers.js"></script>
   <script src="/public/js/sea-passages.js"></script>
+  <script src="/public/js/unit-capabilities.js"></script>
   <script src="/public/js/unit-routing.js"></script>
   <script src="/public/js/movement-eta.js"></script>
   <script src="/public/js/research-ui.js"></script>
@@ -1340,11 +1342,13 @@
       units.forEach((unit, index) => {
         const option = document.createElement('option');
         option.value = unit.id;
-        option.textContent = `Infantry ${index + 1} · ${unit.status}`;
+        option.textContent = `${UnitCapabilities.displayName(unit)} ${index + 1} · ${unit.status}`;
         select.appendChild(option);
       });
       if (units.some(unit => unit.id === selectedUnitId)) select.value = selectedUnitId;
       else if (units.some(unit => unit.id === previous)) select.value = previous;
+      document.getElementById('moveUnitBtn').textContent = `Move ${UnitCapabilities.displayName('infantry')}`;
+      document.getElementById('unitCapabilityNote').textContent = `${UnitCapabilities.displayName('infantry')} captures unguarded territory after arrival.`;
       const destinations = document.getElementById('destinationSelect');
       const previousDestination = destinations.value;
       destinations.replaceChildren();
@@ -1372,7 +1376,7 @@
         const stack = position >= 0 && sameStack.length > 1 ? ` · ${position + 1}/${sameStack.length} (click stack again to cycle)` : '';
         const owner = selected.ownerId === player?.ownerId ? 'Your' : 'Other player’s';
         const count = selectedUnitIds.size > 1 ? ` · ${selectedUnitIds.size} selected` : '';
-        selection.textContent = `${owner} ${selected.typeId || 'unit'} · HP ${selected.hp} · ${selected.status}${stack}${count}. ${selected.ownerId === player?.ownerId ? 'Right-click to move or attack. Shift-right-click to queue a move.' : ''}`;
+        selection.textContent = `${owner} ${UnitCapabilities.displayName(selected)} · HP ${selected.hp} · ${selected.status}${stack}${count}. ${selected.ownerId === player?.ownerId ? 'Right-click to move or attack. Shift-right-click to queue a move.' : ''}`;
       } else {
         selection.textContent = 'Ctrl-click to add or remove units. Drag to box-select. Hold then drag to pan. Right-click to move or attack.';
       }
@@ -1388,7 +1392,7 @@
       const site = gameState.cities?.[selectedCityId] ?? province;
       const baseCity = selectedCityId || site?.cityId;
       const needsBase = (baseCity || site?.rural) && !Object.values(gameState.buildings || {}).some(b => b.cityId === baseCity && b.type === 'army');
-      recruitButton.textContent = pending ? `Retry recruitment · ${pending.provinceId}` : needsBase ? 'Army Base required' : 'Queue infantry · 1 Money · 1 day';
+      recruitButton.textContent = pending ? `Retry recruitment · ${pending.provinceId}` : needsBase ? 'Army Base required' : 'Queue Motorized Infantry · 1 Money · 1 day';
       recruitButton.disabled = pendingError || !sessionToken() || !player || (pending
         ? pending.provinceId !== recruitmentProvinceId()
         : !!needsBase || String(site?.ownerId || '').split('|')[0] !== player.ownerId || player.cash < 1);

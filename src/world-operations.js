@@ -1,6 +1,7 @@
 'use strict';
 
 const { createUnitInstance } = require('./unit-instances');
+const UnitCapabilities = require('../public/js/unit-capabilities');
 const Cities = require('./cities');
 const Buildings = require('./buildings');
 const Economy = require('./city-economy');
@@ -96,7 +97,7 @@ function advanceWorld(state, now, dayMs) {
     if (unit.hp > 0 && canTraverse(state, unit.ownerId, movement.from, movement.to) && canEnter(state, unit.ownerId, movement.to, unit.id)) {
       const target = state.provinces[movement.to];
       const ownerParts = typeof target.ownerId === 'string' ? target.ownerId.split('|') : [];
-      if (ownerParts[0] !== unit.ownerId) {
+      if (ownerParts[0] !== unit.ownerId && UnitCapabilities.canCapture(unit)) {
         target.ownerId = [unit.ownerId, ...ownerParts.slice(1)].join('|');
         Cities.cancelProduction(state, movement.to);
       }
@@ -289,7 +290,7 @@ function attackUnit(state, ownerId, unitId, targetId, now) {
   const target = state.units.find(unit => unit.id === targetId);
   if (!attacker || attacker.ownerId !== ownerId) return { error: 'Unit is not owned by player' };
   if (!target || target.ownerId === ownerId || target.id === attacker.id) return { error: 'Target must be an enemy unit' };
-  if (attacker.typeId !== 'infantry' || attacker.status !== 'idle' || !Number.isFinite(attacker.hp) || attacker.hp <= 0) return { error: 'Attacker is unavailable' };
+  if (!UnitCapabilities.isMotorizedInfantry(attacker) || attacker.status !== 'idle' || !Number.isFinite(attacker.hp) || attacker.hp <= 0) return { error: 'Attacker is unavailable' };
   if (target.status !== 'idle' || !Number.isFinite(target.hp) || target.hp <= 0) return { error: 'Target is unavailable' };
   const source = Object.prototype.hasOwnProperty.call(state.provinces, attacker.provinceId) ? state.provinces[attacker.provinceId] : null;
   const targetExists = Object.prototype.hasOwnProperty.call(state.provinces, target.provinceId);
