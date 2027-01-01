@@ -435,3 +435,22 @@ test('a lethal hit marks the target destroyed and does not change territory owne
   expect(attackUnit(state, player.ownerId, state.units[0].id, enemy.id, 1000)).toMatchObject({ damage: 1, target: { hp: 0, isAlive: false, status: 'destroyed' } });
   expect(state.provinces.FIN.ownerId).toBe('player-b');
 });
+
+test('after lethal direct fire, a separate movement order captures the undefended province', () => {
+  const { state, player } = fixture();
+  const attacker = state.units[0];
+  state.provinces.FIN.troops = 0;
+  const enemy = { id: 'enemy', ownerId: 'player-b', provinceId: 'FIN', hp: 1, isAlive: true, status: 'idle' };
+  state.units.push(enemy);
+
+  const attack = attackUnit(state, player.ownerId, attacker.id, enemy.id, 1000);
+  expect(attack.target).toMatchObject({ hp: 0, isAlive: false, status: 'destroyed' });
+  expect(state.provinces.FIN.ownerId).toBe('player-b');
+
+  const movement = orderMovement(state, player.ownerId, attacker.id, 'FIN', 1001, 1000);
+  expect(movement.unit.status).toBe('moving');
+  expect(state.provinces.FIN.ownerId).toBe('player-b');
+  advanceWorld(state, movement.unit.movement.arrivesAt, 1000);
+  expect(state.provinces.FIN.ownerId).toBe(player.ownerId);
+  expect(attacker.provinceId).toBe('FIN');
+});

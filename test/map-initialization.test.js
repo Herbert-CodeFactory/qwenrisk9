@@ -663,6 +663,30 @@ test('right-clicking a neighboring country moves only the selected unit', async 
   expect(JSON.parse(action[1].body)).toEqual({ unitId: 'unit-b', destinationId: 'CAN' });
 });
 
+test('right-click release on an enemy marker sends an authenticated attack, not a move', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  vm.runInNewContext(`
+    commandCountryId = 'USA';
+    gameState.players = [{ country: 'USA', ownerId: 'player', cash: 1 }];
+    gameState.units = [
+      { id: 'attacker', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' },
+      { id: 'defender', ownerId: 'enemy', provinceId: 'USA', typeId: 'infantry', hp: 10, status: 'idle' }
+    ];
+    selectedUnitId = 'attacker'; selectedUnitIds = new Set(['attacker']);
+    drawMap();
+  `, context);
+  const enemy = vm.runInNewContext("currentUnitMarkers().find(marker => marker.ownerId === 'enemy')", context);
+  listeners['gameCanvas:pointerdown']({ button: 2, pointerId: 1, clientX: enemy.x, clientY: enemy.y, preventDefault() {} });
+  listeners['gameCanvas:pointerup']({ button: 2, pointerId: 1, clientX: enemy.x, clientY: enemy.y });
+  await new Promise(resolve => setImmediate(resolve));
+  const attack = fetch.mock.calls.find(([url]) => url === '/api/units/attack');
+  expect(attack).toBeDefined();
+  expect(attack[1].headers.Authorization).toBe('Bearer test-session');
+  expect(JSON.parse(attack[1].body)).toEqual({ unitId: 'attacker', targetId: 'defender' });
+  expect(fetch.mock.calls.some(([url]) => url === '/api/units/move')).toBe(false);
+  expect(elements.unitMessage.textContent).toMatch(/^Attack: 1 accepted/);
+});
+
 test('Shift-right-click previews and appends from the last stop, not the current leg', async () => {
   const { context, listeners, fetch } = await loadMapPage();
   vm.runInNewContext(`
