@@ -44,10 +44,13 @@
         }
         f.path = path;
       }
-      const width = Math.max(.85, (11-f.rank)*view.scale*.012)*pixel;
+      const width = riverWidth(f.rank, view.scale, pixel);
       result.push({path:f.path, lake:f.rank<0, width, left:x(west), right:x(east), top:y(north), bottom:y(south)});
     }
     return result;
+  }
+  function riverWidth(rank, zoom, pixel) {
+    return Math.max(.85, (11-rank)*zoom*.012)*pixel*1.2;
   }
   function paint(c, features, pixel, exclusion = false) {
     c.save(); c.lineJoin = c.lineCap = 'round';
@@ -75,5 +78,5 @@
     }
     return visible;
   }
-  root.Waterways = {draw,paint};
+  root.Waterways = {draw,paint,riverWidth};
 })(window);
