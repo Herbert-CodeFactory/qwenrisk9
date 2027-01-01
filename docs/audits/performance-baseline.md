@@ -101,6 +101,24 @@ Every POST enters the `/api` middleware and creates structured clones of the ful
 
 The prioritized backlog, with independent scopes, complexity estimates, dependencies and expected benefits, is in [`docs/audits/performance-baseline-backlog.md`](performance-baseline-backlog.md). Priorities are P0 map asset delivery, P1 snapshot fan-out/polling, P2 persistence and rollback profiling, P3 bounded state retention, P4 multi-instance hosting model, and P5 future simulation scheduling.
 
+## Map asset delivery follow-up
+
+- **Measured:** 2027-01-01 UTC
+- **Baseline:** `dbbc7712816e259ef1fcf73ab7be64e9448383ea` (runtime gzip on first request, then cached compressed bytes)
+- **Candidate:** same application revision plus build-time gzip sidecars and a shared in-memory compressed-sidecar cache.
+- **Asset identity:** 223,161,706 source bytes, SHA-256 `79adee25a4e710dff565a4ff602fc3740bdd6503662b065231e015c82ecb73fb`; the sidecar is 73,354,561 bytes. Decompressing the served representation matched every source byte.
+
+Two isolated loopback servers were compared on the same host, each with a fresh disposable save and the same asset. Each cold and warm sample was a burst of 20 concurrent full gzip GETs. Results are local stress-point measurements, not production capacity limits:
+
+| Metric | Runtime compression baseline | Precompressed sidecar candidate |
+|---|---:|---:|
+| Cold burst p95 | 4,024.02 ms | 1,169.23 ms (-70.94%) |
+| Warm burst p95 | 1,430.58 ms | 1,139.40 ms (-20.35%) |
+| Server CPU during cold burst | 344 ticks / 3.44 s | 47 ticks / 0.47 s (-86.34%) |
+| RSS increase during cold burst | 349,636 KB / 341.44 MiB | 64,908 KB / 63.39 MiB (-81.44%) |
+
+Both implementations returned `304` with an empty body for a matching ETag. The candidate caches one loaded sidecar buffer per asset/version; it therefore still retains roughly 73 MB for the province asset, but avoids reading and gzipping the 223 MB source in the serving process. Runtime gzip remains available when a sidecar is absent or stale. These results cover HTTP map-asset delivery only, not browser frame time, pan/zoom latency, or the full application startup path.
+
 ## Validation performed
 
 - `node --check scripts/benchmarks/performance-baseline.js` and `node scripts/benchmarks/performance-baseline.js --help` passed.
