@@ -10,6 +10,7 @@ RUN npm install --only=production || npm install --production
 
 # Copy application source
 COPY . .
+RUN npm run build:map-assets
 
 # Expose game server port
 EXPOSE 3000
