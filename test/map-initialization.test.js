@@ -16,6 +16,7 @@ const StateVersion = require('../public/js/state-version');
 const CountryIdentity = require('../public/js/country-identity');
 const SessionRecovery = require('../public/js/session-recovery');
 const ResearchUI = require('../public/js/research-ui');
+const UnitCapabilities = require('../public/js/unit-capabilities');
 
 async function loadMapPage() {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
@@ -46,7 +47,7 @@ async function loadMapPage() {
     window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {}, fetch },
     localStorage: { getItem() { return null; } },
     sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, ResearchUI, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, UnitCapabilities, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, ResearchUI, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
@@ -63,6 +64,20 @@ test('resource bar displays live dollars and game day without inventing future b
   expect(elements.manpowerBudget.textContent).toBe('—');
   expect(elements.suppliesBudget.textContent).toBe('—');
   expect(elements.energyBudget.textContent).toBe('—');
+});
+
+test('unit roster and recruitment identify Motorized Infantry and its capture capability', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext(`
+    gameState.players = [{ ownerId: 'player', country: 'USA', cash: 1 }];
+    gameState.provinces.USA.ownerId = 'player';
+    gameState.units = [{ id: 'unit-1', ownerId: 'player', provinceId: 'USA', typeId: 'infantry', hp: 30, status: 'idle' }];
+    setCommandCountry('USA'); selectedProvinceId = 'USA'; selectedUnitId = 'unit-1'; updateUnitControls();
+  `, context);
+  expect(elements.unitSelect.options[0].textContent).toBe('Motorized Infantry 1 · idle');
+  expect(elements.unitSelection.textContent).toContain('Your Motorized Infantry · HP 30');
+  expect(elements.recruitBtn.textContent).toBe('Queue Motorized Infantry · 1 Money · 1 day');
+  expect(elements.unitCapabilityNote.textContent).toBe('Motorized Infantry captures unguarded territory after arrival.');
 });
 
 test('clock shows server time at development speed without waiting for a revision', async () => {
@@ -796,7 +811,7 @@ test('enemy units can be selected for inspection without issuing an order', asyn
   const marker = vm.runInNewContext('currentUnitMarkers()[0]', context);
   listeners['gameCanvas:click']({ clientX: marker.x, clientY: marker.y - 5 });
   expect(vm.runInNewContext('selectedUnitId', context)).toBe('enemy');
-  expect(elements.unitSelection.textContent).toContain('Other player’s infantry · HP 7');
+  expect(elements.unitSelection.textContent).toContain('Other player’s Motorized Infantry · HP 7');
   expect(fetch.mock.calls.some(([url]) => url === '/api/units/move')).toBe(false);
 });
 

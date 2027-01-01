@@ -29,7 +29,7 @@ describe('Unit Instances - Separate Identity from Units (Task 32)', () => {
     const armor = unitInstances.createUnitInstance({ typeId: 'armor' });
     
     // Different unit types have different maxHp
-    expect(infantry.maxHp).toBe(10);
+    expect(infantry.maxHp).toBe(30);
     expect(armor.maxHp).toBe(6);
   });
 

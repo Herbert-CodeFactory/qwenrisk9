@@ -55,6 +55,7 @@ test('recruits an explicit infantry unit for one dollar only in owned territory'
   expect(recruitInfantry(state, player.ownerId, 'NOR').error).toMatch(/owned/);
   const result = recruitInfantry(state, player.ownerId, 'SWE');
   expect(result.unit).toMatchObject({ typeId: 'infantry', ownerId: player.ownerId, provinceId: 'SWE', status: 'queued' });
+  expect(result.unit).toMatchObject({ hp: 30, maxHp: 30 });
   expect(player.cash).toBe(0);
   expect(recruitInfantry(state, player.ownerId, 'SWE').error).toMatch(/funds/);
 });
@@ -120,6 +121,20 @@ test('captures an adjacent neutral territory only after arrival', () => {
   advanceWorld(state, 6000, 100000);
   expect(unit).toMatchObject({ provinceId: 'NOR', status: 'idle' });
   expect(state.provinces.NOR.ownerId).toBe(player.ownerId);
+});
+
+test('a non-capturing unit cannot take neutral territory when its movement arrives', () => {
+  const { state, player } = fixture();
+  const unit = state.units[0];
+  unit.type = 'special-forces';
+  unit.typeId = 'special-forces';
+  unit.status = 'moving';
+  unit.movement = { from: 'SWE', to: 'NOR', startedAt: 1000, arrivesAt: 2000, durationMs: 1000, remaining: [] };
+
+  advanceWorld(state, 2000, 1000);
+
+  expect(unit).toMatchObject({ provinceId: 'SWE', status: 'idle', movement: null, ownerId: player.ownerId });
+  expect(state.provinces.NOR.ownerId).toBeNull();
 });
 
 test('a distant order chains adjacent moves and captures each territory in time order', () => {
