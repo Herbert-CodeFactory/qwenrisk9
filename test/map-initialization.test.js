@@ -640,12 +640,14 @@ test('starts in a camera scaled for the larger view and zooms back to full-world
   expect(vm.runInNewContext('MapViewport.screenToWorld(viewport, 400, 225).y', context)).toBeCloseTo(225);
 });
 
-test('map canvas declares viewport-constrained sizing', () => {
+test('map canvas covers wide and tall viewports with a centered 16:9 crop', () => {
   const css = fs.readFileSync(require('path').join(__dirname, '../public/css/command-ui.css'), 'utf8');
   const rule = css.match(/#gameCanvas\s*\{([^}]+)\}/)?.[1] || '';
-  expect(rule).toMatch(/width:\s*min\(100vw,\s*calc\(100dvh\s*\*\s*16\s*\/\s*9\)\)/);
-  expect(rule).toMatch(/max-width:\s*100%/);
-  expect(rule).toMatch(/max-height:\s*100dvh/);
+  expect(rule).toMatch(/width:\s*max\(100vw,\s*calc\(100dvh\s*\*\s*16\s*\/\s*9\)\)/);
+  expect(rule).toMatch(/height:\s*max\(100dvh,\s*calc\(100vw\s*\*\s*9\s*\/\s*16\)\)/);
+  expect(rule).toMatch(/transform:\s*translate\(-50%,\s*-50%\)/);
+  expect(rule).toMatch(/max-width:\s*none/);
+  expect(rule).toMatch(/max-height:\s*none/);
 });
 
 test('polygon hit testing tracks the camera and resized canvas', async () => {
