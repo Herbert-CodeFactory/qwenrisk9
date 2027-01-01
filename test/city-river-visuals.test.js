@@ -16,6 +16,29 @@ test('city visual scale is 20 percent larger at representative zoom levels', () 
   }
 });
 
+test('low-zoom city markers render at 20 percent larger radius', () => {
+  const previousWindow = global.window;
+  global.window = { cityPopulation: () => 4 };
+  try {
+    let lights;
+    jest.isolateModules(() => {
+      ({ lights } = require('../public/js/night-atlas'));
+    });
+    const radii = [];
+    const context = {
+      save() {}, clip() {}, beginPath() {},
+      arc(_x, _y, radius) { radii.push(radius); },
+      fill() {}, restore() {}
+    };
+    lights(context, { scale: 4, x: 0, y: 0, width: 100, height: 100 },
+      { test: { city: true, capital: true } }, { test: {} }, () => ({ x: 0, y: 0 }), 1);
+    expect(radii).toEqual([(.85 + 4 * .43) * 1.2]);
+  } finally {
+    if (previousWindow === undefined) delete global.window;
+    else global.window = previousWindow;
+  }
+});
+
 test('larger city populations retain their existing relative size scaling', () => {
   expect(cityScale(12, 30) / cityScale(6, 30)).toBeCloseTo(Math.sqrt(2), 10);
 });
