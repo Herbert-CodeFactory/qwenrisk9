@@ -8,6 +8,7 @@
     "start": "node server.js",
     "lint": "eslint src/map/country-world.js",
     "test": "jest",
+    "test:browser": "node scripts/browser-map-regression.js",
     "test:coverage": "jest --coverage"
   },
   "keywords": [
@@ -27,7 +28,8 @@
   },
   "devDependencies": {
     "eslint": "^8.56.0",
-    "jest": "^29.7.0"
+    "jest": "^29.7.0",
+    "playwright": "^1.66.1"
   },
   "optionalDependencies": {
     "fs-xattr": "0.3.1"
