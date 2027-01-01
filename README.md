@@ -32,6 +32,15 @@ PORT=3002 GAME_SPEED=20 GAME_STATE_FILE="$state_file" npm start
 
 On the shared development environment, port `3000` is reserved for the supervised 20x service; use `./start-server.sh` or `./scripts/dev-server-service.sh status|check` rather than launching an unmanaged server there. Run `bash scripts/run-isolated-tests.sh` for the isolated test suite. Development state is disposable; do not create backups or add legacy-save compatibility. See [continuous development server operations](docs/development-server-operations.md) for deployment, verification and rollback.
 
+The real-browser map regression runs separately from Jest. Install Playwright's Chromium headless shell and its system dependencies, then run:
+
+```bash
+npx playwright install --with-deps chromium --only-shell
+npm run test:browser
+```
+
+It starts its own server on an ephemeral localhost port with disposable state, and exercises desktop/compact resizing, pointer selection, zoom and reset. It does not use or alter the port-3000 service. CI also runs this regression; it covers Chromium, not other browsers or complete gameplay.
+
 ## Main game files
 
 | Location | Purpose |
