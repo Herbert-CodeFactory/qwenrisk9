@@ -3,6 +3,7 @@
 const goods = ['manpower', 'supplies', 'components', 'fuel', 'research', 'electronics'];
 const focuses = ['cash', ...goods];
 const empty = () => Object.fromEntries(goods.map(name => [name, 0]));
+const createStartingStockpile = () => ({ ...empty(), components: 700, supplies: 750 });
 const catalog = require('./building-catalog.json');
 function bonuses(state) {
   const amounts = new Map();
@@ -18,7 +19,8 @@ function bonuses(state) {
 function output(city, amounts) {
   const b = amounts.get(city.id) || {};
   return { output:city.population * (100 + (b.money || 0)) / 10,
-    manpower:city.population * (1 + (b.manpower || 0)), heal:10 + (b.heal || 0),
+    manpower:city.population * (1 + (b.manpower || 0)), components:city.population,
+    supplies:city.population * 2, heal:10 + (b.heal || 0),
     growthRate:city.population && city.population < 20 ? 1000 + 10 * (b.growth || 0) : 0,
     defense:b.defense || 0 };
 }
@@ -46,6 +48,8 @@ function forecast(state, ownerOf, amounts = bonuses(state)) {
     const daily = output(city, amounts);
     rate.cash += daily.output;
     rate.manpower += daily.manpower;
+    rate.components += daily.components;
+    rate.supplies += daily.supplies;
   }
   return rates;
 }
@@ -67,6 +71,8 @@ function settle(state, days, ownerOf) {
       const span = daily.growthRate ? Math.min(left, Math.ceil((10000 - city.growth) / daily.growthRate)) : left;
       player.cash = Math.min(Number.MAX_SAFE_INTEGER, player.cash + span * daily.output);
       player.stockpile.manpower = Math.min(Number.MAX_SAFE_INTEGER, player.stockpile.manpower + span * daily.manpower);
+      player.stockpile.components = Math.min(Number.MAX_SAFE_INTEGER, player.stockpile.components + span * daily.components);
+      player.stockpile.supplies = Math.min(Number.MAX_SAFE_INTEGER, player.stockpile.supplies + span * daily.supplies);
       city.growth += span * daily.growthRate;
       if (city.growth >= 10000) { city.population++; city.growth = city.population >= 20 ? 0 : city.growth - 10000; }
       left -= span;
@@ -81,4 +87,4 @@ function settle(state, days, ownerOf) {
   }
 }
 
-module.exports = { focuses, bonuses, output, initializePlayer, forecast, settle };
+module.exports = { focuses, bonuses, output, initializePlayer, createStartingStockpile, forecast, settle };

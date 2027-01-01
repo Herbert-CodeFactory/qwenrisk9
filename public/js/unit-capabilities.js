@@ -11,7 +11,8 @@
     displayName: 'Motorized Infantry',
     maxHp: 30,
     capturesTerritory: true,
-    recruitable: true
+    recruitable: true,
+    recruitmentCost: Object.freeze({ cash: 500, components: 100, supplies: 150, manpower: 100 })
   });
   const specs = Object.freeze({
     infantry: motorizedInfantry,

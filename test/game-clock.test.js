@@ -11,6 +11,8 @@ test.each([[undefined,1,86400000],['1',1,86400000],['2',2,43200000],['4',4,21600
   const player = { country:'SWE', ownerId:'a' };
   state.players.push(player);
   initializePlayer(state, player);
+  player.cash = 500;
+  player.stockpile = { manpower: 100, supplies: 150, components: 100, fuel: 0, research: 0, electronics: 0 };
   changeDayLength(state,1000,config.dayMs);
   expect(recruitInfantry(state,'a','SWE',1000).unit.readyAt).toBe(1000+dayMs);
   expect(advanceWorld(state,999+dayMs,dayMs)).toBe(false);

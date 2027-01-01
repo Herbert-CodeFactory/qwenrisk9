@@ -97,7 +97,7 @@ test('daily output goes to the pre-arrival controller at a tied boundary and cat
   world.initializeWorld(copy,4000);
   world.advanceWorld(copy,4000,1000);
   world.advanceWorld(copy,4000,1000);
-  expect(copy.players[0].stockpile).toEqual({ supplies: 0, fuel: 0, manpower: 23, research: 0, components: 0, electronics: 0 });
+  expect(copy.players[0].stockpile).toEqual({ supplies: 46, fuel: 0, manpower: 23, research: 0, components: 23, electronics: 0 });
   expect(copy.players[1].stockpile.manpower).toBe(4);
   expect(copy.players[0].cash).toBe(234);
 });
@@ -113,11 +113,13 @@ test.each([['industry',1,55],['industry',2,62.5],['industry',3,75],['air',1,52.5
 
 test('paid recruits wait in FIFO order across reload and cannot deploy after capture', () => {
   const s = game();
+  s.players[0].cash = 1004;
+  s.players[0].stockpile = { manpower: 200, supplies: 300, components: 200, fuel: 0, research: 0, electronics: 0 };
   require('../src/buildings').seed(s,{id:'city:A',capital:true});
   const first = world.recruitInfantry(s, 'one', 'A', 1100).unit;
   const second = world.recruitInfantry(s, 'one', 'A', 1400).unit;
   expect([first.readyAt, second.readyAt]).toEqual([2100,3100]);
-  expect(s.players[0].cash).toBe(2);
+  expect(s.players[0].cash).toBe(4);
   const copy = structuredClone(s);
   world.initializeWorld(copy, 1900);
   world.advanceWorld(copy,2099,1000);

@@ -100,7 +100,7 @@ test('country receives infantry and can recruit and move only with its session',
   const token = joined.data.sessionId;
   let state = (await request('GET', '/api/game')).data;
   const player = state.players.find(p => p.country === 'AUT');
-  const unit = state.units.find(u => u.ownerId === player.ownerId);
+  const unit = state.units.find(u => u.ownerId === player.ownerId && u.provinceId === 'AUT');
   for (const payload of [undefined, null]) {
     expect((await request('POST', '/api/units/move', payload, token)).status).toBe(400);
     expect((await request('POST', '/api/units/attack', payload, token)).status).toBe(400);
@@ -131,7 +131,7 @@ test('country receives infantry and can recruit and move only with its session',
   expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT' })).status).toBe(401);
   const other = await joinPlayer('Other', 'CAN');
   expect(other.status).toBe(200);
-  const canadian = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === other.data.player.ownerId);
+  const canadian = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === other.data.player.ownerId && u.provinceId === 'CAN');
   const longMove = await request('POST', '/api/units/move', { unitId: canadian.id, destinationId: 'USA_6' }, other.data.sessionId);
   expect(longMove.status).toBe(200);
   const initialMovement = longMove.data.unit.movement;
@@ -190,7 +190,7 @@ test('country receives infantry and can recruit and move only with its session',
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'AUT_8b' }, token)).status).toBe(200);
   const arrivedAut = await waitForUnit(unit.id, u => u.provinceId === 'AUT_8b' && u.status === 'idle');
   expect(arrivedAut).toMatchObject({ provinceId: 'AUT_8b', status: 'idle' });
-  const enemy = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === defender.data.player.ownerId);
+  const enemy = (await request('GET', '/api/game')).data.units.find(u => u.ownerId === defender.data.player.ownerId && u.provinceId === 'SVK');
   const attack = { unitId: unit.id, targetId: enemy.id };
   expect((await request('POST', '/api/units/attack', attack)).status).toBe(401);
   expect((await request('POST', '/api/units/attack', attack, other.data.sessionId)).status).toBe(400);
@@ -202,9 +202,11 @@ test('country receives infantry and can recruit and move only with its session',
   expect(JSON.parse(fs.readFileSync(path.join(dir, 'state.json'), 'utf8')).units.find(u => u.id === enemy.id).hp).toBeCloseTo(30 - 1 / 1.66);
   expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT' }, other.data.sessionId)).status).toBe(400);
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'HUN_6' }, other.data.sessionId)).status).toBe(400);
+  const beforeRecruit = (await request('GET', '/api/game')).data;
   const recruit = await request('POST', '/api/units/recruit', { provinceId: 'AUT' }, token);
-  expect(recruit.status).toBe(200);
-  expect(recruit.data.unit.id).not.toBe(unit.id);
+  expect(recruit.status).toBe(400);
+  expect(recruit.data).toEqual({ error: 'Insufficient funds' });
+  expect((await request('GET', '/api/game')).data).toEqual(beforeRecruit);
   expect((await request('POST', '/api/units/recruit', { provinceId: 'AUT_2' }, token)).status).toBe(400);
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'INVALID' }, token)).status).toBe(400);
   expect((await request('POST', '/api/units/move', { unitId: unit.id, destinationId: 'HUN_6' })).status).toBe(401);
@@ -212,8 +214,6 @@ test('country receives infantry and can recruit and move only with its session',
   const arrivedHun = await waitForUnit(unit.id, u => u.provinceId === 'HUN_6' && u.status === 'idle');
   expect(arrivedHun).toMatchObject({ provinceId: 'HUN_6', status: 'idle' });
   state = (await request('GET', '/api/game')).data;
-  expect(state.units.find(u => u.id === recruit.data.unit.id)).toBeUndefined();
-  expect(state.recruitQueue).toContainEqual(recruit.data.unit);
   expect(state.provinces.HUN_6.ownerId).toBe(player.ownerId);
   expect(state.cities[state.provinces.HUN_6.cityId]).toMatchObject({ provinceId: 'HUN_6', ownerId: player.ownerId });
   expect((await joinPlayer('Late arrival', 'USA')).status).toBe(409);

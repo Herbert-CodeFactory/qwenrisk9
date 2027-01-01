@@ -49,14 +49,17 @@ test.each(['invalid', null, NaN, Infinity])('world initialization preserves an e
   expect(state).toEqual(before);
 });
 
-test('recruits an explicit infantry unit for one dollar only in owned territory', () => {
+test('recruits an explicit infantry unit after deducting its full cost only in owned territory', () => {
   const { state, player } = fixture();
+  player.cash = 500;
+  player.stockpile = { manpower: 100, supplies: 150, components: 100, fuel: 0, research: 0, electronics: 0 };
   expect(state.units).toHaveLength(1);
   expect(recruitInfantry(state, player.ownerId, 'NOR').error).toMatch(/owned/);
   const result = recruitInfantry(state, player.ownerId, 'SWE');
   expect(result.unit).toMatchObject({ typeId: 'infantry', ownerId: player.ownerId, provinceId: 'SWE', status: 'queued' });
   expect(result.unit).toMatchObject({ hp: 30, maxHp: 30 });
   expect(player.cash).toBe(0);
+  expect(player.stockpile).toMatchObject({ manpower: 0, supplies: 0, components: 0 });
   expect(recruitInfantry(state, player.ownerId, 'SWE').error).toMatch(/funds/);
 });
 
@@ -72,9 +75,10 @@ test.each(['1', 'invalid', null, undefined, NaN, Infinity, -1, Number.MAX_SAFE_I
 
 test('recruitment preserves fractional balances and rejects insufficient funds', () => {
   const { state, player } = fixture();
-  player.cash = 1.5;
+  player.cash = 501.5;
+  player.stockpile = { manpower: 200, supplies: 300, components: 200, fuel: 0, research: 0, electronics: 0 };
   expect(recruitInfantry(state, player.ownerId, 'SWE').unit).toMatchObject({ typeId: 'infantry' });
-  expect(player.cash).toBe(0.5);
+  expect(player.cash).toBe(1.5);
   const before = structuredClone(state);
   expect(recruitInfantry(state, player.ownerId, 'SWE')).toEqual({ error: 'Insufficient funds' });
   expect(state).toEqual(before);

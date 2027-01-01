@@ -4,7 +4,9 @@ const cities = require('../src/cities');
 const economy = require('../src/city-economy');
 function fixture() {
   const state = { provinces:{ A:{city:'Harbor',capital:true,coastal:true,population:5,ownerId:'a',neighbors:['B']}, B:{city:'Hill',population:4,ownerId:'b',neighbors:['A']} }, players:[{ownerId:'a',country:'A',cash:5000},{ownerId:'b',country:'B',cash:5000}] };
-  world.initializeWorld(state,0);state.economy.dayLengthMs=1000;return state;
+  world.initializeWorld(state,0);
+  for (const player of state.players) player.stockpile = { manpower: 1000, supplies: 1000, components: 1000, fuel: 0, research: 0, electronics: 0 };
+  state.economy.dayLengthMs=1000;return state;
 }
 test('coastal capital seeds and inland restrictions; production requires army base',()=>{
  const s=fixture();

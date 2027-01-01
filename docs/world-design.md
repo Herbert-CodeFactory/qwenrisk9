@@ -22,7 +22,7 @@ See [city management](../references/city-management.md) for all seven buildings,
 
 ## Production
 
-Queue infantry at a completed Army Base. The current basic infantry path charges 1 Money at acceptance; per-unit costs for the proposed roster remain unresolved. Use a serial queue per production site and independent queues between sites. Motorized Infantry sets the standard recruitment/deployment duration; National Guard's duration is much shorter. Exact per-unit durations remain unresolved, and the current one-game-day implementation is not yet this design. Persist deadlines and retry receipts. Resolve completion before movement at equal timestamps. A lost site cancels the previous owner's pending production without refund.
+Queue Motorized Infantry at a completed Army Base for the provisional cost of 500 Money, 100 Components, 150 Supplies and 100 Manpower, paid at acceptance. Use a serial queue per production site and independent queues between sites. Motorized Infantry sets the standard recruitment/deployment duration; National Guard's duration is much shorter. Exact per-unit durations remain unresolved, while the implemented Motorized Infantry order takes one game day. Persist deadlines and retry receipts. Resolve completion before movement at equal timestamps. A lost site cancels the previous owner's pending production without refund. City-produced Components and Supplies are renewable; see [Economy Design](ECONOMY_DESIGN.md) for rates and balance constraints.
 
 ## Seas and presentation
 

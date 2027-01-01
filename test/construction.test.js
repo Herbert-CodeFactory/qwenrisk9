@@ -39,7 +39,7 @@ test('all costs check before debiting; queues serialize locally, run in parallel
   expect(copy.buildings).toEqual(s.buildings);
   expect(copy.players).toEqual(s.players);
   expect(copy.construction).toEqual([]);
-  expect(copy.players[0].stockpile.supplies).toBe(0);
+  expect(copy.players[0].stockpile.supplies).toBe(24);
   expect(copy.players[0].cash).toBe(141);
   expect(economy.forecast(copy,cities.ownerOf).get('one').cash).toBe(50);
   expect(build(copy,'alpha').completed).toBe(true);

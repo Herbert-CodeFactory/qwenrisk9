@@ -17,6 +17,7 @@ const CountryIdentity = require('../public/js/country-identity');
 const SessionRecovery = require('../public/js/session-recovery');
 const ResearchUI = require('../public/js/research-ui');
 const UnitCapabilities = require('../public/js/unit-capabilities');
+const RecruitClient = require('../public/js/recruit-client');
 
 async function loadMapPage() {
   const html = fs.readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
@@ -46,8 +47,8 @@ async function loadMapPage() {
     document: { getElementById: element, createElement: () => ({}), addEventListener(event, callback) { listeners[`document:${event}`] = callback; } },
     window: { devicePixelRatio: 1, isSecureContext: true, addEventListener() {}, fetch },
     localStorage: { getItem() { return null; } },
-    sessionStorage: { getItem() { return 'test-session'; } },
-    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, UnitCapabilities, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, ResearchUI, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
+    sessionStorage: { getItem(key) { return key === 'fossrisk.session' ? 'test-session' : null; } },
+    MapViewport, MapGeometry, MapDepth, TerrainRelief, TerrainTiles, TechGroups, InfantryModel, UnitMarkers, UnitRouting, UnitCapabilities, RecruitClient, SeaPassages, MapDisplay, MovementETA, StateVersion, CountryIdentity, SessionRecovery, ResearchUI, fetch, console, setInterval(callback) { listeners.poll = callback; }, requestAnimationFrame: jest.fn(),
     Path2D: class { moveTo() {} lineTo() {} closePath() {} addPath() {} }
   };
   vm.runInNewContext(script, context);
@@ -57,12 +58,13 @@ async function loadMapPage() {
 
 test('resource bar displays live dollars and game day without inventing future balances', async () => {
   const { context, elements } = await loadMapPage();
-  vm.runInNewContext("gameState.players = [{ ownerId: 'player', country: 'USA', cash: 17 }]; gameState.provinces.USA.ownerId = 'player'; gameState.economy = { day: 4 }; setCommandCountry('USA'); updateUI()", context);
+  vm.runInNewContext("gameState.players = [{ ownerId: 'player', country: 'USA', cash: 17, stockpile: { components: 700 } }]; gameState.provinces.USA.ownerId = 'player'; gameState.economy = { day: 4 }; setCommandCountry('USA'); updateUI()", context);
   expect(elements.treasury.textContent).toBe('17');
   expect(elements.gameDay.textContent).toBe('Day 4');
   expect(elements.income.textContent).toBe('+1 Money / day');
   expect(elements.manpowerBudget.textContent).toBe('—');
   expect(elements.suppliesBudget.textContent).toBe('—');
+  expect(elements.componentsBudget.textContent).toBe('700');
   expect(elements.energyBudget.textContent).toBe('—');
 });
 
@@ -76,8 +78,21 @@ test('unit roster and recruitment identify Motorized Infantry and its capture ca
   `, context);
   expect(elements.unitSelect.options[0].textContent).toBe('Motorized Infantry 1 · idle');
   expect(elements.unitSelection.textContent).toContain('Your Motorized Infantry · HP 30');
-  expect(elements.recruitBtn.textContent).toBe('Queue Motorized Infantry · 1 Money · 1 day');
+  expect(elements.recruitBtn.textContent).toBe('Queue Motorized Infantry · 500 Money · 100 Components · 150 Supplies · 100 Manpower · 1 day');
   expect(elements.unitCapabilityNote.textContent).toBe('Motorized Infantry captures unguarded territory after arrival.');
+});
+
+test('recruitment stays disabled until every authoritative resource cost is affordable', async () => {
+  const { context, elements } = await loadMapPage();
+  vm.runInNewContext(`
+    gameState.players = [{ ownerId: 'player', country: 'USA', cash: 500,
+      stockpile: { components: 100, supplies: 149, manpower: 100 } }];
+    gameState.provinces.USA.ownerId = 'player';
+    setCommandCountry('USA'); selectedProvinceId = 'USA'; updateUnitControls();
+  `, context);
+  expect(elements.recruitBtn.disabled).toBe(true);
+  vm.runInNewContext("gameState.players[0].stockpile.supplies = 150; updateUnitControls()", context);
+  expect(elements.recruitBtn.disabled).toBe(false);
 });
 
 test('poll announces a newly captured territory owned by the active player', async () => {
