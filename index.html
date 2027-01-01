@@ -235,6 +235,7 @@
           <div class="resource-stat" id="forceStat" hidden><span class="resource-icon" aria-hidden="true">♟</span><span><small>Active units</small><strong id="forceCount">—</strong></span></div>
           <div class="resource-stat"><span class="resource-icon" aria-hidden="true">♟</span><span><small>Manpower</small><strong id="manpowerBudget">—</strong></span></div>
           <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">▦</span><span><small>Supplies</small><strong id="suppliesBudget">—</strong></span></div>
+          <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">⚙</span><span><small>Components</small><strong id="componentsBudget">—</strong></span></div>
           <div class="resource-stat"><span class="resource-icon gold" aria-hidden="true">ϟ</span><span><small>Fuel</small><strong id="energyBudget">—</strong></span></div>
         </div>
         <span id="commandUser" hidden></span>
@@ -314,7 +315,7 @@
               <div class="command-field"><label for="unitSelect">Your units in this territory</label><select id="unitSelect"></select></div>
               <div class="command-field"><label for="destinationSelect">Move to neighboring territory</label><select id="destinationSelect"></select></div>
               <button id="moveUnitBtn" type="button">Move Motorized Infantry</button>
-              <button id="recruitBtn" type="button">Queue Motorized Infantry · 1 Money · 1 day</button>
+              <button id="recruitBtn" type="button">Queue Motorized Infantry · 500 Money · 100 Components · 150 Supplies · 100 Manpower · 1 day</button>
               <p id="unitCapabilityNote">Motorized Infantry captures unguarded territory after arrival.</p>
               <div id="training" hidden></div>
 
@@ -606,7 +607,7 @@
       document.getElementById('forceStat').hidden = !districts;
       document.getElementById('provinceCount').textContent = count ?? '—';
       document.getElementById('forceCount').textContent = player ? (gameState.units || []).filter(u => u.ownerId === player.ownerId && u.hp > 0).length : '—';
-      for (const [id,key] of [['manpowerBudget','manpower'], ['suppliesBudget','supplies'], ['energyBudget','fuel']]) {
+      for (const [id,key] of [['manpowerBudget','manpower'], ['suppliesBudget','supplies'], ['componentsBudget','components'], ['energyBudget','fuel']]) {
         document.getElementById(id).textContent = player?.stockpile?.[key]?.toLocaleString() ?? '—';
       }
       if (!document.getElementById('featurePanel').hidden && ledgerMode) renderLedger();
@@ -1392,10 +1393,14 @@
       const site = gameState.cities?.[selectedCityId] ?? province;
       const baseCity = selectedCityId || site?.cityId;
       const needsBase = (baseCity || site?.rural) && !Object.values(gameState.buildings || {}).some(b => b.cityId === baseCity && b.type === 'army');
-      recruitButton.textContent = pending ? `Retry recruitment · ${pending.provinceId}` : needsBase ? 'Army Base required' : 'Queue Motorized Infantry · 1 Money · 1 day';
+      recruitButton.textContent = pending ? `Retry recruitment · ${pending.provinceId}` : needsBase ? 'Army Base required' : recruitmentLabel;
+      const canAffordRecruitment = Object.entries(infantryRecruitmentCost).every(([key, amount]) => {
+        const balance = key === 'cash' ? player?.cash : player?.stockpile?.[key];
+        return Number.isFinite(balance) && balance >= amount;
+      });
       recruitButton.disabled = pendingError || !sessionToken() || !player || (pending
         ? pending.provinceId !== recruitmentProvinceId()
-        : !!needsBase || String(site?.ownerId || '').split('|')[0] !== player.ownerId || player.cash < 1);
+        : !!needsBase || String(site?.ownerId || '').split('|')[0] !== player.ownerId || !canAffordRecruitment);
     }
     
     // Get country name from country ID
@@ -1678,6 +1683,9 @@
       document.getElementById('recoveryDetails').open = true;
     });
     const resourceNames = { cash:'Money', manpower:'Manpower', supplies:'Supplies', components:'Components', fuel:'Fuel', research:'Research' };
+    const infantryRecruitmentCost = UnitCapabilities.getUnitSpec('infantry')?.recruitmentCost || {};
+    const recruitmentCostText = Object.entries(infantryRecruitmentCost).map(([key, amount]) => `${amount} ${resourceNames[key] || key}`).join(', ');
+    const recruitmentLabel = `Queue Motorized Infantry · ${recruitmentCostText.replace(/, /g, ' · ')} · 1 day`;
     let buildingCity = null, ledgerMode = null;
     const buildMenu = document.getElementById('buildMenu');
     buildMenu.addEventListener('click', () => {
@@ -1803,7 +1811,7 @@
         ledger.appendChild(line);
       }
       if (ledgerMode === 'Economy') {
-        note.textContent = 'Cities produce 10 Money and 1 Manpower per population before bonuses. Non-city provinces pay 1 Money per day. Infantry costs 1 Money.';
+        note.textContent = `Cities produce 10 Money, 1 Manpower, 1 Component and 2 Supplies per population before bonuses. Non-city provinces pay 1 Money per day. Motorized Infantry costs ${recruitmentCostText} and takes one game day at a completed Army Base.`;
         row('Resource', 'Held / daily output');
         for (const [key,label] of Object.entries(resourceNames)) {
           const held = key === 'cash' ? player.cash : player.stockpile[key];

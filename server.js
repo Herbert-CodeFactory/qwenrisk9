@@ -458,7 +458,7 @@ app.get('/api/game', (req, res) => {
   const players = Array.isArray(gameState.players) ? gameState.players.map(player => {
     if (!player || typeof player !== 'object' || Array.isArray(player)) return player;
     const publicPlayer = { ...player, daily: rates.get(player.ownerId) };
-    for (const key of ['sessionHash', 'sessionExpiresAt', 'sessionToken', 'sessionId', 'token', 'recruitRequests']) delete publicPlayer[key];
+    for (const key of ['sessionHash', 'sessionExpiresAt', 'sessionToken', 'sessionId', 'token', 'recruitRequests', 'startingGarrisonsInitialized']) delete publicPlayer[key];
     return publicPlayer;
   }) : gameState.players;
   // Keep the map client compatible without persisting duplicate settlement data.
@@ -550,6 +550,7 @@ app.post('/api/join', (req, res) => {
     ownerId: joined.ownerId,
     country: joined.country,
     gameId: joined.gameId,
+    stockpile: CityEconomy.createStartingStockpile(),
     sessionHash: require('crypto').createHash('sha256').update(sessionToken).digest('hex'),
     sessionExpiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
   };

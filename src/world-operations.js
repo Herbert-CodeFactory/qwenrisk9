@@ -36,11 +36,21 @@ function initializeWorld(state, now) {
 function initializePlayer(state, player) {
   Economy.initializePlayer(player);
   if (!Object.prototype.hasOwnProperty.call(player, 'cash')) player.cash = state.provinces[player.country]?.cityId ? 300 : 1;
-  if (!player.infantryInitialized) {
-    const unit = createUnitInstance({ typeId: 'infantry', ownerId: player.ownerId, provinceId: player.country });
-    state.units.push(unit);
-    Cities.garrison(state, unit);
+  if (!player.startingGarrisonsInitialized) {
+    const cityProvinceIds = Object.entries(state.provinces || {})
+      .filter(([, province]) => province?.cityId && Cities.ownerOf(province) === player.ownerId)
+      .map(([provinceId]) => provinceId);
+    const startingProvinceIds = cityProvinceIds.length ? cityProvinceIds : player.infantryInitialized ? [] : [player.country];
+    for (const provinceId of startingProvinceIds) {
+      const alreadyGarrisoned = state.units.some(unit => unit?.ownerId === player.ownerId && unit.provinceId === provinceId &&
+        UnitCapabilities.isMotorizedInfantry(unit));
+      if (alreadyGarrisoned) continue;
+      const unit = createUnitInstance({ typeId: 'infantry', ownerId: player.ownerId, provinceId });
+      state.units.push(unit);
+      Cities.garrison(state, unit);
+    }
     player.infantryInitialized = true;
+    player.startingGarrisonsInitialized = true;
   }
 }
 
@@ -147,8 +157,17 @@ function recruitInfantry(state, ownerId, provinceId, now = Date.now()) {
   const player = state.players.find(p => p.ownerId === ownerId);
   const province = state.provinces[provinceId];
   if (typeof ownerId !== 'string' || !ownerId || !player || !province || typeof province.ownerId !== 'string' || province.ownerId.split('|')[0] !== ownerId) return { error: 'Territory is not owned by player' };
-  if (!Number.isFinite(player.cash) || player.cash < 0 || player.cash > Number.MAX_SAFE_INTEGER) return { error: 'Invalid balance' };
-  if (player.cash < 1) return { error: 'Insufficient funds' };
+  const cost = UnitCapabilities.getUnitSpec('infantry')?.recruitmentCost;
+  if (!cost || typeof cost !== 'object' || Array.isArray(cost) || Object.entries(cost).some(([resource, amount]) =>
+    !Economy.focuses.includes(resource) || !Number.isSafeInteger(amount) || amount < 0)) return { error: 'Invalid recruitment cost' };
+  for (const [resource, amount] of Object.entries(cost)) {
+    const balance = resource === 'cash' ? player.cash : player.stockpile?.[resource];
+    const validBalance = resource === 'cash'
+      ? Number.isFinite(balance) && balance >= 0 && balance <= Number.MAX_SAFE_INTEGER
+      : Number.isSafeInteger(balance) && balance >= 0;
+    if (!validBalance) return { error: 'Invalid balance' };
+    if (balance < amount) return { error: resource === 'cash' ? 'Insufficient funds' : `Insufficient ${resource}` };
+  }
   if ((province.cityId || province.rural) && !state.buildings?.[Buildings.key(province.cityId,'army')]) return { error:'Army Base required' };
   const queue = state.recruitQueue ?? [];
   const previous = queue.findLast(order => order.provinceId === provinceId);
@@ -156,7 +175,10 @@ function recruitInfantry(state, ownerId, provinceId, now = Date.now()) {
   const readyAt = startedAt + (state.economy?.dayLengthMs ?? DAY_MS);
   if (!Number.isSafeInteger(readyAt) || readyAt <= startedAt) return { error: 'Invalid training time' };
   const unit = { ...createUnitInstance({ typeId: 'infantry', ownerId, provinceId }), status: 'queued', startedAt, readyAt };
-  player.cash -= 1;
+  for (const [resource, amount] of Object.entries(cost)) {
+    if (resource === 'cash') player.cash -= amount;
+    else player.stockpile[resource] -= amount;
+  }
   queue.push(unit);
   state.recruitQueue = queue.sort((a,b) => a.readyAt - b.readyAt);
   bump(state);

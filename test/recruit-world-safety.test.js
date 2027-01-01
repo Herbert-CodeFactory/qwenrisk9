@@ -72,8 +72,8 @@ beforeEach(async () => {
   fs.writeFileSync(save, JSON.stringify({ id: gameId, revision: 1,
     economy: { lastDayAt: Date.now(), day: 0 }, units: [],
     players: [
-      { name: 'Owner', country: 'SWE', ownerId: 'owner', cash: 1, infantryInitialized: true, sessionHash: hash(ownToken), sessionExpiresAt: future },
-      { name: 'Other', country: 'CAN', ownerId: 'other', cash: 1, infantryInitialized: true, sessionHash: hash(foreignToken), sessionExpiresAt: future },
+      { name: 'Owner', country: 'SWE', ownerId: 'owner', cash: 500, stockpile: { manpower: 100, supplies: 150, components: 100, fuel: 0, research: 0, electronics: 0 }, infantryInitialized: true, sessionHash: hash(ownToken), sessionExpiresAt: future },
+      { name: 'Other', country: 'CAN', ownerId: 'other', cash: 500, stockpile: { manpower: 100, supplies: 150, components: 100, fuel: 0, research: 0, electronics: 0 }, infantryInitialized: true, sessionHash: hash(foreignToken), sessionExpiresAt: future },
       { name: 'Duplicate one', country: 'D1', ownerId: 'duplicate-one', cash: 1, infantryInitialized: true, sessionHash: hash(duplicateToken), sessionExpiresAt: future },
       { name: 'Duplicate two', country: 'D2', ownerId: 'duplicate-two', cash: 1, infantryInitialized: true, sessionHash: hash(duplicateToken), sessionExpiresAt: future },
       { name: 'Invalid expiration', country: 'D3', ownerId: 'invalid-expiry', cash: 1, infantryInitialized: true, sessionHash: hash(invalidExpiryToken), sessionExpiresAt: String(future) },
@@ -179,6 +179,7 @@ test('one successful recruitment charges once; another fails when funds are exha
   expect(result.data.unit).toMatchObject({ ownerId: 'owner', provinceId: 'SWE', typeId: 'infantry' });
   const after = (await request('GET', '/api/game')).data;
   expect(after.players.find(player => player.ownerId === 'owner').cash).toBe(0);
+  expect(after.players.find(player => player.ownerId === 'owner').stockpile).toMatchObject({ manpower: 0, supplies: 0, components: 0 });
   expect(after.units).toHaveLength(0);
   expect(after.recruitQueue).toEqual([result.data.unit]);
   const bytes = fs.readFileSync(save, 'utf8');
@@ -249,9 +250,11 @@ test('failure of a second save retains an earlier commit from the same request',
   expect(after.economy.day).toBe(before.economy.day + 1);
   expect(after.revision).toBe(before.revision + 2);
   expect(after.units).toEqual(before.units);
-  expect(after.players.find(player => player.ownerId === 'owner').cash).toBe(1);
+  expect(after.players.find(player => player.ownerId === 'owner').cash).toBe(500);
+  expect(after.players.find(player => player.ownerId === 'owner').stockpile).toMatchObject({ manpower: 100, supplies: 150, components: 100 });
   expect(persisted.economy.day).toBe(after.economy.day);
   expect(persisted.revision).toBe(after.revision);
   expect(persisted.units).toEqual(after.units);
-  expect(persisted.players.find(player => player.ownerId === 'owner').cash).toBe(1);
+  expect(persisted.players.find(player => player.ownerId === 'owner').cash).toBe(500);
+  expect(persisted.players.find(player => player.ownerId === 'owner').stockpile).toEqual(after.players.find(player => player.ownerId === 'owner').stockpile);
 });

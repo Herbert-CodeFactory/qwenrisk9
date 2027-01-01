@@ -86,6 +86,7 @@ test.each(['write-failure', 'hard-link', 'directory-failure'])('server handles s
         const visible = { ...player, daily: after.players[index].daily };
         delete visible.sessionHash;
         delete visible.sessionExpiresAt;
+        delete visible.startingGarrisonsInitialized;
         return visible;
       });
       expect(persisted).toEqual(after);

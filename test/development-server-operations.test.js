@@ -141,7 +141,14 @@ describe('isolated development-server operational contract', () => {
     expect(player?.ownerId).toBeTruthy();
 
     const joined = (await request('/api/game')).data;
-    const unit = joined.units.find(candidate => candidate.ownerId === player.ownerId);
+    const playerState = joined.players.find(candidate => candidate.ownerId === player.ownerId);
+    expect(playerState.stockpile).toMatchObject({ components: 700, supplies: 750 });
+    const controlledCities = Object.entries(joined.provinces)
+      .filter(([, province]) => province.cityId && province.ownerId?.split('|')[0] === player.ownerId)
+      .map(([provinceId]) => provinceId).sort();
+    const units = joined.units.filter(candidate => candidate.ownerId === player.ownerId);
+    expect(units.map(candidate => candidate.provinceId).sort()).toEqual(controlledCities);
+    const unit = units[0];
     expect(unit).toBeTruthy();
     const home = joined.provinces[unit.provinceId];
     const destinationId = home.neighbors.find(id => joined.provinces[id] && (

@@ -6,11 +6,11 @@
 
 Open **Cities & buildings** or select a city on the map. Beside **Buildings**, choose **Build** to compare costs, time and effects. Open **Economy** for national balances and forecasts. All cities use one production model; there is no focus selector.
 
-Each population point produces 10 Money and one Manpower daily. Only provinces without cities pay a flat 1 Money. Population is an abstract game value. Percentages from different buildings add, and only the completed level counts. Fractional Money is retained.
+Each population point produces 10 Money, one Manpower, one Component and two Supplies per game day, before applicable Money or Manpower building bonuses. Only provinces without cities pay a flat 1 Money and do not produce those city resources. Population is an abstract game value. Percentages from different buildings add, and only the completed level counts. Fractional Money is retained.
 
 Example: Stockholm starts at population five with Air Base I and Naval Port II. Its daily income is 50 × (1 + 0.05 + 0.20) = 62.5 Money. Arms Industry I increases that to 67.5.
 
-Provisional tuning: 300 starting Money, other balances zero, one infantry and Army Base I in the capital so training is immediately possible. Infantry costs 1 Money. Controlled, populated cities gain 10% of the next population point daily, carrying excess progress to the next point up to population 20. Growth applies after payout. Visual tiers stop at six. Recovery is for living idle friendly garrisons and stops at maximum HP; current infantry have just 10 HP, so even baseline recovery can fully heal them in a day.
+Provisional starting economy: 300 Money, 700 Components, 750 Supplies, zero Manpower, and one free Motorized Infantry in every controlled city. Motorized Infantry costs 500 Money, 100 Components, 150 Supplies and 100 Manpower, paid at acceptance, and trains for one game day at a completed Army Base. With the current 32 population across nine cities, Manpower and Components each replenish at 32/day and Supplies at 64/day; see [Economy Design](../docs/ECONOMY_DESIGN.md) for the full balance assessment. Controlled, populated cities gain 10% of the next population point daily, carrying excess progress to the next point up to population 20. Growth applies after payout. Visual tiers stop at six. Recovery is for living idle friendly garrisons and stops at maximum HP; current infantry have just 10 HP, so even baseline recovery can fully heal them in a day.
 
 ## Ownership, authority and timing
 

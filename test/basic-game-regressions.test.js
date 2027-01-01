@@ -61,6 +61,18 @@ test('browser entry, authenticated recruitment, retry and restart use isolated s
     const joined = await request(port, '/api/join', { name: 'Regression test', country: 'USA', gameId: initial.id });
     expect(joined.status).toBe(200);
     const session = JSON.parse(joined.text).sessionId;
+    const joinedState = JSON.parse((await request(port, '/api/game')).text);
+    const joinedPlayer = joinedState.players.find(player => player.country === 'USA');
+    expect(joinedPlayer).toMatchObject({ cash: 300, stockpile: { components: 700, supplies: 750, manpower: 0 } });
+    const ownedCityIds = Object.entries(joinedState.provinces).filter(([, province]) => province.cityId && province.ownerId === joinedPlayer.ownerId).map(([id]) => id).sort();
+    expect(joinedState.units.filter(item => item.ownerId === joinedPlayer.ownerId).map(item => item.provinceId).sort()).toEqual(ownedCityIds);
+    await stop();
+    const fundedState = JSON.parse(fs.readFileSync(save, 'utf8'));
+    const fundedPlayer = fundedState.players.find(player => player.country === 'USA');
+    fundedPlayer.cash = 500;
+    fundedPlayer.stockpile.manpower = 100;
+    fs.writeFileSync(save, JSON.stringify(fundedState));
+    await start();
     const order = { provinceId: 'USA', requestId: 'basic-regression-order' };
     expect((await request(port, '/api/units/recruit', order)).status).toBe(401);
     const recruited = await request(port, '/api/units/recruit', order, session);
@@ -72,13 +84,15 @@ test('browser entry, authenticated recruitment, retry and restart use isolated s
     const after = JSON.parse((await request(port, '/api/game')).text);
     expect(after.units.some(item => item.id === unit.id)).toBe(false);
     expect(after.recruitQueue).toEqual([unit]);
-    expect(after.players.find(player => player.country === 'USA').cash).toBe(299);
+    expect(after.players.find(player => player.country === 'USA').cash).toBe(0);
+    expect(after.players.find(player => player.country === 'USA').stockpile).toMatchObject({ components: 600, supplies: 600, manpower: 0 });
     await stop();
     await start();
     const restored = JSON.parse((await request(port, '/api/game')).text);
     expect(restored.id).toBe(initial.id);
     expect(restored.recruitQueue).toEqual([unit]);
-    expect(restored.players.find(player => player.country === 'USA').cash).toBe(299);
+    expect(restored.players.find(player => player.country === 'USA').cash).toBe(0);
+    expect(restored.players.find(player => player.country === 'USA').stockpile).toMatchObject({ components: 600, supplies: 600, manpower: 0 });
     expect((await request(port, '/api/session/restore', {}, session)).status).toBe(200);
   } finally {
     await stop();
