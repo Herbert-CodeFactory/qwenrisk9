@@ -436,9 +436,11 @@ test('a lethal hit marks the target destroyed and does not change territory owne
   expect(state.provinces.FIN.ownerId).toBe('player-b');
 });
 
-test('after lethal direct fire, a separate movement order captures the undefended province', () => {
+test('the current infantry prototype captures after lethal direct fire and separate movement', () => {
   const { state, player } = fixture();
   const attacker = state.units[0];
+  // This locks current one-type behavior, not eligibility for the proposed 39-type roster.
+  expect(attacker.typeId).toBe('infantry');
   state.provinces.FIN.troops = 0;
   const enemy = { id: 'enemy', ownerId: 'player-b', provinceId: 'FIN', hp: 1, isAlive: true, status: 'idle' };
   state.units.push(enemy);
