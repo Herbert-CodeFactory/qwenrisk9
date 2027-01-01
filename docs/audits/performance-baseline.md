@@ -117,7 +117,19 @@ Two isolated loopback servers were compared on the same host, each with a fresh 
 | Server CPU during cold burst | 344 ticks / 3.44 s | 47 ticks / 0.47 s (-86.34%) |
 | RSS increase during cold burst | 349,636 KB / 341.44 MiB | 64,908 KB / 63.39 MiB (-81.44%) |
 
-Both implementations returned `304` with an empty body for a matching ETag. The candidate caches one loaded sidecar buffer per asset/version; it therefore still retains roughly 73 MB for the province asset, but avoids reading and gzipping the 223 MB source in the serving process. Runtime gzip remains available when a sidecar is absent or stale. These results cover HTTP map-asset delivery only, not browser frame time, pan/zoom latency, or the full application startup path.
+Both implementations returned `304` with an empty body for a matching ETag. The candidate caches one loaded sidecar buffer per asset/version; it therefore still retains roughly 73 MB for the province asset, but avoids reading and gzipping the 223 MB source in the serving process. Build-time `.gz.meta` manifests bind sidecars to the source file version and compressed SHA-256; the response ETag is content-derived. Runtime gzip remains available when a sidecar or manifest is absent or mismatched. These results cover HTTP map-asset delivery only, not browser frame time, pan/zoom latency, or the full application startup path.
+
+### Manifest validation optimization
+
+The first manifest-backed candidate (v2) still streamed and SHA-256 hashed the full source asset and re-hashed the compressed sidecar on the first request after process start. Manifest v3 records source and sidecar file identities at build time; serving validates those metadata fields, reads the compressed sidecar once into the existing cache, and uses its build-time SHA-256 as the ETag. This removes request-time hashing while retaining fallback compression when the manifest or file identities do not match.
+
+Three fresh Node processes per version served the same 223,161,706-byte source and 73,354,561-byte sidecar. Each first GET returned the full gzip body, which was byte-compared with the built sidecar. Each process then handled a 20-request conditional burst at concurrency 5; every request returned `304` with an empty body. The operating-system file cache was warm from asset generation. First-request CPU is combined server and local benchmark-client CPU, not server-only; RSS is omitted because the same process hosted the server and collected response buffers. These are matched local measurements, not browser or production-capacity claims.
+
+| Metric | Manifest v2 | Manifest v3 | Change |
+|---|---:|---:|---:|
+| First full GET latency, median (range) | 1,254.15 ms (815.97–1,308.39) | 382.55 ms (374.70–485.83) | -69.5% |
+| First-request combined CPU, median (range) | 1.628 s (1.151–1.685) | 0.520 s (0.514–0.655) | -68.1% |
+| Conditional burst p95, median (range) | 28.71 ms (20.62–31.08) | 14.63 ms (13.40–36.99) | -49.0% |
 
 ## Validation performed
 
