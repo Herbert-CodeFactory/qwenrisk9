@@ -1931,6 +1931,7 @@
       let unconfirmed = 0;
       let notSent = 0;
       const acceptedMoves = [];
+      const attackOutcomes = [];
       const rerouting = route.endsWith('/move') && bodies.some(body => (gameState.units || []).some(unit => unit.id === body.unitId && unit.status === 'moving'));
       const failures = [];
       try {
@@ -1960,6 +1961,13 @@
             else {
               accepted++;
               if (route.endsWith('/move') && result.unit) acceptedMoves.push(result.unit);
+              if (route === '/api/units/attack' && Number.isFinite(result.damage)) {
+                attackOutcomes.push({
+                  damage: Math.max(0, result.damage),
+                  hp: Number.isFinite(result.target?.hp) ? Math.max(0, result.target.hp) : null,
+                  destroyed: result.target?.status === 'destroyed' || result.target?.hp <= 0
+                });
+              }
             }
           } catch (error) {
             failures.push(error.message);
@@ -1977,12 +1985,24 @@
         const state = await fetch('/api/game');
         if (!state.ok) throw new Error('Could not refresh game state');
         const refreshedState = await state.json();
-        if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) gameState = refreshedState;
+        let captureMessage = '';
+        if (!StateVersion.isObsolete(gameState, refreshedState, orderRefreshGameId)) {
+          captureMessage = ownershipCaptureMessage(gameState, refreshedState, currentPlayer()?.ownerId);
+          gameState = refreshedState;
+        }
         if (route.endsWith('/move')) targetedUnitId = null;
         const action = route.endsWith('/cancel-construction') ? 'Construction cancellation' : route.endsWith('/upgrade') ? 'Construction' : route.endsWith('/move') ? (bodies[0]?.append ? 'Queue move' : 'Move') : route.endsWith('/attack') ? 'Attack' : route.endsWith('/garrison') ? 'Garrison' : 'Recruitment';
         const rejected = failures.length - unconfirmed - notSent;
-        message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
+        const totalDamage = attackOutcomes.reduce((sum, outcome) => sum + outcome.damage, 0);
+        const destroyed = attackOutcomes.filter(outcome => outcome.destroyed).length;
+        const attackFeedback = attackOutcomes.length
+          ? attackOutcomes.length === 1
+            ? ` · ${totalDamage.toFixed(1)} HP damage${attackOutcomes[0].destroyed ? ' · target destroyed' : Number.isFinite(attackOutcomes[0].hp) ? ` · target ${attackOutcomes[0].hp.toFixed(1)} HP remaining` : ''}`
+            : ` · ${totalDamage.toFixed(1)} HP damage total${destroyed ? ` · ${destroyed} target(s) destroyed` : ''}`
+          : '';
+        message.textContent = `${action}: ${accepted} accepted${rejected ? `, ${rejected} rejected` : ''}${notSent ? `, ${notSent} not sent` : ''}${unconfirmed ? `, ${unconfirmed} unconfirmed` : ''}${failures.length ? ` (${failures[0]})` : ''}${attackFeedback}.${accepted && rerouting ? ' Moving units finish their current leg first.' : ''}`;
         updateUI(); drawMap();
+        if (captureMessage && sessionToken()) message.textContent = captureMessage;
       } catch (error) { message.textContent = `${accepted} order(s) accepted. ${error.message}`; }
       finally {
         orderPending = false;
@@ -2022,6 +2042,23 @@
       label.hidden = !queue.length;
       if (queue.length) label.textContent = `Infantry × ${queue.length} · Next ready in ${Math.max(0, Math.ceil((queue[0].readyAt - Date.now() - serverOffset) / 1000))}s`;
     }
+    function ownershipCaptureMessage(previous, next, ownerId) {
+      if (typeof ownerId !== 'string' || !ownerId || previous?.id !== next?.id) return '';
+      const previousUnits = new Map((previous.units || []).map(unit => [unit.id, unit]));
+      const captured = new Set();
+      for (const unit of next.units || []) {
+        const oldUnit = previousUnits.get(unit.id);
+        if (unit.ownerId !== ownerId || !oldUnit || oldUnit.provinceId === unit.provinceId) continue;
+        const id = unit.provinceId;
+        const oldProvince = previous.provinces?.[id];
+        const province = next.provinces?.[id];
+        const oldOwner = typeof oldProvince?.ownerId === 'string' ? oldProvince.ownerId.split('|')[0] : '';
+        const newOwner = typeof province?.ownerId === 'string' ? province.ownerId.split('|')[0] : '';
+        if (province && oldOwner !== ownerId && newOwner === ownerId) captured.add(province.city || province.name || id);
+      }
+      if (captured.size === 1) return `Captured ${captured.values().next().value}.`;
+      return captured.size ? `Captured ${captured.size} territories.` : '';
+    }
     setInterval(async () => {
       if (gameState) {
         updateGameClock();
@@ -2048,6 +2085,7 @@
               newGameState.economy?.dayLengthMs !== gameState.economy?.dayLengthMs) {
             const previousUnit = (gameState.units || []).find(unit => unit.id === selectedUnitId);
             const updatedUnit = (newGameState.units || []).find(unit => unit.id === selectedUnitId);
+            const captureMessage = ownershipCaptureMessage(gameState, newGameState, currentPlayer()?.ownerId);
             if (previousUnit?.status === 'moving' && updatedUnit?.status === 'idle') {
               const arrived = newGameState.provinces[updatedUnit.provinceId];
               const destination = arrived?.city || arrived?.name || updatedUnit.provinceId;
@@ -2074,6 +2112,7 @@
             }
             
             updateUI();
+            if (captureMessage && sessionToken()) document.getElementById('unitMessage').textContent = captureMessage;
           }
           drawMap();
           void recoverPendingJoin();

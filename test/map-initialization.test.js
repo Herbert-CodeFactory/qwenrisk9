@@ -80,6 +80,105 @@ test('unit roster and recruitment identify Motorized Infantry and its capture ca
   expect(elements.unitCapabilityNote.textContent).toBe('Motorized Infantry captures unguarded territory after arrival.');
 });
 
+test('poll announces a newly captured territory owned by the active player', async () => {
+  const { context, elements, listeners, fetch } = await loadMapPage();
+  elements.unitMessage = vm.runInNewContext("document.getElementById('unitMessage')", context);
+  elements.unitMessage.textContent = '';
+  const previous = {
+    id: 'game-one', revision: 1,
+    economy: { day: 1, lastDayAt: 1000, dayLengthMs: 4320000 },
+    players: [{ ownerId: 'player-1', country: 'USA', cash: 1 }],
+    provinces: {
+      USA: { countryId: 'USA', ownerId: 'player-1', name: 'United States' },
+      AUT: { countryId: 'AUT', ownerId: null, name: 'Austria', city: 'Vienna' }
+    },
+    units: [{ id: 'unit-1', ownerId: 'player-1', provinceId: 'USA', typeId: 'infantry', hp: 30, status: 'moving' }],
+    cities: {}, recruitQueue: []
+  };
+  const next = structuredClone(previous);
+  next.revision = 2;
+  next.provinces.AUT.ownerId = 'player-1';
+  next.units[0].provinceId = 'AUT';
+  next.units[0].status = 'idle';
+  vm.runInNewContext(`
+    gameState = ${JSON.stringify(previous)};
+    commandCountryId = 'USA';
+    updateUI = () => {};
+    drawMap = () => {};
+    updateConstruction = () => {};
+    updateTraining = () => {};
+    recoverPendingJoin = async () => {};
+  `, context);
+  fetch.mockImplementationOnce(async () => ({
+    ok: true, status: 200,
+    headers: { get: () => '2000' },
+    json: async () => next
+  }));
+
+  await listeners.poll();
+
+  expect(elements.unitMessage.textContent).toBe('Captured Vienna.');
+});
+
+test('capture completed before the post-order refresh is still announced', async () => {
+  const { context, elements, fetch } = await loadMapPage();
+  elements.unitMessage = vm.runInNewContext("document.getElementById('unitMessage')", context);
+  const previous = {
+    id: 'game-one', revision: 1,
+    economy: { day: 1, lastDayAt: 1000, dayLengthMs: 4320000 },
+    players: [{ ownerId: 'player-1', country: 'USA', cash: 1 }],
+    provinces: {
+      USA: { countryId: 'USA', ownerId: 'player-1', name: 'United States' },
+      AUT: { countryId: 'AUT', ownerId: null, name: 'Austria', city: 'Vienna' }
+    },
+    units: [{ id: 'unit-1', ownerId: 'player-1', provinceId: 'USA', typeId: 'infantry', hp: 30, status: 'idle' }],
+    cities: {}, recruitQueue: []
+  };
+  const captured = structuredClone(previous);
+  captured.revision = 2;
+  captured.provinces.AUT.ownerId = 'player-1';
+  captured.units[0].provinceId = 'AUT';
+  vm.runInNewContext(`
+    gameState = ${JSON.stringify(previous)};
+    commandCountryId = 'USA';
+    selectedUnitId = 'unit-1';
+    updateUI = () => {};
+    drawMap = () => {};
+  `, context);
+  fetch.mockImplementation(async route => route === '/api/units/move'
+    ? { ok: true, status: 200, json: async () => ({ unit: { id: 'unit-1' } }) }
+    : { ok: true, status: 200, json: async () => captured });
+
+  await vm.runInNewContext("sendUnitOrder('/api/units/move', { unitId: 'unit-1', destinationId: 'AUT' })", context);
+
+  expect(elements.unitMessage.textContent).toBe('Captured Vienna.');
+});
+
+test('attack feedback reports damage and the target unit health after the order', async () => {
+  const { context, elements, fetch } = await loadMapPage();
+  elements.unitMessage = vm.runInNewContext("document.getElementById('unitMessage')", context);
+  const state = {
+    id: 'game-one', revision: 1,
+    economy: { day: 1, lastDayAt: 1000, dayLengthMs: 4320000 },
+    players: [{ ownerId: 'player-1', country: 'USA', cash: 1 }],
+    provinces: { USA: { countryId: 'USA', ownerId: 'player-1', name: 'United States' } },
+    units: [], cities: {}, recruitQueue: []
+  };
+  vm.runInNewContext(`
+    gameState = ${JSON.stringify(state)};
+    commandCountryId = 'USA';
+    updateUI = () => {};
+    drawMap = () => {};
+  `, context);
+  fetch.mockImplementation(async route => route === '/api/units/attack'
+    ? { ok: true, status: 200, json: async () => ({ damage: 0.6, target: { hp: 4.4, status: 'idle' } }) }
+    : { ok: true, status: 200, json: async () => state });
+
+  await vm.runInNewContext("sendUnitOrder('/api/units/attack', { unitId: 'attacker', targetId: 'defender' })", context);
+
+  expect(elements.unitMessage.textContent).toBe('Attack: 1 accepted · 0.6 HP damage · target 4.4 HP remaining.');
+});
+
 test('clock shows server time at development speed without waiting for a revision', async () => {
   const { context, elements } = await loadMapPage();
   vm.runInNewContext('gameState.economy = { day: 8, dayLengthMs: 4320000, lastDayAt: 1000 }; updateGameClock(2161000)', context);
