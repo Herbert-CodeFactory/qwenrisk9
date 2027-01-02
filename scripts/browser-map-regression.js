@@ -55,6 +55,61 @@ async function main() {
     await page.locator('#spectateBtn').click();
     await page.waitForFunction(() => previewFit && gameState && canvas.width > 0);
 
+    async function territoryLabelCalls(id, scale) {
+      return page.evaluate(({ id, scale }) => {
+        const anchor = unitAnchor(id);
+        if (!anchor) throw new Error(`Missing map anchor: ${id}`);
+        viewport.scale = scale;
+        viewport.x = MAP_WIDTH / 2 - anchor.x * scale;
+        viewport.y = MAP_HEIGHT / 2 - anchor.y * scale;
+        const calls = [];
+        const original = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...args) {
+          calls.push({ text: String(text), x, y });
+          return original.call(this, text, x, y, ...args);
+        };
+        try { drawMap(); } finally { CanvasRenderingContext2D.prototype.fillText = original; }
+        return calls;
+      }, { id, scale });
+    }
+
+    const oldCenterLocation = await page.evaluate(() => {
+      const center = previewGeometry.RUS_kaliningradg.center;
+      return {
+        inFjl: MapGeometry.geometryContains(previewGeometry.RUS_kaliningradg.geometry, center[0], center[1]),
+        inKaliningrad: MapGeometry.geometryContains(previewGeometry.RUS_kaliningrad.geometry, center[0], center[1])
+      };
+    });
+    assert.deepEqual(oldCenterLocation, { inFjl: false, inKaliningrad: true }, 'the old stored center is the off-geometry regression case');
+    const normalFjlLabels = await territoryLabelCalls('RUS_kaliningradg', 7.5);
+    assert.equal(normalFjlLabels.some(call => call.text === 'FRANZ JOSEF LAND'), false, 'Franz Josef Land must not appear over Kaliningrad at normal zoom');
+    const closeFjlLabels = await territoryLabelCalls('RUS_kaliningradg', 16);
+    const closeFjlLabel = closeFjlLabels.find(call => call.text === 'FRANZ JOSEF LAND');
+    assert.ok(closeFjlLabel, 'the remote province label remains available at close zoom');
+    const renderedFjlLocation = await page.evaluate(({ x, y }) => {
+      const anchor = unitAnchor('RUS_kaliningradg');
+      const point = MapGeometry.screenToProjected(previewFit, x, y);
+      return {
+        anchor,
+        point,
+        inFjl: MapGeometry.geometryContains(previewGeometry.RUS_kaliningradg.geometry, point.x, point.y),
+        inKaliningrad: MapGeometry.geometryContains(previewGeometry.RUS_kaliningrad.geometry, point.x, point.y)
+      };
+    }, { x: closeFjlLabel.x, y: closeFjlLabel.y });
+    const positionTolerance = 0.01;
+    assert.ok(Math.hypot(closeFjlLabel.x - renderedFjlLocation.anchor.x,
+      closeFjlLabel.y - renderedFjlLocation.anchor.y) <= positionTolerance,
+    `rendered label must match its province anchor within ${positionTolerance} map units`);
+    assert.equal(renderedFjlLocation.inFjl, true, 'rendered label position must inverse-project inside RUS_kaliningradg');
+    assert.equal(renderedFjlLocation.inKaliningrad, false, 'rendered label position must inverse-project outside Kaliningrad');
+    const normalKaliningradLabels = await territoryLabelCalls('RUS_kaliningrad', 7.5);
+    assert.equal(normalKaliningradLabels.some(call => call.text === 'KALININGRAD'), false, 'province names stay hidden at normal zoom');
+    const closeKaliningradLabels = await territoryLabelCalls('RUS_kaliningrad', 16);
+    assert.equal(closeKaliningradLabels.some(call => call.text === 'KALININGRAD'), true, 'province names remain available at close zoom');
+    console.log(`PASS province labels: hidden at normal zoom; close-zoom FJL fillText (${closeFjlLabel.x.toFixed(2)}, ${closeFjlLabel.y.toFixed(2)}) matches anchor within ${positionTolerance} map units, inverse-projects inside RUS_kaliningradg and outside Kaliningrad`);
+    await page.locator('#resetMapBtn').click();
+    await page.waitForFunction(() => viewport.scale === 2.2);
+
     async function checkLayout(width, height) {
       await page.setViewportSize({ width, height });
       await page.waitForFunction(() => canvas.width === Math.round(canvas.clientWidth * devicePixelRatio) && canvas.height === Math.round(canvas.clientHeight * devicePixelRatio));
