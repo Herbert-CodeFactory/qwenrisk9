@@ -25,6 +25,7 @@
       this.id = id;
       this.name = name;
       this.kind = 'canal';
+      this.blockadeable = false;
       this.countries = Object.freeze([...countries]);
       this.endpointIds = Object.freeze([...endpointIds]);
       this.seaZoneId = seaZoneId;
@@ -88,6 +89,7 @@
     return !!passage && passage.countries.every(id => state.provinces?.[id]?.countryId === id);
   }
   function activeBlockaders(state, passage) {
+    if (passage?.blockadeable === false) return [];
     return (state.units || []).filter(unit => unit && navalTypes.has(unit.typeId) &&
       typeof unit.ownerId === 'string' && unit.ownerId && Number.isFinite(unit.hp) && unit.hp > 0 &&
       unit.status === 'idle' && unit.seaZoneId === passage.seaZoneId && unit.blockadePassageId === passage.id);

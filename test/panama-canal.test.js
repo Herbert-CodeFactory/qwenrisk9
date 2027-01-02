@@ -19,6 +19,12 @@ test('Panama Canal is a reusable passage entity with grounded endpoints and corr
   expect(passage.geographicEndpoints.flat().every(Number.isFinite)).toBe(true);
   expect(passage.projected.every(Number.isFinite)).toBe(true);
 
+  const projection = '+proj=eqearth +datum=WGS84 +units=m +no_defs';
+  passage.geographicEndpoints.forEach((point, index) => {
+    const [x, y] = proj4('WGS84', projection, point);
+    expect(Math.hypot(x - passage.displayEndpoints[index][0], y - passage.displayEndpoints[index][1])).toBeLessThan(0.01);
+  });
+
   const featureById = new Map(provinceFeatures.map(feature => [feature.code, feature]));
   const first = featureById.get('PAN_3');
   const second = featureById.get('PAN');
@@ -83,4 +89,23 @@ test('Canal passage rejects malformed identity or geometry', () => {
   expect(() => new SeaPassages.CanalPassage({ id: 'bad', name: 'Bad', countries: ['PAN', 'PAN'],
     endpointIds: ['PAN', 'PAN'], seaZoneId: 'x', geographicEndpoints: [[0, 0], [1, 1]],
     displayEndpoints: [[0, 0], [1, 1]], projected: [0, 0] })).toThrow('Invalid canal passage');
+});
+
+test('Panama Canal cannot be blockaded through generic passage controls', () => {
+  const passage = SeaPassages.passages.panamaCanal;
+  const state = { revision: 0, provinces: {
+    PAN_3: { countryId: 'PAN', ownerId: 'player', troops: 0, neighbors: [...districts.PAN_3.neighbors] },
+    PAN: { countryId: 'PAN', ownerId: 'player', troops: 0, neighbors: [...districts.PAN.neighbors] }
+  }, units: [
+    { id: 'ship', typeId: 'corvette', ownerId: 'enemy', provinceId: 'PAN_3', status: 'idle', hp: 50, seaZoneId: passage.seaZoneId },
+    { id: 'infantry', typeId: 'infantry', ownerId: 'player', provinceId: 'PAN_3', status: 'idle', hp: 10 }
+  ] };
+  const before = structuredClone(state);
+
+  expect(World.setPassageBlockade(state, 'enemy', 'ship', passage.id, true))
+    .toEqual({ error: 'Invalid passage or blockade order' });
+  expect(state).toEqual(before);
+
+  state.units[0].blockadePassageId = passage.id;
+  expect(Routing.canTraverse(state, 'player', 'PAN_3', 'PAN')).toBe(true);
 });

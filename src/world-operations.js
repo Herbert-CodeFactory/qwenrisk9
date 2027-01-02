@@ -286,7 +286,7 @@ function setPassageBlockade(state, ownerId, unitId, passageId, active) {
   const passage = typeof passageId === 'string' && Object.prototype.hasOwnProperty.call(SeaPassages.passages, passageId)
     ? SeaPassages.passages[passageId] : null;
   const unit = state.units.find(item => item.id === unitId);
-  if (typeof active !== 'boolean' || !SeaPassages.exists(state, passage)) return { error: 'Invalid passage or blockade order' };
+  if (typeof active !== 'boolean' || passage?.blockadeable === false || !SeaPassages.exists(state, passage)) return { error: 'Invalid passage or blockade order' };
   if (!unit || typeof ownerId !== 'string' || !ownerId || unit.ownerId !== ownerId) return { error: 'Unit is not owned by player' };
   if (!SeaPassages.navalTypes.has(unit.typeId) || !Number.isFinite(unit.hp) || unit.hp <= 0 || unit.status !== 'idle') return { error: 'Naval unit is unavailable' };
   if (active && unit.seaZoneId !== passage.seaZoneId) return { error: 'Naval unit is not in this sea passage' };
