@@ -59,8 +59,10 @@ function createTerrainPlanner({ terrain, territories, anchors, project, unprojec
       if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) throw new Error('Invalid sea passage endpoints');
       const startPoint = endpoint || terrainAnchorPoint(startEntry, start);
       const endPoint = terrainAnchorPoint(endEntry, end);
+      const passageWaypoints = Array.isArray(passage.displayWaypoints) ? passage.displayWaypoints : [passage.projected];
+      const orderedPassageWaypoints = fromIndex === 0 ? passageWaypoints : [...passageWaypoints].reverse();
       const points = [];
-      for (const rawPoint of [startPoint, passage.displayEndpoints[fromIndex], passage.projected,
+      for (const rawPoint of [startPoint, passage.displayEndpoints[fromIndex], ...orderedPassageWaypoints,
         passage.displayEndpoints[toIndex], endPoint]) {
         const point = Array.isArray(rawPoint) ? { x: rawPoint[0], y: rawPoint[1] } : rawPoint;
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new Error('Invalid sea passage point');

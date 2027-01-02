@@ -33,5 +33,19 @@ window.SeaZones = (() => {
     }
     ctx.restore();
   }
-  return { load, pick, draw };
+  function drawCanals(ctx, pixel) {
+    const canals = zones.filter(zone => zone.region === 'Canal');
+    if (!canals.length) return;
+    ctx.save();
+    ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.fillStyle = '#267f9a';
+    ctx.strokeStyle = '#d5f0e2d9';
+    ctx.lineWidth = 1.2 * pixel;
+    for (const zone of canals) {
+      ctx.fill(zone.path, 'evenodd');
+      ctx.stroke(zone.path);
+    }
+    ctx.restore();
+  }
+  return { load, pick, draw, drawCanals };
 })();

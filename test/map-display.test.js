@@ -61,6 +61,15 @@ test('dotted Øresund route is anchored through the real bridge midpoint', () =>
   expect(ctx.stroke).toHaveBeenCalledTimes(1);
 });
 
+test('Suez passage display includes the canal corridor waypoint chain', () => {
+  const passage = SeaPassages.passages.suezCanal;
+  const ctx = { beginPath: jest.fn(), moveTo: jest.fn(), lineTo: jest.fn(), stroke: jest.fn(), setLineDash: jest.fn(), save: jest.fn(), restore: jest.fn() };
+  MapDisplay.drawPassage(ctx, passage, { x: 0, y: 0, scale: 1 }, 1);
+  expect(passage.displayWaypoints.length).toBeGreaterThan(6);
+  expect(ctx.lineTo).toHaveBeenCalledTimes(passage.displayWaypoints.length + 1);
+  for (const [x, y] of passage.displayWaypoints) expect(ctx.lineTo).toHaveBeenCalledWith(x, -y);
+});
+
 test('passage endpoints are geographic markers, not provisional city objects', () => {
   for (const passage of Object.values(SeaPassages.passages)) {
     expect(passage.displayPlaceNames).toBeUndefined();

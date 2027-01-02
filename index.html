@@ -973,6 +973,7 @@
         }
         ctx.restore();
       }
+      window.SeaZones?.drawCanals(ctx, pixel);
       if (mapDisplay.routes) {
         ctx.save(); ctx.lineWidth = pixel;
         const shown = new Set(visible.map(([id]) => id));
