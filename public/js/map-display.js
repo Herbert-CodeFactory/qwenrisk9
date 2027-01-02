@@ -107,7 +107,8 @@
   }
   function drawPassage(ctx, passage, fit, scale, blocked) {
     if (!Array.isArray(passage.displayEndpoints)) return;
-    const points = [passage.displayEndpoints[0], passage.projected, passage.displayEndpoints[1]]
+    const route = Array.isArray(passage.displayWaypoints) ? passage.displayWaypoints : [passage.projected];
+    const points = [passage.displayEndpoints[0], ...route, passage.displayEndpoints[1]]
       .map(point => MapGeometry.projectedToScreen(fit, ...point));
     ctx.save();
     ctx.strokeStyle = blocked ? '#ff8178' : '#f5dc8c';

@@ -6,7 +6,7 @@ test('sea zones have unique offshore anchors, ten Baltic sectors and reciprocal 
   const land = require('../assets/provinces-8857.json').features;
   const baltic = zones.filter(z => z.region === 'Baltic');
   expect(baltic).toHaveLength(10);
-  expect(zones).toHaveLength(443);
+  expect(zones).toHaveLength(450);
   expect(zones.map(z => z.id)).toEqual(expect.arrayContaining(['skagerrak-north', 'skagerrak-north-1', 'skagerrak-north-2', 'skagerrak-north-3']));
   expect(zones.length).toBeGreaterThan(100);
   const ids = new Map(zones.map(z => [z.id,z]));

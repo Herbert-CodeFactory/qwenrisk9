@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 import sys
 import shapely as s
-from shapely.geometry import shape, mapping
+from shapely.geometry import shape, mapping, LineString
+from shapely.ops import substring
 from pyproj import Transformer
 
 project = Transformer.from_crs(4326, 8857, always_xy=True).transform
@@ -147,6 +148,47 @@ for _i, (_lo, _hi) in enumerate(zip(_edges, _edges[1:])):
                              anchor=list(_anchor.coords[0]), geometry=mapping(_band), neighbors=[]))
 assert abs(s.union_all([shape(b['geometry']) for b in _north_bands]).area - _north_cell.area) < _north_cell.area * 1e-4
 zones = [b for z in zones for b in (_north_bands if z['id'] == 'skagerrak-north' else [z])]
+# The coarse offshore mesh puts both Suez approaches in the same Voronoi
+# cell even though Egypt separates the Mediterranean from the Red Sea. Split
+# its disconnected northern and southern water components so the canal is the
+# sole navigable connection between them; retain the tiny third island fragment
+# with the existing Mediterranean zone to avoid unrelated topology changes.
+_suez_med = next(z for z in zones if z['id'] == 'sea-14-20')
+_suez_parts = list(s.get_parts(shape(_suez_med['geometry'])))
+_suez_north = max(_suez_parts, key=lambda part: part.area)
+_suez_south = sorted((part for part in _suez_parts if part is not _suez_north),
+                     key=lambda part: part.area, reverse=True)[0]
+assert _suez_north.bounds[3] > 3_900_000 and _suez_south.bounds[3] < 3_900_000, 'expected disconnected Suez sea approaches'
+_suez_med['name'] = 'Mediterranean · Suez approach'
+_suez_med['geometry'] = mapping(s.union_all([part for part in _suez_parts if part is not _suez_south]))
+_suez_red = dict(id='suez-red-sea', name='Red Sea · Suez approach', region='Ocean',
+                 anchor=list(_suez_south.representative_point().coords[0]), geometry=mapping(_suez_south), neighbors=[])
+zones.append(_suez_red)
+
+# A 210 m navigable corridor follows Port Said, Ismailia and the Bitter Lakes
+# to Suez; the line is divided into six consecutive water tiles.
+_suez_lonlat = [(32.30,31.27),(32.31,31.14),(32.32,31.00),(32.31,30.84),
+                (32.29,30.68),(32.28,30.59),(32.29,30.43),(32.34,30.26),
+                (32.45,30.08),(32.55,29.96),(32.57,29.92)]
+_suez_line = LineString([project(lon, lat) for lon, lat in _suez_lonlat])
+_suez_corridor = s.set_precision(_suez_line.buffer(105, cap_style='flat', join_style='round'), 1)
+# Remove the channel footprint from ocean cells before inserting dedicated
+# waterway tiles; the same footprint is painted above country fills in the UI.
+for _zone in zones:
+    _zone_geom = s.set_precision(shape(_zone['geometry']).difference(_suez_corridor), 1)
+    if not _zone_geom.is_empty:
+        _zone['geometry'] = mapping(_zone_geom)
+for _i in range(6):
+    _start, _end = _suez_line.length * _i / 6, _suez_line.length * (_i + 1) / 6
+    _segment = substring(_suez_line, _start, _end)
+    _tile = s.set_precision(_segment.buffer(105, cap_style='flat', join_style='round'), 1)
+    _anchor_point = _suez_line.interpolate((_start + _end) / 2)
+    assert _tile.is_valid and _tile.contains(_anchor_point), f'Suez canal tile {_i + 1}'
+    zones.append(dict(id=f'suez-canal-{_i + 1}', name=f'Suez Canal · {_i + 1}', region='Canal',
+                      navigable=True, anchor=list(_anchor_point.coords[0]),
+                      renderCenterline=[list(point) for point in _segment.coords],
+                      geometry=mapping(_tile), neighbors=[]))
+
 # Recompute neighbour lists from the final geometries with the same
 # shared-water-edge rule as above (unchanged zones keep the same lists).
 _geoms = [shape(z['geometry']) for z in zones]

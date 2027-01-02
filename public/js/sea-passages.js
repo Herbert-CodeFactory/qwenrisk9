@@ -34,13 +34,27 @@
     // Provisional game crossing, not a real-world bridge: Tarifa–Moroccan coast.
     gibraltar: Object.freeze({ id: 'gibraltar', name: 'Strait of Gibraltar crossing', countries: Object.freeze(['ESP', 'MAR']),
       seaZoneId: 'gibraltar', projected: Object.freeze([-485134.0705, 4461951.0580]),
-      displayEndpoints: Object.freeze([Object.freeze([-487964.1128, 4471151.6809]), Object.freeze([-481021.4907, 4451594.2690])]) })
+      displayEndpoints: Object.freeze([Object.freeze([-487964.1128, 4471151.6809]), Object.freeze([-481021.4907, 4451594.2690])]) }),
+    // Navigable Suez Canal corridor from Bur Said to Suez. The intermediate
+    // projected points follow the generated canal tiles from Port Said through
+    // Ismailia and the Bitter Lakes to the Gulf of Suez approach (EPSG:8857).
+    suezCanal: Object.freeze({ id: 'suezCanal', name: 'Suez Canal', countries: Object.freeze(['EGY', 'EGY']),
+      seaZoneId: 'suez-canal-3', districtOnly: true,
+      displayEndpoints: Object.freeze([Object.freeze([2880276.7116, 3895164.2364]), Object.freeze([2902138.1412, 3788172.8089])]),
+      displayWaypoints: Object.freeze([
+        Object.freeze([2878862.2023, 3915313.6295]), Object.freeze([2881518.9119, 3899907.0088]),
+        Object.freeze([2884304.7641, 3883302.6402]), Object.freeze([2885566.3628, 3864310.2768]),
+        Object.freeze([2885922.3099, 3845301.0084]), Object.freeze([2886228.4852, 3834600.9049]),
+        Object.freeze([2889248.2062, 3815565.4299]), Object.freeze([2895972.4384, 3795322.0078]),
+        Object.freeze([2908200.3843, 3773867.4590]), Object.freeze([2918744.9818, 3759552.8760]),
+        Object.freeze([2921064.8599, 3754779.3039])
+      ]), projected: Object.freeze([2886228.4852, 3834600.9049]) })
   });
   const navalTypes = new Set(['corvette', 'destroyer', 'carrier']);
 
   const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'], messina: ['ITA_2','ITA_8'],
     alandWest:['SWE','ALD'], alandEast:['ALD','FIN_2'], oland:['SWE_kalmar','SWE_oland'],
-    gotland:['SWE_gotland','SWE_kalmara'], saintAugustin:['CAN_r36cf','CAN_5'] };
+    gotland:['SWE_gotland','SWE_kalmara'], saintAugustin:['CAN_r36cf','CAN_5'], suezCanal:['EGY_4','EGY_7'] };
   function endpoints(state, passage) {
     const ids = shores[passage.id];
     return ids.every((id, i) => state.provinces[id]?.countryId === passage.countries[i]) ? ids : passage.countries;
