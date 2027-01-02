@@ -185,7 +185,9 @@ for _i in range(6):
     _anchor_point = _suez_line.interpolate((_start + _end) / 2)
     assert _tile.is_valid and _tile.contains(_anchor_point), f'Suez canal tile {_i + 1}'
     zones.append(dict(id=f'suez-canal-{_i + 1}', name=f'Suez Canal · {_i + 1}', region='Canal',
-                      navigable=True, anchor=list(_anchor_point.coords[0]), geometry=mapping(_tile), neighbors=[]))
+                      navigable=True, anchor=list(_anchor_point.coords[0]),
+                      renderCenterline=[list(point) for point in _segment.coords],
+                      geometry=mapping(_tile), neighbors=[]))
 
 # Recompute neighbour lists from the final geometries with the same
 # shared-water-edge rule as above (unchanged zones keep the same lists).

@@ -973,7 +973,7 @@
         }
         ctx.restore();
       }
-      window.SeaZones?.drawCanals(ctx, pixel);
+      window.SeaZones?.drawCanals(ctx, pixel, previewFit);
       if (mapDisplay.routes) {
         ctx.save(); ctx.lineWidth = pixel;
         const shown = new Set(visible.map(([id]) => id));
@@ -1060,6 +1060,7 @@
         InfantryModel.drawInfantry(ctx, x, y, 0.3 * markerScale);
         UnitMarkers.drawBanner(ctx, { ...marker, x, y }, markerScale, !!player && marker.ownerId === player.ownerId);
       }
+      window.SeaZones?.drawCanalSeparators(ctx, pixel, previewFit);
       ctx.restore();
     }
 
