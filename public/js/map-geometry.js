@@ -54,10 +54,15 @@
     }
     return point;
   }
+  function resolveProjectedAnchor(geometry, preferred) {
+    if (Array.isArray(preferred) && preferred.length === 2 && preferred.every(Number.isFinite) &&
+        geometryContains(geometry, preferred[0], preferred[1])) return preferred;
+    return projectedAnchor(geometry);
+  }
   function matchingProvinceIds(gameProvinces, geometryProvinces) {
     if (!gameProvinces || !geometryProvinces) return false;
     const ids = Object.keys(gameProvinces);
     return ids.length > 0 && ids.every(id => Object.prototype.hasOwnProperty.call(geometryProvinces, id));
   }
-  return { fitProjectedBounds, projectedToScreen, screenToProjected, geometryContains, matchingProvinceIds, projectedAnchor };
+  return { fitProjectedBounds, projectedToScreen, screenToProjected, geometryContains, matchingProvinceIds, projectedAnchor, resolveProjectedAnchor };
 });

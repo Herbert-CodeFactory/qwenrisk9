@@ -55,6 +55,40 @@ async function main() {
     await page.locator('#spectateBtn').click();
     await page.waitForFunction(() => previewFit && gameState && canvas.width > 0);
 
+    async function territoryLabelTexts(id, scale) {
+      return page.evaluate(({ id, scale }) => {
+        const anchor = unitAnchor(id);
+        if (!anchor) throw new Error(`Missing map anchor: ${id}`);
+        viewport.scale = scale;
+        viewport.x = MAP_WIDTH / 2 - anchor.x * scale;
+        viewport.y = MAP_HEIGHT / 2 - anchor.y * scale;
+        const texts = [];
+        const original = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+          texts.push(String(text));
+          return original.call(this, text, ...args);
+        };
+        try { drawMap(); } finally { CanvasRenderingContext2D.prototype.fillText = original; }
+        return texts;
+      }, { id, scale });
+    }
+
+    const kaliningradAnchor = await page.evaluate(() => {
+      const point = unitAnchor('RUS_kaliningradg');
+      const projected = MapGeometry.screenToProjected(previewFit, point.x, point.y);
+      return MapGeometry.geometryContains(previewGeometry.RUS_kaliningradg.geometry, projected.x, projected.y);
+    });
+    assert.equal(kaliningradAnchor, true, 'Franz Josef Land label anchor must stay inside its own multipart province');
+    const normalKaliningradLabels = await territoryLabelTexts('RUS_kaliningrad', 7.5);
+    assert.equal(normalKaliningradLabels.includes('KALININGRAD'), false, 'province names stay hidden at normal zoom');
+    const closeKaliningradLabels = await territoryLabelTexts('RUS_kaliningrad', 16);
+    assert.equal(closeKaliningradLabels.includes('KALININGRAD'), true, 'province names remain available at close zoom');
+    const normalFjlLabels = await territoryLabelTexts('RUS_kaliningradg', 7.5);
+    assert.equal(normalFjlLabels.includes('FRANZ JOSEF LAND'), false, 'Franz Josef Land must not appear over Kaliningrad at normal zoom');
+    const closeFjlLabels = await territoryLabelTexts('RUS_kaliningradg', 16);
+    assert.equal(closeFjlLabels.includes('FRANZ JOSEF LAND'), true, 'the remote province label remains available at close zoom');
+    console.log('PASS province labels stay hidden at normal zoom and use an interior anchor at close zoom');
+
     async function checkLayout(width, height) {
       await page.setViewportSize({ width, height });
       await page.waitForFunction(() => canvas.width === Math.round(canvas.clientWidth * devicePixelRatio) && canvas.height === Math.round(canvas.clientHeight * devicePixelRatio));

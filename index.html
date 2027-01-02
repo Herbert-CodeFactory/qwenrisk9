@@ -756,7 +756,7 @@
       if (unitAnchors[id]) return unitAnchors[id];
       const geom = previewGeometry[id]?.geometry;
       if (!geom) return null;
-      const point = previewGeometry[id].center || MapGeometry.projectedAnchor(geom);
+      const point = MapGeometry.resolveProjectedAnchor(geom, previewGeometry[id].center);
       if (!point) return null;
       unitAnchors[id] = MapGeometry.projectedToScreen(previewFit, point[0], point[1]);
       return unitAnchors[id];

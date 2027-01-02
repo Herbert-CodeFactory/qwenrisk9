@@ -1,4 +1,4 @@
-const { fitProjectedBounds, projectedToScreen, screenToProjected, geometryContains, matchingProvinceIds, projectedAnchor } = require('../public/js/map-geometry');
+const { fitProjectedBounds, projectedToScreen, screenToProjected, geometryContains, matchingProvinceIds, projectedAnchor, resolveProjectedAnchor } = require('../public/js/map-geometry');
 
 test('fits projected geometry with equal scaling and reversible y-axis', () => {
   const fit = fitProjectedBounds([-20, -10, 20, 10], 800, 700, 40);
@@ -22,6 +22,15 @@ test('projected anchor chooses the existing interior marker position', () => {
   const geom = { type: 'Polygon', coordinates: [[[0,0],[10,0],[10,10],[0,10],[0,0]]] };
   expect(projectedAnchor(geom)).toEqual([5, 5]);
   expect(projectedAnchor(null)).toBeNull();
+});
+
+test('falls back from a stored province center outside its own multipart geometry', () => {
+  const feature = require('../assets/provinces-8857.json').features.find(item => item.code === 'RUS_kaliningradg');
+  expect(feature).toBeDefined();
+  expect(geometryContains(feature.geometry, ...feature.center)).toBe(false);
+  const anchor = resolveProjectedAnchor(feature.geometry, feature.center);
+  expect(geometryContains(feature.geometry, ...anchor)).toBe(true);
+  expect(anchor).not.toEqual(feature.center);
 });
 
 test('only enables geographic preview when all game province IDs are represented', () => {
