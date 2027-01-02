@@ -26,7 +26,11 @@ Queue Motorized Infantry at a completed Army Base for the provisional cost of 50
 
 ## Seas and presentation
 
-Use large inspectable water tiles, approximately eight or nine across the Baltic including its gulfs. Water is not taxable, recruitable or traversable by infantry. Keep existing special crossings and blockades distinct from a future naval navigation graph. Sea areas are gameplay abstractions, not jurisdictional claims. Future work: ports, fleet movement, straits, naval range and control.
+Use large inspectable water tiles, approximately eight or nine across the Baltic including its gulfs. Water is not taxable, recruitable or traversable by infantry. Keep existing special crossings and blockades distinct from a future naval navigation graph. Sea areas are gameplay abstractions, not jurisdictional claims.
+
+**Great Lakes freshwater navigation is not implemented.** The current movement order (`POST /api/units/move` → `WorldOperations.orderMovement`) routes over province-neighbor edges and registered special passages through `UnitRouting`; arrival settlement rechecks those same edges in `advanceWorld`. The `waterways.js` layer only renders `assets/terrain/waterways.json`. Naval type IDs currently support passage blockades, but no freshwater routing capability or water-node route state exists. `CAN_3` (Toronto) and `USA_4` (Chicago) are city districts; the city-district data has no Montreal city record, so Montreal cannot be treated as a playable district. Do not infer freshwater edges from the renderer, modify land neighbors or ocean sea zones to represent them, or allow infantry to use a future freshwater network. A gameplay implementation still needs a product-approved Montreal waypoint/endpoint and a source-grounded connected St. Lawrence–Great Lakes network, plus explicit naval-only order and arrival validation; until then the follow-up remains open.
+
+Future work also includes ports, fleet movement, straits, naval range and control.
 
 Graphics work runs in parallel. Keep readable terrain under political colors, clear ownership, quiet internal boundaries, population-scaled waterfront-safe cities, and live unit controls. Preserve click selection, drag selection and hold-to-pan. Check the Baltic, dense coasts, mountains, deserts and tropics at multiple scales before releasing visual changes.
 
