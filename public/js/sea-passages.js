@@ -12,6 +12,29 @@
     return Object.freeze({ id, name, countries, seaZoneId, districtOnly:true,
       projected:[(a[0]+b[0])/2,(a[1]+b[1])/2], displayEndpoints:[a,b] });
   }
+  class CanalPassage {
+    constructor({ id, name, countries, endpointIds, seaZoneId, geographicEndpoints, displayEndpoints, projected }) {
+      if (typeof id !== 'string' || !id || typeof name !== 'string' || !name ||
+          !Array.isArray(countries) || countries.length !== 2 || countries.some(value => typeof value !== 'string') ||
+          !Array.isArray(endpointIds) || endpointIds.length !== 2 || endpointIds.some(value => typeof value !== 'string') ||
+          endpointIds[0] === endpointIds[1] || !Array.isArray(geographicEndpoints) || geographicEndpoints.length !== 2 ||
+          !Array.isArray(displayEndpoints) || displayEndpoints.length !== 2 ||
+          ![...geographicEndpoints, ...displayEndpoints, projected].every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))) {
+        throw new Error('Invalid canal passage');
+      }
+      this.id = id;
+      this.name = name;
+      this.kind = 'canal';
+      this.countries = Object.freeze([...countries]);
+      this.endpointIds = Object.freeze([...endpointIds]);
+      this.seaZoneId = seaZoneId;
+      this.districtOnly = true;
+      this.geographicEndpoints = Object.freeze(geographicEndpoints.map(point => Object.freeze([...point])));
+      this.displayEndpoints = Object.freeze(displayEndpoints.map(point => Object.freeze([...point])));
+      this.projected = Object.freeze([...projected]);
+      Object.freeze(this);
+    }
+  }
   const aland = [1445219,6945235];
   const passages = Object.freeze({
     alandWest:districtPassage('alandWest','Stockholm – Åland',['SWE','ALD'],'baltic-9',[1314020,6865216],aland),
@@ -34,13 +57,23 @@
     // Provisional game crossing, not a real-world bridge: Tarifa–Moroccan coast.
     gibraltar: Object.freeze({ id: 'gibraltar', name: 'Strait of Gibraltar crossing', countries: Object.freeze(['ESP', 'MAR']),
       seaZoneId: 'gibraltar', projected: Object.freeze([-485134.0705, 4461951.0580]),
-      displayEndpoints: Object.freeze([Object.freeze([-487964.1128, 4471151.6809]), Object.freeze([-481021.4907, 4451594.2690])]) })
+      displayEndpoints: Object.freeze([Object.freeze([-487964.1128, 4471151.6809]), Object.freeze([-481021.4907, 4451594.2690])]) }),
+    // Panama Canal gameplay crossing; endpoint anchors follow the canal approaches and
+    // the waypoint lies in the canal's Gatun Lake reach (EPSG:8857 coordinates).
+    panamaCanal: new CanalPassage({
+      id: 'panamaCanal', name: 'Panama Canal', countries: ['PAN', 'PAN'],
+      endpointIds: ['PAN_3', 'PAN'], seaZoneId: 'panama-canal',
+      geographicEndpoints: [[-79.87498, 9.365021], [-79.534983, 8.969963]],
+      displayEndpoints: [[-7603664.6008, 1200603.6546], [-7575270.2661, 1150169.7046]],
+      projected: [-7600980.9855, 1175838.0436]
+    }),
   });
   const navalTypes = new Set(['corvette', 'destroyer', 'carrier']);
 
   const shores = { oresund: ['DNK', 'SWE_1'], gibraltar: ['ESP_3', 'MAR_5'], messina: ['ITA_2','ITA_8'],
     alandWest:['SWE','ALD'], alandEast:['ALD','FIN_2'], oland:['SWE_kalmar','SWE_oland'],
-    gotland:['SWE_gotland','SWE_kalmara'], saintAugustin:['CAN_r36cf','CAN_5'] };
+    gotland:['SWE_gotland','SWE_kalmara'], saintAugustin:['CAN_r36cf','CAN_5'],
+    panamaCanal: ['PAN_3', 'PAN'] };
   function endpoints(state, passage) {
     const ids = shores[passage.id];
     return ids.every((id, i) => state.provinces[id]?.countryId === passage.countries[i]) ? ids : passage.countries;
@@ -62,5 +95,5 @@
   function isBlocked(state, passage, ownerId) {
     return activeBlockaders(state, passage).some(unit => unit.ownerId !== ownerId);
   }
-  return { passages, navalTypes, between, endpoints, exists, activeBlockaders, isBlocked };
+  return { CanalPassage, passages, navalTypes, between, endpoints, exists, activeBlockaders, isBlocked };
 });
