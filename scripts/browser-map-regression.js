@@ -88,6 +88,8 @@ async function main() {
     const closeFjlLabels = await territoryLabelTexts('RUS_kaliningradg', 16);
     assert.equal(closeFjlLabels.includes('FRANZ JOSEF LAND'), true, 'the remote province label remains available at close zoom');
     console.log('PASS province labels stay hidden at normal zoom and use an interior anchor at close zoom');
+    await page.locator('#resetMapBtn').click();
+    await page.waitForFunction(() => viewport.scale === 2.2);
 
     async function checkLayout(width, height) {
       await page.setViewportSize({ width, height });
